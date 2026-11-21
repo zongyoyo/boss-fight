@@ -38,8 +38,10 @@ namespace BossFight.Boss
         public Limb legR = new Limb();
         [Tooltip("尾巴一節一節的支點（從根部開始），每節的區域 −Z 指向下一節")]
         public Transform[] tail = new Transform[0];
-        [Tooltip("尾巴每節的毛（炸毛時變粗）")]
+        [Tooltip("尾巴每節的毛（炸毛時變粗）；用一條蒙皮網格（tailSkin）時留空")]
         public Transform[] tailFur = new Transform[0];
+        [Tooltip("尾巴的蒙皮網格（跟著 tail 的關節彎）；炸毛時調它的 blend shape「Puff」")]
+        public SkinnedMeshRenderer tailSkin;
         [Tooltip("刀的支點 = 右手握的位置；區域 +Y 是刀尖方向，+Z 是刃口")]
         public Transform sword;
         [Tooltip("刀的外觀（丟出架式時藏起來）")]
@@ -125,10 +127,11 @@ namespace BossFight.Boss
         public float tailBristleCurl = 2f;
         public float tailTremble = 3f;
         [Min(0f)] public float tailTrembleRate = 9f;
+        [Tooltip("蒙皮尾巴的炸毛幅度做在網格的 blend shape 裡，改了要重跑 Build Boss")]
         [Min(0f)] public float tailBristlePuff = 0.6f;
         [Tooltip("垂地（暈眩）：根部往下的角度、每節的角度")]
-        public float tailDownPitch = -20f;
-        public float tailDownCurl = 1f;
+        public float tailDownPitch = -60f;
+        public float tailDownCurl = 9f;
 
         [Header("耳朵（飛機耳）")]
         [Tooltip("壓平時往後倒的角度與往外的角度")]
@@ -370,6 +373,8 @@ namespace BossFight.Boss
                 // 每節往 −Z 延伸：繞 X 轉正角度 = 往上翹
                 tail[i].localRotation = Quaternion.Euler(pitch, root ? sway : sway * 0.3f, 0f);
             }
+            if (tailSkin != null && tailSkin.sharedMesh != null && tailSkin.sharedMesh.blendShapeCount > 0)
+                tailSkin.SetBlendShapeWeight(0, bristleWeight * 100f);
             for (int i = 0; i < tailFur.Length && i < furRest.Length; i++)
             {
                 if (tailFur[i] == null) continue;

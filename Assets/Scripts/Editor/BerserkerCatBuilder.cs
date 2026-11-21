@@ -33,6 +33,7 @@ namespace BossFight.EditorTools
         const string BattleName = "BattleManager";
         const string PrefabPath = "Assets/Prefabs/BerserkerCat.prefab";
         const string MatDir = "Assets/Models/BerserkerCat/Materials";
+        const string TailMeshPath = "Assets/Models/BerserkerCat/Meshes/Tail.asset";
         const string AssetDir = "Assets/ScriptableObjects/Boss/BerserkerCat";
         const string StatsPath = AssetDir + "/Stats.asset";
         const string Phase1Path = AssetDir + "/Phases/Phase1.asset";
@@ -412,19 +413,16 @@ namespace BossFight.EditorTools
                 return new BerserkerCatPoser.Limb { upper = upper, lower = lower, end = end };
             }
 
-            // 尾巴：一節一節往後（−Z），越後面越細，尖端白毛
+            // 尾巴：一節一節往後（−Z）的關節，外觀是一條連續的蒙皮管子（越後面越細，尖端白毛）
             var tail = new Transform[TailCount];
-            var fur = new Transform[TailCount];
             Transform parent = hips;
             for (int i = 0; i < TailCount; i++)
             {
-                var seg = DaoDunDogBuilder.Node(parent, $"Tail{i}", i == 0 ? new Vector3(0f, 0.05f, -0.5f) : new Vector3(0f, 0f, -TailSegment));
-                float r = Mathf.Lerp(0.34f, 0.2f, i / (TailCount - 1f));
-                fur[i] = P(PrimitiveType.Sphere, seg, "Fur", new Vector3(0f, 0f, -TailSegment * 0.5f), new Vector3(r, r, TailSegment * 1.45f),
-                           i == TailCount - 1 ? m.furLight : m.fur).transform;
-                tail[i] = seg;
-                parent = seg;
+                tail[i] = DaoDunDogBuilder.Node(parent, $"Tail{i}", i == 0 ? new Vector3(0f, 0.05f, -0.5f) : new Vector3(0f, 0f, -TailSegment));
+                parent = tail[i];
             }
+            var tailSkin = BuildTailSkin(hips, tail, m.fur, m.furLight, poser.tailBristlePuff);
+            flash.Add(tailSkin);
 
             // 重刃刀：支點 = 右手握的位置，+Y 刀尖、+Z 刃口
             var sword = DaoDunDogBuilder.Node(model, "Sword", Vector3.zero);
@@ -455,7 +453,8 @@ namespace BossFight.EditorTools
             poser.legL = Leg(-1f);
             poser.legR = Leg(1f);
             poser.tail = tail;
-            poser.tailFur = fur;
+            poser.tailFur = new Transform[0];
+            poser.tailSkin = tailSkin;
             poser.sword = sword;
             poser.swordModel = blade.gameObject;
             poser.eyes = eyes.ToArray();
@@ -466,6 +465,125 @@ namespace BossFight.EditorTools
             {
                 if (r.sharedMaterial == m.eye) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
+        }
+
+        // ---------- 尾巴 ----------
+
+        /// 尾巴的蒙皮網格：沿 −Z 的圓管，每節關節的中段權重全給那一節、關節處平滑混合，彎起來是一條連續的尾巴；
+        /// 尾端一小段用白毛材質（第二個 submesh），尖端是半球蓋。blend shape「Puff」把半徑放大 puff 倍（炸毛，BerserkerCatPoser 調權重）。
+        /// 網格存成 Models/BerserkerCat/Meshes/Tail.asset（每次覆寫內容、GUID 不變）。全是視覺參數。
+        static SkinnedMeshRenderer BuildTailSkin(Transform hips, Transform[] bones, Material fur, Material tip, float puff)
+        {
+            const int Sides = 14, RingsPerSegment = 6, CapRings = 4;
+            const float RootRadius = 0.17f, EndRadius = 0.1f, TipLength = 0.34f;
+            float length = bones.Length * TailSegment;
+
+            var go = new GameObject("TailSkin");
+            go.transform.SetParent(hips, false);
+            go.transform.localPosition = bones[0].localPosition; // 區域座標 = 第一節（建立時尾巴是直的、關節都沒有旋轉）
+
+            var verts = new List<Vector3>();
+            var normals = new List<Vector3>();
+            var weights = new List<BoneWeight>();
+            var deltas = new List<Vector3>();
+            var furTris = new List<int>();
+            var tipTris = new List<int>();
+
+            BoneWeight Weight(float d)
+            {
+                float u = Mathf.Clamp(d / TailSegment - 0.5f, 0f, bones.Length - 1f);
+                int i0 = Mathf.Min(Mathf.FloorToInt(u), bones.Length - 1);
+                int i1 = Mathf.Min(i0 + 1, bones.Length - 1);
+                float w = Mathf.SmoothStep(0f, 1f, u - i0);
+                return i0 == i1 ? new BoneWeight { boneIndex0 = i0, weight0 = 1f }
+                                : new BoneWeight { boneIndex0 = i0, weight0 = 1f - w, boneIndex1 = i1, weight1 = w };
+            }
+
+            void Ring(float d, float radius)
+            {
+                for (int s = 0; s <= Sides; s++)
+                {
+                    float a = s * Mathf.PI * 2f / Sides;
+                    var n = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f);
+                    verts.Add(n * radius + new Vector3(0f, 0f, -d));
+                    normals.Add(n);
+                    weights.Add(Weight(d));
+                    deltas.Add(n * radius * puff);
+                }
+            }
+
+            int ringCount = bones.Length * RingsPerSegment + 1;
+            for (int r = 0; r < ringCount; r++)
+            {
+                float d = length * r / (ringCount - 1);
+                Ring(d, Mathf.Lerp(RootRadius, EndRadius, d / length));
+            }
+            float capLength = EndRadius * 1.3f;
+            for (int k = 1; k <= CapRings; k++)
+            {
+                float a = k * Mathf.PI * 0.5f / (CapRings + 1);
+                Ring(length + capLength * Mathf.Sin(a), EndRadius * Mathf.Cos(a));
+            }
+            int stride = Sides + 1;
+            int rings = ringCount + CapRings;
+            for (int r = 0; r < rings - 1; r++)
+            {
+                float d = r < ringCount ? length * r / (ringCount - 1) : length;
+                var list = d >= length - TipLength - 1e-4f ? tipTris : furTris;
+                for (int s = 0; s < Sides; s++)
+                {
+                    int a = r * stride + s, b = a + 1, c = a + stride, e = c + 1;
+                    list.AddRange(new[] { a, c, b, b, c, e }); // 從外面看是順時針（Unity 的正面）
+                }
+            }
+            int apex = verts.Count;
+            verts.Add(new Vector3(0f, 0f, -(length + capLength)));
+            normals.Add(Vector3.back);
+            weights.Add(Weight(length));
+            deltas.Add(Vector3.zero);
+            int last = (rings - 1) * stride;
+            for (int s = 0; s < Sides; s++) tipTris.AddRange(new[] { last + s, apex, last + s + 1 });
+
+            // 已經有資產時直接在那個 Mesh 上重填（GUID 不變）；不要用 CopySerialized 複製 Mesh，存檔時會讓 Editor 當掉
+            var mesh = GetMeshAsset(TailMeshPath, "BerserkerCat_Tail");
+            mesh.SetVertices(verts);
+            mesh.SetNormals(normals);
+            mesh.subMeshCount = 2;
+            mesh.SetTriangles(furTris, 0);
+            mesh.SetTriangles(tipTris, 1);
+            mesh.boneWeights = weights.ToArray();
+            var bind = new Matrix4x4[bones.Length];
+            for (int i = 0; i < bones.Length; i++) bind[i] = bones[i].worldToLocalMatrix * go.transform.localToWorldMatrix;
+            mesh.bindposes = bind;
+            mesh.AddBlendShapeFrame("Puff", 100f, deltas.ToArray(), null, null);
+            mesh.RecalculateBounds();
+            EditorUtility.SetDirty(mesh);
+
+            var skin = go.AddComponent<SkinnedMeshRenderer>();
+            skin.sharedMesh = mesh;
+            skin.bones = bones;
+            skin.rootBone = bones[0];
+            skin.sharedMaterials = new[] { fur, tip };
+            float reach = length + capLength + RootRadius * (1f + puff);
+            skin.localBounds = new Bounds(Vector3.zero, Vector3.one * reach * 2f); // 尾巴往哪邊彎都包得住
+            return skin;
+        }
+
+        // 網格資產：不存在就建一個空的，存在就清空（含 blend shape）讓呼叫端重填
+        static Mesh GetMeshAsset(string path, string name)
+        {
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (mesh == null)
+            {
+                DaoDunDogBuilder.EnsureFolder(path.Substring(0, path.LastIndexOf('/')));
+                mesh = new Mesh { name = name };
+                AssetDatabase.CreateAsset(mesh, path);
+                return mesh;
+            }
+            mesh.Clear();
+            mesh.ClearBlendShapes();
+            mesh.bindposes = new Matrix4x4[0];
+            return mesh;
         }
 
         // ---------- 材質 ----------
