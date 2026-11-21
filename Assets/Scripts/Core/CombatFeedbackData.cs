@@ -114,6 +114,20 @@ namespace BossFight.Core
         [Tooltip("二階段自損：樹皮剝落")]
         public FeedbackCue barkPeel = new FeedbackCue(0.6f, 0f);
 
+        [Header("狂戰貓招式（T39）")]
+        [Tooltip("斜砍、反手斬揮出")]
+        public FeedbackCue berserkerSlash = new FeedbackCue(0.7f, 0.1f);
+        [Tooltip("上斬揮出、帶起土石")]
+        public FeedbackCue berserkerUpswing = new FeedbackCue(0.9f, 0.25f);
+        [Tooltip("上斬被格擋（企劃書：中度震動）")]
+        public FeedbackCue berserkerUpswingClash = new FeedbackCue(1f, 0.45f);
+        [Tooltip("水平斬轉一圈")]
+        public FeedbackCue berserkerSpin = new FeedbackCue(0.85f, 0.2f);
+        [Tooltip("重踏、刀尖刮地（上斬、水平斬的前搖）")]
+        public FeedbackCue berserkerScrape = new FeedbackCue(0.6f, 0.05f);
+        [Tooltip("刀刃反光（架刀放刀前、快速斜砍）")]
+        public FeedbackCue berserkerGlint = new FeedbackCue(0.55f, 0f);
+
         [Header("序章角色")]
         [Tooltip("小樹精被砍中（木頭聲）")]
         public FeedbackCue saplingHurt = new FeedbackCue(0.7f, 0f);

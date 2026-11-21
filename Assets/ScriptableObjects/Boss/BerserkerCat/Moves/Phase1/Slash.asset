@@ -9,9 +9,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 56c10afa97f59534eb7215fa8ffc2ae2, type: 3}
+  m_Script: {fileID: 11500000, guid: 3bb261b3c76bf724da3b48c441304103, type: 3}
   m_Name: Slash
-  m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.Moves.BerserkerCatPlaceholderData
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.Moves.BerserkerCatSlashData
   displayName: "\u659C\u780D"
   phase: 1
   minDistance: 0
@@ -23,7 +23,7 @@ MonoBehaviour:
   nearWeight: 0
   farWeight: 0
   telegraphTime: 0.5
-  recoveryTime: 0.4
+  recoveryTime: 0.3
   damage: 0
   canBlock: 1
   canParry: 1
@@ -31,10 +31,21 @@ MonoBehaviour:
   endStance: 2
   countsTowardCombo: 1
   swordUse: 0
-  activeTimeMin: 0.15
-  activeTimeMax: 0.15
+  damageMultiplier: 1
+  blockImbalance: 10
+  bonusMoveIfBlocked: {fileID: 0}
+  bonusWeightIfBlocked: 0
+  tauntIfLaunched: 0
+  swingTime: 0.2
+  reach: 3.6
+  arcAngle: 120
+  hitHeight: 3
+  lungeDistance: 0.45
+  lungeDuration: 0.15
+  lungeStopGap: 0.6
+  reaction: 1
+  blockPushDistance: 0
   bristleTail: 0
-  hipWiggle: 0
-  travel: 0
-  travelShare: 0.6
-  throwRange: 7.2
+  quickTelegraphTime: 0.25
+  dashDistance: 1.8
+  dashDuration: 0.2

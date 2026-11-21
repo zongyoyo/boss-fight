@@ -56,6 +56,7 @@ namespace BossFight.EditorTools
         {
             var clips = PlaceholderAudioBuilder.BuildCombat();
             foreach (var pair in PrologueAudioBuilder.BuildCombatCues()) clips[pair.Key] = pair.Value; // 序章：大樹守衛招式、小樹精、菊花
+            foreach (var pair in BerserkerCatAudioBuilder.BuildCombatCues()) clips[pair.Key] = pair.Value; // 狂戰貓的持刀招式（T39）
 
             var data = AssetDatabase.LoadAssetAtPath<CombatFeedbackData>(DataPath);
             if (data == null)
@@ -140,6 +141,27 @@ namespace BossFight.EditorTools
                     PrefabUtility.UnloadPrefabContents(root);
                 }
             }
+        }
+
+        /// <summary>
+        /// 狂戰貓（T39）：在 Boss 根物件上加 CinemachineImpulseSource、FeedbackEmitter、BossImpactFeedback 並接上資產（建 prefab 之前呼叫）；
+        /// 資產還不存在時先建立（含音效）。AudioManager 是場景物件，建好 prefab 後用 WireBossAudio 接在實例上。
+        /// </summary>
+        public static void SetupBossFeedback(GameObject root)
+        {
+            var data = BuildData(); // 建立資產或補上新加的欄位的佔位音（只填空的或佔位的欄位）
+            Setup<BossImpactFeedback>(root, data, false);
+        }
+
+        /// <summary>把場景的 AudioManager 接到 Boss 實例的 FeedbackEmitter（SetupBossFeedback 之後）。</summary>
+        public static void WireBossAudio(GameObject root, AudioManager audio)
+        {
+            var emitter = root.GetComponent<FeedbackEmitter>();
+            if (emitter == null) return;
+            var so = new SerializedObject(emitter);
+            so.FindProperty("audioManager").objectReferenceValue = audio;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            if (audio == null) Debug.LogWarning("[Feedback] 場景裡沒有 AudioManager，Boss 的招式音效不會播。");
         }
 
         static void Wire(CombatFeedbackData data)

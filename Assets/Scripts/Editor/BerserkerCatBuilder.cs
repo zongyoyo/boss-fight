@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.IO;
 using BossFight.Battle;
 using BossFight.Boss;
 using BossFight.Boss.Moves;
@@ -51,6 +52,9 @@ namespace BossFight.EditorTools
         public const string BattleSettingsPath = "Assets/ScriptableObjects/Battle/BerserkerCatBattle.asset";
         public const string BattleUIDataPath = "Assets/ScriptableObjects/UI/BerserkerCatBattleUI.asset";
         const string HitSparkPath = "Assets/Prefabs/Hazards/Fx_HitSpark.prefab";
+        const string TelegraphPath = "Assets/Prefabs/Hazards/GroundTelegraph.prefab";
+        const string SlashFxPath = "Assets/Prefabs/Hazards/Fx_DogSlashHeavy.prefab";
+        const string RingFxPath = "Assets/Prefabs/Hazards/Fx_ImpactRing.prefab";
         const string DamageNumberPath = "Assets/Prefabs/Hazards/Fx_DamageNumber.prefab";
 
         const float DefaultYaw = 180f;   // 面向南方的玩家出生點
@@ -97,7 +101,7 @@ namespace BossFight.EditorTools
             var arena = GetArena();
             var settings = GetBattleSettings();
             GetBattleUIData();
-            var moves = GetPlaceholderMoves();
+            var moves = GetMoves();
             var stances = GetStances(moves);
             ValidateStances(stances);
 
@@ -110,6 +114,7 @@ namespace BossFight.EditorTools
 
             var mainCamera = Camera.main;
             DaoDunDogBuilder.SetReference(root.GetComponent<BossDamageFeedback>(), "viewCamera", mainCamera != null ? mainCamera.transform : null);
+            CombatFeedbackBuilder.WireBossAudio(root, Object.FindAnyObjectByType<AudioManager>(FindObjectsInactive.Include)); // 招式的音效與震動（T39）
 
             var battle = new GameObject(BattleName).AddComponent<BattleManager>();
             DaoDunDogBuilder.SetReference(battle, "boss", boss);
@@ -284,13 +289,23 @@ namespace BossFight.EditorTools
             Spec("Roar", "怒吼", S(BerserkerCatStance.Recover), BerserkerCatStance.None, 0.7f, 1f, 0.3f, block: false, combo: false),
         };
 
-        static List<BerserkerCatPlaceholderData> GetPlaceholderMoves()
+        // 招式資料：T39 的五招是真招式（第一次跑時把 T37 的假招式資產換成真的類別，GUID 不變、權重表的引用不斷），其他照舊是假招式
+        static List<BerserkerCatMoveData> GetMoves()
         {
-            var list = new List<BerserkerCatPlaceholderData>();
+            var list = new List<BerserkerCatMoveData>();
             foreach (var spec in PlaceholderSpecs)
             {
                 var sp = spec;
-                list.Add(GetOrCreate<BerserkerCatPlaceholderData>($"{MoveDir}/{sp.file}.asset", d =>
+                string path = $"{MoveDir}/{sp.file}.asset";
+                switch (sp.file)
+                {
+                    case "Guard": list.Add(GetOrMigrate<BerserkerCatGuardData>(path, d => InitGuard(d, sp))); continue;
+                    case "Slash": list.Add(GetOrMigrate<BerserkerCatSlashData>(path, d => InitSlash(d, sp))); continue;
+                    case "Backhand": list.Add(GetOrMigrate<BerserkerCatSwordData>(path, d => InitBackhand(d, sp))); continue;
+                    case "Upswing": list.Add(GetOrMigrate<BerserkerCatUpswingData>(path, d => InitUpswing(d, sp))); continue;
+                    case "HorizontalSlash": list.Add(GetOrMigrate<BerserkerCatHorizontalSlashData>(path, d => InitHorizontal(d, sp))); continue;
+                }
+                list.Add(GetOrCreate<BerserkerCatPlaceholderData>(path, d =>
                 {
                     d.displayName = sp.name;
                     d.phase = 1;
@@ -314,10 +329,133 @@ namespace BossFight.EditorTools
                     d.travel = sp.travel;
                 }));
             }
+
+            // 上斬被格擋 → 跳斬權重 +20（跳斬在 T40 以前是假招式）；只在還沒接的時候接
+            var upswing = list.Find(d => d.name == "Upswing");
+            var jump = list.Find(d => d.name == "JumpSlash");
+            if (upswing != null && upswing.bonusMoveIfBlocked == null && jump != null)
+            {
+                upswing.bonusMoveIfBlocked = jump;
+                EditorUtility.SetDirty(upswing);
+            }
             return list;
         }
 
-        static BerserkerCatCandidate M(Dictionary<string, BerserkerCatPlaceholderData> m, string file, float w) =>
+        // 真招式的共通欄位（照假招式表的名稱、架式、預兆與後搖）
+        static void InitCommon(BerserkerCatMoveData d, MoveSpec sp, float telegraph, float recovery, float multiplier, float imbalance)
+        {
+            d.displayName = sp.name;
+            d.phase = 1;
+            d.minDistance = 0f;
+            d.maxDistance = Mathf.Infinity;
+            d.cooldown = 0f;
+            d.weight = 0f; // 權重在架式表
+            d.damage = 0f; // 狂戰貓用基準傷害 × damageMultiplier
+            d.canBlock = sp.block;
+            d.canParry = sp.block;
+            d.telegraphTime = telegraph;
+            d.recoveryTime = recovery;
+            d.startStances = sp.from;
+            d.endStance = sp.to;
+            d.countsTowardCombo = sp.combo;
+            d.swordUse = sp.sword;
+            d.damageMultiplier = multiplier;
+            d.blockImbalance = imbalance;
+        }
+
+        static void InitSword(BerserkerCatSwordData d, float swing, float reach, float arc, float height, float lunge, HitReaction reaction, bool bristle)
+        {
+            d.swingTime = swing;
+            d.reach = reach;
+            d.arcAngle = arc;
+            d.hitHeight = height;
+            d.lungeDistance = lunge;
+            d.lungeDuration = 0.15f;
+            d.lungeStopGap = 0.6f;
+            d.reaction = reaction;
+            d.blockPushDistance = 0f; // 照玩家那個等級的預設（極大擋下後滑 3.6 m）
+            d.bristleTail = bristle;
+        }
+
+        // 架刀：（中）抬刀 0.45 → 維持 0.3–1.5 秒，放刀前 0.15 秒反光；沒有傷害
+        static void InitGuard(BerserkerCatGuardData d, MoveSpec sp)
+        {
+            InitCommon(d, sp, 0.45f, 0f, 0f, 0f);
+            d.holdTimeMin = 0.3f;
+            d.holdTimeMax = 1.5f;
+            d.glintLead = 0.15f;
+            d.approachWhileHolding = true;
+        }
+
+        // 斜砍：無架式（快）抬手 0.25 ＋（小）停頓 0.25；左上（快速版）0.25 只有反光；（快）揮刀 0.2；扇形 3.6 m、120°；小；突進 1.8 m
+        static void InitSlash(BerserkerCatSlashData d, MoveSpec sp)
+        {
+            InitCommon(d, sp, 0.5f, 0.3f, 1f, 10f);
+            InitSword(d, 0.2f, 3.6f, 120f, 3f, 0.45f, HitReaction.Light, false);
+            d.quickTelegraphTime = 0.25f;
+            d.dashDistance = 1.8f;
+            d.dashDuration = 0.2f;
+        }
+
+        // 反手斬：（小）停頓 0.25 翻腕 →（快）撩斬 0.15；扇形 3.3 m、120°；小；懲罰窗口短
+        static void InitBackhand(BerserkerCatSwordData d, MoveSpec sp)
+        {
+            InitCommon(d, sp, 0.25f, 0.2f, 0.8f, 8f);
+            InitSword(d, 0.15f, 3.3f, 120f, 3f, 0.45f, HitReaction.Light, false);
+        }
+
+        // 上斬：（小）停頓 0.3（重踏、刮地、炸毛）→（極快）上斬 0.12；扇形 3.8 m、60°；極大；停頓 0.10／0.15 ＋ 0.3 秒 0.3 倍速；命中擊飛改理毛或收刀
+        static void InitUpswing(BerserkerCatUpswingData d, MoveSpec sp)
+        {
+            InitCommon(d, sp, 0.3f, 0.35f, 1.6f, 20f);
+            InitSword(d, 0.12f, 3.8f, 60f, 4f, 0.45f, HitReaction.Extreme, true);
+            d.blockedHitStop = 0.1f;
+            d.launchHitStop = 0.15f;
+            d.slowMotionScale = 0.3f;
+            d.slowMotionTime = 0.3f;
+            d.bonusWeightIfBlocked = 20f;
+            d.tauntIfLaunched = true;
+        }
+
+        // 水平斬：（快）後伸 0.25 ＋（小）停頓 0.25 →（極快）一圈 0.15；圓 2.7 m；大；轉完踉蹌 0.8
+        static void InitHorizontal(BerserkerCatHorizontalSlashData d, MoveSpec sp)
+        {
+            InitCommon(d, sp, 0.5f, 0.8f, 1.4f, 15f);
+            InitSword(d, 0.15f, 2.7f, 360f, 3f, 0f, HitReaction.Heavy, true);
+            d.turns = 1;
+        }
+
+        /// <summary>
+        /// 有就用；是 T37 的假招式時換成真的類別（改 .asset 裡的腳本 GUID，資產本身的 GUID 不變，權重表的引用不斷）並寫入預設值；沒有就建立。
+        /// </summary>
+        static bool migratedThisRun;
+
+        static T GetOrMigrate<T>(string path, System.Action<T> init) where T : BerserkerCatMoveData
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<ScriptableObject>(path);
+            if (existing is T typed) return typed;
+            if (existing == null) return GetOrCreate(path, init);
+
+            var temp = ScriptableObject.CreateInstance<T>();
+            string newGuid = AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(MonoScript.FromScriptableObject(temp)));
+            Object.DestroyImmediate(temp);
+            string oldGuid = AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(MonoScript.FromScriptableObject(existing)));
+            string oldClass = existing.GetType().FullName;
+            string text = File.ReadAllText(path)
+                .Replace($"guid: {oldGuid}", $"guid: {newGuid}")
+                .Replace($"::{oldClass}", $"::{typeof(T).FullName}");
+            File.WriteAllText(path, text);
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+            var migrated = AssetDatabase.LoadAssetAtPath<T>(path);
+            if (migrated == null) throw new System.InvalidOperationException($"{path} 換成 {typeof(T).Name} 失敗。");
+            init(migrated);
+            EditorUtility.SetDirty(migrated);
+            Debug.Log($"[BerserkerCat] {path}：假招式換成 {typeof(T).Name}（T39），寫入預設值");
+            migratedThisRun = true;
+            return migrated;
+        }
+
+        static BerserkerCatCandidate M(Dictionary<string, BerserkerCatMoveData> m, string file, float w) =>
             new BerserkerCatCandidate { kind = BerserkerCatChoiceKind.Move, move = m[file], weight = w };
 
         static BerserkerCatCandidate K(BerserkerCatChoiceKind kind, float w) => new BerserkerCatCandidate { kind = kind, weight = w };
@@ -327,13 +465,21 @@ namespace BossFight.EditorTools
             new BerserkerCatStanceEntry { stance = stance, timeout = timeout, near = near, mid = mid, far = far };
 
         // 企劃書「AI 出招邏輯」第一階段起始權重；「突進斜砍」「斜砍（快速版）」都是同一招斜砍（版本由招式依距離與架式決定，T39）
-        static BerserkerCatStanceData GetStances(List<BerserkerCatPlaceholderData> moves)
+        static BerserkerCatStanceData GetStances(List<BerserkerCatMoveData> moves)
         {
-            var m = new Dictionary<string, BerserkerCatPlaceholderData>();
+            var m = new Dictionary<string, BerserkerCatMoveData>();
             foreach (var d in moves) m[d.name] = d;
             const BerserkerCatChoiceKind Hold = BerserkerCatChoiceKind.Hold;
-            return GetOrCreate<BerserkerCatStanceData>(StancesPath, s =>
+            if (migratedThisRun)
             {
+                // 招式資產剛換過類別：記憶體裡的權重表還指著舊的物件（讀起來是 null），從檔案重新載入
+                migratedThisRun = false;
+                var loaded = AssetDatabase.LoadAssetAtPath<BerserkerCatStanceData>(StancesPath);
+                if (loaded != null) Resources.UnloadAsset(loaded);
+            }
+            var stances = GetOrCreate<BerserkerCatStanceData>(StancesPath, s =>
+            {
+                s.healPunishMove = m["Slash"];
                 s.retrieveNear = m["DrawSlash"];
                 s.retrieveFar = m["BladeWave"];
                 s.stances = new[]
@@ -368,6 +514,13 @@ namespace BossFight.EditorTools
                         new[] { M(m, "Roar", 100f) }),
                 };
             });
+            // T37 建的資產沒有補血派生的招式：補上斜砍
+            if (stances.healPunishMove == null)
+            {
+                stances.healPunishMove = m["Slash"];
+                EditorUtility.SetDirty(stances);
+            }
+            return stances;
         }
 
         /// <summary>權重表檢查：每個候選招式的啟動架式都要包含它所在的架式（企劃書的轉換表），取刀技要從丟出啟動。有錯寫 Console。</summary>
@@ -416,7 +569,7 @@ namespace BossFight.EditorTools
         // ---------- 物件 ----------
 
         static GameObject BuildRoot(BerserkerCatData data, BossStats stats, ArenaData arena, int hurtLayer,
-            BerserkerCatStanceData stances, List<BerserkerCatPlaceholderData> moveData)
+            BerserkerCatStanceData stances, List<BerserkerCatMoveData> moveData)
         {
             var m = GetMats();
             var root = new GameObject(RootName);
@@ -457,19 +610,9 @@ namespace BossFight.EditorTools
             DaoDunDogBuilder.SetReference(selector, "data", stances);
             DaoDunDogBuilder.SetReference(selector, "poser", poser);
 
-            // T37 的假招式：一招一個子物件（T39 起換成真招式）
+            // 招式：一招一個子物件；T39 的持刀招式帶 Hitbox（以 Boss 根物件為攻擊方）與地面範圍，其他是 T37 的假招式
             var moves = new List<BossMove>();
-            foreach (var d in moveData)
-            {
-                var go = DaoDunDogBuilder.Node(movesNode, d.name, Vector3.zero).gameObject;
-                var move = go.AddComponent<BerserkerCatPlaceholderMove>();
-                var mso = new SerializedObject(move);
-                mso.FindProperty("data").objectReferenceValue = d;
-                mso.FindProperty("poser").objectReferenceValue = poser;
-                mso.FindProperty("selector").objectReferenceValue = selector;
-                mso.ApplyModifiedPropertiesWithoutUndo();
-                moves.Add(move);
-            }
+            foreach (var d in moveData) moves.Add(AddMove(movesNode, d, root.transform, hurtLayer, poser, selector, data));
 
             var cso = new SerializedObject(controller);
             cso.FindProperty("stats").objectReferenceValue = stats;
@@ -522,7 +665,76 @@ namespace BossFight.EditorTools
             var stunVisual = root.AddComponent<BossStunVisual>();
             DaoDunDogBuilder.SetReference(stunVisual, "stagger", stagger);
             DaoDunDogBuilder.SetReference(stunVisual, "poser", poser);
+            CombatFeedbackBuilder.SetupBossFeedback(root); // 預兆音效、招式衝擊、頭暈與倒下的音效與震動（T39）
             return root;
+        }
+
+        // 一招一個子物件：依資料的類別掛招式元件，持刀招式加 Hitbox、地面範圍、刀光與火花
+        static BossMove AddMove(Transform movesNode, BerserkerCatMoveData d, Transform attacker, int hurtLayer,
+                                BerserkerCatPoser poser, BerserkerCatMoveSelector selector, BerserkerCatData catData)
+        {
+            var go = DaoDunDogBuilder.Node(movesNode, d.name, Vector3.zero).gameObject;
+            BossMove move;
+            BerserkerCatMovePose windup = BerserkerCatMovePose.BackhandWindup, follow = BerserkerCatMovePose.BackhandFollow;
+            float tilt = -35f, size = 3f, height = 1.6f;
+            string fxPath = SlashFxPath;
+            switch (d)
+            {
+                case BerserkerCatGuardData _: move = go.AddComponent<BerserkerCatGuardMove>(); break;
+                case BerserkerCatSlashData _:
+                    move = go.AddComponent<BerserkerCatSlashMove>();
+                    windup = BerserkerCatMovePose.SlashRaise;
+                    follow = BerserkerCatMovePose.SlashFollow;
+                    break;
+                case BerserkerCatUpswingData _:
+                    move = go.AddComponent<BerserkerCatUpswingMove>();
+                    windup = BerserkerCatMovePose.UpswingWindup;
+                    follow = BerserkerCatMovePose.UpswingFollow;
+                    tilt = 90f;
+                    size = 3.3f;
+                    height = 1.4f;
+                    break;
+                case BerserkerCatHorizontalSlashData _:
+                    move = go.AddComponent<BerserkerCatHorizontalSlashMove>();
+                    windup = BerserkerCatMovePose.SpinWindup;
+                    follow = BerserkerCatMovePose.SpinStrike;
+                    fxPath = RingFxPath;
+                    size = 2.7f;
+                    height = 1.2f;
+                    break;
+                case BerserkerCatSwordData _: move = go.AddComponent<BerserkerCatSwordMove>(); break; // 反手斬
+                default: move = go.AddComponent<BerserkerCatPlaceholderMove>(); break;
+            }
+
+            var so = new SerializedObject(move);
+            so.FindProperty("data").objectReferenceValue = d;
+            so.FindProperty("poser").objectReferenceValue = poser;
+            so.FindProperty("selector").objectReferenceValue = selector;
+            so.FindProperty("catData").objectReferenceValue = catData;
+            if (move is BerserkerCatSwordMove)
+            {
+                var hitbox = HazardBuilder.AddHitbox(go, hurtLayer);
+                DaoDunDogBuilder.SetReference(hitbox, "attacker", attacker);
+                so.FindProperty("hitbox").objectReferenceValue = hitbox;
+                so.FindProperty("telegraphPrefab").objectReferenceValue = LoadFx<GroundTelegraph>(TelegraphPath);
+                so.FindProperty("windupPose").enumValueIndex = (int)windup;
+                so.FindProperty("followPose").enumValueIndex = (int)follow;
+                so.FindProperty("slashPrefab").objectReferenceValue = LoadFx<TimedFx>(fxPath);
+                so.FindProperty("sparkPrefab").objectReferenceValue = LoadFx<TimedFx>(HitSparkPath);
+                so.FindProperty("slashTilt").floatValue = tilt;
+                so.FindProperty("slashSize").floatValue = size;
+                so.FindProperty("slashHeight").floatValue = height;
+            }
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return move;
+        }
+
+        static T LoadFx<T>(string path) where T : Component
+        {
+            var go = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            var c = go != null ? go.GetComponent<T>() : null;
+            if (c == null) Debug.LogWarning($"[BerserkerCat] 找不到 {path}（Tools > Hazards > Build Hazards），招式的範圍或特效不會出現。");
+            return c;
         }
 
         // 外觀：+Z 是前方，支點在腳底。關節由 BerserkerCatPoser 每幀擺姿勢（手臂與雙腿是兩段式 IK）
@@ -661,6 +873,7 @@ namespace BossFight.EditorTools
             poser.tailSkin = tailSkin;
             poser.sword = sword;
             poser.swordModel = blade.gameObject;
+            poser.blade = new[] { blade.Find("Blade").GetComponent<Renderer>(), blade.Find("Tip").GetComponent<Renderer>() };
             poser.eyes = eyes.ToArray();
             var pose = poser.stancePoses[(int)BerserkerCatStance.None];
             sword.localPosition = pose.grip;

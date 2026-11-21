@@ -30,6 +30,10 @@ namespace BossFight.Boss
         [Tooltip("鎖定時鏡頭離玩家的距離 (m)；0 = 鎖定鏡頭原本的距離")]
         [Min(0f)] public float lockOnDistance;
 
+        [Header("傷害（T39）")]
+        [Tooltip("基準傷害：斜砍 1.0 倍（已確認事項：12）；每招的傷害 = 這個值 × 招式資料的 damageMultiplier")]
+        [Min(0f)] public float baseDamage = 12f;
+
         [Header("受擊回饋")]
         [Tooltip("傷害數字出現的高度 (m)，頭頂上方")]
         [Min(0f)] public float damageNumberHeight = 3.5f;

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using BossFight.Core;
 using UnityEngine;
 
 namespace BossFight.Boss
@@ -13,6 +14,9 @@ namespace BossFight.Boss
     /// 攻擊招數（countsTowardCombo）達階段上限後必定收刀（落地先拔刀；丟出照常取刀、不計入）；同招最多連續 sameMoveMaxRepeat 次；
     /// 擲刃每次連段一次；丟出中做完一個空手動作後必定取刀；連段第 2 招起每多一招「收刀／不派生」權重 +holdBonusPerMove。
     /// 暈眩打斷時連段歸零，暈眩結束進入回整（必定怒吼 → 無）；轉階段時連段歸零、回到無。
+    /// 派生（T39）：招式被格擋或盾反後，下一次抽選時它的 bonusMoveIfBlocked 權重 +bonusWeightIfBlocked（上斬 → 跳斬 +20）；
+    /// tauntIfLaunched 的招命中擊飛（直接命中或破防）後不接攻擊，tauntChance 的機率理毛嘲諷 tauntTime 秒後回到無，否則立刻收刀；
+    /// 玩家在近距離補血（BossController.TargetHealing）時 healPunishMove（斜砍）權重 +healPunishBonus。命中結果從 BossController.OnMoveHit 拿。
     /// 姿勢交給同物件的 BerserkerCatPoser（架式、踱步）；招式自己的肢體提示由招式處理。
     /// 距離分級從狂戰貓的身體表面（BossController.BodyRadius）量到玩家中心。
     /// </summary>
@@ -48,6 +52,8 @@ namespace BossFight.Boss
             SlowApproaching,
             /// <summary>暈眩中（結束後進入回整）。</summary>
             Stunned,
+            /// <summary>理毛嘲諷（命中擊飛之後，T39）。</summary>
+            Taunting,
         }
 
         /// <summary>這次抽選的一個候選（Debug 面板顯示）。</summary>
@@ -101,6 +107,11 @@ namespace BossFight.Boss
         public bool BareHandUsed { get; private set; }
         /// <summary>這次連段已經擲過刃。</summary>
         public bool ThrownThisCombo { get; private set; }
+        /// <summary>下一次抽選要加權的招式（被格擋的派生）；沒有時是 null。</summary>
+        public BerserkerCatMoveData PendingBonusMove => pendingBonusMove;
+        /// <summary>上一招的命中結果（Debug 面板）：被格擋、命中擊飛。</summary>
+        public bool LastMoveBlocked { get; private set; }
+        public bool LastMoveLaunched { get; private set; }
 
         BossController boss;
         readonly List<CandidateView> candidates = new List<CandidateView>();
@@ -112,6 +123,11 @@ namespace BossFight.Boss
         bool breatherPending;
         BerserkerCatRange activityRange;
         float paceSign = 1f;
+        // 派生（T39）：這一招的命中結果、下一次抽選的加權、命中擊飛後的理毛或收刀
+        bool moveBlocked, moveLaunched, launchFollowUp;
+        BerserkerCatMoveData pendingBonusMove, activeBonusMove;
+        float pendingBonusWeight, activeBonusWeight;
+        string pendingBonusReason, activeBonusReason;
 
         void Awake()
         {
@@ -123,12 +139,14 @@ namespace BossFight.Boss
         {
             boss.OnStateChanged += HandleStateChanged;
             boss.OnMoveFinished += HandleMoveFinished;
+            boss.OnMoveHit += HandleMoveHit;
         }
 
         void OnDisable()
         {
             boss.OnStateChanged -= HandleStateChanged;
             boss.OnMoveFinished -= HandleMoveFinished;
+            boss.OnMoveHit -= HandleMoveHit;
         }
 
         /// <summary>擲刃把刀插在哪裡（取刀技回到這裡）。T37 由假擲刃設定，T40 換成場上的刀。</summary>
@@ -165,6 +183,11 @@ namespace BossFight.Boss
                     return false;
                 case Activity.PullingOut:
                     if (ActivityTime >= data.pullOutTime) EnterStance(BerserkerCatStance.RightBack, "拔刀");
+                    return false;
+                case Activity.Taunting:
+                    if (ActivityTime < ActivityDuration) return false;
+                    if (poser != null) poser.SetAction(BerserkerCatAction.None);
+                    EnterStance(BerserkerCatStance.None, "理毛");
                     return false;
                 case Activity.Holding:
                     boss.FaceTarget(dt);
@@ -209,6 +232,31 @@ namespace BossFight.Boss
                 StartMoving(Activity.Breather, boss.Phase.RandomInterval(), range);
                 return false;
             }
+
+            // 命中擊飛：不接攻擊，理毛嘲諷或收刀
+            if (launchFollowUp)
+            {
+                launchFollowUp = false;
+                if (UnityEngine.Random.value < data.tauntChance)
+                {
+                    LastChoice = "命中擊飛，理毛嘲諷";
+                    SetActivity(Activity.Taunting, data.tauntTime);
+                    if (poser != null) poser.SetAction(BerserkerCatAction.Groom);
+                }
+                else
+                {
+                    LastChoice = "命中擊飛，收刀";
+                    SetActivity(Activity.Sheathing, data.sheathTime);
+                    if (poser != null) poser.SetStance(BerserkerCatStance.None);
+                }
+                return false;
+            }
+
+            // 被格擋的加權只用在這一次抽選
+            activeBonusMove = pendingBonusMove;
+            activeBonusWeight = pendingBonusWeight;
+            activeBonusReason = pendingBonusReason;
+            pendingBonusMove = null;
 
             var entry = data.Entry(Stance);
             bool armed = Stance != BerserkerCatStance.None && Stance != BerserkerCatStance.Recover;
@@ -293,7 +341,19 @@ namespace BossFight.Boss
                     else if (m == lastMove && repeatCount >= data.sameMoveMaxRepeat) note = $"已連續 {repeatCount} 次";
                     else if (d.swordUse == BerserkerCatSwordUse.Throw && ThrownThisCombo) note = "這次連段擲過刃";
                     else if (d.swordUse == BerserkerCatSwordUse.BareHand && BareHandUsed) note = "空手限一次";
-                    return note.Length > 0 ? 0f : c.weight;
+                    if (note.Length > 0) return 0f;
+                    float w = c.weight;
+                    if (activeBonusMove != null && d == activeBonusMove && activeBonusWeight > 0f)
+                    {
+                        w += activeBonusWeight;
+                        note = $"+{activeBonusWeight:0.#}（{activeBonusReason}被擋）";
+                    }
+                    if (boss.TargetHealing && Range == BerserkerCatRange.Near && d == data.healPunishMove && data.healPunishBonus > 0f)
+                    {
+                        w += data.healPunishBonus;
+                        note += (note.Length > 0 ? " " : "") + $"+{data.healPunishBonus:0.#}（玩家補血）";
+                    }
+                    return w;
                 }
                 case BerserkerCatChoiceKind.Hold:
                 {
@@ -405,6 +465,7 @@ namespace BossFight.Boss
             switch (state)
             {
                 case BossState.Telegraph:
+                    moveBlocked = moveLaunched = false;
                     SetActivity(Activity.Attacking, 0f);
                     if (poser != null) poser.SetAction(BerserkerCatAction.None);
                     break;
@@ -412,11 +473,13 @@ namespace BossFight.Boss
                     // 暈眩不計入連段，回整後連段歸零；暈眩結束就是回整
                     EndCombo();
                     breatherPending = false;
+                    ClearDerivation();
                     EnterStance(BerserkerCatStance.Recover, "暈眩");
                     SetActivity(Activity.Stunned, 0f);
                     break;
                 case BossState.Transition:
                     EndCombo();
+                    ClearDerivation();
                     EnterStance(BerserkerCatStance.None, "轉階段");
                     break;
                 case BossState.Defeated:
@@ -450,6 +513,40 @@ namespace BossFight.Boss
                     break;
             }
             EnterStance(d.endStance, d.displayName);
+
+            // 派生：被格擋 → 下一次抽選加權；命中擊飛 → 理毛或收刀（取代下一次抽選）
+            LastMoveBlocked = moveBlocked;
+            LastMoveLaunched = moveLaunched;
+            if (moveLaunched && d.tauntIfLaunched) launchFollowUp = true;
+            else if (moveBlocked && d.bonusMoveIfBlocked != null)
+            {
+                pendingBonusMove = d.bonusMoveIfBlocked;
+                pendingBonusWeight = d.bonusWeightIfBlocked;
+                pendingBonusReason = d.displayName;
+            }
+        }
+
+        // 這一招打到玩家的結果：格擋或盾反算「被格擋」，直接命中或破防算「命中」（極大的攻擊破防時照樣擊飛）
+        void HandleMoveHit(BossMove move, HitReport report)
+        {
+            if (move != boss.CurrentMove) return;
+            switch (report.result)
+            {
+                case DamageResult.Blocked:
+                case DamageResult.Parried:
+                    moveBlocked = true;
+                    break;
+                case DamageResult.Hit:
+                case DamageResult.GuardBroken:
+                    moveLaunched = true;
+                    break;
+            }
+        }
+
+        void ClearDerivation()
+        {
+            launchFollowUp = false;
+            pendingBonusMove = activeBonusMove = null;
         }
 
         void EnterStance(BerserkerCatStance next, string via)

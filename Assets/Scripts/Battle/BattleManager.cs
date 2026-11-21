@@ -140,9 +140,12 @@ namespace BossFight.Battle
         public void BindPlayer(PlayerRig rig)
         {
             if (subscribed && playerHealth != null) playerHealth.OnDied -= HandlePlayerDied;
+            if (subscribed && player != null) player.OnActionChanged -= HandlePlayerActionChanged;
             player = rig != null ? rig.Controller : null;
             playerHealth = rig != null ? rig.Health : null;
             if (subscribed && playerHealth != null) playerHealth.OnDied += HandlePlayerDied;
+            if (subscribed && player != null) player.OnActionChanged += HandlePlayerActionChanged;
+            if (boss != null) boss.TargetHealing = false;
             if (modifiers != null && player != null) player.SetDifficulty(modifiers); // Awake 之後才換人時補套難度
         }
 
@@ -170,6 +173,7 @@ namespace BossFight.Battle
                 bossHealth.OnDefeated += HandleBossDefeated;
             }
             if (playerHealth != null) playerHealth.OnDied += HandlePlayerDied;
+            if (player != null) player.OnActionChanged += HandlePlayerActionChanged;
             subscribed = true;
         }
 
@@ -189,7 +193,14 @@ namespace BossFight.Battle
                 bossHealth.OnDefeated -= HandleBossDefeated;
             }
             if (playerHealth != null) playerHealth.OnDied -= HandlePlayerDied;
+            if (player != null) player.OnActionChanged -= HandlePlayerActionChanged;
             subscribed = false;
+        }
+
+        // 玩家在啃骨頭：轉給 Boss（Boss 不引用玩家；狂戰貓的「補血時斜砍 +20」，T39）
+        void HandlePlayerActionChanged(PlayerAction action)
+        {
+            if (boss != null) boss.TargetHealing = action == PlayerAction.Heal;
         }
 
         void Start()

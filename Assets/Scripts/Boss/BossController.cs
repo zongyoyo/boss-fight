@@ -113,6 +113,18 @@ namespace BossFight.Boss
         SeedBlast,
         /// <summary>大樹守衛：呼喚孩子。</summary>
         Summon,
+        /// <summary>狂戰貓：斜砍、反手斬揮出（T39）。</summary>
+        BerserkerSlash,
+        /// <summary>狂戰貓：上斬揮出、帶起土石。</summary>
+        BerserkerUpswing,
+        /// <summary>狂戰貓：上斬被格擋（中度震動）。</summary>
+        BerserkerUpswingClash,
+        /// <summary>狂戰貓：水平斬轉一圈。</summary>
+        BerserkerSpin,
+        /// <summary>狂戰貓：蓄力時重踏、刀尖刮地（上斬、水平斬的前搖）。</summary>
+        BerserkerScrape,
+        /// <summary>狂戰貓：刀刃反光（架刀放刀前、快速斜砍）。</summary>
+        BerserkerGlint,
     }
 
     /// <summary>一次招式的衝擊，OnMoveImpact 送出。</summary>
@@ -191,6 +203,8 @@ namespace BossFight.Boss
         /// <summary>上層提供受擊範圍與身體半徑，Boss 不引用 Player；翻滾閃避經 Hurtbox.Dodger 回報給被打方結算。</summary>
         public Collider TargetHurtbox { get; set; }
         public float TargetBodyRadius { get; set; }
+        /// <summary>目標正在補血（啃骨頭）：由上層（BattleManager）轉送，Boss 不引用玩家（T39 狂戰貓的「補血時斜砍 +20」）。</summary>
+        public bool TargetHealing { get; set; }
         /// <summary>每段範圍攻擊實際開窗的分類，供模型閃光對齊重疊的多段預警。</summary>
         public event Action<bool> OnAttackWindowOpened;
         public void NotifyAttackWindowOpened(bool canBlock) => OnAttackWindowOpened?.Invoke(canBlock);
@@ -520,7 +534,7 @@ namespace BossFight.Boss
             LastMove = choice.move;
             OnMoveChosen?.Invoke(choice);
             SetState(BossState.Telegraph);
-            OnMoveTelegraph?.Invoke(new MoveTelegraph(CurrentMove, CurrentMove.Data.canBlock, CurrentMove.TelegraphTime));
+            if (CurrentMove.SendsTelegraph) OnMoveTelegraph?.Invoke(new MoveTelegraph(CurrentMove, CurrentMove.Data.canBlock, CurrentMove.TelegraphTime));
             CurrentMove.BeginTelegraph();
         }
 

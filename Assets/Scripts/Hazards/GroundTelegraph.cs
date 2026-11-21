@@ -183,6 +183,13 @@ namespace BossFight.Hazards
             Place(groundStart, direction, new Vector2(width, length), length * 0.5f);
         }
 
+        /// <summary>移動扇形，不重設填色（預兆期間跟著 Boss 轉，T39 狂戰貓的刀）。</summary>
+        public void MoveSector(Vector3 groundCenter, Vector3 direction, float radius, float angle)
+        {
+            extra = angle;
+            Place(groundCenter, direction, new Vector2(radius * 2f, radius * 2f), 0f);
+        }
+
         /// <summary>填色進度 0..1；1 = 判定發生的瞬間。</summary>
         public void SetFill(float t) => fill = Mathf.Clamp01(t);
 

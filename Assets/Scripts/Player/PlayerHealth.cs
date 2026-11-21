@@ -227,8 +227,17 @@ namespace BossFight.Player
             {
                 OnGuardBreak?.Invoke();
             }
+            PlayAttackHitStop(info.hitStop, result);
             if (IsDead) OnDied?.Invoke();
             return new DamageOutcome(result, result == DamageResult.Parried ? stats.parryImbalance : 0f);
+        }
+
+        // 攻擊要求的畫面停頓（T39 狂戰貓上斬）：擋下停 blocked；直接命中或破防停 hit 再接慢動作。盾反只播自己的 parryHitStop
+        void PlayAttackHitStop(in HitStopSpec spec, DamageResult result)
+        {
+            if (hitStop == null || spec.IsNone) return;
+            if (result == DamageResult.Blocked) hitStop.Play(spec.blocked);
+            else if (result == DamageResult.Hit || result == DamageResult.GuardBroken) hitStop.Play(spec.hit, spec.slowMotionScale, spec.slowMotionTime);
         }
 
         /// <summary>還有骨頭、沒倒下、沒滿血就扣一根並回傳 true；回血由 PlayerController 在動作期間呼叫 Heal。</summary>

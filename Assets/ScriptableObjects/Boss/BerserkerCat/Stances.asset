@@ -35,6 +35,10 @@ MonoBehaviour:
   retrieveDistance: 2.7
   retrieveNear: {fileID: 11400000, guid: 48f66faf0ad5a6845a67f1b7ec00f453, type: 2}
   retrieveFar: {fileID: 11400000, guid: 744d16431fb84dd41831fb6789d7af5e, type: 2}
+  tauntChance: 0.5
+  tauntTime: 1.5
+  healPunishMove: {fileID: 11400000, guid: 301d8eb353089b24381ea980ea1a8c7c, type: 2}
+  healPunishBonus: 20
   stances:
   - stance: 0
     timeout: 0

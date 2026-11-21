@@ -21,6 +21,8 @@ namespace BossFight.Boss
         public string DisplayName => data != null ? data.displayName : name;
         /// <summary>招式自身的候選資格（例如召喚未滿額）；預設維持原本選招。</summary>
         public virtual bool CanChoose => true;
+        /// <summary>出招時由 BossController 送開頭的預兆（OnMoveTelegraph：預兆閃光與預兆音效）；沒有傷害的動作（狂戰貓的架刀）覆寫成 false。</summary>
+        public virtual bool SendsTelegraph => true;
 
         /// <summary>出這招的 Boss（BossController.Awake 時綁定）。</summary>
         protected BossController Boss { get; private set; }

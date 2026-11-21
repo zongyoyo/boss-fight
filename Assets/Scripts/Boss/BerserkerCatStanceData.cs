@@ -141,6 +141,16 @@ namespace BossFight.Boss
         [Tooltip("玩家離刀遠時的取刀技（瞬刃劍氣）")]
         public BerserkerCatMoveData retrieveFar;
 
+        [Header("派生（T39，企劃書「派生條件」「AI 出招邏輯」）")]
+        [Tooltip("招式命中擊飛後（tauntIfLaunched 的招）改成理毛嘲諷的機率；其餘收刀")]
+        [Range(0f, 1f)] public float tauntChance = 0.5f;
+        [Tooltip("理毛嘲諷的時間（秒），之後回到無（連段結束）")]
+        [Min(0f)] public float tauntTime = 1.5f;
+        [Tooltip("玩家在近距離補血（啃骨頭）時加權的招式（斜砍）")]
+        public BerserkerCatMoveData healPunishMove;
+        [Tooltip("玩家在近距離補血時這招的權重加多少")]
+        [Min(0f)] public float healPunishBonus = 20f;
+
         [Header("權重表（第一階段起始權重）")]
         [Tooltip("每個架式一列；沒有列的架式只會做超時處理")]
         public BerserkerCatStanceEntry[] stances = new BerserkerCatStanceEntry[0];

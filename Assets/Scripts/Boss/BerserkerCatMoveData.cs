@@ -32,6 +32,20 @@ namespace BossFight.Boss
         [Tooltip("跟重刃刀的關係：擲出（每次連段一次）、空手（每次丟出一個）、取刀")]
         public BerserkerCatSwordUse swordUse;
 
+        [Header("傷害與失衡（T39）")]
+        [Tooltip("傷害倍率（斜砍 = 1.0）；實際傷害 = BerserkerCatData.baseDamage × 這個值。BossMoveData.damage 不用")]
+        [Min(0f)] public float damageMultiplier;
+        [Tooltip("被格擋時給狂戰貓累積的失衡值（企劃書每招的「失衡值」；盾反 × 1.75 等規則在 T42 接上，在那之前沒有作用）")]
+        [Min(0f)] public float blockImbalance;
+
+        [Header("派生（T39，企劃書「派生條件」）")]
+        [Tooltip("這招被格擋或盾反後，下一次抽選時這招的權重加上 bonusWeightIfBlocked（上斬 → 跳斬）；留空 = 沒有")]
+        public BerserkerCatMoveData bonusMoveIfBlocked;
+        [Tooltip("被格擋後加的權重")]
+        [Min(0f)] public float bonusWeightIfBlocked;
+        [Tooltip("這招命中擊飛（直接命中或破防）後不接攻擊，改成理毛嘲諷或收刀（上斬、拔刃斬）；機率與時間在 BerserkerCatStanceData")]
+        public bool tauntIfLaunched;
+
         /// <summary>可以從這個架式啟動。</summary>
         public bool StartsFrom(BerserkerCatStance stance)
         {

@@ -185,6 +185,36 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 7fe9c5f063fe8354390f2ec28350155a, type: 3}
     volume: 0.6
     shake: 0
+  berserkerSlash:
+    clips:
+    - {fileID: 8300000, guid: 3416a84d8abf9a94bb178c7b8f836c77, type: 3}
+    volume: 0.7
+    shake: 0.1
+  berserkerUpswing:
+    clips:
+    - {fileID: 8300000, guid: acb6a28a046788b4a84e1536e12a4032, type: 3}
+    volume: 0.9
+    shake: 0.25
+  berserkerUpswingClash:
+    clips:
+    - {fileID: 8300000, guid: 747baf7e546b5d74f866a36d966500ea, type: 3}
+    volume: 1
+    shake: 0.45
+  berserkerSpin:
+    clips:
+    - {fileID: 8300000, guid: 9b45d159e1b684f418d328ae381b4a50, type: 3}
+    volume: 0.85
+    shake: 0.2
+  berserkerScrape:
+    clips:
+    - {fileID: 8300000, guid: cbac6794477d2ee498d36b1fd13391a1, type: 3}
+    volume: 0.6
+    shake: 0.05
+  berserkerGlint:
+    clips:
+    - {fileID: 8300000, guid: f830b237836087e418479470d3f11f3d, type: 3}
+    volume: 0.55
+    shake: 0
   saplingHurt:
     clips:
     - {fileID: 8300000, guid: 7fe9c5f063fe8354390f2ec28350155a, type: 3}

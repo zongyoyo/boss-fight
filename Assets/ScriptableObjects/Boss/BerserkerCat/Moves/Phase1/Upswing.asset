@@ -9,9 +9,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 56c10afa97f59534eb7215fa8ffc2ae2, type: 3}
+  m_Script: {fileID: 11500000, guid: 53a008f1e6081b84e931becde4915930, type: 3}
   m_Name: Upswing
-  m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.Moves.BerserkerCatPlaceholderData
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.Moves.BerserkerCatUpswingData
   displayName: "\u4E0A\u65AC"
   phase: 1
   minDistance: 0
@@ -23,7 +23,7 @@ MonoBehaviour:
   nearWeight: 0
   farWeight: 0
   telegraphTime: 0.3
-  recoveryTime: 0.4
+  recoveryTime: 0.35
   damage: 0
   canBlock: 1
   canParry: 1
@@ -31,10 +31,23 @@ MonoBehaviour:
   endStance: 3
   countsTowardCombo: 1
   swordUse: 0
-  activeTimeMin: 0.12
-  activeTimeMax: 0.12
+  damageMultiplier: 1.6
+  blockImbalance: 20
+  bonusMoveIfBlocked: {fileID: 11400000, guid: eef2b23beac7fb54c8059a717766650c, type: 2}
+  bonusWeightIfBlocked: 20
+  tauntIfLaunched: 1
+  swingTime: 0.12
+  reach: 3.8
+  arcAngle: 60
+  hitHeight: 4
+  lungeDistance: 0.45
+  lungeDuration: 0.15
+  lungeStopGap: 0.6
+  reaction: 4
+  blockPushDistance: 0
   bristleTail: 1
-  hipWiggle: 0
-  travel: 0
-  travelShare: 0.6
-  throwRange: 7.2
+  blockedHitStop: 0.1
+  launchHitStop: 0.15
+  slowMotionScale: 0.3
+  slowMotionTime: 0.3
+  sparkInterval: 0.06

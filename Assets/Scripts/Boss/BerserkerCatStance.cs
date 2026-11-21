@@ -35,6 +35,21 @@ namespace BossFight.Boss
         Stunned,
     }
 
+    /// <summary>狂戰貓招式的揮刀姿勢（BerserkerCatPoser.movePoses，T39）。往後加、不要插在中間。</summary>
+    public enum BerserkerCatMovePose
+    {
+        SlashRaise,
+        SlashFollow,
+        BackhandWindup,
+        BackhandFollow,
+        UpswingWindup,
+        UpswingThrough,
+        UpswingFollow,
+        SpinWindup,
+        SpinStrike,
+        Stumble,
+    }
+
     /// <summary>尾巴的狀態（企劃書「肢體語言提示」）。</summary>
     public enum BerserkerCatTail
     {

@@ -48,6 +48,10 @@ namespace BossFight.Boss
         public GameObject swordModel;
         [Tooltip("眼睛（紅眼閃）")]
         public Renderer[] eyes = new Renderer[0];
+        [Tooltip("刀身（架刀的微光、刀刃反光）")]
+        public Renderer[] blade = new Renderer[0];
+        [Tooltip("刀尖離握點多遠（沿刀的區域 +Y，m）；火花、刮地的位置用")]
+        [Min(0f)] public float bladeTip = 2.7f;
 
         [Header("架式（依 BerserkerCatStance 的順序：無、左上、右後、上、丟出、落地、回整）")]
         public BerserkerCatPose[] stancePoses =
@@ -81,6 +85,46 @@ namespace BossFight.Boss
         public BerserkerCatPose stunPose = BerserkerCatPose.Sword(new Vector3(0.6f, 1.85f, 0.8f), new Vector3(0.04f, -1f, 0.12f), Vector3.forward,
                                                                    0.65f, 18f, headPitch: 30f, leftHand: new Vector3(-0.4f, 0.8f, 0.5f),
                                                                    footL: 0.45f, kneelRight: true);
+
+        [Header("招式姿勢（T39，依 BerserkerCatMovePose 的順序）")]
+        public BerserkerCatPose[] movePoses =
+        {
+            // 斜砍抬手：刀舉到左上方，刀尖朝左上後、刃口朝右下前；上身往左扭
+            BerserkerCatPose.Sword(new Vector3(-0.35f, 2.4f, 0.5f), new Vector3(-0.35f, 0.9f, -0.25f), new Vector3(0.6f, -0.6f, 0.5f), 0.05f, -4f, -25f),
+            // 斜砍揮完：刀從左上砍到右前下方，左腳往前踏
+            BerserkerCatPose.Sword(new Vector3(0.85f, 1.05f, 0.45f), new Vector3(0.6f, -0.5f, 0.6f), new Vector3(0.3f, -0.8f, -0.4f), 0.2f, 14f, 22f,
+                                   leftHand: new Vector3(-0.5f, 1.4f, 0.55f), footL: 0.35f, footR: -0.2f),
+            // 反手斬翻腕：刀在右前下方、刃口翻成朝左上
+            BerserkerCatPose.Sword(new Vector3(0.95f, 1.05f, 0.1f), new Vector3(0.6f, -0.55f, 0.4f), new Vector3(-0.5f, 0.7f, 0.3f), 0.15f, 8f, 25f,
+                                   leftHand: new Vector3(-0.45f, 1.5f, 0.6f), footL: 0.25f, footR: -0.25f),
+            // 反手斬撩完：刀撩到左上方，接著回到左上架式
+            BerserkerCatPose.Sword(new Vector3(-0.35f, 2.1f, 0.55f), new Vector3(-0.6f, 0.7f, 0.2f), new Vector3(-0.2f, 0.4f, 0.9f), 0.05f, 0f, -20f,
+                                   leftHand: new Vector3(-0.6f, 1.35f, 0.35f), footL: 0.2f, footR: 0.1f),
+            // 上斬蓄力：重踏，刀尖拖在右後方地上，上身往右扭、壓低
+            BerserkerCatPose.Sword(new Vector3(0.9f, 0.95f, -0.45f), new Vector3(0.35f, -0.55f, -0.75f), Vector3.down, 0.32f, 16f, 30f,
+                                   leftHand: new Vector3(-0.45f, 1.3f, 0.6f), footL: 0.45f, footR: -0.3f),
+            // 上斬經過：刀從身後貼地掃到正前方下方（雙手）
+            BerserkerCatPose.Sword(new Vector3(0.2f, 1.1f, 0.85f), new Vector3(0.1f, -0.5f, 0.85f), Vector3.forward, 0.25f, 18f, 5f, twoHanded: true,
+                                   footL: 0.45f, footR: -0.3f),
+            // 上斬揮完：刀高舉在面前上方，身體挺直
+            BerserkerCatPose.Sword(new Vector3(0.05f, 2.25f, 0.8f), new Vector3(0f, 0.95f, 0.3f), new Vector3(0f, 0.3f, -1f), 0f, -6f, 0f, twoHanded: true,
+                                   headPitch: -10f, footL: 0.3f, footR: -0.2f),
+            // 水平斬後伸：刀往右後方更後面伸、刀尖拖地，上身大幅往右扭
+            BerserkerCatPose.Sword(new Vector3(0.8f, 1.1f, -0.7f), new Vector3(0.3f, -0.25f, -0.92f), Vector3.left, 0.28f, 10f, 45f,
+                                   leftHand: new Vector3(-0.4f, 1.4f, 0.55f), footL: 0.4f, footR: -0.35f),
+            // 水平斬出手：刀水平伸在右邊，跟著身體轉一整圈
+            BerserkerCatPose.Sword(new Vector3(0.95f, 1.25f, 0.2f), new Vector3(0.97f, -0.12f, 0.12f), Vector3.forward, 0.25f, 6f, -10f,
+                                   leftHand: new Vector3(-0.6f, 1.35f, 0.2f), footL: 0.2f, footR: -0.2f),
+            // 踉蹌：轉完收不住，刀尖拖地、甩頭
+            BerserkerCatPose.Sword(new Vector3(0.75f, 1f, 0.45f), new Vector3(0.25f, -0.4f, 0.88f), Vector3.down, 0.22f, 18f, -12f,
+                                   footL: -0.2f, footR: 0.3f, headShake: true),
+        };
+
+        [Header("刀身（架刀微光、刀刃反光）")]
+        [ColorUsage(true, true)] public Color bladeGlowColor = new Color(0.6f, 0.65f, 0.75f, 1f);
+        [ColorUsage(true, true)] public Color bladeGlintColor = new Color(6f, 6f, 5.5f, 1f);
+        [Tooltip("一次反光的時間（秒）")]
+        [Min(0.01f)] public float bladeGlintTime = 0.25f;
 
         [Header("姿勢切換")]
         [Tooltip("架式之間平滑過去的速度（越大越快）")]
@@ -176,6 +220,16 @@ namespace BossFight.Boss
         Vector3 flinchAxis = Vector3.right, fallAxis = Vector3.right;
         float flinchStrength, flinchTimer, fallWeight;
         bool fallen;
+        // 招式姿勢（T39）：有就蓋過架式；Swing 期間照時間掃過去（經過 via），不經過平滑
+        int movePose = -1, swingVia = -1;
+        bool swinging;
+        BerserkerCatPose swingFrom;
+        float swingTime, swingDuration, swingViaShare;
+        // 水平斬的整圈：模型額外的轉角（度）
+        float spinAngle, spinTotal, spinTime, spinDuration;
+        bool bladeGlow, bladeLit;
+        float bladeGlintTimer;
+        MaterialPropertyBlock bladeBlock;
         MaterialPropertyBlock eyeBlock;
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         static readonly int EmissionId = Shader.PropertyToID("_EmissionColor");
@@ -185,6 +239,8 @@ namespace BossFight.Boss
         public BerserkerCatTail Tail => tailState;
         public bool EarsFlat => earsFlat;
         public bool HipWiggle => hipWiggle;
+        /// <summary>刀尖目前的世界座標（刀刮地的火花、塵土用）。</summary>
+        public Vector3 SwordTip => sword != null ? sword.TransformPoint(0f, bladeTip, 0f) : transform.position;
 
         /// <summary>換架式：刀、身體平滑轉到那個架式的姿勢。</summary>
         public void SetStance(BerserkerCatStance value) => stance = value;
@@ -237,6 +293,54 @@ namespace BossFight.Boss
             earsFlat = hipWiggle = false;
         }
 
+        /// <summary>目前蓋在架式上的招式姿勢；沒有時是 null。</summary>
+        public BerserkerCatMovePose? MovePose => movePose >= 0 ? (BerserkerCatMovePose?)movePose : null;
+
+        /// <summary>招式姿勢（T39）：蓋過架式的姿勢，平滑過去（蓄力、翻腕）。</summary>
+        public void SetMovePose(BerserkerCatMovePose pose)
+        {
+            swinging = false;
+            movePose = (int)pose;
+        }
+
+        /// <summary>揮刀：duration 秒內從目前的姿勢照時間掃到 to（先快後慢）；有 via 時先在 viaShare 的時間掃到 via 再到 to，控制刀走的弧線。之後停在 to。</summary>
+        public void Swing(BerserkerCatMovePose to, float duration, BerserkerCatMovePose? via = null, float viaShare = 0.5f)
+        {
+            EnsureInitialized();
+            swingFrom = current;
+            movePose = (int)to;
+            swingVia = via.HasValue ? (int)via.Value : -1;
+            swingViaShare = Mathf.Clamp(viaShare, 0.05f, 0.95f);
+            swingTime = 0f;
+            swingDuration = Mathf.Max(0.01f, duration);
+            swinging = true;
+        }
+
+        /// <summary>收掉招式姿勢、整圈旋轉與刀身微光，平滑回到目前的架式。</summary>
+        public void ClearMovePose()
+        {
+            movePose = -1;
+            swinging = false;
+            spinDuration = 0f;
+            spinAngle = 0f;
+            bladeGlow = false;
+        }
+
+        /// <summary>整隻貓沿身體軸轉 turns 圈（水平斬；從右往前往左轉），duration 秒，先快後慢。</summary>
+        public void Spin(float duration, float turns)
+        {
+            spinTotal = -360f * turns;
+            spinTime = 0f;
+            spinDuration = Mathf.Max(0.01f, duration);
+            spinAngle = 0f;
+        }
+
+        /// <summary>刀身微光（架刀維持期間）。</summary>
+        public void SetBladeGlow(bool on) => bladeGlow = on;
+
+        /// <summary>刀刃反光一閃（架刀放刀前、快速斜砍）。</summary>
+        public void GlintBlade() => bladeGlintTimer = bladeGlintTime;
+
         /// <summary>頭暈：單膝跪地插刀；結束時回到原本的架式（T42 起由流程換成回整）。</summary>
         public void SetStunned(bool on)
         {
@@ -265,6 +369,7 @@ namespace BossFight.Boss
         BerserkerCatPose TargetPose()
         {
             if (action == BerserkerCatAction.Stunned) return stunPose;
+            if (movePose >= 0 && movePoses != null && movePose < movePoses.Length) return movePoses[movePose];
             if (action == BerserkerCatAction.Groom) return groomPose;
             int i = (int)stance;
             return stancePoses != null && i >= 0 && i < stancePoses.Length ? stancePoses[i] : default;
@@ -287,7 +392,8 @@ namespace BossFight.Boss
             float ke = 1f - Mathf.Exp(-earSpeed * dt);
 
             var target = TargetPose();
-            Blend(ref current, target, k);
+            if (swinging && action != BerserkerCatAction.Stunned) TickSwing(dt, target);
+            else Blend(ref current, target, k);
             swordVisible = target.swordInHand;
             twoHandWeight = Mathf.Lerp(twoHandWeight, target.twoHanded ? 1f : 0f, k);
             kneelWeight = Mathf.Lerp(kneelWeight, target.kneelRight ? 1f : 0f, k);
@@ -308,6 +414,53 @@ namespace BossFight.Boss
             ApplyArms();
             ApplyLegs(phase);
             ApplyEyes(dt);
+            ApplyBlade(dt);
+        }
+
+        // 揮刀：照時間掃過去（先快後慢），不經過平滑；有 via 時分兩段
+        void TickSwing(float dt, in BerserkerCatPose target)
+        {
+            swingTime += dt;
+            float u = Mathf.Clamp01(swingTime / swingDuration);
+            float e = 1f - (1f - u) * (1f - u);
+            var c = swingFrom;
+            if (swingVia >= 0 && swingVia < movePoses.Length)
+            {
+                if (e < swingViaShare) Blend(ref c, movePoses[swingVia], e / swingViaShare);
+                else
+                {
+                    c = movePoses[swingVia];
+                    Blend(ref c, target, (e - swingViaShare) / (1f - swingViaShare));
+                }
+            }
+            else Blend(ref c, target, e);
+            current = c;
+            if (u >= 1f) swinging = false;
+        }
+
+        void ApplyBlade(float dt)
+        {
+            if (blade == null || blade.Length == 0) return;
+            bool glinting = bladeGlintTimer > 0f;
+            bladeGlintTimer = Mathf.Max(0f, bladeGlintTimer - dt);
+            bool lit = glinting || bladeGlow;
+            if (!lit && !bladeLit) return;
+            bladeLit = lit;
+            if (bladeBlock == null) bladeBlock = new MaterialPropertyBlock();
+            float t = glinting ? Mathf.Sin(Mathf.Clamp01(bladeGlintTimer / bladeGlintTime) * Mathf.PI) : 0f; // 亮起再暗下
+            Color c = Color.Lerp(bladeGlow ? bladeGlowColor : Color.black, bladeGlintColor, t);
+            foreach (var r in blade)
+            {
+                if (r == null) continue;
+                if (!lit)
+                {
+                    r.SetPropertyBlock(null);
+                    continue;
+                }
+                r.GetPropertyBlock(bladeBlock);
+                bladeBlock.SetColor(EmissionId, c);
+                r.SetPropertyBlock(bladeBlock);
+            }
         }
 
         static void Blend(ref BerserkerCatPose c, in BerserkerCatPose t, float k)
@@ -333,7 +486,19 @@ namespace BossFight.Boss
             float u = 1f - flinchTimer / flinchTime;
             float f = flinchTimer > 0f ? Mathf.Cos(u * Mathf.PI * 1.5f) * (1f - u) * flinchStrength : 0f;
             fallWeight = Mathf.MoveTowards(fallWeight, fallen ? 1f : 0f, dt / fallTime);
-            model.localRotation = Quaternion.AngleAxis(fallAngle * fallWeight * fallWeight, fallAxis) * Quaternion.AngleAxis(flinchAngle * f, flinchAxis);
+            if (spinDuration > 0f)
+            {
+                spinTime += dt;
+                float s = Mathf.Clamp01(spinTime / spinDuration);
+                spinAngle = spinTotal * (1f - (1f - s) * (1f - s));
+                if (s >= 1f)
+                {
+                    spinDuration = 0f;
+                    spinAngle = 0f; // 轉滿整圈，回到原本的朝向
+                }
+            }
+            model.localRotation = Quaternion.AngleAxis(fallAngle * fallWeight * fallWeight, fallAxis) * Quaternion.AngleAxis(flinchAngle * f, flinchAxis)
+                                  * Quaternion.Euler(0f, spinAngle, 0f);
             float squash = flinchSquash * Mathf.Max(0f, f);
             model.localScale = new Vector3(1f + squash * 0.5f, 1f - squash, 1f + squash * 0.5f);
         }

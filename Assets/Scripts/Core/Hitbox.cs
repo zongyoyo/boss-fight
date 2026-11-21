@@ -11,6 +11,7 @@ namespace BossFight.Core
     /// 形狀用本物件的區域座標；玩法數值由攻擊方從 ScriptableObject 讀出後用 SetBox / SetSphere / SetCylinder 設定。
     /// Cylinder 是直立的圓柱（假設物件沒有傾斜），內半徑 &gt; 0 時中間是空的，變成環（衝擊波）；
     /// 判斷用 Hurtbox 的 bounds 在水平面上和 [內半徑, 半徑] 有沒有重疊。
+    /// Cylinder 可以再限制角度（arcAngle &lt; 360，T39 狂戰貓的扇形刀光）：以本物件的前方（+Z）為中心左右各 arcAngle / 2，目標的 bounds 碰到扇形就算。
     /// </summary>
     [DisallowMultipleComponent]
     public class Hitbox : MonoBehaviour
@@ -33,6 +34,8 @@ namespace BossFight.Core
         [Min(0f)] [SerializeField] float height = 1f;
         [Tooltip("Cylinder 的內半徑；0 = 實心圓柱，大於 0 = 環")]
         [Min(0f)] [SerializeField] float innerRadius;
+        [Tooltip("Cylinder 的張角（度）：以前方為中心的扇形；360 = 整圈")]
+        [Range(0f, 360f)] [SerializeField] float arcAngle = 360f;
 
         /// <summary>打到一個目標並結算完。</summary>
         public event Action<HitReport> OnHit;
@@ -72,6 +75,14 @@ namespace BossFight.Core
             radius = outer;
             height = cylinderHeight;
             innerRadius = Mathf.Clamp(inner, 0f, outer);
+            arcAngle = 360f;
+        }
+
+        /// <summary>直立的扇形柱：以本物件前方（+Z）為中心張開 angle 度、半徑 outer（從 localCenter 量）。</summary>
+        public void SetSector(Vector3 localCenter, float outer, float cylinderHeight, float angle)
+        {
+            SetCylinder(localCenter, outer, cylinderHeight);
+            arcAngle = Mathf.Clamp(angle, 0f, 360f);
         }
 
         /// <summary>執行期才生成的判定（Hazard）用：指定攻擊方的根物件。</summary>
@@ -146,7 +157,13 @@ namespace BossFight.Core
             Bounds b = col.bounds;
             float d = new Vector2(b.center.x - c.x, b.center.z - c.z).magnitude;
             float e = Mathf.Max(b.extents.x, b.extents.z);
-            return d - e <= WorldRadius(radius) && d + e >= WorldRadius(innerRadius);
+            if (d - e > WorldRadius(radius) || d + e < WorldRadius(innerRadius)) return false;
+            if (arcAngle >= 360f || d <= e) return true;
+            // 扇形：目標中心偏離前方的角度，扣掉 bounds 的張角
+            Vector3 forward = transform.forward;
+            float angle = Vector2.Angle(new Vector2(forward.x, forward.z), new Vector2(b.center.x - c.x, b.center.z - c.z));
+            float slack = Mathf.Asin(Mathf.Clamp01(e / d)) * Mathf.Rad2Deg;
+            return angle - slack <= arcAngle * 0.5f;
         }
 
         void OnDrawGizmos()

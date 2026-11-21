@@ -105,7 +105,7 @@ namespace BossFight.DebugTools
             typeof(BossStats).IsAssignableFrom(t) || typeof(BossPhaseData).IsAssignableFrom(t) ||
             typeof(BossMoveData).IsAssignableFrom(t) || typeof(GuardianBattleData).IsAssignableFrom(t) ||
             typeof(TrainingSaplingData).IsAssignableFrom(t) || typeof(DaisyMentorData).IsAssignableFrom(t) ||
-            typeof(BerserkerCatStanceData).IsAssignableFrom(t);
+            typeof(BerserkerCatStanceData).IsAssignableFrom(t) || typeof(BerserkerCatData).IsAssignableFrom(t);
 
         IBattleDebugTarget Target => battle as IBattleDebugTarget;
 
@@ -123,20 +123,21 @@ namespace BossFight.DebugTools
             /// <summary>套用修正後的實際值（玩家數值）；null = 沒有修正的概念。</summary>
             public Func<float> actual;
 
-            /// <summary>欄位是 int（連段上限這類）：顯示與寫入時四捨五入。</summary>
-            public bool IsInt => field.FieldType == typeof(int);
+            /// <summary>欄位是 int（連段上限這類）或 enum（受擊反應等級，用數字調）：顯示與寫入時四捨五入。</summary>
+            public bool IsInt => field.FieldType == typeof(int) || field.FieldType.IsEnum;
             public float Value => Read(clone);
             public float Original => Read(original);
             public bool Changed => !Mathf.Approximately(Value, Original);
 
-            float Read(ScriptableObject so) => IsInt ? (int)field.GetValue(so) : (float)field.GetValue(so);
+            float Read(ScriptableObject so) => IsInt ? Convert.ToInt32(field.GetValue(so)) : (float)field.GetValue(so);
 
             public void Set(float value)
             {
                 if (IsInt) value = Mathf.Round(value);
                 float old = Value;
                 if (Mathf.Approximately(old, value)) return;
-                if (IsInt) field.SetValue(clone, (int)value);
+                if (field.FieldType.IsEnum) field.SetValue(clone, Enum.ToObject(field.FieldType, (int)value));
+                else if (IsInt) field.SetValue(clone, (int)value);
                 else field.SetValue(clone, value);
                 onChanged?.Invoke(old, value);
             }
@@ -397,9 +398,9 @@ namespace BossFight.DebugTools
         {
             if (clone == null || !originalOf.TryGetValue(clone, out var original)) return null;
             var field = clone.GetType().GetField(fieldName, BindingFlags.Instance | BindingFlags.Public);
-            if (field == null || (field.FieldType != typeof(float) && field.FieldType != typeof(int)))
+            if (field == null || (field.FieldType != typeof(float) && field.FieldType != typeof(int) && !field.FieldType.IsEnum))
             {
-                Debug.LogWarning($"[Balance] {clone.GetType().Name} 沒有 float 或 int 欄位 {fieldName}");
+                Debug.LogWarning($"[Balance] {clone.GetType().Name} 沒有 float、int 或 enum 欄位 {fieldName}");
                 return null;
             }
             var knob = new Knob { label = text, original = original, clone = clone, field = field, min = min, step = step };
@@ -466,6 +467,11 @@ namespace BossFight.DebugTools
                 AddKnob(c, "踱步速度 (m/s)", stances, nameof(BerserkerCatStanceData.paceSpeed), 0f, 6f, 0.1f);
                 AddKnob(c, "逼近速度 (m/s)", stances, nameof(BerserkerCatStanceData.approachSpeed), 0f, 10f, 0.1f);
                 AddKnob(c, "四足衝刺速度 (m/s)", stances, nameof(BerserkerCatStanceData.dashSpeed), 0f, 15f, 0.1f);
+                AddKnob(c, "命中擊飛後理毛機率", stances, nameof(BerserkerCatStanceData.tauntChance), 0f, 1f, 0.05f);
+                AddKnob(c, "理毛嘲諷 (s)", stances, nameof(BerserkerCatStanceData.tauntTime), 0f, 5f, 0.1f);
+                AddKnob(c, "補血時斜砍 +", stances, nameof(BerserkerCatStanceData.healPunishBonus), 0f, 100f, 1f);
+                var catData = FindClone<BerserkerCatData>();
+                if (catData != null) AddKnob(c, "基準傷害（斜砍 1.0 倍）", catData, nameof(BerserkerCatData.baseDamage), 0f, 60f, 0.5f);
             }
 
             if (boss != null)
@@ -476,7 +482,8 @@ namespace BossFight.DebugTools
                     if (d == null) continue;
                     var m = new Section { title = $"[{d.phase}] {d.displayName}", foldable = true };
                     sections[3].Add(m);
-                    AddKnob(m, d is TornadoData ? "每跳傷害" : "傷害", d, nameof(BossMoveData.damage), 0f, 100f, 1f);
+                    if (d is BerserkerCatMoveData cat) AddBerserkerCatMoveKnobs(m, cat);
+                    else AddKnob(m, d is TornadoData ? "每跳傷害" : "傷害", d, nameof(BossMoveData.damage), 0f, 100f, 1f);
                     if (d is PawSwipeData paw)
                     {
                         if (paw.enhancedFinisher)
@@ -550,6 +557,46 @@ namespace BossFight.DebugTools
         }
 
         // 大樹守衛招式：只列這一招有用到的欄位（資產裡是 0 的不列）
+        // 狂戰貓的招式（T39）：傷害倍率、失衡值、各段時間、範圍、踏步、受擊反應等級、上斬的停頓；冷卻、預兆、破綻在後面共通的欄位
+        void AddBerserkerCatMoveKnobs(Section m, BerserkerCatMoveData d)
+        {
+            AddKnob(m, "傷害倍率（× 基準傷害）", d, nameof(BerserkerCatMoveData.damageMultiplier), 0f, 5f, 0.05f);
+            AddKnob(m, "被格擋失衡值（T42 起有作用）", d, nameof(BerserkerCatMoveData.blockImbalance), 0f, 60f, 1f);
+            if (d.bonusMoveIfBlocked != null)
+                AddKnob(m, $"被格擋後{d.bonusMoveIfBlocked.displayName} +", d, nameof(BerserkerCatMoveData.bonusWeightIfBlocked), 0f, 100f, 1f);
+            switch (d)
+            {
+                case BerserkerCatGuardData guard:
+                    AddKnob(m, "維持 最短 (s)", guard, nameof(BerserkerCatGuardData.holdTimeMin), 0f, 5f, 0.05f);
+                    AddKnob(m, "維持 最長 (s)", guard, nameof(BerserkerCatGuardData.holdTimeMax), 0f, 5f, 0.05f);
+                    AddKnob(m, "放刀前反光 (s)", guard, nameof(BerserkerCatGuardData.glintLead), 0f, 1f, 0.01f);
+                    break;
+                case BerserkerCatSwordData sword:
+                    AddKnob(m, "揮刀＝判定 (s)", sword, nameof(BerserkerCatSwordData.swingTime), 0.01f, 1f, 0.01f);
+                    AddKnob(m, "範圍半徑 (m)", sword, nameof(BerserkerCatSwordData.reach), 0f, 8f, 0.05f);
+                    AddKnob(m, "範圍張角", sword, nameof(BerserkerCatSwordData.arcAngle), 0f, 360f, 5f);
+                    AddKnob(m, "往前踏 (m)", sword, nameof(BerserkerCatSwordData.lungeDistance), 0f, 3f, 0.05f);
+                    AddKnob(m, "踏步時間 (s)", sword, nameof(BerserkerCatSwordData.lungeDuration), 0.01f, 0.5f, 0.01f);
+                    AddKnob(m, "受擊反應（1 小 2 中 3 大 4 極大）", sword, nameof(BerserkerCatSwordData.reaction), 0f, 6f, 1f);
+                    if (sword is BerserkerCatSlashData slash)
+                    {
+                        AddKnob(m, "快速版預兆 (s)", slash, nameof(BerserkerCatSlashData.quickTelegraphTime), 0f, 1f, 0.01f);
+                        AddKnob(m, "突進距離 (m)", slash, nameof(BerserkerCatSlashData.dashDistance), 0f, 5f, 0.05f);
+                        AddKnob(m, "突進時間 (s)", slash, nameof(BerserkerCatSlashData.dashDuration), 0.01f, 0.5f, 0.01f);
+                    }
+                    if (sword is BerserkerCatUpswingData up)
+                    {
+                        AddKnob(m, "被擋停頓 (s)", up, nameof(BerserkerCatUpswingData.blockedHitStop), 0f, 0.5f, 0.01f);
+                        AddKnob(m, "擊飛停頓 (s)", up, nameof(BerserkerCatUpswingData.launchHitStop), 0f, 0.5f, 0.01f);
+                        AddKnob(m, "慢動作倍速", up, nameof(BerserkerCatUpswingData.slowMotionScale), 0.05f, 1f, 0.05f);
+                        AddKnob(m, "慢動作 (s)", up, nameof(BerserkerCatUpswingData.slowMotionTime), 0f, 1f, 0.05f);
+                    }
+                    if (sword is BerserkerCatHorizontalSlashData spin)
+                        AddKnob(m, "圈數", spin, nameof(BerserkerCatHorizontalSlashData.turns), 1f, 3f, 1f);
+                    break;
+            }
+        }
+
         void AddGuardianMoveKnobs(Section m, GuardianMoveData g)
         {
             void Optional(string text, string field, float value, float max, float step)

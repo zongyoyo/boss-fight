@@ -3,6 +3,26 @@ using UnityEngine;
 namespace BossFight.Core
 {
     /// <summary>
+    /// 攻擊要求被打方播的畫面停頓（T39，只有狂戰貓的上斬用；企劃書只開放這招）：被擋下時停 blocked 秒；
+    /// 直接命中（含破防）時停 hit 秒，接著 slowMotionScale 倍速的慢動作 slowMotionTime 秒（真實時間）。全 0 = 不停頓（預設）。
+    /// 盾反照舊只播被打方自己的停頓（PlayerStats.parryHitStop），不疊加這裡的值。數值來自攻擊方 SO。
+    /// </summary>
+    [System.Serializable]
+    public struct HitStopSpec
+    {
+        [Tooltip("被擋下（Blocked）時的停頓（秒）")]
+        [Min(0f)] public float blocked;
+        [Tooltip("直接命中或破防時的停頓（秒）")]
+        [Min(0f)] public float hit;
+        [Tooltip("命中停頓之後的慢動作倍速；1 = 不放慢")]
+        [Range(0.05f, 1f)] public float slowMotionScale;
+        [Tooltip("慢動作持續（秒，真實時間）；0 = 沒有慢動作")]
+        [Min(0f)] public float slowMotionTime;
+
+        public bool IsNone => blocked <= 0f && hit <= 0f && slowMotionTime <= 0f;
+    }
+
+    /// <summary>
     /// 一次攻擊的內容：攻擊方從 ScriptableObject 讀出數值填好，交給被打方的 IDamageable 結算。
     /// 格擋與盾反要看攻擊從哪個方向來，所以帶著來源位置；經過 Hitbox 時由 Hitbox 填入攻擊方的位置。
     /// 失衡值只是跟著攻擊送過去，累積與頭暈由 Boss 端處理（BossStagger）。
@@ -35,12 +55,14 @@ namespace BossFight.Core
         public readonly HitReaction reaction;
         /// <summary>被格擋時的推開距離 (m)，覆寫被打方的預設（例如上斬格擋後滑 3.6 m）；0 = 不覆寫。數值來自攻擊方 SO。</summary>
         public readonly float blockPushDistance;
+        /// <summary>要被打方播的畫面停頓（T39）；預設不停頓。</summary>
+        public readonly HitStopSpec hitStop;
 
         public DamageInfo(float damage, bool canBlock, bool canParry, float imbalance,
                           Vector3 sourcePosition = default, GameObject source = null, float blockStaminaMultiplier = 1f,
                           bool isExecution = false, bool ignoreInvulnerability = false, bool ignoreDefense = false,
                           float pushDistance = 0f, float pushDuration = 0f,
-                          HitReaction reaction = HitReaction.Default, float blockPushDistance = 0f)
+                          HitReaction reaction = HitReaction.Default, float blockPushDistance = 0f, HitStopSpec hitStop = default)
         {
             this.damage = damage;
             this.canBlock = canBlock;
@@ -56,22 +78,28 @@ namespace BossFight.Core
             this.pushDuration = pushDuration;
             this.reaction = reaction;
             this.blockPushDistance = blockPushDistance;
+            this.hitStop = hitStop;
         }
 
         /// <summary>換掉來源位置與物件，其他不變。</summary>
         public DamageInfo WithSource(Vector3 position, GameObject sourceObject) =>
             new DamageInfo(damage, canBlock, canParry, imbalance, position, sourceObject, blockStaminaMultiplier, isExecution,
-                           ignoreInvulnerability, ignoreDefense, pushDistance, pushDuration, reaction, blockPushDistance);
+                           ignoreInvulnerability, ignoreDefense, pushDistance, pushDuration, reaction, blockPushDistance, hitStop);
 
         /// <summary>換掉受擊反應等級與格擋推開距離（0 = 不覆寫），其他不變。</summary>
         public DamageInfo WithReaction(HitReaction value, float blockPush = 0f) =>
             new DamageInfo(damage, canBlock, canParry, imbalance, sourcePosition, source, blockStaminaMultiplier, isExecution,
-                           ignoreInvulnerability, ignoreDefense, pushDistance, pushDuration, value, blockPush);
+                           ignoreInvulnerability, ignoreDefense, pushDistance, pushDuration, value, blockPush, hitStop);
+
+        /// <summary>換掉要被打方播的畫面停頓，其他不變。</summary>
+        public DamageInfo WithHitStop(in HitStopSpec value) =>
+            new DamageInfo(damage, canBlock, canParry, imbalance, sourcePosition, source, blockStaminaMultiplier, isExecution,
+                           ignoreInvulnerability, ignoreDefense, pushDistance, pushDuration, reaction, blockPushDistance, value);
 
         /// <summary>換掉格擋時的耐力倍率，其他不變。</summary>
         public DamageInfo WithBlockStaminaMultiplier(float multiplier) =>
             new DamageInfo(damage, canBlock, canParry, imbalance, sourcePosition, source, multiplier, isExecution,
-                           ignoreInvulnerability, ignoreDefense, pushDistance, pushDuration, reaction, blockPushDistance);
+                           ignoreInvulnerability, ignoreDefense, pushDistance, pushDuration, reaction, blockPushDistance, hitStop);
     }
 
     /// <summary>被打方結算一次攻擊的結果，會回報給攻擊方（例如 Boss 被盾反時加失衡）。</summary>
