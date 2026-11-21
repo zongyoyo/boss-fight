@@ -5,7 +5,7 @@ namespace BossFight.Player
 {
     /// <summary>
     /// 刀盾狗的程序化動畫（不用 Animator Controller）：走路擺腿、身體搖擺、舉盾、翻滾、空中收腿、搖尾巴（有尾巴時），
-    /// 以及三段連擊、蓄力與重擊、處決、啃骨頭、破防、受擊、盾反、倒地、空中被打飛的後空翻，受擊後的無敵時間會閃爍；休息區的營火會叫它坐下（SetSitting，T21）。
+    /// 以及三段連擊、蓄力與重擊、處決、啃骨頭、破防、受擊、盾反、倒地、空中被打飛的後空翻、中級硬直、仰躺倒地與起身、被壓制（T38），受擊後的無敵時間會閃爍；休息區的營火會叫它坐下（SetSitting，T21）。
     /// 只改各關節 pivot 的 localRotation / localPosition（骨頭另外改大小），pivot 由 Editor/DaoDunDogBuilder 建立並指派。
     /// 狀態讀 PlayerController 與 PlayerAttack；受擊與盾反訂閱 PlayerHealth 的事件。這裡的數字全是視覺參數。
     /// </summary>
@@ -165,6 +165,12 @@ namespace BossFight.Player
         [Tooltip("側躺後往下沉，讓身體貼地 (m)")]
         public float deathSink = 0.1f;
 
+        [Header("倒地與壓制（T38）")]
+        [Tooltip("往後倒成仰躺的時間（秒）；起身照 PlayerStats.knockdownGetUpTime")]
+        [Min(0.01f)] public float knockdownFallTime = 0.2f;
+        [Tooltip("仰躺時往下沉，讓背貼地 (m)")]
+        public float knockdownSink = 0.1f;
+
         [Header("翻滾")]
         [Tooltip("翻滾時模型繞這個點（角色局部座標）轉一圈，約在身體中心")]
         public Vector3 rollPivot = new Vector3(0f, 0.6f, 0f);
@@ -186,7 +192,7 @@ namespace BossFight.Player
         Quaternion modelRest, bodyRest, headRest, armRRest, armLRest, legRRest, legLRest, tailRest, swordRest, boneRest;
         Quaternion shieldRestInBody;
         Vector3 modelRestPos, bodyRestPos, boneRestScale;
-        float phase, moveWeight, airWeight, blockWeight, guardBreakWeight, healWeight, deathWeight, sitWeight;
+        float phase, moveWeight, airWeight, blockWeight, guardBreakWeight, healWeight, deathWeight, sitWeight, lieWeight;
         bool sitting;
         float cinematicLying;
         /// <summary>健康角色的演出躺姿權重，不改血量或動作狀態。</summary>
@@ -287,6 +293,11 @@ namespace BossFight.Player
             healWeight = Mathf.MoveTowards(healWeight, action == PlayerAction.Heal ? 1f : 0f, dt * 8f);
             deathWeight = Mathf.MoveTowards(deathWeight, action == PlayerAction.Dead ? 1f : 0f, dt / deathFallTime);
             hurtTimer = Mathf.Max(0f, hurtTimer - dt);
+            // 中級硬直（T38）：整段維持受擊後仰
+            if (c != null && c.IsStaggered) hurtTimer = hurtRecoverTime;
+            // 倒地、壓制（T38）：往後倒得快；起身照 PlayerController 的進度
+            float lyingTarget = c != null ? c.LyingWeight : 0f;
+            lieWeight = lyingTarget > lieWeight ? Mathf.MoveTowards(lieWeight, lyingTarget, dt / knockdownFallTime) : lyingTarget;
             parryTimer = Mathf.Max(0f, parryTimer - dt);
             sitWeight = Mathf.MoveTowards(sitWeight, sitting ? 1f : 0f, dt * sitBlendSpeed);
             float sit = Mathf.SmoothStep(0f, 1f, sitWeight);
@@ -296,7 +307,7 @@ namespace BossFight.Player
             float bob = Mathf.Abs(Mathf.Cos(phase * 2f * Mathf.PI)) * bobHeight * moveWeight;
             float breathe = Mathf.Sin(Time.time * 2.2f) * 0.012f * (1f - moveWeight);
 
-            // 翻滾：整隻狗繞身體中心往翻滾方向轉一圈（方向可以是側面或後面，跟面向無關）；倒地：往右側躺下
+            // 翻滾：整隻狗繞身體中心往翻滾方向轉一圈（方向可以是側面或後面，跟面向無關）；倒下（血量 0）：往右側躺下；倒地與壓制（T38）：往後仰躺
             if (model != null)
             {
                 Quaternion roll = Quaternion.identity;
@@ -313,9 +324,10 @@ namespace BossFight.Player
                         roll = Quaternion.AngleAxis(360f * Mathf.SmoothStep(0f, 1f, c.LaunchProgress), axis);
                 }
                 float fall = Mathf.SmoothStep(0f, 1f, Mathf.Max(deathWeight, cinematicLying));
-                roll = Quaternion.AngleAxis(-90f * fall, Vector3.forward) * roll;
+                float lie = Mathf.SmoothStep(0f, 1f, lieWeight);
+                roll = Quaternion.AngleAxis(-90f * fall, Vector3.forward) * Quaternion.AngleAxis(-90f * lie, Vector3.right) * roll;
                 model.localRotation = roll * modelRest;
-                model.localPosition = rollPivot + roll * (modelRestPos - rollPivot) + Vector3.down * (deathSink * fall) + Vector3.up * (sitHeight * sit);
+                model.localPosition = rollPivot + roll * (modelRestPos - rollPivot) + Vector3.down * (deathSink * fall + knockdownSink * lie) + Vector3.up * (sitHeight * sit);
             }
 
             // 揮刀或蓄力的右臂、手腕、扭腰

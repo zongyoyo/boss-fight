@@ -31,11 +31,16 @@ namespace BossFight.Core
         public readonly bool ignoreDefense;
         /// <summary>直接命中時的水平擊退距離與時間；0 距離不推動。數值來自攻擊方 SO。</summary>
         public readonly float pushDistance, pushDuration;
+        /// <summary>受擊反應等級（T38）；Default 照被打方原本的被打退規則。</summary>
+        public readonly HitReaction reaction;
+        /// <summary>被格擋時的推開距離 (m)，覆寫被打方的預設（例如上斬格擋後滑 3.6 m）；0 = 不覆寫。數值來自攻擊方 SO。</summary>
+        public readonly float blockPushDistance;
 
         public DamageInfo(float damage, bool canBlock, bool canParry, float imbalance,
                           Vector3 sourcePosition = default, GameObject source = null, float blockStaminaMultiplier = 1f,
                           bool isExecution = false, bool ignoreInvulnerability = false, bool ignoreDefense = false,
-                          float pushDistance = 0f, float pushDuration = 0f)
+                          float pushDistance = 0f, float pushDuration = 0f,
+                          HitReaction reaction = HitReaction.Default, float blockPushDistance = 0f)
         {
             this.damage = damage;
             this.canBlock = canBlock;
@@ -49,17 +54,24 @@ namespace BossFight.Core
             this.ignoreDefense = ignoreDefense;
             this.pushDistance = pushDistance;
             this.pushDuration = pushDuration;
+            this.reaction = reaction;
+            this.blockPushDistance = blockPushDistance;
         }
 
         /// <summary>換掉來源位置與物件，其他不變。</summary>
         public DamageInfo WithSource(Vector3 position, GameObject sourceObject) =>
             new DamageInfo(damage, canBlock, canParry, imbalance, position, sourceObject, blockStaminaMultiplier, isExecution,
-                           ignoreInvulnerability, ignoreDefense, pushDistance, pushDuration);
+                           ignoreInvulnerability, ignoreDefense, pushDistance, pushDuration, reaction, blockPushDistance);
+
+        /// <summary>換掉受擊反應等級與格擋推開距離（0 = 不覆寫），其他不變。</summary>
+        public DamageInfo WithReaction(HitReaction value, float blockPush = 0f) =>
+            new DamageInfo(damage, canBlock, canParry, imbalance, sourcePosition, source, blockStaminaMultiplier, isExecution,
+                           ignoreInvulnerability, ignoreDefense, pushDistance, pushDuration, value, blockPush);
 
         /// <summary>換掉格擋時的耐力倍率，其他不變。</summary>
         public DamageInfo WithBlockStaminaMultiplier(float multiplier) =>
             new DamageInfo(damage, canBlock, canParry, imbalance, sourcePosition, source, multiplier, isExecution,
-                           ignoreInvulnerability, ignoreDefense, pushDistance, pushDuration);
+                           ignoreInvulnerability, ignoreDefense, pushDistance, pushDuration, reaction, blockPushDistance);
     }
 
     /// <summary>被打方結算一次攻擊的結果，會回報給攻擊方（例如 Boss 被盾反時加失衡）。</summary>

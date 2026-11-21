@@ -1,5 +1,8 @@
 #if UNITY_EDITOR || DEVELOPMENT_BUILD || BOSSFIGHT_DEV_TOOLS
+using System.Collections;
 using BossFight.Boss;
+using BossFight.Core;
+using BossFight.Player;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -11,13 +14,45 @@ namespace BossFight.DebugTools
     /// F10 切換動作（站著 → 踱步 → 理毛 → 暈眩跪地）。只改 BerserkerCatPoser 的姿勢，不影響 Boss 的狀態機（開打後架式選招下一次換架式就會蓋掉）。
     /// 左邊玩家狀態下面顯示姿勢一行，再加上架式選招（T37）：目前架式與維持時間、正在做的動作、連段數、距離分級、上一個選擇、
     /// 這次的候選與實際權重（含收刀遞增、被排除的原因），以及最近的架式轉換。按鍵直接讀 Keyboard.current，不放進 Input Actions。
+    /// 受擊反應測試（T38，還沒有真招式時驗收用）：F11 從狂戰貓的位置對玩家打一下目前選的反應等級（直接呼叫 PlayerHealth.TakeDamage，
+    /// 可格擋、可盾反；壓制不可格擋），Shift+F11 換下一級；壓制由這裡接著打 3 下連抓再踢開（大）。面板顯示上一次的結果、推開距離、最高高度與恢復時間。
     /// </summary>
     [DisallowMultipleComponent]
-    public class BerserkerCatDebugTools : MonoBehaviour, IDebugCheats
+    public class BerserkerCatDebugTools : MonoBehaviour, IDebugCheats, IPlayerBinding
     {
         [SerializeField] BerserkerCatPoser poser;
         [Tooltip("架式選招（T37）；留空只顯示姿勢")]
         [SerializeField] BerserkerCatMoveSelector selector;
+
+        [Header("受擊反應測試（T38，F11 打一下、Shift+F11 換等級；Debug 工具的參數）")]
+        [Tooltip("測試攻擊的傷害（斜砍 1.0 倍 = 12）")]
+        [Min(0f)] [SerializeField] float testDamage = 12f;
+        [Tooltip("壓制：撲中、每下連抓、踢開的傷害（企劃書 0.4、0.4 × 3、0.6 倍）")]
+        [SerializeField] Vector3 pinDamage = new Vector3(4.8f, 4.8f, 7.2f);
+        [Tooltip("壓制：連抓幾下")]
+        [Min(0)] [SerializeField] int pinRakes = 3;
+        [Tooltip("壓制：撲中到第一下、每下之間、最後一下到踢開的間隔（秒）")]
+        [Min(0.01f)] [SerializeField] float pinInterval = 0.35f;
+
+        static readonly HitReaction[] TestReactions =
+            { HitReaction.Light, HitReaction.Medium, HitReaction.Heavy, HitReaction.Extreme, HitReaction.Launch, HitReaction.Pin, HitReaction.Default };
+        static readonly string[] TestNames = { "小", "中", "大", "極大", "地面擊飛", "壓制", "沒指定（照原本）" };
+        PlayerRig rig;
+        int testIndex;
+        Coroutine pinRoutine;
+        bool measuring;
+        Vector3 measureStart;
+        float measureStartTime;
+
+        /// <summary>上一次測試的結算結果、水平推開距離、離起點的最高高度、到能自由操作的秒數（背景驗收讀）。</summary>
+        public DamageResult LastResult { get; private set; } = DamageResult.Ignored;
+        public float LastDistance { get; private set; }
+        public float LastHeight { get; private set; }
+        public float LastRecoverTime { get; private set; }
+        public bool Measuring => measuring;
+        public HitReaction SelectedReaction => TestReactions[testIndex];
+
+        public void BindPlayer(PlayerRig value) => rig = value;
 
         static readonly string[] StanceNames = { "無", "左上", "右後", "上", "丟出", "落地", "回整" };
         static readonly string[] CueNames = { "無", "尾巴豎直炸毛", "飛機耳", "紅眼閃", "搖臀" };
@@ -39,6 +74,56 @@ namespace BossFight.DebugTools
             if (kb.f8Key.wasPressedThisFrame) poser.SetStance((BerserkerCatStance)(((int)poser.Stance + 1) % StanceCount));
             if (kb.f9Key.wasPressedThisFrame) SetCue((cue + 1) % CueCount);
             if (kb.f10Key.wasPressedThisFrame) poser.SetAction((BerserkerCatAction)(((int)poser.Action + 1) % ActionCount));
+            if (kb.f11Key.wasPressedThisFrame)
+            {
+                if (kb.shiftKey.isPressed) testIndex = (testIndex + 1) % TestReactions.Length;
+                else FireTest(SelectedReaction);
+            }
+            UpdateMeasure();
+        }
+
+        /// <summary>從狂戰貓的位置對玩家打一下 reaction 等級的測試攻擊（壓制會接著連抓、踢開）。</summary>
+        public void FireTest(HitReaction reaction)
+        {
+            if (rig == null || rig.Health == null || rig.Controller == null || poser == null) return;
+            if (pinRoutine != null) StopCoroutine(pinRoutine);
+            pinRoutine = null;
+            measuring = true;
+            measureStart = rig.transform.position;
+            measureStartTime = Time.time;
+            LastDistance = LastHeight = LastRecoverTime = 0f;
+            bool pin = reaction == HitReaction.Pin;
+            LastResult = Hit(pin ? pinDamage.x : testDamage, reaction, !pin);
+            if (pin && rig.Controller.IsPinned) pinRoutine = StartCoroutine(PinSequence());
+        }
+
+        DamageResult Hit(float damage, HitReaction reaction, bool blockable) =>
+            rig.Health.TakeDamage(new DamageInfo(damage, blockable, blockable, 0f, poser.transform.position, poser.gameObject, reaction: reaction)).result;
+
+        // 壓制：連抓（壓制的攻擊）pinRakes 下，最後踢開（大）；中途被放開就停
+        IEnumerator PinSequence()
+        {
+            for (int i = 0; i < pinRakes; i++)
+            {
+                yield return new WaitForSeconds(pinInterval);
+                if (rig == null || !rig.Controller.IsPinned) yield break;
+                Hit(pinDamage.y, HitReaction.Pin, false);
+            }
+            yield return new WaitForSeconds(pinInterval);
+            if (rig != null && rig.Controller.IsPinned) Hit(pinDamage.z, HitReaction.Heavy, false);
+            pinRoutine = null;
+        }
+
+        // 量推開距離、最高高度，回到沒有動作、沒在推、站在地上、能移動時停表
+        void UpdateMeasure()
+        {
+            if (!measuring || rig == null) return;
+            var c = rig.Controller;
+            Vector3 d = rig.transform.position - measureStart;
+            LastHeight = Mathf.Max(LastHeight, d.y);
+            LastDistance = new Vector2(d.x, d.z).magnitude;
+            LastRecoverTime = Time.time - measureStartTime;
+            if (pinRoutine == null && c.Action == PlayerAction.None && !c.IsKnockbackActive && !c.IsHitStunned && c.IsGrounded) measuring = false;
         }
 
         void SetCue(int value)
@@ -53,6 +138,9 @@ namespace BossFight.DebugTools
         /// <summary>關掉開發者模式時回到站著、無架式、沒有提示。</summary>
         public void ClearCheats()
         {
+            if (pinRoutine != null) StopCoroutine(pinRoutine);
+            pinRoutine = null;
+            if (rig != null && rig.Health != null) rig.Health.ReleasePin();
             if (poser == null) return;
             poser.SetStance(BerserkerCatStance.None);
             poser.SetAction(BerserkerCatAction.None);
@@ -67,8 +155,10 @@ namespace BossFight.DebugTools
             string text = "<b>狂戰貓</b>　F8 架式　F9 肢體提示　F10 動作\n" +
                           $"架式 <b>{(stance < StanceNames.Length ? StanceNames[stance] : stance.ToString())}</b>　" +
                           $"提示 <b>{CueNames[cue]}</b>　動作 <b>{(action < ActionNames.Length ? ActionNames[action] : action.ToString())}</b>";
-            GUI.Label(new Rect(10f, PanelTop, PanelWidth, 44f), text, style);
-            if (selector != null) GUI.Label(new Rect(10f, PanelTop + 46f, PanelWidth, SelectorHeight), SelectorText(), style);
+            text += $"\nF11 測試受擊 <b>{TestNames[testIndex]}</b>（Shift+F11 換）　上次：{LastResult}　推開 {LastDistance:0.00} m　最高 {LastHeight:0.00} m　" +
+                    $"{(measuring ? "進行中" : "恢復")} {LastRecoverTime:0.00} s";
+            GUI.Label(new Rect(10f, PanelTop, PanelWidth, 66f), text, style);
+            if (selector != null) GUI.Label(new Rect(10f, PanelTop + 68f, PanelWidth, SelectorHeight), SelectorText(), style);
         }
 
         string SelectorText()

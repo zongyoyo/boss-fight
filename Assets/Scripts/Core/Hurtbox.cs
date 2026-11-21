@@ -16,6 +16,8 @@ namespace BossFight.Core
         public IDamageable Owner { get; private set; }
         /// <summary>owner 同時實作 IDodgeable 時（玩家）回傳它，否則 null；攻擊方回報翻滾閃避用。</summary>
         public IDodgeable Dodger => (Owner ?? owner as IDamageable) as IDodgeable;
+        /// <summary>owner 同時實作 IPinnable 時（玩家）回傳它，否則 null；壓制的攻擊方被打斷時放人用（T38）。</summary>
+        public IPinnable Pinnable => (Owner ?? owner as IDamageable) as IPinnable;
         /// <summary>受擊範圍的中心（世界座標），命中特效放在這裡。</summary>
         public Vector3 Center => col != null ? col.bounds.center : transform.position;
 

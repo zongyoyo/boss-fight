@@ -21,8 +21,15 @@ namespace BossFight.Player
         Execute,
         GuardBreak,
         Dead,
-        /// <summary>在空中被直接打中、被打飛：不能操作，往後空翻一圈，airHitKnockbackTime 到而且落地才結束。</summary>
+        /// <summary>在空中被直接打中、被打飛：不能操作，往後空翻一圈，airHitKnockbackTime 到而且落地才結束。
+        /// 攻擊指定極大或地面擊飛（T38）時也是這個：飛得更高更遠，落地後接倒地。</summary>
         Launched,
+        /// <summary>被「中」的攻擊直接打中（T38）：mediumStaggerTime 內不能移動、不能出動作、不能舉盾。</summary>
+        Staggered,
+        /// <summary>倒地（T38，「大」、擊飛落地、壓制被踢開）：躺著被推開，停下後 knockdownLieTime，再起身 knockdownGetUpTime；不另外無敵。</summary>
+        KnockedDown,
+        /// <summary>被壓制（T38，飛撲壓制）：躺在地上不能操作，由攻擊方接著打；換成別的等級的攻擊、攻擊方放手或 pinMaxTime 沒再被打才結束。</summary>
+        Pinned,
     }
 
     /// <summary>
@@ -36,6 +43,9 @@ namespace BossFight.Player
     /// 演出期間（開場、轉階段）由 CutsceneDirector 呼叫 SetInputLocked 鎖住輸入：不讀任何按鍵，只照 ScriptedMoveTo 給的位置走（重力照常）。
     /// 被打退：受傷結算後往遠離攻擊來源的水平方向推開，距離與時間讀 PlayerStats 的「被打退」（空中受擊 &gt; 受擊 &gt; 格擋 &gt; 盾反）。
     /// 地上被直接打中時推開的期間不能移動；在空中被直接打中改成擊飛（PlayerAction.Launched）：往上彈、不能操作，落地才結束。
+    /// 受擊反應（T38）：攻擊指定 DamageInfo.reaction 時改照 PlayerStats「受擊反應」：小（推開、只鎖移動）、中（硬直 Staggered）、
+    /// 大（倒地 KnockedDown → 起身）、極大（格擋後滑；沒擋下擊飛很高，落地倒地）、地面擊飛（擊飛，落地倒地）、壓制（Pinned，攻擊方驅動）。
+    /// 在空中被小、中打到照原本的空中擊飛；Default 完全照原本的被打退，所以 OIIA 貓與序章不變。
     /// 動畫由 DaoDunDogAnimator 讀這裡的狀態來擺姿勢。
     /// </summary>
     [RequireComponent(typeof(CharacterController), typeof(PlayerStamina))]
@@ -88,8 +98,20 @@ namespace BossFight.Player
         /// <summary>啃骨頭進度 0..1。</summary>
         public float HealProgress => Action == PlayerAction.Heal ? Mathf.Clamp01(actionTime / stats.boneDuration) : 0f;
         public bool IsLaunched => Action == PlayerAction.Launched;
-        /// <summary>擊飛的空翻進度 0..1（airHitKnockbackTime 走完為 1，之後等落地）。</summary>
-        public float LaunchProgress => IsLaunched ? Mathf.Clamp01(actionTime / stats.airHitKnockbackTime) : 0f;
+        /// <summary>擊飛的空翻進度 0..1（這次擊飛的時間走完為 1，之後等落地）。</summary>
+        public float LaunchProgress => IsLaunched ? Mathf.Clamp01(actionTime / Mathf.Max(0.01f, launchDuration)) : 0f;
+        /// <summary>中級硬直中（T38）。</summary>
+        public bool IsStaggered => Action == PlayerAction.Staggered;
+        /// <summary>倒地或起身中（T38）。</summary>
+        public bool IsKnockedDown => Action == PlayerAction.KnockedDown;
+        /// <summary>正在起身（倒地的後段）。</summary>
+        public bool IsGettingUp => IsKnockedDown && gettingUp;
+        /// <summary>被壓制中（T38）。</summary>
+        public bool IsPinned => Action == PlayerAction.Pinned;
+        /// <summary>躺在地上的程度 0..1：倒地、壓制為 1，起身時從 1 降到 0；動畫用。</summary>
+        public float LyingWeight => IsPinned ? 1f : IsKnockedDown ? (gettingUp ? 1f - Mathf.Clamp01(knockdownTimer / stats.knockdownGetUpTime) : 1f) : 0f;
+        /// <summary>還在被打退（推開的位移還沒走完）。</summary>
+        public bool IsKnockbackActive => damagePushDistance > 0f;
         /// <summary>目前（或上一次）被打退的方向，水平單位向量。</summary>
         public Vector3 KnockbackDirection => damagePushDirection;
         /// <summary>地上被直接打中後推開的期間，不能移動。</summary>
@@ -120,6 +142,11 @@ namespace BossFight.Player
         Vector3 damagePushDirection;
         float damagePushDistance, damagePushDuration, damagePushTime, damagePushTravelled;
         float hitStunTime;
+        bool damagePushLinear; // 擊飛的水平位移照等速（跟著拋物線），被打退照先快後慢
+        float launchDuration;  // 這次擊飛的空翻時間
+        bool launchKnockdown;  // 這次擊飛落地後倒地（T38）
+        bool gettingUp;        // 倒地：false = 躺著，true = 起身中
+        float knockdownTimer, pinTimer;
 
         /// <summary>移動方向以這個鏡頭為準（Main Camera）；PlayerSpawner 生成後設定。</summary>
         public void SetCameraTransform(Transform value) => cameraTransform = value;
@@ -184,6 +211,7 @@ namespace BossFight.Player
         {
             damagePushDistance = 0f;
             hitStunTime = 0f;
+            if (IsLaunched || IsStaggered || IsKnockedDown || IsPinned) SetAction(PlayerAction.None);
             health.OnDamageTaken -= HandleDamageTaken;
             health.OnDied -= HandleDied;
             ReleaseExecutionTarget();
@@ -224,7 +252,7 @@ namespace BossFight.Player
         {
             damagePushDistance = 0f;
             hitStunTime = 0f;
-            if (IsLaunched) SetAction(PlayerAction.None);
+            if (IsLaunched || IsStaggered || IsKnockedDown || IsPinned) SetAction(PlayerAction.None);
             cc.enabled = false;
             transform.SetPositionAndRotation(position, rotation);
             cc.enabled = true;
@@ -281,7 +309,7 @@ namespace BossFight.Player
                     delta = attack.Tick(dt);
                     break;
                 default:
-                    // 蓄力、啃骨頭、破防、倒地、擊飛：自己不動（擊飛的位移在下面的擊退）
+                    // 蓄力、啃骨頭、破防、倒地、擊飛、硬直、被壓制：自己不動（擊飛與倒地滑出去的位移在下面的擊退）
                     planarVelocity = Vector3.zero;
                     delta = Vector3.zero;
                     break;
@@ -413,7 +441,32 @@ namespace BossFight.Player
                     break;
                 case PlayerAction.Launched:
                     actionTime += dt;
-                    if (actionTime >= stats.airHitKnockbackTime && IsGrounded) SetAction(PlayerAction.None);
+                    if (actionTime < launchDuration || !IsGrounded) break;
+                    if (launchKnockdown) BeginKnockdown();
+                    else SetAction(PlayerAction.None);
+                    break;
+                case PlayerAction.Staggered:
+                    actionTime += dt;
+                    if (actionTime >= stats.mediumStaggerTime) SetAction(PlayerAction.None);
+                    break;
+                case PlayerAction.KnockedDown:
+                    // 躺著：推開停下、落地後再躺 knockdownLieTime；之後起身 knockdownGetUpTime
+                    if (!gettingUp)
+                    {
+                        if (damagePushDistance > 0f || !IsGrounded) break;
+                        knockdownTimer += dt;
+                        if (knockdownTimer < stats.knockdownLieTime) break;
+                        gettingUp = true;
+                        knockdownTimer = 0f;
+                        break;
+                    }
+                    knockdownTimer += dt;
+                    if (knockdownTimer >= stats.knockdownGetUpTime) SetAction(PlayerAction.None);
+                    break;
+                case PlayerAction.Pinned:
+                    // 保險：攻擊方 pinMaxTime 沒再打（被打斷、沒放手）就自己起身
+                    pinTimer += dt;
+                    if (pinTimer >= stats.pinMaxTime) BeginGetUp();
                     break;
             }
         }
@@ -617,28 +670,77 @@ namespace BossFight.Player
         void HandleDamageTaken(PlayerDamageReport report)
         {
             if (IsDead) return;
+            var info = report.info;
             var result = report.result;
+            var reaction = info.reaction;
+            bool hurt = result == DamageResult.Hit || result == DamageResult.GuardBroken;
+
+            // 壓制中：壓制的攻擊（連抓）只延長壓制；換成別的等級（踢開）就照下面那個等級放開
+            if (IsPinned && reaction == HitReaction.Pin)
+            {
+                if (hurt) pinTimer = 0f;
+                return;
+            }
+
+            // 大以上（T38）：在空中也照等級；破防也算沒擋下
+            if (hurt)
+            {
+                switch (reaction)
+                {
+                    case HitReaction.Pin:
+                        EnterPin(info);
+                        return;
+                    case HitReaction.Extreme:
+                        LaunchByReaction(info, stats.extremeLaunchHeight, stats.extremeLaunchDistance);
+                        return;
+                    case HitReaction.Launch:
+                        LaunchByReaction(info, stats.groundLaunchHeight, stats.groundLaunchDistance);
+                        return;
+                    case HitReaction.Heavy:
+                        EnterKnockdown(info, stats.heavyReactionDistance, stats.heavyReactionTime);
+                        return;
+                }
+            }
+
+            // 壓制中被別的攻擊打到：放開、起身；倒地中被小、中、沒指定的攻擊打到只推開，繼續躺著或起身
+            if (IsPinned) BeginGetUp();
+            if (IsKnockedDown)
+            {
+                StartKnockback(info, result, false);
+                return;
+            }
+
             bool airborne = result == DamageResult.Hit && !IsGrounded;
-            StartKnockback(report.info, result, airborne);
-            if (airborne) Launch(report.info);
+            StartKnockback(info, result, airborne);
+            if (airborne) Launch(stats.airHitKnockbackLift, stats.airHitKnockbackTime, false);
+            else if (result == DamageResult.Hit && reaction == HitReaction.Medium) EnterStagger();
             else if (result == DamageResult.Hit && Action == PlayerAction.Charge) SetAction(PlayerAction.None); // 蓄力中被打會中斷
             else if (result == DamageResult.GuardBroken) SetAction(PlayerAction.GuardBreak);
         }
 
-        // 被打退：空中受擊 > 受擊（含破防）> 格擋 > 盾反；閃過、沒作用不推。攻擊自己帶擊退距離時，地上受擊改用攻擊的
+        // 被打退：空中受擊 > 受擊（含破防）> 格擋 > 盾反；閃過、沒作用不推。攻擊自己帶擊退距離時，地上受擊改用攻擊的。
+        // 攻擊指定小、中（T38）時受擊與破防改用那個等級的距離；格擋：攻擊帶 blockPushDistance 時用攻擊的，極大用 extremeBlockSlide（期間不能移動）
         void StartKnockback(in DamageInfo info, DamageResult result, bool airborne)
         {
             float distance, duration;
+            bool lockMove = false;
             switch (result)
             {
                 case DamageResult.Hit:
                 case DamageResult.GuardBroken:
                     if (airborne) { distance = stats.airHitKnockback; duration = stats.airHitKnockbackTime; }
+                    else if (info.reaction == HitReaction.Light) { distance = stats.lightReactionDistance; duration = stats.lightReactionTime; }
+                    else if (info.reaction == HitReaction.Medium) { distance = stats.mediumReactionDistance; duration = stats.mediumReactionTime; }
                     else if (result == DamageResult.Hit && info.pushDistance > 0f) { distance = info.pushDistance; duration = info.pushDuration; }
                     else { distance = stats.hitKnockback; duration = stats.hitKnockbackTime; }
+                    // 地上被直接打中：推開的期間不能移動
+                    lockMove = result == DamageResult.Hit && !airborne;
                     break;
                 case DamageResult.Blocked:
-                    distance = stats.blockKnockback; duration = stats.blockKnockbackTime;
+                    bool extreme = info.reaction == HitReaction.Extreme;
+                    distance = info.blockPushDistance > 0f ? info.blockPushDistance : extreme ? stats.extremeBlockSlide : stats.blockKnockback;
+                    duration = extreme ? stats.extremeBlockSlideTime : stats.blockKnockbackTime;
+                    lockMove = extreme;
                     break;
                 case DamageResult.Parried:
                     distance = stats.parryKnockback; duration = stats.parryKnockbackTime;
@@ -647,27 +749,110 @@ namespace BossFight.Player
                     return;
             }
             if (distance <= 0f) return;
+            SetPush(info, distance, duration, false);
+            if (lockMove) hitStunTime = damagePushDuration;
+        }
 
+        // 往遠離攻擊來源的水平方向推開；來源貼在身上分不出方向時往背後推
+        void SetPush(in DamageInfo info, float distance, float duration, bool linear)
+        {
             Vector3 away = Flat(transform.position - info.sourcePosition);
             damagePushDirection = away.sqrMagnitude > 1e-6f ? away.normalized : -Flat(transform.forward).normalized;
             damagePushDistance = distance;
             damagePushDuration = Mathf.Max(0f, duration);
             damagePushTime = damagePushTravelled = 0f;
-            // 地上被直接打中：推開的期間不能移動
-            if (result == DamageResult.Hit && !airborne) hitStunTime = damagePushDuration;
+            damagePushLinear = linear;
         }
 
-        // 空中被直接打中：面向攻擊來源往後飛、往上彈，期間不能操作（模型的後空翻在 DaoDunDogAnimator）
-        void Launch(in DamageInfo info)
+        // 中以上的反應（T38）先中斷正在做的事：揮刀、預約的輸入、移動速度、推開期間的鎖移動
+        void InterruptForReaction()
         {
             if (Action == PlayerAction.Attack || Action == PlayerAction.Execute) attack.Stop();
             jumpRequested = bufferedAttack = bufferedRoll = bufferedExecute = false;
             planarVelocity = Vector3.zero;
             hitStunTime = 0f;
+        }
+
+        // 面向攻擊來源（往後倒、往後飛）
+        void FaceSource(in DamageInfo info)
+        {
+            Vector3 to = Flat(info.sourcePosition - transform.position);
+            if (to.sqrMagnitude < 1e-6f) to = -damagePushDirection;
+            if (to.sqrMagnitude > 1e-6f) transform.rotation = Quaternion.LookRotation(to);
+        }
+
+        // 被打飛：面向攻擊來源往後飛、往上彈 lift，期間不能操作（模型的後空翻在 DaoDunDogAnimator）；knockdown 時落地後倒地
+        void Launch(float lift, float duration, bool knockdown)
+        {
+            InterruptForReaction();
             if (damagePushDistance > 0f) transform.rotation = Quaternion.LookRotation(-damagePushDirection);
-            if (stats.airHitKnockbackLift > 0f)
-                verticalVelocity = Mathf.Max(verticalVelocity, Mathf.Sqrt(2f * Mathf.Abs(stats.gravity) * stats.airHitKnockbackLift));
+            if (lift > 0f)
+                verticalVelocity = Mathf.Max(verticalVelocity, Mathf.Sqrt(2f * Mathf.Abs(stats.gravity) * lift));
+            launchDuration = Mathf.Max(0.01f, duration);
+            launchKnockdown = knockdown;
             SetAction(PlayerAction.Launched);
+            actionTime = 0f; // 空中再被打飛時重新算空翻
+        }
+
+        // 極大、地面擊飛（T38）：彈到 height，飛行時間由高度與重力算出，水平位移照等速走完 distance，落地後倒地
+        void LaunchByReaction(in DamageInfo info, float height, float distance)
+        {
+            float g = Mathf.Max(0.01f, Mathf.Abs(stats.gravity));
+            float flight = height > 0f ? 2f * Mathf.Sqrt(2f * height / g) : stats.heavyReactionTime;
+            SetPush(info, distance, flight, true);
+            Launch(height, flight, true);
+        }
+
+        // 中（T38）：硬直 mediumStaggerTime，不能移動、不能出動作、不能舉盾；揮刀、蓄力、啃骨頭都中斷
+        void EnterStagger()
+        {
+            float push = hitStunTime;
+            InterruptForReaction();
+            hitStunTime = push;
+            SetAction(PlayerAction.Staggered);
+            actionTime = 0f; // 硬直中再被打重新算
+        }
+
+        // 大（T38）：面向攻擊來源往後倒，躺著被推開 distance，停下後躺一下再起身
+        void EnterKnockdown(in DamageInfo info, float distance, float duration)
+        {
+            InterruptForReaction();
+            SetPush(info, distance, duration, false);
+            FaceSource(info);
+            BeginKnockdown();
+        }
+
+        // 從躺著那一段開始（擊飛落地時已經在地上）
+        void BeginKnockdown()
+        {
+            SetAction(PlayerAction.KnockedDown);
+            gettingUp = false;
+            knockdownTimer = 0f;
+        }
+
+        // 不推開，直接起身（壓制放開）
+        void BeginGetUp()
+        {
+            damagePushDistance = 0f;
+            SetAction(PlayerAction.KnockedDown);
+            gettingUp = true;
+            knockdownTimer = 0f;
+        }
+
+        // 壓制（T38）：面向攻擊來源仰躺，不推開；攻擊方接著用壓制的攻擊打（不吃受擊後無敵，見 PlayerHealth）
+        void EnterPin(in DamageInfo info)
+        {
+            InterruptForReaction();
+            damagePushDistance = 0f;
+            FaceSource(info);
+            SetAction(PlayerAction.Pinned);
+            pinTimer = 0f;
+        }
+
+        /// <summary>壓制的攻擊方放手（招式被打斷等，經 PlayerHealth 的 IPinnable）：不推開，直接起身。沒被壓住時不做事。</summary>
+        public void ReleasePin()
+        {
+            if (IsPinned) BeginGetUp();
         }
 
         void HandleDied()
@@ -712,8 +897,8 @@ namespace BossFight.Player
             if (damagePushDistance <= 0f) return Vector3.zero;
             damagePushTime += dt;
             float t = damagePushDuration > 0f ? Mathf.Clamp01(damagePushTime / damagePushDuration) : 1f;
-            // 先快後慢：被撞開的那一下最快，之後減速停下
-            float travelled = damagePushDistance * (1f - (1f - t) * (1f - t));
+            // 先快後慢：被撞開的那一下最快，之後減速停下；擊飛照等速，跟著拋物線落地
+            float travelled = damagePushDistance * (damagePushLinear ? t : 1f - (1f - t) * (1f - t));
             Vector3 step = damagePushDirection * (travelled - damagePushTravelled);
             damagePushTravelled = travelled;
             if (t >= 1f) damagePushDistance = 0f;

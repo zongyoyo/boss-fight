@@ -524,6 +524,22 @@ namespace BossFight.DebugTools
                 AddKnob(s, "格擋擊退時間 (s)", playerStats, nameof(PlayerStats.blockKnockbackTime), 0.01f, 1f, 0.01f);
                 AddKnob(s, "盾反擊退 (m)", playerStats, nameof(PlayerStats.parryKnockback), 0f, 2f, 0.05f);
                 AddKnob(s, "盾反擊退時間 (s)", playerStats, nameof(PlayerStats.parryKnockbackTime), 0.01f, 1f, 0.01f);
+                AddKnob(s, "反應小：擊退 (m)", playerStats, nameof(PlayerStats.lightReactionDistance), 0f, 3f, 0.05f);
+                AddKnob(s, "反應小：時間 (s)", playerStats, nameof(PlayerStats.lightReactionTime), 0.01f, 1f, 0.01f);
+                AddKnob(s, "反應中：擊退 (m)", playerStats, nameof(PlayerStats.mediumReactionDistance), 0f, 5f, 0.05f);
+                AddKnob(s, "反應中：推開時間 (s)", playerStats, nameof(PlayerStats.mediumReactionTime), 0.01f, 1f, 0.01f);
+                AddKnob(s, "反應中：硬直 (s)", playerStats, nameof(PlayerStats.mediumStaggerTime), 0f, 2f, 0.05f);
+                AddKnob(s, "反應大：擊退 (m)", playerStats, nameof(PlayerStats.heavyReactionDistance), 0f, 8f, 0.1f);
+                AddKnob(s, "反應大：推開時間 (s)", playerStats, nameof(PlayerStats.heavyReactionTime), 0.01f, 1.5f, 0.05f);
+                AddKnob(s, "倒地躺著 (s)", playerStats, nameof(PlayerStats.knockdownLieTime), 0f, 2f, 0.05f);
+                AddKnob(s, "倒地起身 (s)", playerStats, nameof(PlayerStats.knockdownGetUpTime), 0.05f, 3f, 0.05f);
+                AddKnob(s, "極大：格擋後滑 (m)", playerStats, nameof(PlayerStats.extremeBlockSlide), 0f, 8f, 0.1f);
+                AddKnob(s, "極大：後滑時間 (s)", playerStats, nameof(PlayerStats.extremeBlockSlideTime), 0.01f, 1.5f, 0.05f);
+                AddKnob(s, "極大：擊飛高度 (m)", playerStats, nameof(PlayerStats.extremeLaunchHeight), 0f, 6f, 0.1f);
+                AddKnob(s, "極大：擊飛距離 (m)", playerStats, nameof(PlayerStats.extremeLaunchDistance), 0f, 8f, 0.1f);
+                AddKnob(s, "地面擊飛：高度 (m)", playerStats, nameof(PlayerStats.groundLaunchHeight), 0f, 4f, 0.1f);
+                AddKnob(s, "地面擊飛：距離 (m)", playerStats, nameof(PlayerStats.groundLaunchDistance), 0f, 8f, 0.1f);
+                AddKnob(s, "壓制保險時間 (s)", playerStats, nameof(PlayerStats.pinMaxTime), 0.1f, 10f, 0.1f);
                 for (int i = first; i < s.knobs.Count; i++)
                 {
                     var field = s.knobs[i].field;

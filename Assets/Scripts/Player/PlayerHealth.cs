@@ -39,9 +39,10 @@ namespace BossFight.Player
     /// 事件順序：OnHealthChanged → OnDamageTaken → 骨頭（OnBoneProgressChanged／OnBonesChanged／OnBoneEarned）→ OnParry／OnGuardBreak → OnDied。
     /// 成功閃避（IDodgeable）也在這裡結算，是唯一的來源：翻滾無敵中被打到（Evaded），或攻擊方回報翻滾時在範圍裡、判定窗結束沒打中（NotifyNearMiss）；
     /// 強制無敵、受擊後無敵、倒下時不算，同一次翻滾只送一次 OnDodgeSucceeded（教學計次、綠色回饋都訂閱它）。
+    /// 壓制（IPinnable，T38）：被壓住時受擊後無敵不擋攻擊（攻擊方的連抓、踢開間隔比它短），強制無敵照常；狀態本身在 PlayerController。
     /// </summary>
     [DisallowMultipleComponent]
-    public class PlayerHealth : MonoBehaviour, IDamageable, IDodgeable
+    public class PlayerHealth : MonoBehaviour, IDamageable, IDodgeable, IPinnable
     {
         [SerializeField] PlayerStats stats;
 
@@ -76,6 +77,14 @@ namespace BossFight.Player
         public bool ForcedInvulnerable { get; set; }
         /// <summary>正在翻滾，而且這次翻滾還能算成功閃避。</summary>
         public bool IsDodging => controller != null && controller.IsRolling && !ForcedInvulnerable && !IsHitInvulnerable && !IsDead;
+        /// <summary>被壓制中（T38，狀態在 PlayerController）。</summary>
+        public bool IsPinned => controller != null && controller.IsPinned;
+
+        /// <summary>壓制的攻擊方放手：直接起身（PlayerController.ReleasePin）。</summary>
+        public void ReleasePin()
+        {
+            if (controller != null) controller.ReleasePin();
+        }
 
         PlayerController controller;
         PlayerStamina stamina;
@@ -180,11 +189,13 @@ namespace BossFight.Player
 
             DamageResult result;
             float healthLoss = 0f, staminaLoss = 0f;
-            if (!info.ignoreInvulnerability && (ForcedInvulnerable || controller.IsInvulnerable || IsHitInvulnerable))
+            // 被壓住時受擊後無敵不算（T38）：壓制的連抓與踢開都要打得到
+            bool hitInvulnerable = IsHitInvulnerable && !controller.IsPinned;
+            if (!info.ignoreInvulnerability && (ForcedInvulnerable || controller.IsInvulnerable || hitInvulnerable))
             {
                 result = DamageResult.Evaded;
                 // 翻滾無敵閃過才算成功閃避；強制無敵、受擊後無敵不算
-                if (controller.IsRolling && !ForcedInvulnerable && !IsHitInvulnerable) CreditDodge(info);
+                if (controller.IsRolling && !ForcedInvulnerable && !hitInvulnerable) CreditDodge(info);
             }
             else if (guarded && info.canParry && held <= stats.parryWindow + ParryWindowBonus)
             {

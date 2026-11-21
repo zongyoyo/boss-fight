@@ -159,6 +159,40 @@ namespace BossFight.Player
         [Tooltip("盾反的推開時間（秒），期間照常操作")]
         [Min(0.01f)] public float parryKnockbackTime = 0.12f;
 
+        [Header("受擊反應（攻擊指定等級時，T38 狂戰貓起；沒指定照上面的被打退）")]
+        [Tooltip("小：直接命中被推開的距離 (m)（0.5 身位）。推開期間不能移動，動作照常可以按")]
+        [Min(0f)] public float lightReactionDistance = 0.45f;
+        [Tooltip("小：推開時間（秒）")]
+        [Min(0.01f)] public float lightReactionTime = 0.15f;
+        [Tooltip("中：直接命中被推開的距離 (m)（1.5 身位）")]
+        [Min(0f)] public float mediumReactionDistance = 1.35f;
+        [Tooltip("中：推開時間（秒）")]
+        [Min(0.01f)] public float mediumReactionTime = 0.25f;
+        [Tooltip("中：硬直時間（秒），期間不能移動、不能出動作、不能舉盾")]
+        [Min(0f)] public float mediumStaggerTime = 0.4f;
+        [Tooltip("大：直接命中被推開的距離 (m)（3 身位），推開期間倒在地上滑出去")]
+        [Min(0f)] public float heavyReactionDistance = 2.7f;
+        [Tooltip("大：推開時間（秒）")]
+        [Min(0.01f)] public float heavyReactionTime = 0.45f;
+        [Tooltip("倒地：推開停下（或擊飛落地）後再躺多久才開始起身（秒）")]
+        [Min(0f)] public float knockdownLieTime = 0.2f;
+        [Tooltip("倒地：起身時間（秒），期間不能操作；倒地不另外給無敵（只有受擊後的無敵）")]
+        [Min(0.05f)] public float knockdownGetUpTime = 0.8f;
+        [Tooltip("極大：被格擋時往後滑的距離 (m)（4 身位）；攻擊自己帶格擋推開距離時（DamageInfo.blockPushDistance）改用攻擊的")]
+        [Min(0f)] public float extremeBlockSlide = 3.6f;
+        [Tooltip("極大：格擋後滑的時間（秒），期間不能移動，動作照常可以按")]
+        [Min(0.01f)] public float extremeBlockSlideTime = 0.5f;
+        [Tooltip("極大：沒擋下時擊飛的高度 (m)（兩個玩家身高）；落地後倒地")]
+        [Min(0f)] public float extremeLaunchHeight = 2.8f;
+        [Tooltip("極大：擊飛的水平距離 (m)（4 身位），飛行時間由高度與重力算出")]
+        [Min(0f)] public float extremeLaunchDistance = 3.6f;
+        [Tooltip("地面擊飛：擊飛的高度 (m)（一個玩家身高）；落地後倒地")]
+        [Min(0f)] public float groundLaunchHeight = 1.4f;
+        [Tooltip("地面擊飛：擊飛的水平距離 (m)（3 身位）")]
+        [Min(0f)] public float groundLaunchDistance = 2.7f;
+        [Tooltip("壓制：攻擊方多久沒再打（壓制的攻擊）就自己起身（秒）；保險用，正常由攻擊方踢開或放手")]
+        [Min(0.1f)] public float pinMaxTime = 3f;
+
         [Header("處決（Boss 頭暈時按 F）")]
         [Tooltip("可以處決的水平距離 (m)，從角色中心量到目標中心")]
         [Min(0f)] public float executeRange = 3f;

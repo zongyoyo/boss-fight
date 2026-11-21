@@ -219,6 +219,15 @@ namespace BossFight.DebugTools
                 case PlayerAction.Launched:
                     s = $"<color=#ff9f40>擊飛 {player.LaunchProgress * 100f:0}%</color>";
                     break;
+                case PlayerAction.Staggered:
+                    s = "<color=#ff9f40>硬直（中）</color>";
+                    break;
+                case PlayerAction.KnockedDown:
+                    s = player.IsGettingUp ? $"<color=#ff9f40>起身 {(1f - player.LyingWeight) * 100f:0}%</color>" : "<color=#ff9f40>倒地</color>";
+                    break;
+                case PlayerAction.Pinned:
+                    s = "<color=#ff4040>被壓制</color>";
+                    break;
                 case PlayerAction.Dead:
                     s = "<color=#ff4040>倒地（F5 或勝敗畫面的重試）</color>";
                     break;
