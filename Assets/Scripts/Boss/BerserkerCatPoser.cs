@@ -1,0 +1,530 @@
+using System;
+using UnityEngine;
+
+namespace BossFight.Boss
+{
+    /// <summary>
+    /// 狂戰貓佔位模型（膠囊拼的，還沒有骨架與動畫）的程序化姿勢（T36，`docs/boss-berserker-cat.md`「外型」「架式系統」）：
+    /// 7 種架式（BerserkerCatStance）各有一組姿勢（BerserkerCatPose：刀的握點與刀身方向、身體下蹲與前傾、空手的位置、雙腳），
+    /// 切換時在 LateUpdate 平滑過去；動作（BerserkerCatAction：踱步、理毛、暈眩跪地）與肢體提示（尾巴低垂慢擺／豎直炸毛、飛機耳、紅眼閃、搖臀）疊在上面。
+    /// 刀是 Model 的子物件，握點與方向直接照姿勢擺；手臂與雙腿用兩段式 IK 接到刀柄與地面，所以遠處看刀的位置就是架式。
+    /// 被打後仰、倒地、頭暈（IBossReactionPoser）給 BossDamageFeedback／BossStunVisual 呼叫。
+    /// 關節由 Editor/BerserkerCatBuilder 指派；這裡的數字全是視覺參數（模型座標：+Z 前方、+X 右手、y 從腳底算起，單位 m）。
+    /// </summary>
+    [DisallowMultipleComponent]
+    public class BerserkerCatPoser : MonoBehaviour, IBossReactionPoser
+    {
+        /// <summary>一段兩節的肢體：upper 的區域 −Y 指向 lower，lower 的 −Y 指向 end。</summary>
+        [Serializable]
+        public class Limb
+        {
+            public Transform upper;
+            public Transform lower;
+            public Transform end;
+        }
+
+        [Header("關節（由 BerserkerCatBuilder 指派）")]
+        [Tooltip("整個模型的根；倒地、受擊都轉它（支點在腳底）")]
+        public Transform model;
+        [Tooltip("骨盆：下蹲、前傾、搖臀")]
+        public Transform hips;
+        public Transform chest;
+        public Transform head;
+        public Transform earL;
+        public Transform earR;
+        public Limb armL = new Limb();
+        public Limb armR = new Limb();
+        public Limb legL = new Limb();
+        public Limb legR = new Limb();
+        [Tooltip("尾巴一節一節的支點（從根部開始），每節的區域 −Z 指向下一節")]
+        public Transform[] tail = new Transform[0];
+        [Tooltip("尾巴每節的毛（炸毛時變粗）")]
+        public Transform[] tailFur = new Transform[0];
+        [Tooltip("刀的支點 = 右手握的位置；區域 +Y 是刀尖方向，+Z 是刃口")]
+        public Transform sword;
+        [Tooltip("刀的外觀（丟出架式時藏起來）")]
+        public GameObject swordModel;
+        [Tooltip("眼睛（紅眼閃）")]
+        public Renderer[] eyes = new Renderer[0];
+
+        [Header("架式（依 BerserkerCatStance 的順序：無、左上、右後、上、丟出、落地、回整）")]
+        public BerserkerCatPose[] stancePoses =
+        {
+            // 無：刀垂右側，刀尖拖在右前方地上
+            BerserkerCatPose.Sword(new Vector3(0.8f, 1f, 0.4f), new Vector3(0.15f, -0.37f, 0.92f), Vector3.down, 0f, 4f),
+            // 左上：右手把刀扛到左肩上方，刀身沿肩膀往後上
+            BerserkerCatPose.Sword(new Vector3(-0.3f, 2.25f, 0.45f), new Vector3(-0.5f, 0.6f, -0.62f), Vector3.up, 0.05f, 0f, -18f,
+                                   leftHand: new Vector3(-0.6f, 1.35f, 0.3f)),
+            // 右後：刀拉到右後方，刀尖朝後下、往右外側伸出（正面也看得到刀身）；上身往右扭
+            BerserkerCatPose.Sword(new Vector3(1f, 1.2f, -0.3f), new Vector3(0.62f, -0.22f, -0.75f), Vector3.down, 0.15f, 8f, 20f,
+                                   leftHand: new Vector3(-0.45f, 1.55f, 0.65f), footL: 0.3f, footR: -0.25f),
+            // 上：雙手把刀舉在面前，刀尖朝上
+            BerserkerCatPose.Sword(new Vector3(0f, 1.85f, 0.75f), new Vector3(0f, 1f, 0.15f), Vector3.forward, 0.05f, 0f, twoHanded: true),
+            // 丟出：空手，前傾半四足（手上沒有刀）
+            BerserkerCatPose.Empty(new Vector3(-0.45f, 0.22f, 1.15f), new Vector3(0.45f, 0.22f, 1.15f), 0.45f, 40f, -30f),
+            // 落地：蹲低，雙手握刀砍進面前的地面
+            BerserkerCatPose.Sword(new Vector3(0f, 1f, 1.1f), new Vector3(0f, -0.6f, 0.8f), Vector3.down, 0.55f, 28f, twoHanded: true,
+                                   headPitch: -12f, footL: 0.35f, footR: -0.35f),
+            // 回整：半蹲、拄著斜插在右邊地上的刀起身，甩頭
+            BerserkerCatPose.Sword(new Vector3(0.85f, 1.6f, 0.35f), new Vector3(0.35f, -0.75f, 0.55f), Vector3.right, 0.35f, 10f,
+                                   headShake: true),
+        };
+
+        [Header("動作的姿勢")]
+        [Tooltip("理毛：坐下，左爪舉到嘴邊，右手扶著插在右邊的刀")]
+        public BerserkerCatPose groomPose = BerserkerCatPose.Sword(new Vector3(0.65f, 2f, 0.6f), new Vector3(0.04f, -1f, 0.08f), Vector3.forward,
+                                                                    0.75f, -8f, headPitch: 28f, leftHand: new Vector3(-0.05f, 1.72f, 0.72f),
+                                                                    footL: 0.5f, footR: 0.5f);
+        [Tooltip("暈眩：右膝跪地，刀插在右前方撐著，頭垂下")]
+        public BerserkerCatPose stunPose = BerserkerCatPose.Sword(new Vector3(0.6f, 1.85f, 0.8f), new Vector3(0.04f, -1f, 0.12f), Vector3.forward,
+                                                                   0.65f, 18f, headPitch: 30f, leftHand: new Vector3(-0.4f, 0.8f, 0.5f),
+                                                                   footL: 0.45f, kneelRight: true);
+
+        [Header("姿勢切換")]
+        [Tooltip("架式之間平滑過去的速度（越大越快）")]
+        [Min(0f)] public float poseSpeed = 9f;
+        [Tooltip("頭跟著身體前傾時抵銷的比例（1 = 頭一直看正前方）")]
+        [Range(0f, 1f)] public float headCompensation = 0.7f;
+        [Tooltip("雙手握刀時，左手握在刀柄的哪裡（從握點往柄尾的距離）")]
+        [Min(0f)] public float secondHandOffset = 0.32f;
+        [Tooltip("扭腰時骨盆分到的比例（其餘在胸口）")]
+        [Range(0f, 1f)] public float hipYawShare = 0.4f;
+
+        [Header("雙腳")]
+        [Tooltip("雙腳左右的間距（各離中線）")]
+        public float footSpread = 0.38f;
+        [Tooltip("腳踝的高度")]
+        public float footHeight = 0.12f;
+        [Tooltip("右膝跪地時右腳往後的距離與高度")]
+        public Vector2 kneelFoot = new Vector2(-0.75f, 0.08f);
+
+        [Header("踱步")]
+        [Tooltip("每秒幾步（一左一右算一下）")]
+        [Min(0f)] public float paceRate = 0.9f;
+        [Tooltip("前後步幅")]
+        public float paceStride = 0.35f;
+        [Tooltip("抬腳高度")]
+        public float paceLift = 0.18f;
+        [Tooltip("身體起伏與左右晃")]
+        public float paceBob = 0.06f;
+        public float paceRoll = 4f;
+
+        [Header("理毛")]
+        [Tooltip("左爪上下舔的幅度與每秒次數")]
+        public float groomLick = 0.08f;
+        [Min(0f)] public float groomLickRate = 2.2f;
+
+        [Header("尾巴")]
+        [Tooltip("低垂：根部往下的角度、每節往上捲的角度、左右慢擺的角度與每秒次數")]
+        public float tailLowPitch = -55f;
+        public float tailLowCurl = 9f;
+        public float tailSwayAngle = 14f;
+        [Min(0f)] public float tailSwayRate = 0.35f;
+        [Tooltip("豎直炸毛：根部往上的角度、每節的角度、抖動的角度與每秒次數、毛變粗的比例")]
+        public float tailBristlePitch = 78f;
+        public float tailBristleCurl = 2f;
+        public float tailTremble = 3f;
+        [Min(0f)] public float tailTrembleRate = 9f;
+        [Min(0f)] public float tailBristlePuff = 0.6f;
+        [Tooltip("垂地（暈眩）：根部往下的角度、每節的角度")]
+        public float tailDownPitch = -20f;
+        public float tailDownCurl = 1f;
+
+        [Header("耳朵（飛機耳）")]
+        [Tooltip("壓平時往後倒的角度與往外的角度")]
+        public float earFlatPitch = 70f;
+        public float earFlatRoll = 35f;
+        [Min(0f)] public float earSpeed = 18f;
+
+        [Header("眼睛（紅眼閃）")]
+        [ColorUsage(true, true)] public Color eyeColor = new Color(1.2f, 0.95f, 0.3f, 1f);
+        [ColorUsage(true, true)] public Color eyeFlashColor = new Color(6f, 0.3f, 0.2f, 1f);
+        [Tooltip("一次紅眼閃的時間（秒）")]
+        [Min(0.01f)] public float eyeFlashTime = 0.45f;
+
+        [Header("搖臀（飛撲壓制的前搖）")]
+        public float wiggleYaw = 10f;
+        public float wiggleRoll = 6f;
+        [Min(0f)] public float wiggleRate = 3f;
+
+        [Header("甩頭（回整）")]
+        public float headShakeAngle = 22f;
+        [Min(0f)] public float headShakeRate = 3.5f;
+
+        [Header("受擊（Flinch）")]
+        public float flinchAngle = 6f;
+        [Range(0f, 0.5f)] public float flinchSquash = 0.05f;
+        [Min(0.01f)] public float flinchTime = 0.22f;
+
+        [Header("倒地（血量歸零）")]
+        [Range(0f, 90f)] public float fallAngle = 80f;
+        [Min(0.01f)] public float fallTime = 0.8f;
+
+        BerserkerCatStance stance;
+        BerserkerCatAction action;
+        BerserkerCatTail tailState;
+        bool earsFlat, hipWiggle, swordVisible = true, initialized;
+        BerserkerCatPose current;
+        float twoHandWeight, kneelWeight, shakeWeight, paceWeight, groomWeight, wiggleWeight, bristleWeight, tailDownWeight, earWeight;
+        float time, eyeFlashTimer;
+        Vector3 hipsRest;
+        Quaternion chestRest, headRest, earLRest, earRRest;
+        Vector3[] furRest = new Vector3[0];
+        Vector3 flinchAxis = Vector3.right, fallAxis = Vector3.right;
+        float flinchStrength, flinchTimer, fallWeight;
+        bool fallen;
+        MaterialPropertyBlock eyeBlock;
+        static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        static readonly int EmissionId = Shader.PropertyToID("_EmissionColor");
+
+        public BerserkerCatStance Stance => stance;
+        public BerserkerCatAction Action => action;
+        public BerserkerCatTail Tail => tailState;
+        public bool EarsFlat => earsFlat;
+        public bool HipWiggle => hipWiggle;
+
+        /// <summary>換架式：刀、身體平滑轉到那個架式的姿勢。</summary>
+        public void SetStance(BerserkerCatStance value) => stance = value;
+
+        /// <summary>立刻擺成那個架式（不經過轉換）。</summary>
+        public void SetStanceImmediate(BerserkerCatStance value)
+        {
+            stance = value;
+            EnsureInitialized();
+            current = TargetPose();
+            SnapWeights();
+        }
+
+        /// <summary>蓋在架式上的動作；理毛與暈眩有自己的姿勢，踱步只加上步伐。</summary>
+        public void SetAction(BerserkerCatAction value) => action = value;
+
+        public void SetTail(BerserkerCatTail value) => tailState = value;
+
+        /// <summary>飛機耳：耳朵往後壓平（即將出不可格擋招）。</summary>
+        public void SetEarsFlat(bool on) => earsFlat = on;
+
+        /// <summary>伏低左右搖臀（飛撲壓制的前搖）。</summary>
+        public void SetHipWiggle(bool on) => hipWiggle = on;
+
+        /// <summary>紅眼閃一次（不可格擋招的確認提示；哈氣聲是另外的音效）。</summary>
+        public void FlashEyes() => eyeFlashTimer = eyeFlashTime;
+
+        public void Flinch(Vector3 away, float strength)
+        {
+            away.y = 0f;
+            if (away.sqrMagnitude < 1e-4f) away = -transform.forward;
+            flinchAxis = transform.InverseTransformDirection(Vector3.Cross(Vector3.up, away.normalized));
+            flinchStrength = strength;
+            flinchTimer = flinchTime;
+        }
+
+        public void Fall(Vector3 away)
+        {
+            away.y = 0f;
+            if (away.sqrMagnitude < 1e-4f) away = -transform.forward;
+            fallAxis = transform.InverseTransformDirection(Vector3.Cross(Vector3.up, away.normalized));
+            fallen = true;
+        }
+
+        /// <summary>收掉動作與肢體提示（架式不變）。</summary>
+        public void ResetPose()
+        {
+            action = BerserkerCatAction.None;
+            tailState = BerserkerCatTail.Low;
+            earsFlat = hipWiggle = false;
+        }
+
+        /// <summary>頭暈：單膝跪地插刀；結束時回到原本的架式（T42 起由流程換成回整）。</summary>
+        public void SetStunned(bool on)
+        {
+            if (on) action = BerserkerCatAction.Stunned;
+            else if (action == BerserkerCatAction.Stunned) action = BerserkerCatAction.None;
+        }
+
+        void Awake() => EnsureInitialized();
+
+        void EnsureInitialized()
+        {
+            if (initialized) return;
+            initialized = true;
+            if (hips != null) hipsRest = hips.localPosition;
+            chestRest = chest != null ? chest.localRotation : Quaternion.identity;
+            headRest = head != null ? head.localRotation : Quaternion.identity;
+            earLRest = earL != null ? earL.localRotation : Quaternion.identity;
+            earRRest = earR != null ? earR.localRotation : Quaternion.identity;
+            furRest = new Vector3[tailFur.Length];
+            for (int i = 0; i < tailFur.Length; i++) furRest[i] = tailFur[i] != null ? tailFur[i].localScale : Vector3.one;
+            eyeBlock = new MaterialPropertyBlock();
+            current = TargetPose();
+            SnapWeights();
+        }
+
+        BerserkerCatPose TargetPose()
+        {
+            if (action == BerserkerCatAction.Stunned) return stunPose;
+            if (action == BerserkerCatAction.Groom) return groomPose;
+            int i = (int)stance;
+            return stancePoses != null && i >= 0 && i < stancePoses.Length ? stancePoses[i] : default;
+        }
+
+        void SnapWeights()
+        {
+            twoHandWeight = current.twoHanded ? 1f : 0f;
+            kneelWeight = current.kneelRight ? 1f : 0f;
+            shakeWeight = current.headShake ? 1f : 0f;
+        }
+
+        void LateUpdate()
+        {
+            float dt = Time.deltaTime;
+            if (dt <= 0f || model == null) return;
+            EnsureInitialized();
+            time += dt;
+            float k = 1f - Mathf.Exp(-poseSpeed * dt);
+            float ke = 1f - Mathf.Exp(-earSpeed * dt);
+
+            var target = TargetPose();
+            Blend(ref current, target, k);
+            swordVisible = target.swordInHand;
+            twoHandWeight = Mathf.Lerp(twoHandWeight, target.twoHanded ? 1f : 0f, k);
+            kneelWeight = Mathf.Lerp(kneelWeight, target.kneelRight ? 1f : 0f, k);
+            shakeWeight = Mathf.Lerp(shakeWeight, target.headShake ? 1f : 0f, k);
+            paceWeight = Mathf.Lerp(paceWeight, action == BerserkerCatAction.Pace ? 1f : 0f, k);
+            groomWeight = Mathf.Lerp(groomWeight, action == BerserkerCatAction.Groom ? 1f : 0f, k);
+            wiggleWeight = Mathf.Lerp(wiggleWeight, hipWiggle ? 1f : 0f, k);
+            bool down = action == BerserkerCatAction.Stunned;
+            bristleWeight = Mathf.Lerp(bristleWeight, tailState == BerserkerCatTail.Bristle && !down ? 1f : 0f, k);
+            tailDownWeight = Mathf.Lerp(tailDownWeight, down ? 1f : 0f, k);
+            earWeight = Mathf.Lerp(earWeight, earsFlat ? 1f : 0f, ke);
+
+            ApplyModel(dt);
+            float phase = time * paceRate * Mathf.PI * 2f;
+            ApplyBody(phase);
+            ApplyTail();
+            ApplySword();
+            ApplyArms();
+            ApplyLegs(phase);
+            ApplyEyes(dt);
+        }
+
+        static void Blend(ref BerserkerCatPose c, in BerserkerCatPose t, float k)
+        {
+            c.grip = Vector3.Lerp(c.grip, t.grip, k);
+            c.bladeDirection = Vector3.Slerp(Safe(c.bladeDirection, Vector3.down), Safe(t.bladeDirection, Vector3.down), k);
+            c.edgeDirection = Vector3.Slerp(Safe(c.edgeDirection, Vector3.forward), Safe(t.edgeDirection, Vector3.forward), k);
+            c.crouch = Mathf.Lerp(c.crouch, t.crouch, k);
+            c.bodyPitch = Mathf.Lerp(c.bodyPitch, t.bodyPitch, k);
+            c.bodyYaw = Mathf.Lerp(c.bodyYaw, t.bodyYaw, k);
+            c.headPitch = Mathf.Lerp(c.headPitch, t.headPitch, k);
+            c.leftHand = Vector3.Lerp(c.leftHand, t.leftHand, k);
+            c.rightHand = Vector3.Lerp(c.rightHand, t.rightHand, k);
+            c.footOffsetL = Mathf.Lerp(c.footOffsetL, t.footOffsetL, k);
+            c.footOffsetR = Mathf.Lerp(c.footOffsetR, t.footOffsetR, k);
+        }
+
+        static Vector3 Safe(Vector3 v, Vector3 fallback) => v.sqrMagnitude > 1e-6f ? v.normalized : fallback;
+
+        void ApplyModel(float dt)
+        {
+            flinchTimer = Mathf.Max(0f, flinchTimer - dt);
+            float u = 1f - flinchTimer / flinchTime;
+            float f = flinchTimer > 0f ? Mathf.Cos(u * Mathf.PI * 1.5f) * (1f - u) * flinchStrength : 0f;
+            fallWeight = Mathf.MoveTowards(fallWeight, fallen ? 1f : 0f, dt / fallTime);
+            model.localRotation = Quaternion.AngleAxis(fallAngle * fallWeight * fallWeight, fallAxis) * Quaternion.AngleAxis(flinchAngle * f, flinchAxis);
+            float squash = flinchSquash * Mathf.Max(0f, f);
+            model.localScale = new Vector3(1f + squash * 0.5f, 1f - squash, 1f + squash * 0.5f);
+        }
+
+        void ApplyBody(float phase)
+        {
+            if (hips == null) return;
+            float wiggle = Mathf.Sin(time * wiggleRate * Mathf.PI * 2f) * wiggleWeight;
+            float bob = Mathf.Abs(Mathf.Sin(phase)) * paceBob * paceWeight;
+            float roll = Mathf.Sin(phase) * paceRoll * paceWeight + wiggle * wiggleRoll;
+            hips.localPosition = hipsRest + Vector3.down * current.crouch + Vector3.up * bob;
+            hips.localRotation = Quaternion.Euler(current.bodyPitch, current.bodyYaw * hipYawShare + wiggle * wiggleYaw, roll);
+            if (chest != null) chest.localRotation = Quaternion.Euler(0f, current.bodyYaw * (1f - hipYawShare), -roll * 0.5f) * chestRest;
+            if (head != null)
+            {
+                float shake = Mathf.Sin(time * headShakeRate * Mathf.PI * 2f) * headShakeAngle * shakeWeight;
+                float groomTilt = groomWeight * 12f;
+                head.localRotation = Quaternion.Euler(current.headPitch - current.bodyPitch * headCompensation, shake - current.bodyYaw * 0.5f, groomTilt) * headRest;
+            }
+            if (earL != null) earL.localRotation = earLRest * Quaternion.Euler(-earWeight * earFlatPitch, 0f, earWeight * earFlatRoll);
+            if (earR != null) earR.localRotation = earRRest * Quaternion.Euler(-earWeight * earFlatPitch, 0f, -earWeight * earFlatRoll);
+        }
+
+        void ApplyTail()
+        {
+            float low = 1f - bristleWeight;
+            for (int i = 0; i < tail.Length; i++)
+            {
+                if (tail[i] == null) continue;
+                bool root = i == 0;
+                float lowPitch = root ? tailLowPitch : tailLowCurl;
+                float bristlePitch = root ? tailBristlePitch : tailBristleCurl;
+                float downPitch = root ? tailDownPitch : tailDownCurl;
+                float pitch = Mathf.Lerp(lowPitch * low + bristlePitch * bristleWeight, downPitch, tailDownWeight);
+                float sway = Mathf.Sin(time * tailSwayRate * Mathf.PI * 2f - i * 0.45f) * tailSwayAngle * low * (1f - tailDownWeight)
+                             + Mathf.Sin(time * tailTrembleRate * Mathf.PI * 2f + i) * tailTremble * bristleWeight;
+                // 每節往 −Z 延伸：繞 X 轉正角度 = 往上翹
+                tail[i].localRotation = Quaternion.Euler(pitch, root ? sway : sway * 0.3f, 0f);
+            }
+            for (int i = 0; i < tailFur.Length && i < furRest.Length; i++)
+            {
+                if (tailFur[i] == null) continue;
+                float puff = 1f + tailBristlePuff * bristleWeight;
+                tailFur[i].localScale = new Vector3(furRest[i].x * puff, furRest[i].y * puff, furRest[i].z);
+            }
+        }
+
+        void ApplySword()
+        {
+            if (sword == null) return;
+            if (swordModel != null && swordModel.activeSelf != swordVisible) swordModel.SetActive(swordVisible);
+            Vector3 dir = Safe(current.bladeDirection, Vector3.down);
+            Vector3 edge = Vector3.ProjectOnPlane(Safe(current.edgeDirection, Vector3.forward), dir);
+            if (edge.sqrMagnitude < 1e-6f) edge = Vector3.ProjectOnPlane(Vector3.forward, dir);
+            if (edge.sqrMagnitude < 1e-6f) edge = Vector3.right;
+            sword.localPosition = current.grip;
+            sword.localRotation = Quaternion.LookRotation(edge.normalized, dir);
+        }
+
+        void ApplyArms()
+        {
+            Vector3 freeLeft = model.TransformPoint(current.leftHand + Vector3.up * (Mathf.Sin(time * groomLickRate * Mathf.PI * 2f) * groomLick * groomWeight));
+            Vector3 right, left;
+            if (swordVisible && sword != null)
+            {
+                right = sword.position;
+                left = Vector3.Lerp(freeLeft, sword.TransformPoint(0f, -secondHandOffset, 0f), twoHandWeight);
+            }
+            else
+            {
+                right = model.TransformPoint(current.rightHand);
+                left = freeLeft;
+            }
+            // 手肘往外、往後、往下彎
+            SolveLimb(armR, right, model.TransformDirection(new Vector3(1f, -0.6f, -1f)));
+            SolveLimb(armL, left, model.TransformDirection(new Vector3(-1f, -0.6f, -1f)));
+        }
+
+        void ApplyLegs(float phase)
+        {
+            float stride = Mathf.Sin(phase) * paceStride * paceWeight;
+            float liftL = Mathf.Max(0f, Mathf.Cos(phase)) * paceLift * paceWeight;
+            float liftR = Mathf.Max(0f, -Mathf.Cos(phase)) * paceLift * paceWeight;
+            var footL = new Vector3(-footSpread, footHeight + liftL, current.footOffsetL + stride);
+            var footR = new Vector3(footSpread, footHeight + liftR, current.footOffsetR - stride);
+            footR = Vector3.Lerp(footR, new Vector3(footSpread, kneelFoot.y, kneelFoot.x), kneelWeight);
+            // 膝蓋往前、稍微往外彎
+            SolveLimb(legL, model.TransformPoint(footL), model.TransformDirection(new Vector3(-0.25f, 0f, 1f)));
+            SolveLimb(legR, model.TransformPoint(footR), model.TransformDirection(new Vector3(0.25f, -kneelWeight * 0.6f, 1f)));
+        }
+
+        void ApplyEyes(float dt)
+        {
+            if (eyes == null || eyes.Length == 0) return;
+            bool flashing = eyeFlashTimer > 0f;
+            eyeFlashTimer = Mathf.Max(0f, eyeFlashTimer - dt);
+            if (!flashing) return;
+            float t = eyeFlashTimer / eyeFlashTime; // 一開始最亮，慢慢退回去
+            Color c = Color.Lerp(eyeColor, eyeFlashColor, t);
+            foreach (var r in eyes)
+            {
+                if (r == null) continue;
+                r.GetPropertyBlock(eyeBlock);
+                eyeBlock.SetColor(EmissionId, c);
+                eyeBlock.SetColor(BaseColorId, t > 0f ? new Color(1f, 0.15f, 0.1f, 1f) : (Color)eyeColor);
+                r.SetPropertyBlock(eyeBlock);
+                if (eyeFlashTimer <= 0f) r.SetPropertyBlock(null);
+            }
+        }
+
+        // 兩段式 IK：upper 在原處，把 lower 與 end 帶到 target；pole 是關節往哪邊彎
+        static void SolveLimb(Limb limb, Vector3 target, Vector3 pole)
+        {
+            if (limb == null || limb.upper == null || limb.lower == null || limb.end == null) return;
+            Vector3 a = limb.upper.position;
+            float la = Vector3.Distance(a, limb.lower.position);
+            float lb = Vector3.Distance(limb.lower.position, limb.end.position);
+            if (la < 1e-4f || lb < 1e-4f) return;
+            Vector3 toTarget = target - a;
+            Vector3 dir = toTarget.sqrMagnitude > 1e-8f ? toTarget.normalized : -limb.upper.up;
+            float d = Mathf.Clamp(toTarget.magnitude, Mathf.Abs(la - lb) + 1e-3f, la + lb - 1e-3f);
+            Vector3 bend = Vector3.ProjectOnPlane(pole, dir);
+            if (bend.sqrMagnitude < 1e-6f) bend = Vector3.ProjectOnPlane(limb.upper.forward, dir);
+            bend.Normalize();
+            float cosA = Mathf.Clamp((la * la + d * d - lb * lb) / (2f * la * d), -1f, 1f);
+            float sinA = Mathf.Sqrt(1f - cosA * cosA);
+            Vector3 joint = a + dir * (cosA * la) + bend * (sinA * la);
+            limb.upper.rotation = LimbRotation(joint - a, bend);
+            limb.lower.rotation = LimbRotation(a + dir * d - joint, bend);
+        }
+
+        static Quaternion LimbRotation(Vector3 along, Vector3 bend)
+        {
+            Vector3 down = along.normalized;
+            Vector3 forward = Vector3.ProjectOnPlane(bend, down);
+            if (forward.sqrMagnitude < 1e-6f) forward = Vector3.Cross(down, Vector3.right);
+            return Quaternion.LookRotation(forward.normalized, -down);
+        }
+    }
+
+    /// <summary>狂戰貓的一組姿勢（模型座標：+Z 前方、+X 右手、y 從腳底算起，單位 m；角度是度）。純視覺參數。</summary>
+    [Serializable]
+    public struct BerserkerCatPose
+    {
+        [Tooltip("刀拿在手上（丟出架式是空手）")]
+        public bool swordInHand;
+        [Tooltip("右手握刀的位置")]
+        public Vector3 grip;
+        [Tooltip("刀尖的方向")]
+        public Vector3 bladeDirection;
+        [Tooltip("刃口大致朝哪邊（會投影到跟刀身垂直）")]
+        public Vector3 edgeDirection;
+        [Tooltip("左手也握在刀柄上")]
+        public bool twoHanded;
+        [Tooltip("骨盆下降的高度")]
+        public float crouch;
+        [Tooltip("身體前傾（正 = 往前）")]
+        public float bodyPitch;
+        [Tooltip("上身扭轉（正 = 往右轉、右肩往後）")]
+        public float bodyYaw;
+        [Tooltip("頭往下看（正）／往上看（負），扣掉身體前傾之後")]
+        public float headPitch;
+        [Tooltip("左手沒握刀時的位置")]
+        public Vector3 leftHand;
+        [Tooltip("右手沒拿刀時的位置（丟出）")]
+        public Vector3 rightHand;
+        [Tooltip("左腳、右腳前後的位置")]
+        public float footOffsetL;
+        public float footOffsetR;
+        [Tooltip("右膝跪地（暈眩）")]
+        public bool kneelRight;
+        [Tooltip("甩頭（回整）")]
+        public bool headShake;
+
+        static readonly Vector3 LeftRest = new Vector3(-0.65f, 1.2f, 0.35f);
+        static readonly Vector3 RightRest = new Vector3(0.65f, 1.2f, 0.35f);
+
+        public static BerserkerCatPose Sword(Vector3 grip, Vector3 blade, Vector3 edge, float crouch, float pitch, float yaw = 0f,
+                                             bool twoHanded = false, float headPitch = 0f, Vector3? leftHand = null,
+                                             float footL = 0f, float footR = 0f, bool kneelRight = false, bool headShake = false) =>
+            new BerserkerCatPose
+            {
+                swordInHand = true, grip = grip, bladeDirection = blade, edgeDirection = edge, twoHanded = twoHanded,
+                crouch = crouch, bodyPitch = pitch, bodyYaw = yaw, headPitch = headPitch,
+                leftHand = leftHand ?? LeftRest, rightHand = RightRest, footOffsetL = footL, footOffsetR = footR,
+                kneelRight = kneelRight, headShake = headShake,
+            };
+
+        public static BerserkerCatPose Empty(Vector3 leftHand, Vector3 rightHand, float crouch, float pitch, float headPitch) =>
+            new BerserkerCatPose
+            {
+                swordInHand = false, grip = new Vector3(0.6f, 1f, 0.6f), bladeDirection = Vector3.down, edgeDirection = Vector3.forward,
+                crouch = crouch, bodyPitch = pitch, headPitch = headPitch, leftHand = leftHand, rightHand = rightHand,
+                footOffsetL = -0.1f, footOffsetR = -0.1f,
+            };
+    }
+}

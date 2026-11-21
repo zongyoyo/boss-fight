@@ -15,7 +15,7 @@ namespace BossFight.EditorTools
     /// Tools > Debug > Wire Debug Tools：任何 Boss 戰場景共用的開發者工具接線（F3）。每個場景一個 DebugTools 物件、一個 DeveloperMode：
     /// 1. 找這場戰鬥的流程（IBattleDebugTarget：BossArena 的 BattleManager、序章的 PrologueCutsceneFlow）；都沒有（休息區）就不建。
     /// 2. DebugTools 物件（沿用 BossDebugTools 所在的物件，沒有就建）：BossDebugTools（F1–F7、Boss 面板）、BalanceDebugPanel（F12，BalancePanelBuilder 接）、
-    ///    PlayerDebugOverlay（左上玩家狀態）；序章再加 PrologueDebugTools（F8–F11、F4 的序章面板）。
+    ///    PlayerDebugOverlay（左上玩家狀態）；序章再加 PrologueDebugTools（F8–F11、F4 的序章面板），狂戰貓再加 BerserkerCatDebugTools（F8–F10 架式姿勢，T36）。
     /// 3. DeveloperMode：tools 是上面全部，關掉開發者模式時一起停用、實作 IDebugCheats 的一起 ClearCheats。場景裡其他的 DeveloperMode、
     ///    舊版序章的 Debug 物件（PrologueActorDebug）與 Missing Script 一律清掉。
     /// 會建立或重建流程的 Builder（GuardianBuilder、GuardianPhaseTwoBuilder、TutorialBuilder、PrologueActorsBuilder）結束時都會跑；
@@ -101,6 +101,15 @@ namespace BossFight.EditorTools
                 if (stray != null) Undo.DestroyObjectImmediate(stray);
             }
 
+            // 狂戰貓（T36）：F8–F10 切換架式、肢體提示與動作
+            var catPoser = boss != null ? boss.GetComponent<BerserkerCatPoser>() : null;
+            if (catPoser != null) DaoDunDogBuilder.SetReference(DaoDunDogBuilder.GetOrAdd<BerserkerCatDebugTools>(root), "poser", catPoser);
+            else
+            {
+                var stray = root.GetComponent<BerserkerCatDebugTools>();
+                if (stray != null) Undo.DestroyObjectImmediate(stray);
+            }
+
             var options = Object.FindAnyObjectByType<GameOptions>();
             if (options != null && new SerializedObject(options).FindProperty("data").objectReferenceValue == null)
                 DaoDunDogBuilder.SetReference(options, "data", AssetDatabase.LoadAssetAtPath<GameOptionsData>(OptionsDataPath));
@@ -131,7 +140,8 @@ namespace BossFight.EditorTools
             var tools = new List<Behaviour>();
             foreach (var behaviour in root.GetComponents<Behaviour>())
             {
-                if (behaviour is BossDebugTools || behaviour is BalanceDebugPanel || behaviour is PlayerDebugOverlay || behaviour is PrologueDebugTools)
+                if (behaviour is BossDebugTools || behaviour is BalanceDebugPanel || behaviour is PlayerDebugOverlay || behaviour is PrologueDebugTools
+                    || behaviour is BerserkerCatDebugTools)
                     tools.Add(behaviour);
             }
             return tools;

@@ -62,7 +62,8 @@ namespace BossFight.Battle
     }
 
     /// <summary>
-    /// 戰鬥流程狀態機：Intro → Phase1 → Transition → Phase2 → Ultimate → Berserk → Victory／Defeat。Start 時記一次挑戰，播開場動畫；第二次挑戰起開場可以長按跳過。
+    /// 戰鬥流程狀態機：Intro → Phase1 → Transition → Phase2 → Ultimate → Berserk → Victory／Defeat。Start 時記一次挑戰（依 BattleSettings.boss 的 id，OIIA 貓與狂戰貓分開算），
+    /// 播開場動畫；第二次挑戰起開場可以長按跳過。OIIA 貓（BossArena）與狂戰貓（BerserkerCatArena，T36 起，還沒有登場與轉階段演出）共用。
     /// 開場開始播時就記下「看過開場」（中途重試或返回休息區，下次也能跳過）；開場結束（播完或跳過）時切到第一階段並呼叫 BossController.StartBattle，Boss 從固定開場序列開打。
     /// Boss 血量降到第二階段門檻時 BossController 自己進入 Transition（無敵、打斷招式、清 Hazard）；這裡收到後播轉階段演出，
     /// 演出結束時呼叫 BossController.CompleteTransition 套用第二階段，切到 Phase2。有接轉階段演出時會關掉 Boss 的 AutoCompleteTransition。
@@ -123,6 +124,7 @@ namespace BossFight.Battle
         public Difficulty Difficulty { get; private set; }
 
         float battleStartTime, bossHealthRatio = 1f;
+        int attempt; // 這隻 Boss 在這次執行的第幾次挑戰（BattleSession 依 BattleSettings.boss 的 id 記）
         BattleResult pendingResult;
         IReadOnlyList<RewardData> firstClearRewards;
         float resultAt = -1f;      // 真實時間；< 0 = 沒有待送的結算
@@ -193,7 +195,7 @@ namespace BossFight.Battle
         void Start()
         {
             if (boss != null) boss.AutoCompleteTransition = transition == null;
-            BattleSession.BeginAttempt();
+            attempt = BattleSession.BeginChallengeAttempt(settings != null && settings.boss != null ? settings.boss.id : string.Empty);
             if (BattleSession.DeveloperOptionsUnlocked) OnDeveloperOptionsUnlocked?.Invoke();
             if (intro == null)
             {
@@ -257,7 +259,7 @@ namespace BossFight.Battle
 
         // ---------- 開發者工具（IBattleDebugTarget，只給 Debug 的 F 鍵與平衡面板） ----------
 
-        string IBattleDebugTarget.DebugBossName => "OIIA 貓";
+        string IBattleDebugTarget.DebugBossName => settings != null && settings.boss != null ? settings.boss.displayName : "OIIA 貓";
         BattleState IBattleDebugTarget.DebugState => State;
         event Action<BattleState> IBattleDebugTarget.OnDebugStateChanged
         {
@@ -267,7 +269,7 @@ namespace BossFight.Battle
         bool IBattleDebugTarget.DebugUltimateBeforeTransition => false;
         string IBattleDebugTarget.DebugUltimateName => "大迴旋";
         Difficulty IBattleDebugTarget.DebugDifficulty => Difficulty;
-        int IBattleDebugTarget.DebugAttempt => BattleSession.Attempt;
+        int IBattleDebugTarget.DebugAttempt => attempt;
         bool IBattleDebugTarget.DebugIsOver => IsOver;
         BossMove IBattleDebugTarget.DebugPendingMove => null;
         string IBattleDebugTarget.DebugNextPhaseHint => "Boss 血量→下一門檻+1";
@@ -376,7 +378,7 @@ namespace BossFight.Battle
         void EndBattle(bool victory)
         {
             float time = State == BattleState.None || State == BattleState.Intro ? 0f : Time.time - battleStartTime;
-            pendingResult = new BattleResult(victory, time, BattleSession.Attempt, bossHealthRatio, Difficulty, victory ? firstClearRewards : null);
+            pendingResult = new BattleResult(victory, time, attempt, bossHealthRatio, Difficulty, victory ? firstClearRewards : null);
             if (victory && audioManager != null) audioManager.FadeOutMusic(settings != null ? settings.resultMusicFadeTime : 0f); // 失敗時照播（嘲諷）
             float delay = settings == null ? 0f : victory ? settings.victoryResultDelay : settings.defeatResultDelay;
             resultAt = Time.unscaledTime + delay;

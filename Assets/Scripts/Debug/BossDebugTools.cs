@@ -152,7 +152,7 @@ namespace BossFight.DebugTools
         void Retry()
         {
             if (Target == null || Target is BattleManager)
-                Debug.Log($"[BossDebug] F5：重新挑戰（第 {BattleSession.Attempt + 1} 次，開場{(BattleSession.IntroSeen ? "可以長按跳過" : "還沒看過，不能跳過")}）");
+                Debug.Log($"[BossDebug] F5：重新挑戰（第 {(Target != null ? Target.DebugAttempt : 0) + 1} 次，開場{(BattleSession.IntroSeen ? "可以長按跳過" : "還沒看過，不能跳過")}）");
             else Debug.Log($"[BossDebug] F5：重新挑戰（重新載入 {gameObject.scene.name}）");
             if (Target != null)
             {

@@ -3,7 +3,8 @@ using UnityEngine;
 namespace BossFight.Boss
 {
     /// <summary>
-    /// 頭暈的佔位演出：頭上一圈星星繞著轉、上下浮動，身體用 OiiaCatPoser 的搖晃（撞暈搖晃）左右晃。
+    /// 頭暈的佔位演出：頭上一圈星星繞著轉、上下浮動，姿勢交給 IBossReactionPoser.SetStunned（OIIA 貓左右晃、狂戰貓單膝跪地插刀）。
+    /// 星星可以不接（狂戰貓的暈眩外觀只有跪地）。
     /// 只訂閱 BossStagger 的 OnStunned／OnStunEnded；星星由 Editor/BossBuilder 建在 Model 底下（跟著身體一起晃）。
     /// 這裡的數字全是視覺參數。
     /// </summary>
@@ -11,7 +12,8 @@ namespace BossFight.Boss
     public class BossStunVisual : MonoBehaviour
     {
         [SerializeField] BossStagger stagger;
-        [SerializeField] OiiaCatPoser poser;
+        [Tooltip("實作 IBossReactionPoser 的姿勢元件（OiiaCatPoser、BerserkerCatPoser）")]
+        [SerializeField] MonoBehaviour poser;
         [Tooltip("星星的父物件，頭暈時顯示並繞 Y 軸轉")]
         [SerializeField] Transform starsRoot;
         [Tooltip("繞圈速度（度/秒）")]
@@ -62,13 +64,13 @@ namespace BossFight.Boss
         {
             timer = 0f;
             if (starsRoot != null) starsRoot.gameObject.SetActive(true);
-            if (poser != null) poser.SetWobble(true);
+            if (poser is IBossReactionPoser p) p.SetStunned(true);
         }
 
         void HandleStunEnded(StunEndReason reason)
         {
             if (starsRoot != null) starsRoot.gameObject.SetActive(false);
-            if (poser != null) poser.SetWobble(false);
+            if (poser is IBossReactionPoser p) p.SetStunned(false);
         }
 
         void LateUpdate()

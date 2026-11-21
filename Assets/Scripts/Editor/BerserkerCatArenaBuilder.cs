@@ -12,12 +12,12 @@ namespace BossFight.EditorTools
     /// <summary>
     /// 狂戰貓的 Boss 戰場景（T35，`docs/boss-berserker-cat.md`）：Tools > Berserker Cat > Build Arena。
     /// 1. 把 `Prologue.unity` 整份複製成 `BerserkerCatArena.unity`（使用者決定：場地先沿用序章，之後再換）；場景已存在時覆寫內容、保留 .meta（GUID 不變）。
-    /// 2. 拿掉序章專屬的物件：教學、菊花與小樹精、大樹守衛的戰鬥與 UI、序章演出、序章結局、Debug 工具（T36 接上狂戰貓後由 DebugToolsBuilder 重建）、
-    ///    菊花的土包與守衛重複挑戰的出生點。保留佈景（Level：地面、森林、草叢、遠山、隱形牆）、天色與後處理、主光、鏡頭、PlayerSpawner、
-    ///    GameOptions、AudioManager、SceneFlow 與輸入鎖仲裁（InputLockArbiter，原本的 `Prologue` 物件改名 `InputLock`）。
-    /// 3. 重建 ESC 選單（PauseMenuBuilder.Build：輸入鎖仲裁版，順便重接 SceneFlow〔不是序章，不會略過〕與 PlayerSpawner）、存檔，
-    ///    把場景排進 Build Settings（Title、Hub、BossArena、Prologue 之後）。
-    /// 4. Boss 定義 `Progression/Bosses/BerserkerCat.asset`（id berserker_cat、developerOnly：傳送門只在開發者模式列出、沒有首通獎勵），加進 GameDatabase.bosses。
+    /// 2. 拿掉序章專屬的物件：教學、菊花與小樹精、大樹守衛的戰鬥與 UI、序章演出、序章結局、Debug 工具、菊花的土包與守衛重複挑戰的出生點，
+    ///    以及序章的輸入鎖仲裁（`Prologue` 物件；T36 起由 BattleManager 自己上鎖，跟 BossArena 一樣）。
+    ///    保留佈景（Level：地面、森林、草叢、遠山、隱形牆）、天色與後處理、主光、鏡頭、PlayerSpawner、GameOptions、AudioManager、SceneFlow。
+    /// 3. Boss 定義 `Progression/Bosses/BerserkerCat.asset`（id berserker_cat、developerOnly：傳送門只在開發者模式列出、沒有首通獎勵），加進 GameDatabase.bosses。
+    /// 4. 接著重建這個場景的戰鬥（BerserkerCatBuilder.BuildInScene，T36：狂戰貓、BattleManager、戰鬥 UI、BossArena 版 ESC 選單、開發者工具）、存檔，
+    ///    把場景排進 Build Settings（Title、Hub、BossArena、Prologue 之後）。之後各任務在這個場景加的物件也由 BuildInScene 接著建。
     /// 開始前目前的場景要先存檔（不跳對話框，背景跑 CLI 時會卡住主執行緒）。
     /// </summary>
     public static class BerserkerCatArenaBuilder
@@ -26,13 +26,12 @@ namespace BossFight.EditorTools
         public const string SceneName = "BerserkerCatArena";
         public const string DefinitionPath = "Assets/ScriptableObjects/Progression/Bosses/BerserkerCat.asset";
         const string DatabasePath = "Assets/ScriptableObjects/Progression/GameDatabase.asset";
-        const string ArbiterName = "InputLock";
 
         // 序章專屬、狂戰貓場景用不到的根物件
         static readonly string[] RemovedRoots =
         {
             "Tutorial", "PrologueActors", "PrologueActorsUI", "ActorAnchors", "GuardianBattle", "GuardianUI", "GuardianResultUI",
-            "PrologueCutscenes", "ChallengeSkipPrompt", "DebugTools",
+            "PrologueCutscenes", "ChallengeSkipPrompt", "DebugTools", "Prologue",
         };
 
         // 根物件底下序章專屬的子物件（路徑）
@@ -50,14 +49,14 @@ namespace BossFight.EditorTools
             CopyPrologueScene();
             var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
             StripPrologue(scene);
-            PauseMenuBuilder.Build(); // 輸入鎖仲裁版的 ESC 選單；也會重接 SceneFlow（prologueSkippable 依場景路徑關掉）與 PlayerSpawner
+            var definition = EnsureDefinition();
+            BerserkerCatBuilder.BuildInScene(); // 狂戰貓與戰鬥流程；ESC 選單（BossArena 版）也會重接 SceneFlow（prologueSkippable 依場景路徑關掉）與 PlayerSpawner
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
 
             AddToBuildSettings();
-            var definition = EnsureDefinition();
             AssetDatabase.SaveAssets();
-            Debug.Log($"[BerserkerCat] 狂戰貓場景已建立：{ScenePath}（複製自序章）；Boss 定義 {definition.id}（開發者模式才列進傳送門）");
+            Debug.Log($"[BerserkerCat] 狂戰貓場景已建立：{ScenePath}（複製自序章，狂戰貓與戰鬥流程已接上）；Boss 定義 {definition.id}（開發者模式才列進傳送門）");
         }
 
         // 整份複製序章場景；已存在時直接覆寫檔案內容，保留 .meta（Build Settings 與其他引用不斷）
@@ -91,7 +90,6 @@ namespace BossFight.EditorTools
                     if (child != null) Object.DestroyImmediate(child.gameObject);
                 }
             }
-            if (roots.TryGetValue("Prologue", out var arbiter)) arbiter.name = ArbiterName;
 
             // 出生點清單：拿掉被刪掉的點（守衛重複挑戰）
             var spawner = PlayerSpawnerBuilder.Find();
@@ -119,7 +117,7 @@ namespace BossFight.EditorTools
             EditorBuildSettings.scenes = scenes.ToArray();
         }
 
-        static BossDefinition EnsureDefinition()
+        internal static BossDefinition EnsureDefinition()
         {
             DaoDunDogBuilder.EnsureFolder(DefinitionPath.Substring(0, DefinitionPath.LastIndexOf('/')));
             var definition = AssetDatabase.LoadAssetAtPath<BossDefinition>(DefinitionPath);

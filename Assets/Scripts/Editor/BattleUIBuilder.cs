@@ -29,8 +29,8 @@ namespace BossFight.EditorTools
     /// </summary>
     public static class BattleUIBuilder
     {
-        const string SettingsPath = "Assets/ScriptableObjects/Battle/BattleSettings.asset";
-        const string DataPath = "Assets/ScriptableObjects/UI/BattleUIData.asset";
+        internal const string SettingsPath = "Assets/ScriptableObjects/Battle/BattleSettings.asset";
+        internal const string DataPath = "Assets/ScriptableObjects/UI/BattleUIData.asset";
         const string UiName = "BattleUI";
         const string EventSystemName = "EventSystem";
         const string RingSpritePath = "Assets/Models/UI/Ui_Ring.png";
@@ -45,7 +45,14 @@ namespace BossFight.EditorTools
             if (go != null) Selection.activeGameObject = go;
         }
 
-        public static GameObject Build()
+        /// <summary>依目前的場景挑資產：狂戰貓場景用 BerserkerCatBuilder 的那兩份，其他（BossArena）用 OIIA 的。</summary>
+        public static GameObject Build() =>
+            EditorSceneManager.GetActiveScene().path == BerserkerCatArenaBuilder.ScenePath
+                ? Build(BerserkerCatBuilder.BattleSettingsPath, BerserkerCatBuilder.BattleUIDataPath)
+                : Build(SettingsPath, DataPath);
+
+        /// <summary>用指定的勝敗節奏與 UI 資產建立（T36：狂戰貓用自己的 BattleSettings 與 BattleUIData）；資產不存在時建立預設值。</summary>
+        public static GameObject Build(string settingsPath, string dataPath)
         {
             var battle = Object.FindAnyObjectByType<BattleManager>();
             var boss = Object.FindAnyObjectByType<BossController>();
@@ -63,9 +70,9 @@ namespace BossFight.EditorTools
             Undo.SetCurrentGroupName("Build Battle UI");
             int undoGroup = Undo.GetCurrentGroup();
 
-            var settings = GetOrCreate<BattleSettings>(SettingsPath);
-            if (settings.boss == null) ProgressionBuilder.EnsureAssets(); // T24：建 OIIA 貓的 BossDefinition 並接上 settings.boss
-            var data = GetOrCreate<BattleUIData>(DataPath);
+            var settings = GetOrCreate<BattleSettings>(settingsPath);
+            if (settings.boss == null && settingsPath == SettingsPath) ProgressionBuilder.EnsureAssets(); // T24：建 OIIA 貓的 BossDefinition 並接上 settings.boss
+            var data = GetOrCreate<BattleUIData>(dataPath);
 
             var b = new SerializedObject(battle);
             b.FindProperty("settings").objectReferenceValue = settings;
@@ -197,7 +204,7 @@ namespace BossFight.EditorTools
             Undo.CollapseUndoOperations(undoGroup);
             AssetDatabase.SaveAssets();
             EditorSceneManager.MarkSceneDirty(root.scene);
-            Debug.Log($"[BattleUI] 戰鬥 UI 已建立：{SettingsPath}、{DataPath}，BattleManager{(tools != null ? "、BossDebugTools" : "")} 已接上；鎖定標記 {marker.name}");
+            Debug.Log($"[BattleUI] 戰鬥 UI 已建立：{settingsPath}、{dataPath}，BattleManager{(tools != null ? "、BossDebugTools" : "")} 已接上；鎖定標記 {marker.name}");
             return root;
         }
 

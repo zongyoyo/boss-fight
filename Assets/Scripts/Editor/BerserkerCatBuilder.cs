@@ -1,0 +1,508 @@
+using System.Collections.Generic;
+using BossFight.Battle;
+using BossFight.Boss;
+using BossFight.Cameras;
+using BossFight.Core;
+using BossFight.Hazards;
+using BossFight.Progression;
+using BossFight.UI;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+namespace BossFight.EditorTools
+{
+    /// <summary>
+    /// 狂戰貓的佔位 Boss 與戰鬥流程（T36，`docs/boss-berserker-cat.md`）：Tools > Berserker Cat > Build Boss。
+    /// 1. 數值資產（只在不存在時建立）：`ScriptableObjects/Boss/BerserkerCat/` 的 Stats（血量 2400）、Phases（第一階段 2400、第二階段 1200 的佔位轉階段）、
+    ///    BerserkerCat（尺寸與鎖定構圖）、Arena（半徑 16.2 m = 序章佈景的隱形牆）；`Battle/BerserkerCatBattle.asset`（勝敗節奏照 OIIA、Boss 定義 berserker_cat）、
+    ///    `UI/BerserkerCatBattleUI.asset`（複製 OIIA 的戰鬥 UI 資料，名稱「狂戰貓」、刻度 50% 與 25%）。
+    /// 2. 佔位模型（`Assets/Prefabs/BerserkerCat.prefab`，每次重建覆寫）：膠囊、球、方塊拼的站立約 3.1 m 的持刀貓——深灰長毛、胸口白毛、右眼刀疤、左耳缺角、
+    ///    左肩肩甲、腰布、粗長尾巴，重刃刀（刀長約 3.4 m、刀背極厚、刃口缺口、纏布刀柄、柄尾金色鈴鐺）。關節接到 BerserkerCatPoser（7 種架式與肢體提示）。
+    ///    元件照 OIIA：實心碰撞、Hurtbox、BossHealth、BossController（還沒有招式，T37 起）、BossStagger、ExecutionTarget、LockOnTarget、
+    ///    BossTelegraphFlash、BossHitFeedback、BossDamageFeedback、BossStunVisual（不放星星，暈眩是跪地插刀）。材質只在不存在時建立。
+    /// 3. 場景（`BerserkerCatArena.unity`）：Boss 放在中心面向南方；BattleManager（沒有登場與轉階段演出，直接開打）；
+    ///    拿掉 T35 的輸入鎖仲裁（BattleManager 自己上鎖，跟 BossArena 一樣）；開發者工具（DebugToolsBuilder：F1–F7、F12 與 BerserkerCatDebugTools 的 F8–F10）；
+    ///    戰鬥 UI（BattleUIBuilder：HUD、鎖定與處決標記、勝敗畫面）與 BossArena 版的 ESC 選單（重新挑戰、返回休息區、難度）。
+    /// Build Arena 會在複製完序章場景後接著跑這裡（BuildInScene）。從選單跑時，目前不是狂戰貓場景就先存好再打開它。
+    /// 外觀尺寸、顏色都是純視覺參數；玩法尺寸（碰撞、構圖）讀 BerserkerCatData。
+    /// </summary>
+    public static class BerserkerCatBuilder
+    {
+        const string RootName = "BerserkerCat";
+        const string BattleName = "BattleManager";
+        const string PrefabPath = "Assets/Prefabs/BerserkerCat.prefab";
+        const string MatDir = "Assets/Models/BerserkerCat/Materials";
+        const string AssetDir = "Assets/ScriptableObjects/Boss/BerserkerCat";
+        const string StatsPath = AssetDir + "/Stats.asset";
+        const string Phase1Path = AssetDir + "/Phases/Phase1.asset";
+        const string Phase2Path = AssetDir + "/Phases/Phase2.asset";
+        const string DataPath = AssetDir + "/BerserkerCat.asset";
+        const string ArenaPath = AssetDir + "/Arena.asset";
+        const string GuardianArenaPath = "Assets/ScriptableObjects/Boss/Guardian/Arena.asset";
+        public const string BattleSettingsPath = "Assets/ScriptableObjects/Battle/BerserkerCatBattle.asset";
+        public const string BattleUIDataPath = "Assets/ScriptableObjects/UI/BerserkerCatBattleUI.asset";
+        const string HitSparkPath = "Assets/Prefabs/Hazards/Fx_HitSpark.prefab";
+        const string DamageNumberPath = "Assets/Prefabs/Hazards/Fx_DamageNumber.prefab";
+
+        const float DefaultYaw = 180f;   // 面向南方的玩家出生點
+        const float ArenaRadius = 16.2f; // 序章佈景的隱形牆
+        // 模型尺寸（純視覺）：骨盆、肢體長度要跟 BerserkerCatPoser 的姿勢一起看
+        const float HipHeight = 1.25f;
+        const float TailSegment = 0.32f;
+        const int TailCount = 7;
+
+        struct Mats
+        {
+            public Material fur, furLight, dark, earInner, scar, eye, metal, metalDark, brass, cloth, wrap, steel, steelDark, gold;
+        }
+
+        [MenuItem("Tools/Berserker Cat/Build Boss")]
+        public static void BuildFromMenu()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode) throw new System.InvalidOperationException("請先停止 Play。");
+            var scene = EditorSceneManager.GetActiveScene();
+            if (scene.path != BerserkerCatArenaBuilder.ScenePath)
+            {
+                for (int i = 0; i < EditorSceneManager.sceneCount; i++)
+                {
+                    if (EditorSceneManager.GetSceneAt(i).isDirty) throw new System.InvalidOperationException("目前的場景有未存的變更，請先存檔再建立狂戰貓。");
+                }
+                if (AssetDatabase.LoadAssetAtPath<SceneAsset>(BerserkerCatArenaBuilder.ScenePath) == null)
+                    throw new System.InvalidOperationException("還沒有狂戰貓場景，請先跑 Tools > Berserker Cat > Build Arena。");
+                scene = EditorSceneManager.OpenScene(BerserkerCatArenaBuilder.ScenePath, OpenSceneMode.Single);
+            }
+            var boss = BuildInScene();
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            if (boss != null) Selection.activeGameObject = boss.gameObject;
+        }
+
+        /// <summary>在目前開著的狂戰貓場景建 Boss、戰鬥流程、UI、ESC 選單與開發者工具（不存場景）。</summary>
+        public static BossController BuildInScene()
+        {
+            int hurtLayer = LayerMask.NameToLayer(DaoDunDogBuilder.HurtboxLayer);
+            if (hurtLayer < 0) throw new System.InvalidOperationException($"找不到 Layer「{DaoDunDogBuilder.HurtboxLayer}」。");
+
+            var data = GetOrCreate<BerserkerCatData>(DataPath, _ => { });
+            var stats = GetStats();
+            var arena = GetArena();
+            var settings = GetBattleSettings();
+            GetBattleUIData();
+
+            RemoveOld();
+            var root = BuildRoot(data, stats, arena, hurtLayer);
+            DaoDunDogBuilder.EnsureFolder(PrefabPath.Substring(0, PrefabPath.LastIndexOf('/')));
+            PrefabUtility.SaveAsPrefabAssetAndConnect(root, PrefabPath, InteractionMode.AutomatedAction);
+            root.transform.SetPositionAndRotation(Vector3.zero, Quaternion.Euler(0f, DefaultYaw, 0f));
+            var boss = root.GetComponent<BossController>();
+
+            var mainCamera = Camera.main;
+            DaoDunDogBuilder.SetReference(root.GetComponent<BossDamageFeedback>(), "viewCamera", mainCamera != null ? mainCamera.transform : null);
+
+            var battle = new GameObject(BattleName).AddComponent<BattleManager>();
+            DaoDunDogBuilder.SetReference(battle, "boss", boss);
+            DaoDunDogBuilder.SetReference(battle, "settings", settings);
+            DaoDunDogBuilder.SetReference(battle, "bossHealth", boss.GetComponent<BossHealth>());
+            DaoDunDogBuilder.SetReference(battle, "cameraController", Object.FindAnyObjectByType<CameraController>());
+            DaoDunDogBuilder.SetReference(battle, "audioManager", Object.FindAnyObjectByType<AudioManager>(FindObjectsInactive.Include));
+
+            DebugToolsBuilder.Wire(); // DebugTools：BossDebugTools、F12、玩家狀態、F8–F10 架式；DeveloperMode
+            // 戰鬥 UI 與 ESC 選單（BossArena 版：場景裡有 BattleManager），也會重接 SceneFlow、暫停、難度、PlayerSpawner 與 F12
+            if (BattleUIBuilder.Build(BattleSettingsPath, BattleUIDataPath) == null) Debug.LogError("[BerserkerCat] 戰鬥 UI 沒有建立（見上面的錯誤）。");
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[BerserkerCat] 狂戰貓佔位已建立：{PrefabPath}（血量 {stats.maxHealth:0}、站立約 {data.bodyHeight:0.0} m），BattleManager、戰鬥 UI、ESC 選單與開發者工具已接上");
+            return boss;
+        }
+
+        // 舊的狂戰貓、BattleManager、T35 的輸入鎖仲裁（BattleManager 自己上鎖）
+        static void RemoveOld()
+        {
+            foreach (var old in Object.FindObjectsByType<BossController>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                Object.DestroyImmediate(old.gameObject);
+            foreach (var old in Object.FindObjectsByType<BattleManager>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                Object.DestroyImmediate(old.gameObject);
+            foreach (var arbiter in Object.FindObjectsByType<InputLockArbiter>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                var go = arbiter.gameObject;
+                if (go.transform.parent == null && go.GetComponents<Component>().Length <= 2) Object.DestroyImmediate(go); // 只有 Transform 與仲裁的物件整個刪
+                else Object.DestroyImmediate(arbiter);
+            }
+        }
+
+        // ---------- 數值資產 ----------
+
+        static BossStats GetStats()
+        {
+            // 企劃書「階段設計」與「失衡與暈眩」；出招間隔 = 連段間的喘息；移動速度企劃書沒寫，先照 OIIA，T37 起再調
+            var phase1 = GetOrCreate<BossPhaseData>(Phase1Path, p =>
+            {
+                SetPhase(p, "第一階段「重刃」", 2400f, 1, 0f, 1f, 1.5f, 100f);
+            });
+            // 第二階段的轉階段演出是 T43；在那之前血量到 1200 時無敵 2 秒（佔位）後自動換階段
+            var phase2 = GetOrCreate<BossPhaseData>(Phase2Path, p =>
+            {
+                SetPhase(p, "第二階段「狂戰」", 1200f, 2, 2f, 0.5f, 1f, 130f);
+            });
+            return GetOrCreate<BossStats>(StatsPath, s =>
+            {
+                s.maxHealth = 2400f;
+                s.turnSpeed = 360f;
+                s.imbalanceDecayDelay = 3f;
+                s.imbalanceDecayRate = 10f;
+                s.stunDamageMultiplier = 2f;
+                s.phases = new[] { phase1, phase2 };
+            });
+        }
+
+        static void SetPhase(BossPhaseData p, string label, float threshold, int pool, float transition, float intervalMin, float intervalMax, float imbalanceMax)
+        {
+            p.displayName = label;
+            p.healthThreshold = threshold;
+            p.movePool = pool;
+            p.transitionTime = transition;
+            p.moveSpeed = 3f;
+            p.moveIntervalMin = intervalMin;
+            p.moveIntervalMax = intervalMax;
+            p.cooldownMultiplier = 1f;
+            p.imbalanceMax = imbalanceMax;
+            p.stunDuration = 3f;
+            p.contactDamage = 0f;
+            p.musicSpeed = 1f;
+        }
+
+        // 場地沿用序章佈景：複製大樹守衛的 ArenaData，半徑改成隱形牆的位置
+        static ArenaData GetArena()
+        {
+            var arena = AssetDatabase.LoadAssetAtPath<ArenaData>(ArenaPath);
+            if (arena != null) return arena;
+            var source = AssetDatabase.LoadAssetAtPath<ArenaData>(GuardianArenaPath);
+            arena = source != null ? Object.Instantiate(source) : ScriptableObject.CreateInstance<ArenaData>();
+            arena.radius = ArenaRadius;
+            DaoDunDogBuilder.EnsureFolder(AssetDir);
+            AssetDatabase.CreateAsset(arena, ArenaPath);
+            return arena;
+        }
+
+        static BattleSettings GetBattleSettings()
+        {
+            var settings = AssetDatabase.LoadAssetAtPath<BattleSettings>(BattleSettingsPath);
+            if (settings == null)
+            {
+                var source = AssetDatabase.LoadAssetAtPath<BattleSettings>(BattleUIBuilder.SettingsPath);
+                settings = source != null ? Object.Instantiate(source) : ScriptableObject.CreateInstance<BattleSettings>();
+                DaoDunDogBuilder.EnsureFolder(BattleSettingsPath.Substring(0, BattleSettingsPath.LastIndexOf('/')));
+                AssetDatabase.CreateAsset(settings, BattleSettingsPath);
+            }
+            var definition = AssetDatabase.LoadAssetAtPath<BossDefinition>(BerserkerCatArenaBuilder.DefinitionPath);
+            if (definition == null) definition = BerserkerCatArenaBuilder.EnsureDefinition();
+            if (settings.boss != definition)
+            {
+                settings.boss = definition;
+                EditorUtility.SetDirty(settings);
+            }
+            return settings;
+        }
+
+        static BattleUIData GetBattleUIData()
+        {
+            var data = AssetDatabase.LoadAssetAtPath<BattleUIData>(BattleUIDataPath);
+            if (data != null) return data;
+            var source = AssetDatabase.LoadAssetAtPath<BattleUIData>(BattleUIBuilder.DataPath);
+            data = source != null ? Object.Instantiate(source) : ScriptableObject.CreateInstance<BattleUIData>();
+            data.fallbackBossName = "狂戰貓";
+            data.bossHealthTicks = new[] { 0.5f, 0.25f }; // 第二階段、終結技「墜月」
+            DaoDunDogBuilder.EnsureFolder(BattleUIDataPath.Substring(0, BattleUIDataPath.LastIndexOf('/')));
+            AssetDatabase.CreateAsset(data, BattleUIDataPath);
+            return data;
+        }
+
+        static T GetOrCreate<T>(string path, System.Action<T> init) where T : ScriptableObject
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<T>(path);
+            if (asset != null) return asset;
+            DaoDunDogBuilder.EnsureFolder(path.Substring(0, path.LastIndexOf('/')));
+            asset = ScriptableObject.CreateInstance<T>();
+            init(asset);
+            AssetDatabase.CreateAsset(asset, path);
+            return asset;
+        }
+
+        // ---------- 物件 ----------
+
+        static GameObject BuildRoot(BerserkerCatData data, BossStats stats, ArenaData arena, int hurtLayer)
+        {
+            var m = GetMats();
+            var root = new GameObject(RootName);
+
+            // 實心碰撞：玩家和鏡頭會被擋住；Boss 用 transform 移動，所以加 kinematic Rigidbody
+            var rb = root.AddComponent<Rigidbody>();
+            rb.isKinematic = true;
+            rb.useGravity = false;
+            var body = root.AddComponent<CapsuleCollider>();
+            body.center = new Vector3(0f, data.bodyHeight * 0.5f, 0f);
+            body.height = data.bodyHeight;
+            body.radius = data.bodyRadius;
+
+            var flash = new List<Renderer>();
+            var poser = root.AddComponent<BerserkerCatPoser>();
+            BuildModel(root.transform, poser, m, flash);
+
+            // 受擊範圍：比實心碰撞大一點的 trigger 膠囊
+            var hurt = DaoDunDogBuilder.Node(root.transform, "Hurtbox", Vector3.zero);
+            hurt.gameObject.layer = hurtLayer;
+            var hurtCol = hurt.gameObject.AddComponent<CapsuleCollider>();
+            hurtCol.isTrigger = true;
+            hurtCol.center = body.center;
+            hurtCol.height = data.bodyHeight + data.hurtboxPadding * 2f;
+            hurtCol.radius = data.bodyRadius + data.hurtboxPadding;
+            var hurtbox = hurt.gameObject.AddComponent<Hurtbox>();
+
+            var aimPoint = DaoDunDogBuilder.Node(root.transform, "AimPoint", new Vector3(0f, data.aimHeight, 0f));
+            var markerPoint = DaoDunDogBuilder.Node(root.transform, "MarkerPoint", new Vector3(0f, data.markerHeight, data.bodyRadius * 0.5f));
+
+            var health = root.AddComponent<BossHealth>();
+            DaoDunDogBuilder.SetReference(health, "stats", stats);
+            DaoDunDogBuilder.SetReference(hurtbox, "owner", health);
+            DaoDunDogBuilder.Node(root.transform, "Moves", Vector3.zero); // T37 起的招式放這裡
+
+            var controller = root.AddComponent<BossController>();
+            var cso = new SerializedObject(controller);
+            cso.FindProperty("stats").objectReferenceValue = stats;
+            cso.FindProperty("arena").objectReferenceValue = arena;
+            cso.FindProperty("body").objectReferenceValue = body;
+            cso.FindProperty("moves").arraySize = 0;
+            cso.ApplyModifiedPropertiesWithoutUndo();
+
+            var flashComp = root.AddComponent<BossTelegraphFlash>();
+            var fso = new SerializedObject(flashComp);
+            fso.FindProperty("boss").objectReferenceValue = controller;
+            fso.FindProperty("palette").objectReferenceValue = CombatFeedbackBuilder.EnsureTelegraphPalette();
+            IntroCutsceneBuilder.SetArray(fso.FindProperty("renderers"), flash);
+            fso.ApplyModifiedPropertiesWithoutUndo();
+
+            var lockOn = root.AddComponent<LockOnTarget>();
+            var lso = new SerializedObject(lockOn);
+            lso.FindProperty("aimPoint").objectReferenceValue = aimPoint;
+            lso.FindProperty("markerPoint").objectReferenceValue = markerPoint;
+            lso.FindProperty("framingRadius").floatValue = data.framingRadius;
+            lso.FindProperty("lockOnPitch").floatValue = data.lockOnPitch;
+            lso.FindProperty("lockOnDistance").floatValue = data.lockOnDistance;
+            lso.ApplyModifiedPropertiesWithoutUndo();
+
+            var spark = AssetDatabase.LoadAssetAtPath<GameObject>(HitSparkPath);
+            var sparkFx = spark != null ? spark.GetComponent<TimedFx>() : null;
+            var numberGo = AssetDatabase.LoadAssetAtPath<GameObject>(DamageNumberPath);
+            if (sparkFx == null || numberGo == null) Debug.LogWarning("[BerserkerCat] 找不到 Fx_HitSpark／Fx_DamageNumber（Tools > Hazards > Build Hazards），受擊火花與傷害數字不會出現。");
+
+            var hitFeedback = root.AddComponent<BossHitFeedback>();
+            DaoDunDogBuilder.SetReference(hitFeedback, "boss", controller);
+            DaoDunDogBuilder.SetReference(hitFeedback, "sparkPrefab", sparkFx);
+
+            var damageFeedback = root.AddComponent<BossDamageFeedback>();
+            var dso = new SerializedObject(damageFeedback);
+            dso.FindProperty("health").objectReferenceValue = health;
+            dso.FindProperty("flash").objectReferenceValue = flashComp;
+            dso.FindProperty("poser").objectReferenceValue = poser;
+            dso.FindProperty("sparkPrefab").objectReferenceValue = sparkFx;
+            dso.FindProperty("numberPrefab").objectReferenceValue = numberGo != null ? numberGo.GetComponent<DamageNumber>() : null;
+            dso.FindProperty("sparkHeight").floatValue = data.hitSparkHeight;
+            dso.FindProperty("sparkOffset").floatValue = data.bodyRadius + 0.15f;
+            dso.FindProperty("numberHeight").floatValue = data.damageNumberHeight;
+            dso.ApplyModifiedPropertiesWithoutUndo();
+
+            root.AddComponent<ExecutionTarget>();
+            var stagger = root.AddComponent<BossStagger>();
+            DaoDunDogBuilder.SetReference(stagger, "stats", stats);
+            var stunVisual = root.AddComponent<BossStunVisual>();
+            DaoDunDogBuilder.SetReference(stunVisual, "stagger", stagger);
+            DaoDunDogBuilder.SetReference(stunVisual, "poser", poser);
+            return root;
+        }
+
+        // 外觀：+Z 是前方，支點在腳底。關節由 BerserkerCatPoser 每幀擺姿勢（手臂與雙腿是兩段式 IK）
+        static void BuildModel(Transform root, BerserkerCatPoser poser, Mats m, List<Renderer> flash)
+        {
+            GameObject P(PrimitiveType type, Transform parent, string name, Vector3 pos, Vector3 scale, Material mat, Vector3? euler = null, bool flashes = true)
+            {
+                var go = DaoDunDogBuilder.Prim(type, parent, name, pos, scale, mat, euler.HasValue ? Quaternion.Euler(euler.Value) : (Quaternion?)null);
+                if (flashes) flash.Add(go.GetComponent<Renderer>());
+                return go;
+            }
+
+            var model = DaoDunDogBuilder.Node(root, "Model", Vector3.zero);
+            var hips = DaoDunDogBuilder.Node(model, "Hips", new Vector3(0f, HipHeight, 0f));
+
+            // 軀幹：圓滾的肚子、腰布
+            P(PrimitiveType.Capsule, hips, "Belly", new Vector3(0f, 0.3f, -0.02f), new Vector3(1.25f, 0.62f, 1.05f), m.fur);
+            P(PrimitiveType.Cylinder, hips, "WaistBand", Vector3.zero, new Vector3(1.32f, 0.07f, 1.12f), m.cloth);
+            P(PrimitiveType.Cube, hips, "ClothFront", new Vector3(0.12f, -0.34f, 0.5f), new Vector3(0.45f, 0.58f, 0.05f), m.cloth, new Vector3(-10f, 0f, 4f));
+            P(PrimitiveType.Cube, hips, "ClothBack", new Vector3(-0.1f, -0.3f, -0.52f), new Vector3(0.5f, 0.5f, 0.05f), m.cloth, new Vector3(10f, 0f, -3f));
+            P(PrimitiveType.Cube, hips, "ClothKnot", new Vector3(0.5f, -0.12f, 0.32f), new Vector3(0.16f, 0.42f, 0.05f), m.cloth, new Vector3(0f, 50f, 12f));
+
+            // 胸口、白毛、左肩肩甲與斜背帶
+            var chest = DaoDunDogBuilder.Node(hips, "Chest", new Vector3(0f, 0.8f, 0.05f));
+            P(PrimitiveType.Sphere, chest, "Torso", new Vector3(0f, -0.02f, 0f), new Vector3(1.35f, 1f, 1.05f), m.fur);
+            P(PrimitiveType.Sphere, chest, "ChestFur", new Vector3(0f, -0.1f, 0.42f), new Vector3(0.7f, 0.75f, 0.32f), m.furLight);
+            P(PrimitiveType.Sphere, chest, "ChestTuft", new Vector3(0.05f, -0.45f, 0.4f), new Vector3(0.4f, 0.42f, 0.22f), m.furLight);
+            var pauldron = DaoDunDogBuilder.Node(chest, "Pauldron", new Vector3(-0.64f, 0.24f, 0f));
+            pauldron.localRotation = Quaternion.Euler(0f, 0f, 22f);
+            P(PrimitiveType.Sphere, pauldron, "PlateTop", Vector3.zero, new Vector3(0.82f, 0.3f, 0.9f), m.metal);
+            P(PrimitiveType.Sphere, pauldron, "PlateLow", new Vector3(-0.1f, -0.17f, 0f), new Vector3(0.72f, 0.24f, 0.82f), m.metalDark);
+            for (int i = 0; i < 3; i++)
+                P(PrimitiveType.Sphere, pauldron, $"Rivet{i + 1}", new Vector3(0.05f, 0.14f, -0.25f + i * 0.25f), Vector3.one * 0.08f, m.brass);
+            P(PrimitiveType.Cube, chest, "Strap", new Vector3(-0.14f, -0.2f, 0.47f), new Vector3(0.2f, 1.1f, 0.05f), m.cloth, new Vector3(-12f, 0f, -38f));
+
+            // 頭：圓臉、口鼻白毛、刀疤（右眼）、耳朵（左耳缺角）
+            var head = DaoDunDogBuilder.Node(chest, "Head", new Vector3(0f, 0.35f, 0.1f));
+            P(PrimitiveType.Sphere, head, "Skull", new Vector3(0f, 0.27f, 0.05f), new Vector3(0.82f, 0.74f, 0.78f), m.fur);
+            P(PrimitiveType.Sphere, head, "Cheeks", new Vector3(0f, 0.14f, 0.1f), new Vector3(0.98f, 0.48f, 0.7f), m.fur);
+            P(PrimitiveType.Sphere, head, "Muzzle", new Vector3(0f, 0.12f, 0.4f), new Vector3(0.38f, 0.26f, 0.26f), m.furLight);
+            P(PrimitiveType.Sphere, head, "Nose", new Vector3(0f, 0.2f, 0.53f), new Vector3(0.1f, 0.07f, 0.07f), m.dark, flashes: false);
+            var eyes = new List<Renderer>();
+            for (int side = -1; side <= 1; side += 2)
+                eyes.Add(P(PrimitiveType.Sphere, head, side < 0 ? "EyeL" : "EyeR", new Vector3(0.17f * side, 0.32f, 0.37f),
+                           new Vector3(0.15f, 0.09f, 0.07f), m.eye, new Vector3(0f, 0f, -8f * side), false).GetComponent<Renderer>());
+            P(PrimitiveType.Cube, head, "Scar", new Vector3(0.17f, 0.32f, 0.415f), new Vector3(0.035f, 0.38f, 0.03f), m.scar, new Vector3(0f, 0f, -25f), false);
+
+            // 耳朵：外層節點拉高，裡面轉 45° 的方塊就變成上尖的菱形（貓耳）；左耳兩片錯開，尖端留一個缺口
+            Transform Ear(string name, float side, float tilt)
+            {
+                var pivot = DaoDunDogBuilder.Node(head, name, new Vector3(0.25f * side, 0.52f, 0f));
+                pivot.localRotation = Quaternion.Euler(0f, 0f, tilt);
+                var shape = DaoDunDogBuilder.Node(pivot, "Shape", Vector3.zero);
+                shape.localScale = new Vector3(0.8f, 1.5f, 1f);
+                return shape;
+            }
+            var earLShape = Ear("EarL", -1f, 14f);
+            P(PrimitiveType.Cube, earLShape, "EarInnerHalf", new Vector3(0.04f, 0.1f, 0f), new Vector3(0.19f, 0.19f, 0.09f), m.fur, new Vector3(0f, 0f, 45f));
+            P(PrimitiveType.Cube, earLShape, "EarOuterHalf", new Vector3(-0.07f, 0.055f, 0f), new Vector3(0.19f, 0.19f, 0.09f), m.fur, new Vector3(0f, 0f, 45f));
+            P(PrimitiveType.Cube, earLShape, "EarPink", new Vector3(0.02f, 0.06f, 0.05f), new Vector3(0.12f, 0.12f, 0.02f), m.earInner, new Vector3(0f, 0f, 45f), false);
+            var earRShape = Ear("EarR", 1f, -14f);
+            P(PrimitiveType.Cube, earRShape, "Ear", new Vector3(0f, 0.09f, 0f), new Vector3(0.26f, 0.26f, 0.09f), m.fur, new Vector3(0f, 0f, 45f));
+            P(PrimitiveType.Cube, earRShape, "EarPink", new Vector3(0f, 0.08f, 0.05f), new Vector3(0.15f, 0.15f, 0.02f), m.earInner, new Vector3(0f, 0f, 45f), false);
+            var earL = earLShape.parent;
+            var earR = earRShape.parent;
+
+            // 手臂：肩 → 肘 → 爪（區域 −Y 往下延伸）
+            BerserkerCatPoser.Limb Arm(float side)
+            {
+                string s = side < 0 ? "L" : "R";
+                var upper = DaoDunDogBuilder.Node(chest, "Shoulder" + s, new Vector3(0.62f * side, 0.05f, 0.05f));
+                P(PrimitiveType.Capsule, upper, "UpperArm", new Vector3(0f, -0.36f, 0f), new Vector3(0.36f, 0.45f, 0.36f), m.fur);
+                var lower = DaoDunDogBuilder.Node(upper, "Elbow" + s, new Vector3(0f, -0.72f, 0f));
+                P(PrimitiveType.Capsule, lower, "Forearm", new Vector3(0f, -0.34f, 0f), new Vector3(0.3f, 0.42f, 0.3f), m.fur);
+                var end = DaoDunDogBuilder.Node(lower, "Hand" + s, new Vector3(0f, -0.68f, 0f));
+                P(PrimitiveType.Sphere, end, "Paw", Vector3.zero, new Vector3(0.34f, 0.3f, 0.36f), m.fur);
+                P(PrimitiveType.Sphere, end, "PawTip", new Vector3(0f, -0.08f, 0.06f), new Vector3(0.24f, 0.16f, 0.24f), m.furLight);
+                return new BerserkerCatPoser.Limb { upper = upper, lower = lower, end = end };
+            }
+
+            // 雙腿：髖 → 膝 → 腳踝
+            BerserkerCatPoser.Limb Leg(float side)
+            {
+                string s = side < 0 ? "L" : "R";
+                var upper = DaoDunDogBuilder.Node(hips, "Hip" + s, new Vector3(0.33f * side, -0.12f, 0f));
+                P(PrimitiveType.Capsule, upper, "Thigh", new Vector3(0f, -0.32f, 0f), new Vector3(0.48f, 0.42f, 0.5f), m.fur);
+                var lower = DaoDunDogBuilder.Node(upper, "Knee" + s, new Vector3(0f, -0.62f, 0f));
+                P(PrimitiveType.Capsule, lower, "Shin", new Vector3(0f, -0.3f, 0f), new Vector3(0.32f, 0.38f, 0.32f), m.fur);
+                var end = DaoDunDogBuilder.Node(lower, "Foot" + s, new Vector3(0f, -0.58f, 0f));
+                P(PrimitiveType.Sphere, end, "Foot", new Vector3(0f, -0.04f, 0.15f), new Vector3(0.36f, 0.2f, 0.6f), m.fur);
+                P(PrimitiveType.Sphere, end, "Toes", new Vector3(0f, -0.05f, 0.38f), new Vector3(0.3f, 0.14f, 0.2f), m.furLight);
+                return new BerserkerCatPoser.Limb { upper = upper, lower = lower, end = end };
+            }
+
+            // 尾巴：一節一節往後（−Z），越後面越細，尖端白毛
+            var tail = new Transform[TailCount];
+            var fur = new Transform[TailCount];
+            Transform parent = hips;
+            for (int i = 0; i < TailCount; i++)
+            {
+                var seg = DaoDunDogBuilder.Node(parent, $"Tail{i}", i == 0 ? new Vector3(0f, 0.05f, -0.5f) : new Vector3(0f, 0f, -TailSegment));
+                float r = Mathf.Lerp(0.34f, 0.2f, i / (TailCount - 1f));
+                fur[i] = P(PrimitiveType.Sphere, seg, "Fur", new Vector3(0f, 0f, -TailSegment * 0.5f), new Vector3(r, r, TailSegment * 1.45f),
+                           i == TailCount - 1 ? m.furLight : m.fur).transform;
+                tail[i] = seg;
+                parent = seg;
+            }
+
+            // 重刃刀：支點 = 右手握的位置，+Y 刀尖、+Z 刃口
+            var sword = DaoDunDogBuilder.Node(model, "Sword", Vector3.zero);
+            var blade = DaoDunDogBuilder.Node(sword, "SwordModel", Vector3.zero);
+            P(PrimitiveType.Cylinder, blade, "Handle", new Vector3(0f, -0.27f, 0f), new Vector3(0.1f, 0.3f, 0.1f), m.wrap, flashes: false);
+            for (int i = 0; i < 4; i++)
+                P(PrimitiveType.Cylinder, blade, $"Wrap{i + 1}", new Vector3(0f, -0.06f - i * 0.14f, 0f), new Vector3(0.12f, 0.02f, 0.12f), m.cloth, flashes: false);
+            P(PrimitiveType.Sphere, blade, "Pommel", new Vector3(0f, -0.6f, 0f), Vector3.one * 0.14f, m.metalDark, flashes: false);
+            P(PrimitiveType.Cube, blade, "BellCord", new Vector3(0f, -0.68f, 0f), new Vector3(0.025f, 0.1f, 0.025f), m.cloth, flashes: false);
+            P(PrimitiveType.Sphere, blade, "Bell", new Vector3(0f, -0.77f, 0f), Vector3.one * 0.17f, m.gold, flashes: false);
+            P(PrimitiveType.Cube, blade, "BellSlit", new Vector3(0f, -0.81f, 0.075f), new Vector3(0.1f, 0.015f, 0.03f), m.dark, flashes: false);
+            P(PrimitiveType.Cube, blade, "Guard", new Vector3(0f, 0.06f, 0f), new Vector3(0.2f, 0.08f, 0.52f), m.metalDark, flashes: false);
+            P(PrimitiveType.Cube, blade, "Blade", new Vector3(0f, 1.3f, 0.02f), new Vector3(0.06f, 2.4f, 0.44f), m.steel, flashes: false);
+            P(PrimitiveType.Cube, blade, "Spine", new Vector3(0f, 1.3f, -0.2f), new Vector3(0.16f, 2.4f, 0.11f), m.steelDark, flashes: false);
+            P(PrimitiveType.Cube, blade, "Tip", new Vector3(0f, 2.55f, -0.03f), new Vector3(0.06f, 0.42f, 0.34f), m.steel, new Vector3(38f, 0f, 0f), false);
+            for (int i = 0; i < 3; i++) // 刃口的缺口
+                P(PrimitiveType.Cube, blade, $"Notch{i + 1}", new Vector3(0f, 0.85f + i * 0.62f, 0.23f), new Vector3(0.075f, 0.1f + i * 0.03f, 0.09f), m.dark,
+                  new Vector3(0f, 0f, 0f), false);
+
+            poser.model = model;
+            poser.hips = hips;
+            poser.chest = chest;
+            poser.head = head;
+            poser.earL = earL;
+            poser.earR = earR;
+            poser.armL = Arm(-1f);
+            poser.armR = Arm(1f);
+            poser.legL = Leg(-1f);
+            poser.legR = Leg(1f);
+            poser.tail = tail;
+            poser.tailFur = fur;
+            poser.sword = sword;
+            poser.swordModel = blade.gameObject;
+            poser.eyes = eyes.ToArray();
+            var pose = poser.stancePoses[(int)BerserkerCatStance.None];
+            sword.localPosition = pose.grip;
+            sword.localRotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(pose.edgeDirection, pose.bladeDirection.normalized).normalized, pose.bladeDirection.normalized);
+            foreach (var r in model.GetComponentsInChildren<MeshRenderer>())
+            {
+                if (r.sharedMaterial == m.eye) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+        }
+
+        // ---------- 材質 ----------
+
+        static Mats GetMats() => new Mats
+        {
+            fur = GetMat("BerserkerCat_Fur", new Color(0.24f, 0.24f, 0.27f), 0.15f),
+            furLight = GetMat("BerserkerCat_FurWhite", new Color(0.9f, 0.88f, 0.84f), 0.15f),
+            dark = GetMat("BerserkerCat_Dark", new Color(0.04f, 0.04f, 0.04f), 0.6f),
+            earInner = GetMat("BerserkerCat_EarInner", new Color(0.72f, 0.45f, 0.5f), 0.2f),
+            scar = GetMat("BerserkerCat_Scar", new Color(0.78f, 0.56f, 0.55f), 0.2f),
+            eye = GetMat("BerserkerCat_Eye", new Color(1f, 0.85f, 0.3f), 0.8f, new Color(1.2f, 0.95f, 0.3f)),
+            metal = GetMat("BerserkerCat_Metal", new Color(0.36f, 0.37f, 0.4f), 0.6f),
+            metalDark = GetMat("BerserkerCat_MetalDark", new Color(0.18f, 0.18f, 0.2f), 0.5f),
+            brass = GetMat("BerserkerCat_Brass", new Color(0.75f, 0.58f, 0.25f), 0.7f),
+            cloth = GetMat("BerserkerCat_Cloth", new Color(0.5f, 0.17f, 0.13f), 0.1f),
+            wrap = GetMat("BerserkerCat_Wrap", new Color(0.58f, 0.5f, 0.36f), 0.1f),
+            steel = GetMat("BerserkerCat_Steel", new Color(0.88f, 0.9f, 0.94f), 0.85f, new Color(0.12f, 0.12f, 0.13f)),
+            steelDark = GetMat("BerserkerCat_SteelBack", new Color(0.55f, 0.57f, 0.6f), 0.7f),
+            gold = GetMat("BerserkerCat_Bell", new Color(1f, 0.78f, 0.25f), 0.85f, new Color(0.35f, 0.25f, 0.05f)),
+        };
+
+        /// 有 Emission 的 URP Lit 材質（預兆閃光用 MaterialPropertyBlock 改 _EmissionColor）；只在不存在時建立。
+        static Material GetMat(string name, Color color, float smoothness, Color? emission = null)
+        {
+            DaoDunDogBuilder.EnsureFolder(MatDir);
+            string path = $"{MatDir}/{name}.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat != null) return mat;
+            mat = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = name };
+            mat.SetColor("_BaseColor", color);
+            mat.SetFloat("_Smoothness", smoothness);
+            mat.EnableKeyword("_EMISSION");
+            mat.SetColor("_EmissionColor", emission ?? Color.black);
+            mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+            AssetDatabase.CreateAsset(mat, path);
+            return mat;
+        }
+    }
+}

@@ -755,7 +755,7 @@ namespace BossFight.DebugTools
             {
                 run = new RunRecord
                 {
-                    attempt = Target != null ? Target.DebugAttempt : BattleSession.Attempt,
+                    attempt = Target != null ? Target.DebugAttempt : 0,
                     difficulty = Target != null ? Target.DebugDifficulty : Difficulty.Hard,
                     ultimateBeforeTransition = Target != null && Target.DebugUltimateBeforeTransition,
                     ultimateName = Target != null ? Target.DebugUltimateName : "大迴旋",

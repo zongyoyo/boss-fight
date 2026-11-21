@@ -19,7 +19,7 @@ namespace BossFight.Boss
     /// 關節由 Editor/BossBuilder 指派；這裡的數字全是視覺參數。
     /// </summary>
     [DisallowMultipleComponent]
-    public class OiiaCatPoser : MonoBehaviour
+    public class OiiaCatPoser : MonoBehaviour, IBossReactionPoser
     {
         [Header("關節（由 BossBuilder 指派）")]
         [Tooltip("整個模型的根；旋轉、伏低、抬頭都轉它（支點在腳底）")]
@@ -102,6 +102,9 @@ namespace BossFight.Boss
         public void SetWiggle(bool on) => wiggle = on;
 
         public void SetWobble(bool on) => wobble = on;
+
+        /// <summary>頭暈（IBossReactionPoser）：撞暈搖晃。</summary>
+        public void SetStunned(bool on) => SetWobble(on);
 
         /// <summary>目標轉速（度/秒），以 spinAcceleration 加減速；0 = 停下並轉回正面。</summary>
         public void SetSpin(float degreesPerSecond) => spinTarget = degreesPerSecond;

@@ -1,0 +1,46 @@
+namespace BossFight.Boss
+{
+    /// <summary>
+    /// 狂戰貓的架式（`docs/boss-berserker-cat.md`「架式系統」）：刀在哪裡，就決定下一招能出什麼。
+    /// T36 只有姿勢（BerserkerCatPoser）；T37 起的架式選招也用這個 enum。往後加、不要插在中間（資產存數字）。
+    /// </summary>
+    public enum BerserkerCatStance
+    {
+        /// <summary>無：刀垂身側，刀尖拖地（開場、水平斬、怒吼、收刀後）。</summary>
+        None,
+        /// <summary>左上：刀扛在左肩上方（架刀、反手斬）。</summary>
+        LeftShoulder,
+        /// <summary>右後：刀在右後方，刀尖朝後下（斜砍、落地結束、瞬刃劍氣、接住回旋擲刃）。</summary>
+        RightBack,
+        /// <summary>上：刀舉在面前，刀尖朝上（上斬、拔刃斬、狂嵐旋斬）。</summary>
+        Overhead,
+        /// <summary>丟出：空手，前傾半四足（擲刃）。</summary>
+        Thrown,
+        /// <summary>落地：蹲姿，刀砍入地面（跳斬）。</summary>
+        Landed,
+        /// <summary>回整：甩頭起身（暈眩結束）。</summary>
+        Recover,
+    }
+
+    /// <summary>狂戰貓蓋在架式上的動作（BerserkerCatPoser.SetAction）。</summary>
+    public enum BerserkerCatAction
+    {
+        /// <summary>照架式站著。</summary>
+        None,
+        /// <summary>踱步：原地的步伐與身體起伏（繞著玩家走的位移由 AI 負責）。</summary>
+        Pace,
+        /// <summary>理毛：坐下舔左爪，刀插在右邊（上斬或拔刃斬命中擊飛後的嘲諷）。</summary>
+        Groom,
+        /// <summary>暈眩：單膝跪地、刀插地支撐、尾巴垂地。</summary>
+        Stunned,
+    }
+
+    /// <summary>尾巴的狀態（企劃書「肢體語言提示」）。</summary>
+    public enum BerserkerCatTail
+    {
+        /// <summary>低垂慢擺：閒置、踱步。</summary>
+        Low,
+        /// <summary>豎直炸毛：即將出重招（上斬、水平斬、狂嵐旋斬）。</summary>
+        Bristle,
+    }
+}

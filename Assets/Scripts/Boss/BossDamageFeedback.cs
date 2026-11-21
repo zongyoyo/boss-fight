@@ -6,9 +6,9 @@ namespace BossFight.Boss
 {
     /// <summary>
     /// Boss 被打到的反饋，讓玩家一眼看出有沒有打中：命中點爆火花、全身閃白（BossTelegraphFlash.FlashHit）、
-    /// 身體往後仰一下（OiiaCatPoser.Flinch），頭上跳出實際扣血的數字。
+    /// 身體往後仰一下（IBossReactionPoser.Flinch：OIIA 貓、狂戰貓的佔位姿勢），頭上跳出實際扣血的數字。
     /// 一般命中白色；頭暈中（受傷倍率 &gt; 1）金色、比較大；處決橘紅色、最大；轉階段無敵時只冒一點灰色火花、不跳數字。
-    /// 血量歸零時往遠離最後一擊的方向倒下（OiiaCatPoser.Fall，佔位的倒地動作）。
+    /// 血量歸零時往遠離最後一擊的方向倒下（IBossReactionPoser.Fall，佔位的倒地動作）。
     /// 只訂閱 BossHealth.OnDamaged／OnDefeated；顏色、大小、時間都是純視覺參數。
     /// （BossHitFeedback 是反方向：Boss 的招式打到玩家時的火花。）
     /// </summary>
@@ -24,7 +24,7 @@ namespace BossFight.Boss
             [Min(0f)] public float sparkSize;
             [Tooltip("全身閃光的顏色（HDR，Emission）；黑色 = 不閃")]
             [ColorUsage(true, true)] public Color flash;
-            [Tooltip("往後仰的強度（1 = OiiaCatPoser.flinchAngle）")]
+            [Tooltip("往後仰的強度（1 = 姿勢元件的 flinchAngle）")]
             [Min(0f)] public float flinch;
             public Color number;
             [Tooltip("數字大小倍率；0 = 不跳數字")]
@@ -43,7 +43,8 @@ namespace BossFight.Boss
 
         [SerializeField] BossHealth health;
         [SerializeField] BossTelegraphFlash flash;
-        [SerializeField] OiiaCatPoser poser;
+        [Tooltip("實作 IBossReactionPoser 的姿勢元件（OiiaCatPoser、BerserkerCatPoser）")]
+        [SerializeField] MonoBehaviour poser;
         [SerializeField] TimedFx sparkPrefab;
         [SerializeField] DamageNumber numberPrefab;
         [Tooltip("數字面向的鏡頭（Main Camera）")]
@@ -76,6 +77,7 @@ namespace BossFight.Boss
         [SerializeField] Look invulnerable = new Look(new Color(0.6f, 0.6f, 0.7f, 1f), 0.5f, Color.black, 0f, Color.gray, 0f);
 
         Vector3 lastToAttacker;
+        IBossReactionPoser Poser => poser as IBossReactionPoser;
 
         void OnEnable()
         {
@@ -94,9 +96,10 @@ namespace BossFight.Boss
         // OnDamaged 在 OnDefeated 之前送，lastToAttacker 已經是最後一擊的方向；Debug 直接設血量時沒有方向，往後倒
         void HandleDefeated()
         {
-            if (poser == null) return;
-            poser.ResetPose();
-            poser.Fall(lastToAttacker.sqrMagnitude > 0f ? -lastToAttacker : -health.transform.forward);
+            var p = Poser;
+            if (p == null) return;
+            p.ResetPose();
+            p.Fall(lastToAttacker.sqrMagnitude > 0f ? -lastToAttacker : -health.transform.forward);
         }
 
         void HandleDamaged(BossDamageReport report)
@@ -117,7 +120,7 @@ namespace BossFight.Boss
             Vector3 sparkPos = root + Vector3.up * sparkHeight + toAttacker * sparkOffset;
             TimedFx.Spawn(sparkPrefab, sparkPos, Quaternion.identity, look.spark, look.sparkSize);
             if (flash != null && look.flash.maxColorComponent > 0f) flash.FlashHit(look.flash, flashTime);
-            if (poser != null && look.flinch > 0f) poser.Flinch(-toAttacker, look.flinch);
+            if (Poser != null && look.flinch > 0f) Poser.Flinch(-toAttacker, look.flinch);
 
             if (!showNumbers || look.numberSize <= 0f || report.healthLost <= 0f) return;
             Vector3 side = Vector3.Cross(Vector3.up, toAttacker);
