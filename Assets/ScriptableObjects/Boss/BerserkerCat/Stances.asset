@@ -1,0 +1,199 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a00dc56cc86d19c4ba0b73cef8177165, type: 3}
+  m_Name: Stances
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.BerserkerCatStanceData
+  nearDistance: 1.8
+  midDistance: 4.5
+  holdLeftShoulder: 1.5
+  holdRightBack: 1
+  holdOverhead: 1
+  holdThrown: 2
+  holdLanded: 0.5
+  sheathTime: 0.6
+  pullOutTime: 1
+  comboLimitPhase1: 4
+  comboLimitPhase2: 6
+  sameMoveMaxRepeat: 2
+  holdBonusPerMove: 10
+  paceSpeed: 1.2
+  paceTimeMin: 0.8
+  paceTimeMax: 1.4
+  approachSpeed: 3
+  slowApproachSpeed: 1.2
+  dashSpeed: 7
+  approachTimeout: 3
+  retrieveDistance: 2.7
+  retrieveNear: {fileID: 11400000, guid: 48f66faf0ad5a6845a67f1b7ec00f453, type: 2}
+  retrieveFar: {fileID: 11400000, guid: 744d16431fb84dd41831fb6789d7af5e, type: 2}
+  stances:
+  - stance: 0
+    timeout: 0
+    near:
+    - kind: 0
+      move: {fileID: 11400000, guid: 301d8eb353089b24381ea980ea1a8c7c, type: 2}
+      weight: 50
+    - kind: 0
+      move: {fileID: 11400000, guid: 9dc48dfb8c937204d8ca9a57e7bcbb85, type: 2}
+      weight: 35
+    - kind: 2
+      move: {fileID: 0}
+      weight: 15
+    mid:
+    - kind: 0
+      move: {fileID: 11400000, guid: 301d8eb353089b24381ea980ea1a8c7c, type: 2}
+      weight: 40
+    - kind: 0
+      move: {fileID: 11400000, guid: 9dc48dfb8c937204d8ca9a57e7bcbb85, type: 2}
+      weight: 30
+    - kind: 3
+      move: {fileID: 0}
+      weight: 30
+    far:
+    - kind: 4
+      move: {fileID: 0}
+      weight: 70
+    - kind: 0
+      move: {fileID: 11400000, guid: 9dc48dfb8c937204d8ca9a57e7bcbb85, type: 2}
+      weight: 30
+  - stance: 1
+    timeout: 1
+    near:
+    - kind: 0
+      move: {fileID: 11400000, guid: 301d8eb353089b24381ea980ea1a8c7c, type: 2}
+      weight: 100
+    mid:
+    - kind: 0
+      move: {fileID: 11400000, guid: 301d8eb353089b24381ea980ea1a8c7c, type: 2}
+      weight: 100
+    far:
+    - kind: 5
+      move: {fileID: 0}
+      weight: 100
+  - stance: 2
+    timeout: 1
+    near:
+    - kind: 0
+      move: {fileID: 11400000, guid: 18d785d5cc846bb40a98400d57d89c5e, type: 2}
+      weight: 35
+    - kind: 0
+      move: {fileID: 11400000, guid: d8d983e1bf7f72548a708c59afab2c89, type: 2}
+      weight: 30
+    - kind: 0
+      move: {fileID: 11400000, guid: 805a8a15eb302744689b3881384123b8, type: 2}
+      weight: 25
+    - kind: 1
+      move: {fileID: 0}
+      weight: 10
+    mid:
+    - kind: 0
+      move: {fileID: 11400000, guid: 18d785d5cc846bb40a98400d57d89c5e, type: 2}
+      weight: 30
+    - kind: 0
+      move: {fileID: 11400000, guid: 63416d0b2a696c44e82b2b1bcd646b10, type: 2}
+      weight: 30
+    - kind: 0
+      move: {fileID: 11400000, guid: 805a8a15eb302744689b3881384123b8, type: 2}
+      weight: 20
+    - kind: 1
+      move: {fileID: 0}
+      weight: 20
+    far:
+    - kind: 0
+      move: {fileID: 11400000, guid: 63416d0b2a696c44e82b2b1bcd646b10, type: 2}
+      weight: 60
+    - kind: 1
+      move: {fileID: 0}
+      weight: 40
+  - stance: 3
+    timeout: 1
+    near:
+    - kind: 0
+      move: {fileID: 11400000, guid: eef2b23beac7fb54c8059a717766650c, type: 2}
+      weight: 50
+    - kind: 1
+      move: {fileID: 0}
+      weight: 40
+    - kind: 0
+      move: {fileID: 11400000, guid: 63416d0b2a696c44e82b2b1bcd646b10, type: 2}
+      weight: 10
+    mid:
+    - kind: 0
+      move: {fileID: 11400000, guid: eef2b23beac7fb54c8059a717766650c, type: 2}
+      weight: 70
+    - kind: 0
+      move: {fileID: 11400000, guid: 63416d0b2a696c44e82b2b1bcd646b10, type: 2}
+      weight: 30
+    far:
+    - kind: 0
+      move: {fileID: 11400000, guid: eef2b23beac7fb54c8059a717766650c, type: 2}
+      weight: 60
+    - kind: 0
+      move: {fileID: 11400000, guid: 63416d0b2a696c44e82b2b1bcd646b10, type: 2}
+      weight: 40
+  - stance: 5
+    timeout: 2
+    near:
+    - kind: 0
+      move: {fileID: 11400000, guid: d8d983e1bf7f72548a708c59afab2c89, type: 2}
+      weight: 60
+    - kind: 1
+      move: {fileID: 0}
+      weight: 40
+    mid:
+    - kind: 0
+      move: {fileID: 11400000, guid: d8d983e1bf7f72548a708c59afab2c89, type: 2}
+      weight: 30
+    - kind: 1
+      move: {fileID: 0}
+      weight: 70
+    far:
+    - kind: 1
+      move: {fileID: 0}
+      weight: 100
+  - stance: 4
+    timeout: 3
+    near:
+    - kind: 0
+      move: {fileID: 11400000, guid: 73f10a34ea8bc7243a12b98f8563ed25, type: 2}
+      weight: 50
+    - kind: 6
+      move: {fileID: 0}
+      weight: 50
+    mid:
+    - kind: 0
+      move: {fileID: 11400000, guid: 0d0e17d2a1c27914ab4beed989119517, type: 2}
+      weight: 50
+    - kind: 6
+      move: {fileID: 0}
+      weight: 50
+    far:
+    - kind: 0
+      move: {fileID: 11400000, guid: 0d0e17d2a1c27914ab4beed989119517, type: 2}
+      weight: 30
+    - kind: 6
+      move: {fileID: 0}
+      weight: 70
+  - stance: 6
+    timeout: 0
+    near:
+    - kind: 0
+      move: {fileID: 11400000, guid: 893c855384955884980222a330f10218, type: 2}
+      weight: 100
+    mid:
+    - kind: 0
+      move: {fileID: 11400000, guid: 893c855384955884980222a330f10218, type: 2}
+      weight: 100
+    far:
+    - kind: 0
+      move: {fileID: 11400000, guid: 893c855384955884980222a330f10218, type: 2}
+      weight: 100

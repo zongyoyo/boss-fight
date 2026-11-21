@@ -1,0 +1,586 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace BossFight.Boss
+{
+    /// <summary>
+    /// 狂戰貓的架式選招（T37，`docs/boss-berserker-cat.md`「架式系統」「AI 出招邏輯」）：接在 BossController 的 moveSelector 欄位。
+    /// 每次進入架式時依「目前架式 × 玩家距離分級」從 BerserkerCatStanceData 的權重表加權抽一個候選：
+    /// 出一招（招式正常結束後進入它的 endStance）、收刀／不派生（等到維持上限再做超時處理）、踱步、逼近、四足衝刺逼近、緩步逼近、取刀。
+    /// 超時處理：左上、右後、上收刀 sheathTime 秒 → 無；落地拔刀 pullOutTime 秒 → 右後；丟出必定取刀（玩家離刀插點近用拔刃斬、遠用瞬刃劍氣）。
+    /// 連段：從「無」出第一招開始，回到「無」結束，接著踱步喘息（BossPhaseData.moveIntervalMin／Max）才開始下一輪。
+    /// 攻擊招數（countsTowardCombo）達階段上限後必定收刀（落地先拔刀；丟出照常取刀、不計入）；同招最多連續 sameMoveMaxRepeat 次；
+    /// 擲刃每次連段一次；丟出中做完一個空手動作後必定取刀；連段第 2 招起每多一招「收刀／不派生」權重 +holdBonusPerMove。
+    /// 暈眩打斷時連段歸零，暈眩結束進入回整（必定怒吼 → 無）；轉階段時連段歸零、回到無。
+    /// 姿勢交給同物件的 BerserkerCatPoser（架式、踱步）；招式自己的肢體提示由招式處理。
+    /// 距離分級從狂戰貓的身體表面（BossController.BodyRadius）量到玩家中心。
+    /// </summary>
+    [RequireComponent(typeof(BossController))]
+    [DisallowMultipleComponent]
+    public class BerserkerCatMoveSelector : MonoBehaviour, IBossMoveSelector
+    {
+        [Tooltip("架式的維持上限、權重表、連段規則")]
+        [SerializeField] BerserkerCatStanceData data;
+        [Tooltip("狂戰貓的程序化姿勢（換架式、踱步）")]
+        [SerializeField] BerserkerCatPoser poser;
+        [Tooltip("每次架式轉換都在 Console 寫一行")]
+        [SerializeField] bool logTransitions = true;
+        [Tooltip("Debug 面板保留最近幾次架式轉換")]
+        [Range(1, 20)] [SerializeField] int historySize = 8;
+
+        /// <summary>選擇器現在在做什麼。</summary>
+        public enum Activity
+        {
+            /// <summary>這一幀要抽選。</summary>
+            Choosing,
+            /// <summary>正在出招（BossController 的預兆到破綻）。</summary>
+            Attacking,
+            /// <summary>收刀／不派生：在架式裡等到維持上限。</summary>
+            Holding,
+            Sheathing,
+            PullingOut,
+            Pacing,
+            /// <summary>連段之間的喘息（踱步）。</summary>
+            Breather,
+            Approaching,
+            Dashing,
+            SlowApproaching,
+            /// <summary>暈眩中（結束後進入回整）。</summary>
+            Stunned,
+        }
+
+        /// <summary>這次抽選的一個候選（Debug 面板顯示）。</summary>
+        public readonly struct CandidateView
+        {
+            public readonly string label;
+            /// <summary>權重表上的值。</summary>
+            public readonly float baseWeight;
+            /// <summary>實際用的權重（加上遞增；被排除為 0）。</summary>
+            public readonly float weight;
+            /// <summary>被排除的原因或加權說明；空字串 = 照表。</summary>
+            public readonly string note;
+            public readonly bool picked;
+
+            public CandidateView(string label, float baseWeight, float weight, string note, bool picked)
+            {
+                this.label = label;
+                this.baseWeight = baseWeight;
+                this.weight = weight;
+                this.note = note;
+                this.picked = picked;
+            }
+        }
+
+        /// <summary>架式轉換（舊架式、新架式、經由什麼：招式名稱、收刀、拔刀、暈眩、轉階段）。</summary>
+        public event Action<BerserkerCatStance, BerserkerCatStance, string> OnStanceChanged;
+
+        public BerserkerCatStanceData Data => data;
+        public BerserkerCatStance Stance { get; private set; }
+        public Activity CurrentActivity { get; private set; }
+        /// <summary>進入目前架式後在架式裡等了幾秒（出招期間不算）。</summary>
+        public float HoldTime { get; private set; }
+        public float HoldLimit => data != null ? data.HoldLimit(Stance) : 0f;
+        /// <summary>這一次連段已經出的攻擊招數。</summary>
+        public int ComboCount { get; private set; }
+        public int ComboLimit => data != null ? data.ComboLimit(boss != null ? boss.PhaseIndex : 0) : 0;
+        /// <summary>踱步、逼近、收刀、拔刀已經做了幾秒，與預定的秒數（0 = 不限）。</summary>
+        public float ActivityTime { get; private set; }
+        public float ActivityDuration { get; private set; }
+        /// <summary>上一次選擇時的距離（身體表面到玩家中心，m）與分級。</summary>
+        public float Gap { get; private set; }
+        public BerserkerCatRange Range { get; private set; }
+        /// <summary>上一個選擇（招式名稱或動作）。</summary>
+        public string LastChoice { get; private set; } = "—";
+        public IReadOnlyList<CandidateView> Candidates => candidates;
+        public IReadOnlyList<string> RecentTransitions => history;
+        /// <summary>刀插在哪裡（擲刃後到取刀前）；沒有擲出時 HasSwordPoint 為 false。</summary>
+        public bool HasSwordPoint { get; private set; }
+        public Vector3 SwordPoint { get; private set; }
+        /// <summary>這次丟出已經做過空手動作。</summary>
+        public bool BareHandUsed { get; private set; }
+        /// <summary>這次連段已經擲過刃。</summary>
+        public bool ThrownThisCombo { get; private set; }
+
+        BossController boss;
+        readonly List<CandidateView> candidates = new List<CandidateView>();
+        readonly List<string> history = new List<string>();
+        readonly List<BerserkerCatCandidate> pool = new List<BerserkerCatCandidate>();
+        readonly List<float> poolWeights = new List<float>();
+        BossMove lastMove;
+        int repeatCount;
+        bool breatherPending;
+        BerserkerCatRange activityRange;
+        float paceSign = 1f;
+
+        void Awake()
+        {
+            boss = GetComponent<BossController>();
+            if (data == null) Debug.LogError("[狂戰貓] 架式選招沒有接 BerserkerCatStanceData，Boss 不會出招。", this);
+        }
+
+        void OnEnable()
+        {
+            boss.OnStateChanged += HandleStateChanged;
+            boss.OnMoveFinished += HandleMoveFinished;
+        }
+
+        void OnDisable()
+        {
+            boss.OnStateChanged -= HandleStateChanged;
+            boss.OnMoveFinished -= HandleMoveFinished;
+        }
+
+        /// <summary>擲刃把刀插在哪裡（取刀技回到這裡）。T37 由假擲刃設定，T40 換成場上的刀。</summary>
+        public void SetSwordPoint(Vector3 point)
+        {
+            SwordPoint = point;
+            HasSwordPoint = true;
+        }
+
+        // ---------- IBossMoveSelector ----------
+
+        public bool TryChoose(float dt, float distance, out BossMove move, out int candidateCount)
+        {
+            move = null;
+            candidateCount = 0;
+            if (data == null) return false;
+            float gap = Mathf.Max(0f, distance - boss.BodyRadius);
+            var range = data.RangeOf(gap);
+            Gap = gap;
+            Range = range;
+            HoldTime += dt;
+            ActivityTime += dt;
+
+            switch (CurrentActivity)
+            {
+                case Activity.Attacking:
+                case Activity.Stunned:
+                    // 招式結束（或暈眩結束）後回到選招
+                    SetActivity(Activity.Choosing, 0f);
+                    break;
+                case Activity.Sheathing:
+                    boss.FaceTarget(dt);
+                    if (ActivityTime >= data.sheathTime) EnterStance(BerserkerCatStance.None, "收刀");
+                    return false;
+                case Activity.PullingOut:
+                    if (ActivityTime >= data.pullOutTime) EnterStance(BerserkerCatStance.RightBack, "拔刀");
+                    return false;
+                case Activity.Holding:
+                    boss.FaceTarget(dt);
+                    if (HoldTime >= HoldLimit) return Timeout(gap, out move, out candidateCount);
+                    return false;
+                case Activity.Pacing:
+                case Activity.Breather:
+                    Strafe(dt);
+                    if (ActivityTime < ActivityDuration) return false;
+                    SetActivity(Activity.Choosing, 0f);
+                    break;
+                case Activity.Approaching:
+                case Activity.Dashing:
+                    Advance(CurrentActivity == Activity.Dashing ? data.dashSpeed : data.approachSpeed, dt);
+                    if (range >= activityRange && ActivityTime < data.approachTimeout) return false;
+                    SetActivity(Activity.Choosing, 0f);
+                    break;
+                case Activity.SlowApproaching:
+                    Advance(data.slowApproachSpeed, dt);
+                    if (range < activityRange) SetActivity(Activity.Choosing, 0f);
+                    else if (HoldTime >= HoldLimit) return Timeout(gap, out move, out candidateCount);
+                    else return false;
+                    break;
+            }
+
+            return Choose(gap, range, out move, out candidateCount);
+        }
+
+        // ---------- 抽選 ----------
+
+        bool Choose(float gap, BerserkerCatRange range, out BossMove move, out int candidateCount)
+        {
+            move = null;
+            candidateCount = 0;
+            candidates.Clear();
+            boss.FaceTarget(Time.deltaTime);
+
+            if (Stance == BerserkerCatStance.None && breatherPending)
+            {
+                breatherPending = false;
+                LastChoice = "喘息";
+                StartMoving(Activity.Breather, boss.Phase.RandomInterval(), range);
+                return false;
+            }
+
+            var entry = data.Entry(Stance);
+            bool armed = Stance != BerserkerCatStance.None && Stance != BerserkerCatStance.Recover;
+            if (armed && ComboCount >= ComboLimit)
+            {
+                // 達上限：必定收刀（落地先拔刀）；丟出照常取刀、不計入上限
+                if (Stance == BerserkerCatStance.Thrown) return Retrieve(gap, "連段達上限，取刀", out move, out candidateCount);
+                LastChoice = $"連段達上限，{BerserkerCatText.Timeout(TimeoutOf(entry))}";
+                SetActivity(Activity.Holding, 0f);
+                return false;
+            }
+            if (Stance == BerserkerCatStance.Thrown && BareHandUsed) return Retrieve(gap, "空手動作之後，取刀", out move, out candidateCount);
+
+            var list = entry != null ? entry.At(range) : null;
+            pool.Clear();
+            poolWeights.Clear();
+            float total = 0f;
+            if (list != null)
+            {
+                foreach (var c in list)
+                {
+                    if (c == null) continue;
+                    float w = EffectiveWeight(entry, c, out string note);
+                    candidates.Add(new CandidateView(Label(entry, c), c.weight, w, note, false));
+                    if (w <= 0f) continue;
+                    pool.Add(c);
+                    poolWeights.Add(w);
+                    total += w;
+                }
+            }
+            if (pool.Count == 0)
+            {
+                // 表上沒有能做的：做這個架式的超時處理（無、回整沒有超時就踱步）
+                if (TimeoutOf(entry) == BerserkerCatTimeout.None)
+                {
+                    LastChoice = "沒有候選，踱步";
+                    StartMoving(Activity.Pacing, RandomPaceTime(), range);
+                }
+                else
+                {
+                    LastChoice = $"沒有候選，{BerserkerCatText.Timeout(TimeoutOf(entry))}";
+                    SetActivity(Activity.Holding, 0f);
+                }
+                return false;
+            }
+
+            float r = UnityEngine.Random.value * total;
+            int index = pool.Count - 1;
+            for (int i = 0; i < pool.Count; i++)
+            {
+                r -= poolWeights[i];
+                if (r < 0f)
+                {
+                    index = i;
+                    break;
+                }
+            }
+            var pick = pool[index];
+            MarkPicked(pick, entry);
+            candidateCount = pool.Count;
+            return Execute(entry, pick, gap, range, out move);
+        }
+
+        float EffectiveWeight(BerserkerCatStanceEntry entry, BerserkerCatCandidate c, out string note)
+        {
+            note = "";
+            if (c.weight <= 0f) return 0f;
+            switch (c.kind)
+            {
+                case BerserkerCatChoiceKind.Move:
+                {
+                    var m = FindMove(c.move);
+                    if (m == null)
+                    {
+                        note = "沒掛在 Boss 上";
+                        return 0f;
+                    }
+                    var d = c.move;
+                    if (d.phase > boss.Phase.movePool) note = $"第{d.phase}階段才有";
+                    else if (!boss.IsReady(m)) note = $"冷卻 {boss.CooldownRemaining(m):0.0} s";
+                    else if (!m.CanChoose) note = "現在不能出";
+                    else if (m == lastMove && repeatCount >= data.sameMoveMaxRepeat) note = $"已連續 {repeatCount} 次";
+                    else if (d.swordUse == BerserkerCatSwordUse.Throw && ThrownThisCombo) note = "這次連段擲過刃";
+                    else if (d.swordUse == BerserkerCatSwordUse.BareHand && BareHandUsed) note = "空手限一次";
+                    return note.Length > 0 ? 0f : c.weight;
+                }
+                case BerserkerCatChoiceKind.Hold:
+                {
+                    float bonus = data.holdBonusPerMove * Mathf.Max(0, ComboCount - 1);
+                    if (bonus > 0f) note = $"+{bonus:0.#}（連段 {ComboCount}）";
+                    return c.weight + bonus;
+                }
+                case BerserkerCatChoiceKind.Retrieve:
+                    return ResolveRetrieve() != null ? c.weight : 0f;
+                default:
+                    return c.weight;
+            }
+        }
+
+        bool Execute(BerserkerCatStanceEntry entry, BerserkerCatCandidate pick, float gap, BerserkerCatRange range, out BossMove move)
+        {
+            move = null;
+            switch (pick.kind)
+            {
+                case BerserkerCatChoiceKind.Move:
+                    move = FindMove(pick.move);
+                    LastChoice = pick.move.displayName;
+                    SetActivity(Activity.Attacking, 0f);
+                    return move != null;
+                case BerserkerCatChoiceKind.Hold:
+                    LastChoice = $"不派生（{BerserkerCatText.Timeout(TimeoutOf(entry))}）";
+                    SetActivity(Activity.Holding, 0f);
+                    return false;
+                case BerserkerCatChoiceKind.Pace:
+                    LastChoice = "踱步";
+                    StartMoving(Activity.Pacing, RandomPaceTime(), range);
+                    return false;
+                case BerserkerCatChoiceKind.Approach:
+                    LastChoice = "逼近";
+                    StartMoving(Activity.Approaching, data.approachTimeout, range);
+                    return false;
+                case BerserkerCatChoiceKind.Dash:
+                    LastChoice = "四足衝刺逼近";
+                    StartMoving(Activity.Dashing, data.approachTimeout, range);
+                    return false;
+                case BerserkerCatChoiceKind.SlowApproach:
+                    LastChoice = "緩步逼近";
+                    StartMoving(Activity.SlowApproaching, 0f, range);
+                    return false;
+                case BerserkerCatChoiceKind.Retrieve:
+                    return Retrieve(gap, null, out move, out _);
+            }
+            return false;
+        }
+
+        // 維持上限到了（或選了收刀／不派生）：照這個架式的超時處理
+        bool Timeout(float gap, out BossMove move, out int candidateCount)
+        {
+            move = null;
+            candidateCount = 0;
+            switch (TimeoutOf(data.Entry(Stance)))
+            {
+                case BerserkerCatTimeout.PullOut:
+                    SetActivity(Activity.PullingOut, data.pullOutTime);
+                    return false;
+                case BerserkerCatTimeout.Retrieve:
+                    return Retrieve(gap, "超時，取刀", out move, out candidateCount);
+                case BerserkerCatTimeout.None:
+                    SetActivity(Activity.Choosing, 0f);
+                    return false;
+                default:
+                    SetActivity(Activity.Sheathing, data.sheathTime);
+                    if (poser != null) poser.SetStance(BerserkerCatStance.None); // 收刀的動作：刀慢慢放回身側
+                    return false;
+            }
+        }
+
+        bool Retrieve(float gap, string reason, out BossMove move, out int candidateCount)
+        {
+            candidateCount = 1;
+            var d = ResolveRetrieve();
+            move = FindMove(d);
+            if (move == null)
+            {
+                Debug.LogError("[狂戰貓] 取刀技（拔刃斬、瞬刃劍氣）沒有掛在 Boss 上，直接回到無。", this);
+                HasSwordPoint = false;
+                EnterStance(BerserkerCatStance.None, "取刀失敗");
+                return false;
+            }
+            if (reason != null)
+            {
+                candidates.Clear();
+                candidates.Add(new CandidateView(d.displayName, 100f, 100f, reason, true));
+            }
+            LastChoice = d.displayName;
+            SetActivity(Activity.Attacking, 0f);
+            return true;
+        }
+
+        BerserkerCatMoveData ResolveRetrieve()
+        {
+            var target = boss.Target;
+            Vector3 point = HasSwordPoint ? SwordPoint : transform.position;
+            bool near = target != null && Flat(target.position - point).magnitude <= data.retrieveDistance;
+            var first = near ? data.retrieveNear : data.retrieveFar;
+            var second = near ? data.retrieveFar : data.retrieveNear;
+            return FindMove(first) != null ? first : FindMove(second) != null ? second : null;
+        }
+
+        // ---------- 招式結束、打斷 ----------
+
+        void HandleStateChanged(BossState state)
+        {
+            switch (state)
+            {
+                case BossState.Telegraph:
+                    SetActivity(Activity.Attacking, 0f);
+                    if (poser != null) poser.SetAction(BerserkerCatAction.None);
+                    break;
+                case BossState.Stunned:
+                    // 暈眩不計入連段，回整後連段歸零；暈眩結束就是回整
+                    EndCombo();
+                    breatherPending = false;
+                    EnterStance(BerserkerCatStance.Recover, "暈眩");
+                    SetActivity(Activity.Stunned, 0f);
+                    break;
+                case BossState.Transition:
+                    EndCombo();
+                    EnterStance(BerserkerCatStance.None, "轉階段");
+                    break;
+                case BossState.Defeated:
+                    SetActivity(Activity.Choosing, 0f);
+                    if (poser != null) poser.SetAction(BerserkerCatAction.None);
+                    break;
+            }
+        }
+
+        void HandleMoveFinished(BossMove move)
+        {
+            if (!(move.Data is BerserkerCatMoveData d)) return;
+            if (d.countsTowardCombo && ComboCount < ComboLimit) ComboCount++;
+            if (move == lastMove) repeatCount++;
+            else
+            {
+                lastMove = move;
+                repeatCount = 1;
+            }
+            switch (d.swordUse)
+            {
+                case BerserkerCatSwordUse.Throw:
+                    ThrownThisCombo = true;
+                    if (!HasSwordPoint) SetSwordPoint(transform.position); // 招式沒設刀插點時（例如 F3 指定的別招）就插在腳邊
+                    break;
+                case BerserkerCatSwordUse.BareHand:
+                    BareHandUsed = true;
+                    break;
+                case BerserkerCatSwordUse.Retrieve:
+                    HasSwordPoint = false;
+                    break;
+            }
+            EnterStance(d.endStance, d.displayName);
+        }
+
+        void EnterStance(BerserkerCatStance next, string via)
+        {
+            var from = Stance;
+            Stance = next;
+            HoldTime = 0f;
+            SetActivity(Activity.Choosing, 0f);
+            if (next != BerserkerCatStance.Thrown) BareHandUsed = false;
+            if (poser != null) poser.SetStance(next);
+
+            string line = $"{BerserkerCatText.Stance(from)} —{via}→ {BerserkerCatText.Stance(next)}（連段 {ComboCount}/{ComboLimit}）";
+            history.Insert(0, line);
+            if (history.Count > historySize) history.RemoveRange(historySize, history.Count - historySize);
+            if (logTransitions) Debug.Log($"[狂戰貓] {line}");
+            OnStanceChanged?.Invoke(from, next, via);
+
+            // 回到「無」= 這次連段結束，下一輪前先喘息
+            if (next == BerserkerCatStance.None && from != BerserkerCatStance.None)
+            {
+                EndCombo();
+                breatherPending = true;
+            }
+        }
+
+        void EndCombo()
+        {
+            ComboCount = 0;
+            lastMove = null;
+            repeatCount = 0;
+            ThrownThisCombo = false;
+        }
+
+        // ---------- 走位 ----------
+
+        void SetActivity(Activity next, float duration)
+        {
+            CurrentActivity = next;
+            ActivityTime = 0f;
+            ActivityDuration = duration;
+            bool moving = next == Activity.Pacing || next == Activity.Breather || next == Activity.Approaching ||
+                          next == Activity.Dashing || next == Activity.SlowApproaching;
+            // 招式與暈眩的姿勢由招式、BossStunVisual 處理
+            if (poser != null && next != Activity.Attacking && next != Activity.Stunned && boss.State != BossState.Stunned)
+            {
+                poser.SetAction(moving ? BerserkerCatAction.Pace : BerserkerCatAction.None);
+                poser.SetTail(BerserkerCatTail.Low);
+            }
+        }
+
+        void StartMoving(Activity activity, float duration, BerserkerCatRange range)
+        {
+            activityRange = range;
+            if (activity == Activity.Pacing || activity == Activity.Breather) paceSign = UnityEngine.Random.value < 0.5f ? -1f : 1f;
+            SetActivity(activity, duration);
+        }
+
+        float RandomPaceTime() => UnityEngine.Random.Range(data.paceTimeMin, Mathf.Max(data.paceTimeMin, data.paceTimeMax));
+
+        // 踱步：繞著玩家側移、距離不變；碰到場地邊緣就換方向
+        void Strafe(float dt)
+        {
+            var target = boss.Target;
+            boss.FaceTarget(dt);
+            if (target == null) return;
+            Vector3 offset = Flat(transform.position - target.position);
+            float radius = offset.magnitude;
+            if (radius < 1e-3f) return;
+            Vector3 tangent = Vector3.Cross(Vector3.up, offset / radius) * paceSign;
+            Vector3 next = transform.position + tangent * (data.paceSpeed * dt);
+            Vector3 around = Flat(next - target.position);
+            next = new Vector3(target.position.x, transform.position.y, target.position.z) + around.normalized * radius;
+            Vector3 clamped = boss.ClampToArena(next);
+            if ((Flat(clamped - next)).sqrMagnitude > 1e-6f) paceSign = -paceSign;
+            transform.position = clamped;
+        }
+
+        // 逼近：直線走向玩家，不會走進玩家身體
+        void Advance(float speed, float dt)
+        {
+            var target = boss.Target;
+            boss.FaceTarget(dt);
+            if (target == null) return;
+            Vector3 to = Flat(target.position - transform.position);
+            float room = to.magnitude - boss.BodyRadius - boss.TargetBodyRadius;
+            if (room <= 0f) return;
+            Vector3 next = transform.position + to.normalized * Mathf.Min(speed * dt, room);
+            transform.position = boss.ClampToArena(next);
+        }
+
+        // ---------- 工具 ----------
+
+        BossMove FindMove(BerserkerCatMoveData d)
+        {
+            if (d == null) return null;
+            foreach (var m in boss.Moves)
+            {
+                if (m != null && m.Data == d) return m;
+            }
+            return null;
+        }
+
+        static BerserkerCatTimeout TimeoutOf(BerserkerCatStanceEntry entry) => entry != null ? entry.timeout : BerserkerCatTimeout.Sheath;
+
+        static string Label(BerserkerCatStanceEntry entry, BerserkerCatCandidate c)
+        {
+            switch (c.kind)
+            {
+                case BerserkerCatChoiceKind.Move: return c.move != null ? c.move.displayName : "（空）";
+                case BerserkerCatChoiceKind.Hold: return BerserkerCatText.Timeout(TimeoutOf(entry));
+                case BerserkerCatChoiceKind.Pace: return "踱步";
+                case BerserkerCatChoiceKind.Approach: return "逼近";
+                case BerserkerCatChoiceKind.Dash: return "四足衝刺逼近";
+                case BerserkerCatChoiceKind.SlowApproach: return "緩步逼近";
+                case BerserkerCatChoiceKind.Retrieve: return "取刀";
+                default: return c.kind.ToString();
+            }
+        }
+
+        void MarkPicked(BerserkerCatCandidate pick, BerserkerCatStanceEntry entry)
+        {
+            string label = Label(entry, pick);
+            for (int i = 0; i < candidates.Count; i++)
+            {
+                var v = candidates[i];
+                if (v.label != label || v.weight <= 0f) continue;
+                candidates[i] = new CandidateView(v.label, v.baseWeight, v.weight, v.note, true);
+                return;
+            }
+        }
+
+        static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);
+    }
+}

@@ -208,6 +208,9 @@ namespace BossFight.DebugTools
                 case MoveChoiceSource.Timeout:
                     source = "走位逾時，直接出";
                     break;
+                case MoveChoiceSource.Stance:
+                    source = $"架式選招（候選 {choice.candidateCount}）";
+                    break;
                 case MoveChoiceSource.PhaseEntry:
                     source = $"進場招式（之後進入{(boss.PendingPhase != null ? boss.PendingPhase.displayName : "下一階段")}）";
                     break;
@@ -396,14 +399,15 @@ namespace BossFight.DebugTools
             sb.AppendLine($"F3 指定  {(boss.ForcedNextMove != null ? boss.ForcedNextMove.DisplayName : "不指定")}　" +
                           $"F2 玩家無敵  {(playerHealth != null && playerHealth.ForcedInvulnerable ? "開" : "關")}");
 
-            sb.AppendLine("招式（綠 = 現在會被隨機選到）");
+            bool selector = boss.MoveSelector != null;
+            sb.AppendLine(selector ? "招式（選招交給架式選招，候選與權重見左邊）" : "招式（綠 = 現在會被隨機選到）");
             foreach (var move in boss.Moves)
             {
                 var d = move.Data;
-                bool inPool = d.phase == phase.movePool;
+                bool inPool = selector ? d.phase <= phase.movePool : d.phase == phase.movePool;
                 bool inRange = d.InRange(distance);
                 float cd = boss.CooldownRemaining(move);
-                bool candidate = inPool && inRange && cd <= 0f && move != boss.LastMove && d.weight > 0f;
+                bool candidate = !selector && inPool && inRange && cd <= 0f && move != boss.LastMove && d.weight > 0f;
                 string color = candidate ? "#7dff7d" : inPool ? "#ffffff" : "#777777";
                 string cdText = cd > 0f ? $"冷卻 {cd:0.0} s" : "冷卻好";
                 string rangeMark = inRange ? "距離內" : "距離外";

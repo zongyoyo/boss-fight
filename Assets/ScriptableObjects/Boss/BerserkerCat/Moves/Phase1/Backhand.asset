@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 56c10afa97f59534eb7215fa8ffc2ae2, type: 3}
+  m_Name: Backhand
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.Moves.BerserkerCatPlaceholderData
+  displayName: "\u53CD\u624B\u65AC"
+  phase: 1
+  minDistance: 0
+  maxDistance: Infinity
+  cooldown: 0
+  weight: 0
+  distanceWeights: 0
+  nearDistance: 0
+  nearWeight: 0
+  farWeight: 0
+  telegraphTime: 0.25
+  recoveryTime: 0.3
+  damage: 0
+  canBlock: 1
+  canParry: 1
+  startStances: 02000000
+  endStance: 1
+  countsTowardCombo: 1
+  swordUse: 0
+  activeTimeMin: 0.15
+  activeTimeMax: 0.15
+  bristleTail: 0
+  hipWiggle: 0
+  travel: 0
+  travelShare: 0.6
+  throwRange: 7.2

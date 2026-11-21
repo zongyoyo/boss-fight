@@ -42,6 +42,8 @@ namespace BossFight.Boss
         Timeout,
         /// <summary>下一階段的進場招式（BossPhaseData.entryMove，例如血量首次 ≤ 400 的 OIIA 大迴旋）。</summary>
         PhaseEntry,
+        /// <summary>可替換的選招（IBossMoveSelector，狂戰貓的架式選招）。</summary>
+        Stance,
     }
 
     /// <summary>選招的結果，OnMoveChosen 送出。</summary>
@@ -143,6 +145,7 @@ namespace BossFight.Boss
     /// 頭暈（Stun）打斷目前的招式，時間到回到 Idle；失衡值的累積、受傷倍率與處決在同一個物件上的 BossStagger，
     /// 它在處決進行中設 HoldStun（時間到也先不結束），處決打到時呼叫 EndStun。
     /// 轉階段、倒下時收掉場上所有招式放出的 Hazard（ClearAllHazards）。
+    /// 接了 IBossMoveSelector（moveSelector 欄位，T37 狂戰貓的架式選招）時，F3 指定以外的選招、走位與喘息都交給它，一招結束後 Idle 為 0 秒；沒接時行為照上面。
     /// 招式的執行交給 BossMove；這裡只送事件，UI 與演出訂閱 OnStateChanged、OnMoveChosen、OnMoveTelegraph、OnPhaseChanged、OnMoveHit、OnMoveImpact。
     /// </summary>
     [RequireComponent(typeof(BossHealth))]
@@ -158,6 +161,8 @@ namespace BossFight.Boss
         [SerializeField] CapsuleCollider body;
         [Tooltip("Boss 會用的招式（Moves 底下的 BossMove）；用哪些由 BossMoveData.phase 與階段的招式池決定")]
         [SerializeField] List<BossMove> moves = new List<BossMove>();
+        [Tooltip("可替換的選招（實作 IBossMoveSelector 的元件，例如狂戰貓的架式選招）；留空 = 照距離 → 冷卻 → 權重選招")]
+        [SerializeField] MonoBehaviour moveSelector;
         [Tooltip("進 Play 模式就開打（場景裡沒有 BattleManager 時測試用）。平常關掉，由 BattleManager 在開場動畫結束時呼叫 StartBattle")]
         [SerializeField] bool startOnPlay;
 
@@ -250,6 +255,8 @@ namespace BossFight.Boss
         /// <summary>同一個物件上的失衡值（可為 null）；招式用 BossMove.AddImbalance 加失衡值。</summary>
         public BossStagger Stagger { get; private set; }
         public IReadOnlyList<BossMove> Moves => moves;
+        /// <summary>接上的選招（IBossMoveSelector）；null = 照距離 → 冷卻 → 權重。</summary>
+        public IBossMoveSelector MoveSelector => selector;
         public Transform Target => target;
         /// <summary>設定玩家（PlayerSpawner 生成或換角色時呼叫）。</summary>
         public void SetTarget(Transform value) => target = value;
@@ -266,9 +273,12 @@ namespace BossFight.Boss
         readonly Dictionary<BossMove, float> readyTime = new Dictionary<BossMove, float>();
         readonly List<BossMove> candidates = new List<BossMove>();
         int pendingPhase = -1;
+        IBossMoveSelector selector;
 
         void Awake()
         {
+            selector = moveSelector as IBossMoveSelector;
+            if (moveSelector != null && selector == null) Debug.LogError($"[Boss] {moveSelector.GetType().Name} 沒有實作 IBossMoveSelector，改用一般選招。", this);
             health = GetComponent<BossHealth>();
             Stagger = GetComponent<BossStagger>();
             lockOn = GetComponent<LockOnTarget>();
@@ -368,6 +378,11 @@ namespace BossFight.Boss
         void TickChooseMove(float dt)
         {
             float distance = DistanceToTarget;
+            if (selector != null)
+            {
+                TickSelector(dt, distance);
+                return;
+            }
             if (TryChoose(distance, out var choice))
             {
                 StartMove(choice);
@@ -382,6 +397,21 @@ namespace BossFight.Boss
             if (Phase.stationary) return;
             WalkTowardRange(RepositionGoal.Data, distance, dt);
             RepositionTime += dt;
+        }
+
+        // 可替換的選招：F3 指定仍然優先，其餘交給選擇器（轉向、走位、收刀都由它處理）
+        void TickSelector(float dt, float distance)
+        {
+            RepositionGoal = null;
+            if (ForcedNextMove != null)
+            {
+                var forced = ForcedNextMove;
+                ForcedNextMove = null;
+                StartMove(new BossMoveChoice(forced, MoveChoiceSource.Forced, 0, distance));
+                return;
+            }
+            if (selector.TryChoose(dt, distance, out var move, out int count) && move != null && moves.Contains(move))
+                StartMove(new BossMoveChoice(move, MoveChoiceSource.Stance, count, distance));
         }
 
         bool RepositionTimedOut => Phase.repositionTimeout > 0f && RepositionTime >= Phase.repositionTimeout;
@@ -501,7 +531,7 @@ namespace BossFight.Boss
             move.End();
             StartCooldown(move);
             EnterIdle();
-            if (Phase.chainChance > 0f && UnityEngine.Random.value < Phase.chainChance) IdleDuration = 0f;
+            if (selector == null && Phase.chainChance > 0f && UnityEngine.Random.value < Phase.chainChance) IdleDuration = 0f;
             OnMoveFinished?.Invoke(move);
         }
 
@@ -669,7 +699,7 @@ namespace BossFight.Boss
                 pendingPhase = -1;
                 ApplyPhase(index);
             }
-            IdleDuration = Phase.RandomInterval();
+            IdleDuration = selector != null ? 0f : Phase.RandomInterval(); // 選擇器自己安排喘息
             SetState(BossState.Idle);
             if (entryDone) HandleHealthChanged(health.Current, health.Max); // 一次跨過好幾個門檻就繼續往下換
         }

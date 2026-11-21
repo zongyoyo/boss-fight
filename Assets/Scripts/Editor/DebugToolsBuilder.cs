@@ -103,7 +103,12 @@ namespace BossFight.EditorTools
 
             // 狂戰貓（T36）：F8–F10 切換架式、肢體提示與動作
             var catPoser = boss != null ? boss.GetComponent<BerserkerCatPoser>() : null;
-            if (catPoser != null) DaoDunDogBuilder.SetReference(DaoDunDogBuilder.GetOrAdd<BerserkerCatDebugTools>(root), "poser", catPoser);
+            if (catPoser != null)
+            {
+                var catTools = DaoDunDogBuilder.GetOrAdd<BerserkerCatDebugTools>(root);
+                DaoDunDogBuilder.SetReference(catTools, "poser", catPoser);
+                DaoDunDogBuilder.SetReference(catTools, "selector", boss.GetComponent<BerserkerCatMoveSelector>()); // T37 架式選招
+            }
             else
             {
                 var stray = root.GetComponent<BerserkerCatDebugTools>();

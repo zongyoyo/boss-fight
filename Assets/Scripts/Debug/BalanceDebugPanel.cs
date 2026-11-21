@@ -104,7 +104,8 @@ namespace BossFight.DebugTools
         static bool IsTunable(Type t) =>
             typeof(BossStats).IsAssignableFrom(t) || typeof(BossPhaseData).IsAssignableFrom(t) ||
             typeof(BossMoveData).IsAssignableFrom(t) || typeof(GuardianBattleData).IsAssignableFrom(t) ||
-            typeof(TrainingSaplingData).IsAssignableFrom(t) || typeof(DaisyMentorData).IsAssignableFrom(t);
+            typeof(TrainingSaplingData).IsAssignableFrom(t) || typeof(DaisyMentorData).IsAssignableFrom(t) ||
+            typeof(BerserkerCatStanceData).IsAssignableFrom(t);
 
         IBattleDebugTarget Target => battle as IBattleDebugTarget;
 
@@ -122,15 +123,21 @@ namespace BossFight.DebugTools
             /// <summary>套用修正後的實際值（玩家數值）；null = 沒有修正的概念。</summary>
             public Func<float> actual;
 
-            public float Value => (float)field.GetValue(clone);
-            public float Original => (float)field.GetValue(original);
+            /// <summary>欄位是 int（連段上限這類）：顯示與寫入時四捨五入。</summary>
+            public bool IsInt => field.FieldType == typeof(int);
+            public float Value => Read(clone);
+            public float Original => Read(original);
             public bool Changed => !Mathf.Approximately(Value, Original);
+
+            float Read(ScriptableObject so) => IsInt ? (int)field.GetValue(so) : (float)field.GetValue(so);
 
             public void Set(float value)
             {
+                if (IsInt) value = Mathf.Round(value);
                 float old = Value;
                 if (Mathf.Approximately(old, value)) return;
-                field.SetValue(clone, value);
+                if (IsInt) field.SetValue(clone, (int)value);
+                else field.SetValue(clone, value);
                 onChanged?.Invoke(old, value);
             }
         }
@@ -267,8 +274,19 @@ namespace BossFight.DebugTools
             return clone;
         }
 
-        /// <summary>把 target 上引用可調 SO 的欄位（含陣列、List、父類別的私有欄位）換成複本；回傳換了幾個。</summary>
-        static int Remap(object target)
+        /// <summary>
+        /// 把 target 上引用可調 SO 的欄位（含陣列、List、父類別的私有欄位）換成複本；回傳換了幾個。
+        /// [Serializable] 類別的欄位、陣列、List 也往下找（狂戰貓架式表的候選指向招式資料，T37），最多 NestedDepth 層。
+        /// </summary>
+        static int Remap(object target) => Remap(target, 0);
+
+        const int NestedDepth = 3;
+
+        static bool IsNested(Type t) =>
+            t != null && t.IsClass && !t.IsArray && !t.IsGenericType && t != typeof(string) && !typeof(UnityEngine.Object).IsAssignableFrom(t) &&
+            t.IsSerializable; // [Serializable] 是 pseudo-attribute，IsDefined 讀不到
+
+        static int Remap(object target, int depth)
         {
             int count = 0;
             for (var type = target.GetType(); type != null && type != typeof(MonoBehaviour) && type != typeof(ScriptableObject); type = type.BaseType)
@@ -317,6 +335,30 @@ namespace BossFight.DebugTools
                             count++;
                         }
                     }
+                    else if (depth < NestedDepth)
+                    {
+                        if (IsNested(ft))
+                        {
+                            var value = f.GetValue(target);
+                            if (value != null) count += Remap(value, depth + 1);
+                        }
+                        else if (ft.IsArray && IsNested(ft.GetElementType()))
+                        {
+                            if (!(f.GetValue(target) is Array array)) continue;
+                            foreach (var item in array)
+                            {
+                                if (item != null) count += Remap(item, depth + 1);
+                            }
+                        }
+                        else if (ft.IsGenericType && ft.GetGenericTypeDefinition() == typeof(List<>) && IsNested(ft.GetGenericArguments()[0]))
+                        {
+                            if (!(f.GetValue(target) is System.Collections.IList list)) continue;
+                            foreach (var item in list)
+                            {
+                                if (item != null) count += Remap(item, depth + 1);
+                            }
+                        }
+                    }
                 }
             }
             return count;
@@ -355,16 +397,13 @@ namespace BossFight.DebugTools
         {
             if (clone == null || !originalOf.TryGetValue(clone, out var original)) return null;
             var field = clone.GetType().GetField(fieldName, BindingFlags.Instance | BindingFlags.Public);
-            if (field == null || field.FieldType != typeof(float))
+            if (field == null || (field.FieldType != typeof(float) && field.FieldType != typeof(int)))
             {
-                Debug.LogWarning($"[Balance] {clone.GetType().Name} 沒有 float 欄位 {fieldName}");
+                Debug.LogWarning($"[Balance] {clone.GetType().Name} 沒有 float 或 int 欄位 {fieldName}");
                 return null;
             }
-            var knob = new Knob
-            {
-                label = text, original = original, clone = clone, field = field, min = min, step = step,
-                max = Mathf.Max(max, (float)field.GetValue(original) * 2f),
-            };
+            var knob = new Knob { label = text, original = original, clone = clone, field = field, min = min, step = step };
+            knob.max = Mathf.Max(max, knob.Original * 2f);
             section.knobs.Add(knob);
             allKnobs.Add(knob);
             return knob;
@@ -403,6 +442,30 @@ namespace BossFight.DebugTools
                     AddKnob(p, "頭暈時間 (s)", phase, nameof(BossPhaseData.stunDuration), 0f, 8f, 0.1f);
                     AddKnob(p, "走位逾時 (s)", phase, nameof(BossPhaseData.repositionTimeout), 0f, 10f, 0.5f);
                 }
+            }
+
+            var stances = FindClone<BerserkerCatStanceData>();
+            if (stances != null)
+            {
+                var c = new Section { title = "架式（狂戰貓）" };
+                sections[1].Add(c);
+                AddKnob(c, "左上 維持上限 (s)", stances, nameof(BerserkerCatStanceData.holdLeftShoulder), 0f, 5f, 0.05f);
+                AddKnob(c, "右後 維持上限 (s)", stances, nameof(BerserkerCatStanceData.holdRightBack), 0f, 5f, 0.05f);
+                AddKnob(c, "上 維持上限 (s)", stances, nameof(BerserkerCatStanceData.holdOverhead), 0f, 5f, 0.05f);
+                AddKnob(c, "丟出 維持上限 (s)", stances, nameof(BerserkerCatStanceData.holdThrown), 0f, 5f, 0.05f);
+                AddKnob(c, "落地 維持上限 (s)", stances, nameof(BerserkerCatStanceData.holdLanded), 0f, 5f, 0.05f);
+                AddKnob(c, "收刀 (s)", stances, nameof(BerserkerCatStanceData.sheathTime), 0f, 3f, 0.05f);
+                AddKnob(c, "拔刀 (s)", stances, nameof(BerserkerCatStanceData.pullOutTime), 0f, 3f, 0.05f);
+                AddKnob(c, "連段上限 第一階段", stances, nameof(BerserkerCatStanceData.comboLimitPhase1), 1f, 10f, 1f);
+                AddKnob(c, "連段上限 第二階段", stances, nameof(BerserkerCatStanceData.comboLimitPhase2), 1f, 12f, 1f);
+                AddKnob(c, "同招最多連續", stances, nameof(BerserkerCatStanceData.sameMoveMaxRepeat), 1f, 5f, 1f);
+                AddKnob(c, "收刀權重 每多一招 +", stances, nameof(BerserkerCatStanceData.holdBonusPerMove), 0f, 50f, 1f);
+                AddKnob(c, "近距離上限 (m)", stances, nameof(BerserkerCatStanceData.nearDistance), 0f, 5f, 0.05f);
+                AddKnob(c, "中距離上限 (m)", stances, nameof(BerserkerCatStanceData.midDistance), 0f, 12f, 0.1f);
+                AddKnob(c, "取刀分界 (m)", stances, nameof(BerserkerCatStanceData.retrieveDistance), 0f, 10f, 0.1f);
+                AddKnob(c, "踱步速度 (m/s)", stances, nameof(BerserkerCatStanceData.paceSpeed), 0f, 6f, 0.1f);
+                AddKnob(c, "逼近速度 (m/s)", stances, nameof(BerserkerCatStanceData.approachSpeed), 0f, 10f, 0.1f);
+                AddKnob(c, "四足衝刺速度 (m/s)", stances, nameof(BerserkerCatStanceData.dashSpeed), 0f, 15f, 0.1f);
             }
 
             if (boss != null)
@@ -586,7 +649,8 @@ namespace BossFight.DebugTools
                 var so = new SerializedObject(k.original);
                 var prop = so.FindProperty(k.field.Name);
                 if (prop == null) continue;
-                prop.floatValue = k.Value;
+                if (k.IsInt) prop.intValue = Mathf.RoundToInt(k.Value);
+                else prop.floatValue = k.Value;
                 so.ApplyModifiedPropertiesWithoutUndo();
                 dirty.Add(k.original);
             }

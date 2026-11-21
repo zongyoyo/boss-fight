@@ -44,3 +44,36 @@ namespace BossFight.Boss
         Bristle,
     }
 }
+
+namespace BossFight.Boss
+{
+    /// <summary>狂戰貓的架式與選招動作的中文名稱（Console 與 Debug 面板用）。</summary>
+    public static class BerserkerCatText
+    {
+        static readonly string[] StanceNames = { "無", "左上", "右後", "上", "丟出", "落地", "回整" };
+        static readonly string[] RangeNames = { "近", "中", "遠" };
+
+        public static string Stance(BerserkerCatStance stance)
+        {
+            int i = (int)stance;
+            return i >= 0 && i < StanceNames.Length ? StanceNames[i] : stance.ToString();
+        }
+
+        public static string Range(BerserkerCatRange range)
+        {
+            int i = (int)range;
+            return i >= 0 && i < RangeNames.Length ? RangeNames[i] : range.ToString();
+        }
+
+        /// <summary>「收刀／不派生」依架式的超時處理顯示成收刀、拔刀或取刀。</summary>
+        public static string Timeout(BerserkerCatTimeout timeout)
+        {
+            switch (timeout)
+            {
+                case BerserkerCatTimeout.PullOut: return "拔刀";
+                case BerserkerCatTimeout.Retrieve: return "取刀";
+                default: return "收刀";
+            }
+        }
+    }
+}
