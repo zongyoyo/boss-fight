@@ -4,9 +4,10 @@
 
 - 一場可獨立遊玩的 Boss 戰：玩家操作刀盾狗，在半徑 12 m 的圓形競技場挑戰兩階段的 OIIA 貓，目標通關時間 4–5 分鐘。
 - 用途是先驗證戰鬥系統、Boss AI 框架與過場演出流程，之後接回關卡挑戰制的主遊戲；所以系統之間要好拆。
+- T35 起做第二隻 Boss「狂戰貓」（讀架式、躲大招、抓硬直的持刀貓，兩階段加終結技「墜月」），規格與任務在 `docs/boss-berserker-cat.md`。
 - T17 起接上主遊戲的外圍：休息區（Hub）、存檔、角色切換、數值管線、裝備、技能樹、任務，規格在 `docs/hub-progression.md`。
 - 美術改造（把佔位幾何換成低面數正式模型）的計畫與風格規範在 `docs/Art/ART_STYLE.md`，角色的部件與掛點接口在 `docs/Art/CHARACTER_INTERFACE.md`，角色草稿在 `Art/草圖/`；做任何模型、材質、光照之前先讀。
-- **規格以 `docs/boss-oiia.md`（Boss 戰）與 `docs/hub-progression.md`（休息區與成長系統）為準。** 數值、招式、分鏡都照企劃書做；發現企劃書與程式衝突，或企劃書沒寫清楚時，先問，不要自行改規格。
+- **規格以 `docs/boss-oiia.md`（Boss 戰）、`docs/hub-progression.md`（休息區與成長系統）與 `docs/boss-berserker-cat.md`（狂戰貓，T35 起）為準。** 數值、招式、分鏡都照企劃書做；發現企劃書與程式衝突，或企劃書沒寫清楚時，先問，不要自行改規格。
 
 ## 環境
 
@@ -14,7 +15,7 @@
 - Input System 1.20：使用 Project-wide Actions `Assets/InputSystem_Actions.inputactions` 的 `Player` map，不用舊版 Input Manager
 - Cinemachine 3.1：namespace 是 `Unity.Cinemachine`，元件是 `CinemachineCamera`（不是 2.x 的 `CinemachineVirtualCamera`）
 - Timeline 1.8
-- 場景：`Assets/Scenes/Title.unity`（標題畫面，Build Settings 第 0 個，T33 起取代 Boot：選存檔欄位後由 `SceneFlow.EnterProfile` 分流，序章沒完成就進 Prologue、否則進 Hub）、`Assets/Scenes/Hub.unity`（休息區，第 1 個）、`Assets/Scenes/BossArena.unity`（Boss 戰，第 2 個）、`Assets/Scenes/Prologue.unity`（序章，第 3 個）；之間都靠 Progression 的 SceneFlow 換場景。編輯器裡直接在 Hub、BossArena 或 Prologue 按 Play 就從那個場景開始（用上次的存檔欄位，不分流）
+- 場景：`Assets/Scenes/Title.unity`（標題畫面，Build Settings 第 0 個，T33 起取代 Boot：選存檔欄位後由 `SceneFlow.EnterProfile` 分流，序章沒完成就進 Prologue、否則進 Hub）、`Assets/Scenes/Hub.unity`（休息區，第 1 個）、`Assets/Scenes/BossArena.unity`（Boss 戰，第 2 個）、`Assets/Scenes/Prologue.unity`（序章，第 3 個）、`Assets/Scenes/BerserkerCatArena.unity`（狂戰貓，第 4 個，T35）；之間都靠 Progression 的 SceneFlow 換場景。編輯器裡直接在 Hub、BossArena、Prologue 或 BerserkerCatArena 按 Play 就從那個場景開始（用上次的存檔欄位，不分流）
 - 單位：距離為公尺、時間為秒、角度為度。俯視角度 0 = 北（+Z），順時針遞增；玩家從南側（180°）進場，Boss 在場地中心。
 
 ## 資料夾
@@ -34,16 +35,16 @@
 | `Assets/Scripts/Cutscene` | CutsceneDirector（播一段演出的 Timeline、鎖輸入、長按跳過、字卡事件；開場與轉階段各一個物件）、CutsceneStage（轉階段時依玩家位置擺演出鏡頭）、IntroCutsceneSettings、Timeline 自訂 Track／Clip（CurveClip 加 CurveTrack／StormTrack／BossSpinTrack／MagicCircleTrack／ElectricArcsTrack、ActorWalk、ActorPush、BossActor、CameraMove、MusicCue、CutsceneEventMarker）、演出物件（ScreenFlash、IntroLightning、SmokePuffs、CameraShaker、ExpandingRing）；序章：Timeline 表現接收者 PrologueCinematicStage、PrologueCutsceneData、提示點 CutsceneCueMarker（CutsceneCue enum）、教學對白鏡頭 TutorialStage／TutorialStagingData |
 | `Assets/Scripts/UI` | 只訂閱事件（uGUI）：BattleUI（HUD 何時出現、Boss 血條滑入）、PlayerHudUI（左下血條、耐力、骨頭）、BossHudUI（下方置中 Boss 名稱、血條與刻度、失衡條、頭暈倒數）、LockOnMarkerUI、處決標記（ExecutionMarkerUI）、BattleResultUI（勝敗畫面與重試按鈕；勝利、戰敗各一組文字）、ResourceBar（量條與延遲扣血，置中模式給頭暈倒數）、BattleUIData；開場的字卡（TitleCardUI）、跳過提示（SkipPromptUI，開場與轉階段共用）；ESC 選單（PauseMenuUI：含難度頁與解鎖開發者模式的秘技；改鍵頁 KeyBindingPageUI／KeyBindingRowUI、PauseMenuData）、按鍵顯示名稱（InputNameData、BindingText）、按鍵提示顯示鍵鼠還是手把（InputHintDevice，放在 GameOptions 物件上）；休息區（T20）的互動提示（InteractionPromptUI）、傳送門的挑戰清單（HubStationUI，T24 起只剩傳送門）（T34 起列上的鎖 PortalLockUI）、村長的對話框（DialogueUI，T24）與頭上的「!」「?」（QuestMarkerUI，T24）、營火面板（CampfireUI，T21：「角色」「技能樹」頁；T23 的技能樹頁與一個節點 SkillNodeCellUI）、鐵匠鋪面板（BlacksmithUI 與一格的 EquipmentCellUI，T22）、HubUIData；序章：操作提示 TutorialHudUI／TutorialUIData（「2 / 7　啃骨頭」進度）、小樹精頭上的量條 TrainingSaplingHudUI、守衛 HUD GuardianBattleUI／GuardianPhaseFeedbackUI；村長的任務選項轉接 HubDialogueUI；標題畫面（T32、T33）：TitleMenuUI（遊戲名、主選單、存檔欄位面板、刪除確認）與 TitleUIData |
 | `Assets/Scripts/Debug` | 任何 Boss 戰共用的開發者工具（按鍵表見下方「開發者工具」）：Debug 快捷鍵 F1–F7 與右上角的 Boss 面板（BossDebugTools，流程相關的鍵交給 `Battle/IBattleDebugTarget`）、平衡面板（BalanceDebugPanel，F12：執行期覆寫 SO 數值、計時與統計，見下方「平衡面板」）、左上角的玩家狀態（PlayerDebugOverlay）、序章專屬的 F8–F11 與跳關面板（PrologueDebugTools）、開發者模式開關（DeveloperMode：每個場景一個，開關這個場景的所有 Debug 工具，實作 IDebugCheats 的在關掉時清作弊；ESC 選單開著時也先停用）、測試木樁（TrainingDummy）、F12「玩家」頁開關的測試修正（TestModifierData） |
-| `Assets/Scripts/Editor` | 編輯器工具（DebugToolsBuilder〔每個 Boss 戰場景的開發者工具〕、TitleBuilder〔Tools > Title > Build Title：標題畫面〕、GuardianChallengeBuilder〔Tools > Prologue > Wire Guardian Challenge：序章裡大樹守衛重複挑戰的出生點、登場跳過與提示，T34〕、SaveFileBuildCheck〔打包前擋 Assets 裡的 save*.json〕、ArenaBuilder、DaoDunDogBuilder、CameraRigBuilder、TrainingDummyBuilder、BossBuilder、HazardBuilder、IntroCutsceneBuilder、TransitionCutsceneBuilder、BattleUIBuilder、PlaceholderAudioBuilder、BalancePanelBuilder、CombatFeedbackBuilder、PauseMenuBuilder、SceneFlowBuilder、HubBuilder、HubUIBuilder、PlayerSpawnerBuilder、ProgressionBuilder、GameDatabaseValidator；美術管線：ArtImportPostprocessor〔Assets/Art 的匯入設定、材質依名稱對應〕、ArtLibrary〔模型 id → FBX，Builder 用 `ArtLibrary.Spawn` 放模型或退回佔位幾何〕、ArtTools〔Tools > Art；基礎後處理 VP_LowPolyBase〕、序章佈景 PrologueSceneryBuilder〔Tools > Prologue > Build Scenery：地面、森林、草叢、道具、遠山〕、競技場暗林 ArenaSceneryBuilder〔Tools > Arena > Build Scenery：地面、撞牆圈、入口、地板小件、樹林、草叢、道具〕、休息區佈景 HubSceneryBuilder〔Tools > Hub > Build Scenery：地面、樹、站點模型、小道具、草叢；Tools > Hub > Apply Atmosphere：漸層天空與基礎後處理〕），不會進 build |
+| `Assets/Scripts/Editor` | 編輯器工具（DebugToolsBuilder〔每個 Boss 戰場景的開發者工具〕、TitleBuilder〔Tools > Title > Build Title：標題畫面〕、BerserkerCatArenaBuilder〔Tools > Berserker Cat > Build Arena：狂戰貓的場景與 Boss 定義，T35〕、GuardianChallengeBuilder〔Tools > Prologue > Wire Guardian Challenge：序章裡大樹守衛重複挑戰的出生點、登場跳過與提示，T34〕、SaveFileBuildCheck〔打包前擋 Assets 裡的 save*.json〕、ArenaBuilder、DaoDunDogBuilder、CameraRigBuilder、TrainingDummyBuilder、BossBuilder、HazardBuilder、IntroCutsceneBuilder、TransitionCutsceneBuilder、BattleUIBuilder、PlaceholderAudioBuilder、BalancePanelBuilder、CombatFeedbackBuilder、PauseMenuBuilder、SceneFlowBuilder、HubBuilder、HubUIBuilder、PlayerSpawnerBuilder、ProgressionBuilder、GameDatabaseValidator；美術管線：ArtImportPostprocessor〔Assets/Art 的匯入設定、材質依名稱對應〕、ArtLibrary〔模型 id → FBX，Builder 用 `ArtLibrary.Spawn` 放模型或退回佔位幾何〕、ArtTools〔Tools > Art；基礎後處理 VP_LowPolyBase〕、序章佈景 PrologueSceneryBuilder〔Tools > Prologue > Build Scenery：地面、森林、草叢、道具、遠山〕、競技場暗林 ArenaSceneryBuilder〔Tools > Arena > Build Scenery：地面、撞牆圈、入口、地板小件、樹林、草叢、道具〕、休息區佈景 HubSceneryBuilder〔Tools > Hub > Build Scenery：地面、樹、站點模型、小道具、草叢；Tools > Hub > Apply Atmosphere：漸層天空與基礎後處理〕），不會進 build |
 | `Assets/ScriptableObjects` | 數值資產（`.asset`），依系統分子資料夾：`Arena/`（ArenaData、Atmosphere 天色）、`Boss/`（BossStats）、`Boss/Phases/`、`Boss/Moves/Phase1/`（第一階段 5 招）、`Boss/Moves/Phase2/`（第二階段 4 個強化招，和第一階段同一招共用類別；新招龍捲風、幻影分身與終極技大迴旋）、`Cutscene/`（IntroCutsceneSettings）、`Battle/`（BattleSettings）、`UI/`（BattleUIData：血條刻度、動畫時間、顏色、文字；PauseMenuData：ESC 選單的文字、顏色、改鍵清單；InputNameData：按鍵顯示名稱；TitleUIData：標題畫面的文字與版面）、`Title/`（TitleLayout：標題畫面的鏡頭構圖）、`Options/`（GameOptionsData：玩家設定的預設值；Difficulty：各難度的修正值）、`Feedback/`（CombatFeedback：打擊回饋的音效、音量、鏡頭震動）、`Debug/`（測試木樁、T19 的測試修正 TestModifiers）、`Progression/`（SceneFlowData、GameDatabase、CharacterRoster；`Characters/` 是各角色的 CharacterDefinition 與基礎數值，刀盾狗的是 `DaoDunDog.asset`、`DaoDunDogStats.asset`（T18 以前的 `Player/PlayerStats.asset`，GUID 不變），測試狗（T21）是 `TestDog.asset`、`TestDogStats.asset`；`Equipment/`（T22）是欄位種類 `Slot_Collar`／`Slot_Amulet`、厚皮項圈 `ThickCollar`、反擊護符 `CounterAmulet` 與它的效果 `ParryHeal`；`SkillTrees/`（T23）是刀盾狗 `DaoDunDogTree`、測試狗 `TestDogTree`；`Bosses/`（T24）是 OIIA 貓 `OiiaCat`；`Quests/`（T24）是測試任務 `SpinTheCat`）、`Hub/`（T20 起：HubLayout 版面、HubAtmosphere 休息區天色、HubUIData 介面文字與顏色；T24 的 HubStory 村長名稱、開場與閒聊對白）；序章：`Tutorial/`（Tutorial、`Steps/` 七步、對白鏡頭 TutorialStaging）、`Prologue/`（DaisyMentor、TrainingSapling、呼喚孩子的 AngrySapling）、`Boss/Guardian/`（守衛的 Stats、Arena、Phases、Moves）、`Battle/GuardianBattle`、`Cutscene/PrologueCutscene`（與 `Cutscene/Prologue/` 後處理）、`Progression/PrologueLayout`、`Feedback/TelegraphPalette` |
 | `Assets/Timelines` | Timeline 資產：`Intro.playable`（開場 14.5 秒）、`Transition.playable`（轉階段 5.0 秒）；鏡頭與各效果的時間點都在這裡調；`Timelines/Prologue/`：序章開場 `PrologueOpening`（3.5 秒）、`GuardianEntrance`、`GuardianTransition`、`Knockdown`、`GuardianVictory`、休息區醒來 `HubWake`（PrologueCutsceneBuilder 只在不存在時建立） |
 | `Assets/Prefabs` | 玩家角色（`Prefabs/Characters/DaoDunDog.prefab` 與測試狗的 prefab variant `DaoDunDog_Test.prefab`，DaoDunDogBuilder 產生）、Boss（`OiiaCat`、幻影 `OiiaCatPhantom`，BossBuilder 產生）、UI 的 prefab；`Prefabs/Hazards` 是地面提示、Hazard 與特效，由 HazardBuilder 產生，重建會覆寫 |
 | `Assets/Shaders` | 自製 shader（都是手寫 JSON 的 URP Decal Shader Graph，Custom Function 用 UV 畫圖）：`TelegraphDecal.shadergraph`（地面範圍提示：圓、環、長方形、扇形、十字、全場挖最多 3 個安全圈，可裁切到場地內；序章修正 C1 擴充；圓／環可切成等角度的小段，參數借用 Size.zw 與 Field.w）、`MagicCircleDecal.shadergraph`（魔法陣：雙環、符文帶、倒五芒星，由中心描繪、外圈分段點亮；`_Holes` 加上 Size.y、Params.w 是大迴旋安全區的熄滅區） |
-| `Assets/Scenes` | `Title.unity`（標題畫面，TitleBuilder 產生；背景是休息區佈景的複本）、`Hub.unity`（休息區，HubBuilder 產生）、`BossArena.unity`（`SampleScene` 是範本殘留，不在 Build Settings）、`Prologue.unity`（序章，PrologueBuilder）；T33 刪掉了開機分流的 `Boot.unity` |
+| `Assets/Scenes` | `Title.unity`（標題畫面，TitleBuilder 產生；背景是休息區佈景的複本）、`Hub.unity`（休息區，HubBuilder 產生）、`BossArena.unity`（`SampleScene` 是範本殘留，不在 Build Settings）、`Prologue.unity`（序章，PrologueBuilder）、`BerserkerCatArena.unity`（狂戰貓，BerserkerCatArenaBuilder 從序章複製）；T33 刪掉了開機分流的 `Boot.unity` |
 | `Assets/Audio` | BGM 與音效；OIIA 音樂放 `Assets/Audio/oiia_bgm`，放進來後在場景 `AudioManager` 的 battleMusic 指定（重跑 IntroCutsceneBuilder 也會自動找路徑含 oiia_bgm 的音檔）；`Audio/Placeholder` 是 PlaceholderAudioBuilder 合成的佔位音效（戰鬥音效是 `Sfx_Combat_*`），重建會覆寫 |
 | `Assets/Models` | 模型、網格、材質；`Models/Arena`、`Models/DaoDunDog`、`Models/TrainingDummy`、`Models/OiiaCat`、`Models/Hazards`、`Models/Cutscene`、`Models/Hub` 由 Builder 自動產生，重建會覆寫網格；`Models/UI` 是 BattleUIBuilder 產生的 UI 圖（處決標記的圓環），`Models/UI/Equipment` 是 ProgressionBuilder 產生的裝備佔位圖示（T22），都只在不存在時產生；`Models/Prologue/Scenery/Ground.asset` 是序章的地面網格，PrologueSceneryBuilder 每次覆寫 |
 | `Assets/Settings` | URP 與 Volume 設定（範本自帶）；`PC_Renderer` 加了 Decal Renderer Feature（T4，地面範圍提示用） |
-| `docs/` | 企劃書；`docs/Art/` 是美術改造計畫與角色接口規格 |
+| `docs/` | 企劃書（狂戰貓是 `boss-berserker-cat.md`）；`docs/Art/` 是美術改造計畫與角色接口規格 |
 | `Art/` | 放在 Assets 外的美術原始檔：`Art/草圖/<角色>/` 角色草稿；`Art/參考圖/` 風格參考圖（.gitignore 排除，不 commit、不 push）；`Art/Blender/` 是建模腳本（`lib/lowpoly_kit.py`、`palette/`、`assets/`、合成圖 `preview/`、`.blend`），怎麼跑見 `Art/Blender/README.md` |
 | `Assets/Art` | 正式模型：`Models/<類別>/*.fbx`（只有 Blender 的匯出腳本寫入，Builder 永不寫入）、色票 `Textures/T_Palette*.png`、`Materials/M_Palette*.mat`（`M_Palette_Foliage` 是雙面的，給草與葉片）；漸層天空 `Shaders/SkyGradient.shader` 與 `Materials/Sky_*.mat`；三個場景共用的基礎後處理 `Settings/VP_LowPolyBase.asset`；清單在 `ScriptableObjects/Art/ArtLibrary.asset` |
 
@@ -353,9 +354,17 @@ ScriptableObject 的「類別」寫在 `Scripts/` 對應的系統資料夾，「
 - 貓掌連拍／三連拍：每拍一下，Boss 沿鎖定的攻擊方向往前踏 `PawSwipeData.lungeDistance`（0.6 m／0.12 秒）。踏到離玩家身體 `lungeStopGap` 就停，不出場地；地上下一下的範圍跟著移動。強化的最後一下用 `finisherLungeDistance`（預設 0，二階段帶電那下站定）。其他招式要踏步時照這個做法，數值放在招式的 BossMoveData。
 - F12「刀盾狗」頁與貓掌連拍的招式頁都能調這些值。
 
+## 狂戰貓 Boss 戰（T35 起，Nov 21，`docs/boss-berserker-cat.md`）
+
+- 企劃書的「已確認事項」是使用者確認過的決定（單位 1 身位 = 0.9 m、基準傷害 12、血量 2400、狂戰貓用企劃書自己的失衡規則、只有上斬開放畫面停頓、霸體刪除、墜月 25% 鎖血並從第二階段重試、鈴鐺 3D 音效、命名）；實作照那一份，數值換算成公尺寫進 SO。
+- 場景（T35，使用者決定：場地先沿用序章，之後再換）：`BerserkerCatArenaBuilder`（Tools > Berserker Cat > Build Arena）每次都把 `Prologue.unity` 整份複製過來（已存在時覆寫內容、保留 .meta），再拿掉序章專屬的物件（教學、菊花、小樹精、守衛戰鬥與 UI、序章演出、Debug 工具、菊花的土包、重複挑戰出生點），原本的 `Prologue` 物件（只有 InputLockArbiter）改名 `InputLock`，重建 ESC 選單（輸入鎖仲裁版：繼續、設定、返回標題畫面、退出遊戲；SceneFlow 的 prologueSkippable 依路徑關掉）。序章佈景改了要重跑 Build Arena；之後各任務在這個場景加的物件也要由 Builder 建，Build Arena 結尾負責接著重建。開始前目前的場景要先存檔（不跳對話框）。
+- 隱形牆在半徑約 16.2 m（序章佈景的），玩家從南側 (0, −15) 的 `Spawns/Start` 出生。返回休息區、重新挑戰跟著 T36 的 BattleManager 加上。
+- 入口：`Progression/Bosses/BerserkerCat.asset`（id `berserker_cat`）在 GameDatabase.bosses 最後；`BossDefinition.developerOnly`（T35）的 Boss 只在開發者模式開著時列進傳送門清單（Portal 接 GameOptions，HubBuilder 會接；只重接傳送門用 Tools > Hub > Wire Portal），沒有 Debug 程式的正式 build 一律不列。還沒有首通獎勵與解鎖條件（使用者決定：戰鬥做完再定）。
+- 背景驗收（T35）：開發者模式用 `GameOptions.SetDeveloperMode` 切換後呼叫 `Portal.Opened(null)` 看 `entries`；出發是 `Portal.Depart(BerserkerCat.asset)`；牆用從中心往 8 個方向的射線（約 16.2 m 打到 `Wall_*`）；移動是 `InputSystem.QueueStateEvent` 按住 W；ESC 選單用反射呼叫 PauseMenuUI 的 `Open`、`titleButton.onClick`、`Confirm`。測前備份存檔資料夾的 `save*.json`，測完還原。
+
 ## 工作流程
 
-1. 一個任務開一次對話。開始前先讀這份檔案，以及 `docs/boss-oiia.md`（T0–T16）或 `docs/hub-progression.md`（T17 起）的對應章節。
+1. 一個任務開一次對話。開始前先讀這份檔案，以及 `docs/boss-oiia.md`（T0–T16）、`docs/hub-progression.md`（T17–T34）或 `docs/boss-berserker-cat.md`（T35 起）的對應章節。
 2. 先列計畫，確認後再實作。
 3. 實作完依序確認：Unity 編譯沒有錯誤 → 進 Play 模式驗收（下表）→ 通過後 commit，訊息格式 `T<n>: <摘要>`，然後才做下一個任務。
 4. 每個任務收尾都要檢查：
@@ -366,7 +375,7 @@ ScriptableObject 的「類別」寫在 `Scripts/` 對應的系統資料夾，「
 
 ## 任務驗收
 
-T0–T16 在 `BossArena` 場景進 Play 模式驗收；T17 起從 `Hub` 場景進 Play（要進 BossArena 時走傳送門）。
+T0–T16 在 `BossArena` 場景進 Play 模式驗收；T17 起從 `Hub` 場景進 Play（要進 BossArena 時走傳送門）；T35 起的狂戰貓可以直接在 `BerserkerCatArena` 按 Play，或開發者模式下從傳送門進去。
 
 | # | 任務 | 驗收方式 |
 | --- | --- | --- |
@@ -405,6 +414,7 @@ T0–T16 在 `BossArena` 場景進 Play 模式驗收；T17 起從 `Hub` 場景�
 | T32 | 標題畫面場景 | 從 Title 場景按 Play：刀盾狗坐在營火前的圓木上、火堆在前景，兩者都在畫面右側；左上「刀盾狗大冒險」、左下開始遊戲／設定／退出遊戲（鍵盤、手把上下導覽）；背景沒有村長、沒有碰撞；重跑 Build Hub 後標題背景跟著重建 |
 | T33 | 存檔欄位面板與進場 | Build Settings 第 0 個是 Title；開始遊戲 → 四格存檔欄位（角色、進度、最後存檔時間或「空存檔」）；選一格後下方出現載入／刪除，空欄位是新遊戲、刪除不能按；在已選的欄位再點一下直接載入；新遊戲進序章、序章完成的存檔進休息區營火旁；刪除先確認；設定打開 ESC 選單的設定頁（沒有重置存檔），返回後選回「設定」；Hub、BossArena、序章的 ESC 主選單有「返回標題畫面」，確認後回標題 |
 | T34 | 傳送門的大樹守衛重複挑戰 | 任務「轉暈那隻小笨貓！」完成前，傳送門清單的「大樹守衛」是血紅色、不能選，中央金色鎖、四條金色鎖鏈到四個角；完成後第一次打開清單，鎖與鎖鏈震動後碎裂、碎片掉出畫面，之後可以選，再打開不重播；出發後跳過教學，播守衛登場再開戰；打贏播勝利演出，勝利畫面「再挑戰」「返回休息區」，序章結果與獎勵不變、清單顯示「已擊敗」；倒下是「菜／就多練」戰敗畫面（重試、返回休息區）；重試後登場可以長按跳過；ESC 選單多「重新挑戰」「返回休息區」；直接進序章的流程與選單照舊，OIIA 貓的出發照舊 |
+| T35 | 狂戰貓：企劃書、場景、入口 | `docs/boss-berserker-cat.md` 收進專案並寫上已確認事項；Build Arena 建出 `BerserkerCatArena.unity`（序章佈景、沒有序章角色與演出）並排在 Build Settings 第 4 個；開發者模式開著時傳送門清單最後多一列「狂戰貓」、關掉時沒有；出發後在南側出生、走不出牆；ESC 選單是繼續、設定、返回標題畫面、退出遊戲，返回標題正常；Console 沒有錯誤；T36–T46 見企劃書的任務安排 |
 
 
 ## Skill 使用規則

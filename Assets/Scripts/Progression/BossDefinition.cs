@@ -10,6 +10,7 @@ namespace BossFight.Progression
     /// 勝利時 ProgressRecorder.RecordBossDefeat 用 id 記進存檔的擊敗紀錄，第一次擊敗就發 firstClearRewards。
     /// T34：unlockQuest 完成前傳送門清單上鎖（第一次看到解鎖時播鎖鏈碎裂，ProfileStore 記看過）；portalRowColor 是清單那一列的底色；
     /// portalArrival 是出發時的出生點 id（大樹守衛：序章看到它就跳過教學、直接播登場演出開戰，結局不寫序章）。
+    /// T35：developerOnly 的 Boss 只在開發者模式開著時列進傳送門清單（Portal 判斷）。
     /// </summary>
     [CreateAssetMenu(menuName = "BossFight/Progression/Boss Definition", fileName = "Boss")]
     public class BossDefinition : ScriptableObject
@@ -24,6 +25,8 @@ namespace BossFight.Progression
         [Tooltip("傳送門清單選到這一列時下方的說明")]
         [TextArea(2, 4)] public string portalDescription;
         [Tooltip("列入傳送門挑戰清單；一次性劇情 Boss 關閉")] public bool showInPortal = true;
+        [Tooltip("只在開發者模式開著時列進傳送門清單（還在做的 Boss，T35 的狂戰貓）；沒有 Debug 程式的正式 build 一律不列")]
+        public bool developerOnly;
 
         [Header("傳送門（T34）")]
         [Tooltip("完成這個任務才解鎖挑戰（空 = 一開始就能挑戰）；解鎖前清單裡這一列上鎖、不能選，完成後第一次打開傳送門播鎖鏈碎裂")]

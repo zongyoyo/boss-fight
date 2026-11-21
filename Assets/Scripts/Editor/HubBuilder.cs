@@ -132,7 +132,7 @@ namespace BossFight.EditorTools
             var cameraController = CameraRigBuilder.Build(PlayerSpawnerBuilder.Preview().Controller); // 也會接打擊回饋（CombatFeedbackBuilder.Wire）
             WireCampfire(interactables, options);
             WireBlacksmith(interactables, options);
-            var chief = WireChiefAndPortal(interactables);
+            var chief = WireChiefAndPortal(interactables, options);
 
             // 休息區狀態與互動
             var hubGo = new GameObject("Hub");
@@ -422,7 +422,26 @@ namespace BossFight.EditorTools
         }
 
         // 村長（T24）的劇情與任務清單、傳送門的挑戰清單；回傳村長（HubManager 的開場劇情）
-        static VillageChief WireChiefAndPortal(List<Interactable> interactables)
+        /// <summary>只重接休息區傳送門的清單與開發者模式（T35：developerOnly 的 Boss），不重建場景；目前開著的場景要是 Hub。</summary>
+        [MenuItem("Tools/Hub/Wire Portal")]
+        public static void WirePortal()
+        {
+            var portal = Object.FindAnyObjectByType<Portal>();
+            if (portal == null)
+            {
+                Debug.LogError("[Hub] 目前的場景沒有傳送門（先開 Hub.unity）。");
+                return;
+            }
+            var database = ProgressionBuilder.LoadDatabase();
+            if (database == null) database = ProgressionBuilder.EnsureAssets();
+            DaoDunDogBuilder.SetReference(portal, "database", database);
+            DaoDunDogBuilder.SetReference(portal, "options", Object.FindAnyObjectByType<GameOptions>());
+            EditorSceneManager.MarkSceneDirty(portal.gameObject.scene);
+            EditorSceneManager.SaveScene(portal.gameObject.scene);
+            Debug.Log("[Hub] 傳送門已接上 GameDatabase 與 GameOptions。");
+        }
+
+        static VillageChief WireChiefAndPortal(List<Interactable> interactables, GameOptions options)
         {
             var database = ProgressionBuilder.LoadDatabase();
             if (database == null) database = ProgressionBuilder.EnsureAssets();
@@ -435,7 +454,11 @@ namespace BossFight.EditorTools
                 so.ApplyModifiedPropertiesWithoutUndo();
             }
             var portal = interactables.Find(i => i is Portal) as Portal;
-            if (portal != null) DaoDunDogBuilder.SetReference(portal, "database", database);
+            if (portal != null)
+            {
+                DaoDunDogBuilder.SetReference(portal, "database", database);
+                DaoDunDogBuilder.SetReference(portal, "options", options); // 開發者模式才列的 Boss（T35）
+            }
             return chief;
         }
 

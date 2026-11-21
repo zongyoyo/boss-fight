@@ -34889,7 +34889,7 @@ MonoBehaviour:
     m_FontStyle: 1
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 56
     m_Alignment: 4
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -67366,6 +67366,7 @@ MonoBehaviour:
   stationCamera: {fileID: 764204261}
   sceneFlow: {fileID: 577047800}
   database: {fileID: 11400000, guid: 341e11e21653ff648b3a23c8d7586806, type: 2}
+  options: {fileID: 1859696191}
 --- !u!65 &820805471
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -113563,7 +113564,7 @@ MonoBehaviour:
     m_FontStyle: 1
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 96
     m_Alignment: 7
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -160222,7 +160223,7 @@ MonoBehaviour:
     m_FontStyle: 1
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 56
     m_Alignment: 4
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -175305,7 +175306,7 @@ MonoBehaviour:
     m_FontStyle: 1
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 56
     m_Alignment: 4
     m_AlignByGeometry: 0
     m_RichText: 1

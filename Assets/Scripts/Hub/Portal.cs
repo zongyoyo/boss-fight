@@ -13,6 +13,7 @@ namespace BossFight.Hub
     /// 確認後介面呼叫 Depart(boss)，經 SceneFlow.GoToBattle 換到那隻 Boss 的場景（黑幕淡出期間介面維持開著、輸入維持鎖住）。
     /// T34：BossDefinition.unlockQuest 還沒完成的那一列上鎖（不能出發）；解鎖後第一次打開時那一列帶 playUnlock（介面播鎖鏈碎裂），
     /// 同時就記進存檔（ProfileStore.MarkPortalUnlockSeen），中途關掉也只播這一次。出發時把 BossDefinition.portalArrival 交給 SceneFlow 當出生點。
+    /// T35：BossDefinition.developerOnly 的那一列只在開發者模式開著（GameOptions）時列出。
     /// </summary>
     public class Portal : Interactable
     {
@@ -39,6 +40,8 @@ namespace BossFight.Hub
         [SerializeField] SceneFlow sceneFlow;
         [Tooltip("挑戰清單（GameDatabase.bosses）")]
         [SerializeField] GameDatabase database;
+        [Tooltip("開發者模式開著時才列出 developerOnly 的 Boss；留空時不列")]
+        [SerializeField] GameOptions options;
 
         /// <summary>挑戰清單（打開傳送門時送出）。</summary>
         public event Action<IReadOnlyList<BossEntry>> OnBossesChanged;
@@ -52,7 +55,7 @@ namespace BossFight.Hub
             {
                 foreach (var boss in database.bosses)
                 {
-                    if (boss == null || !boss.showInPortal) continue;
+                    if (!Listed(boss)) continue;
                     bool unlock = boss.PortalUnlockPending;
                     if (unlock) ProfileStore.MarkPortalUnlockSeen(boss.id);
                     entries.Add(new BossEntry(boss, boss.IsDefeated, !boss.IsPortalUnlocked, unlock));
@@ -64,7 +67,22 @@ namespace BossFight.Hub
         /// <summary>出發挑戰這隻 Boss（換到它的場景）。</summary>
         public void Depart(BossDefinition boss)
         {
-            if (sceneFlow != null && boss != null && boss.showInPortal && boss.IsPortalUnlocked) sceneFlow.GoToBattle(boss.sceneName, boss.portalArrival);
+            if (sceneFlow != null && Listed(boss) && boss.IsPortalUnlocked) sceneFlow.GoToBattle(boss.sceneName, boss.portalArrival);
+        }
+
+        bool Listed(BossDefinition boss) => boss != null && boss.showInPortal && (!boss.developerOnly || DeveloperModeOn);
+
+        // 開發者模式開著（還在做的 Boss）
+        bool DeveloperModeOn
+        {
+            get
+            {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || BOSSFIGHT_DEV_TOOLS
+                return options != null && options.DeveloperMode;
+#else
+                return false; // 沒有 Debug 程式的正式 build 不列還在做的 Boss
+#endif
+            }
         }
     }
 }
