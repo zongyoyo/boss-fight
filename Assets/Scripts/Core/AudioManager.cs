@@ -41,6 +41,10 @@ namespace BossFight.Core
         float musicLevel = 1f, sfxLevel = 1f;
         float sfxBaseVolume = 1f, uiBaseVolume = 1f;
         float[] cutsceneBaseVolumes;
+        // 3D 音效池（PlaySfx3D）：用到時才建，最多 SpatialPoolSize 個（池子大小是音效系統的參數，不是玩法數值）
+        const int SpatialPoolSize = 8;
+        readonly System.Collections.Generic.List<AudioSource> spatialSources = new System.Collections.Generic.List<AudioSource>();
+        readonly System.Collections.Generic.List<float> spatialStarted = new System.Collections.Generic.List<float>();
 
         // 淡出進度：1 = 沒有在淡出
         float FadeFactor => fadeTime > 0f ? 1f - Mathf.Clamp01(fadeElapsed / fadeTime) : 1f;
@@ -179,6 +183,52 @@ namespace BossFight.Core
         public void PlaySfx(AudioClip clip, float volume = 1f)
         {
             if (clip != null && sfxSource != null) sfxSource.PlayOneShot(clip, volume);
+        }
+
+        /// <summary>
+        /// 在世界座標播一次 3D 音效（T40：狂戰貓的鈴鐺與刀的飛行聲；專案其他音效維持 2D）。從一小池 3D AudioSource 挑一個沒在播的（都在播就用最早的），
+        /// 音量算在音效裡、暫停時跟著停；距離衰減照 minDistance／maxDistance（Logarithmic）。clip 為 null 時忽略。
+        /// </summary>
+        public void PlaySfx3D(AudioClip clip, Vector3 position, float volume, float minDistance, float maxDistance, float pitch = 1f)
+        {
+            if (clip == null) return;
+            var source = NextSpatialSource();
+            source.transform.position = position;
+            source.minDistance = Mathf.Max(0.01f, minDistance);
+            source.maxDistance = Mathf.Max(source.minDistance + 0.01f, maxDistance);
+            source.pitch = pitch;
+            source.volume = Mathf.Clamp01(volume) * sfxBaseVolume * sfxLevel;
+            source.clip = clip;
+            source.Play();
+        }
+
+        AudioSource NextSpatialSource()
+        {
+            AudioSource oldest = null;
+            float oldestStart = float.PositiveInfinity;
+            for (int i = 0; i < spatialSources.Count; i++)
+            {
+                var s = spatialSources[i];
+                if (s == null) continue;
+                if (!s.isPlaying) { spatialStarted[i] = Time.unscaledTime; return s; }
+                if (spatialStarted[i] < oldestStart) { oldestStart = spatialStarted[i]; oldest = s; }
+            }
+            if (spatialSources.Count < SpatialPoolSize || oldest == null)
+            {
+                var go = new GameObject($"Sfx3D_{spatialSources.Count + 1}");
+                go.transform.SetParent(transform, false);
+                var source = go.AddComponent<AudioSource>();
+                source.playOnAwake = false;
+                source.spatialBlend = 1f;
+                source.rolloffMode = AudioRolloffMode.Logarithmic;
+                source.dopplerLevel = 0f;
+                if (sfxSource != null) source.outputAudioMixerGroup = sfxSource.outputAudioMixerGroup;
+                spatialSources.Add(source);
+                spatialStarted.Add(Time.unscaledTime);
+                return source;
+            }
+            spatialStarted[spatialSources.IndexOf(oldest)] = Time.unscaledTime;
+            return oldest;
         }
 
         /// <summary>播一次選單的音效（2D、暫停中也會響，音量算在音效裡）。clip 為 null 時忽略。</summary>

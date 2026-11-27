@@ -9,9 +9,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 56c10afa97f59534eb7215fa8ffc2ae2, type: 3}
+  m_Script: {fileID: 11500000, guid: 036559d47564e604887d5ee92b107c74, type: 3}
   m_Name: BladeWave
-  m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.Moves.BerserkerCatPlaceholderData
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.Moves.BerserkerCatBladeWaveData
   displayName: "\u77AC\u5203\u528D\u6C23"
   phase: 1
   minDistance: 0
@@ -31,10 +31,16 @@ MonoBehaviour:
   endStance: 2
   countsTowardCombo: 1
   swordUse: 3
-  activeTimeMin: 0.5
-  activeTimeMax: 0.5
-  bristleTail: 0
-  hipWiggle: 0
-  travel: 2
-  travelShare: 0.6
-  throwRange: 7.2
+  damageMultiplier: 1.3
+  blockImbalance: 15
+  bonusMoveIfBlocked: {fileID: 0}
+  bonusWeightIfBlocked: 0
+  tauntIfLaunched: 0
+  vanishTime: 0.25
+  waveWidth: 1.8
+  waveLength: 10.8
+  waveTime: 0.5
+  hitHeight: 2.5
+  swingTime: 0.12
+  scarTime: 2
+  reaction: 2

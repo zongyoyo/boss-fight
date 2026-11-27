@@ -125,6 +125,18 @@ namespace BossFight.Boss
         BerserkerScrape,
         /// <summary>狂戰貓：刀刃反光（架刀放刀前、快速斜砍）。</summary>
         BerserkerGlint,
+        /// <summary>狂戰貓：哈氣聲（不可格擋招的確認提示，跟紅眼閃同時；T40）。</summary>
+        BerserkerHiss,
+        /// <summary>狂戰貓：跳斬落地（強烈震動）。</summary>
+        BerserkerJumpLand,
+        /// <summary>狂戰貓：擲刃出手。</summary>
+        BerserkerThrow,
+        /// <summary>狂戰貓：刀插進地面或牆邊。</summary>
+        BerserkerSwordStick,
+        /// <summary>狂戰貓：化為殘影消失（瞬刃劍氣）。</summary>
+        BerserkerVanish,
+        /// <summary>狂戰貓：劍氣揮出。</summary>
+        BerserkerBladeWave,
     }
 
     /// <summary>一次招式的衝擊，OnMoveImpact 送出。</summary>

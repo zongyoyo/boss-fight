@@ -67,6 +67,122 @@ namespace BossFight.EditorTools
             return result;
         }
 
+        /// <summary>狂戰貓 T40 的特效：跳斬的裂痕（約 5 秒）、握柄的龜裂發光、煙塵（約 1.5 秒）、劍氣月牙（招式自己移動）、擲刃的圓盤網格與材質。網格與 prefab 每次覆寫。</summary>
+        public struct BerserkerFx
+        {
+            public TimedFx crack;
+            public TimedFx crackGlow;
+            public TimedFx dust;
+            public Renderer wave;
+            public Mesh disc;
+            public Material additive;
+            public Material alpha;
+        }
+
+        public static BerserkerFx BuildBerserkerFx()
+        {
+            var result = new BerserkerFx();
+            var fxMat = GetFxMaterial();
+            var alphaMat = GetAlphaMaterial();
+            if (fxMat == null || alphaMat == null) return result;
+            DaoDunDogBuilder.EnsureFolder(MeshDir);
+            DaoDunDogBuilder.EnsureFolder(PrefabDir);
+            var crackMesh = BuildCrackMesh("Fx_BerserkerCrack");
+            result.crack = BuildFx("Fx_BerserkerCrack", crackMesh, alphaMat, 5f, Vector3.one, Vector3.one,
+                                   new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(0.75f, 1f), new Keyframe(1f, 0f)), 0f);
+            result.crackGlow = BuildFx("Fx_BerserkerCrackGlow", crackMesh, fxMat, 0.8f, Vector3.one * 0.6f, Vector3.one,
+                                       new AnimationCurve(new Keyframe(0f, 0.2f), new Keyframe(0.25f, 1.2f), new Keyframe(1f, 0f)), 2f);
+            result.dust = BuildFx("Fx_BerserkerDust", GetBuiltinSphere(), alphaMat, 1.5f, new Vector3(0.5f, 0.25f, 0.5f), new Vector3(1.5f, 0.7f, 1.5f),
+                                  new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(0.3f, 0.8f), new Keyframe(1f, 0f)), 0f);
+
+            var wave = new GameObject("Fx_BerserkerWave");
+            wave.AddComponent<MeshFilter>().sharedMesh = BuildSlashMesh("Fx_BerserkerWave", 80f, 0.75f, 0.3f);
+            var waveRenderer = wave.AddComponent<MeshRenderer>();
+            waveRenderer.sharedMaterial = fxMat;
+            waveRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            waveRenderer.receiveShadows = false;
+            result.wave = SavePrefab(wave, "Fx_BerserkerWave").GetComponent<Renderer>();
+            result.disc = BuildDiscMesh("Fx_BerserkerDisc", 0.3f);
+            result.additive = fxMat;
+            result.alpha = alphaMat;
+            return result;
+        }
+
+        /// 半透明（Alpha）、雙面的 Particles/Unlit：裂痕、煙塵這種要蓋暗的特效。
+        static Material GetAlphaMaterial()
+        {
+            DaoDunDogBuilder.EnsureFolder(MatDir);
+            string path = $"{MatDir}/Fx_AlphaBlend.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat != null) return mat;
+            var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+            if (shader == null) return null;
+            mat = new Material(shader) { name = "Fx_AlphaBlend" };
+            mat.SetFloat("_Surface", 1f); // Transparent
+            mat.SetFloat("_Blend", 0f);   // Alpha
+            mat.SetFloat("_Cull", 0f);    // 雙面
+            mat.SetColor("_BaseColor", Color.white);
+            BaseShaderGUI.SetupMaterialBlendMode(mat);
+            UnityEditor.Rendering.Universal.ShaderGUI.ParticleGUI.SetMaterialKeywords(mat);
+            AssetDatabase.CreateAsset(mat, path);
+            return mat;
+        }
+
+        // 地上的裂痕：從中心往外的 7 條鋸齒細線（半徑 1，平放在 XZ 平面），越外面越細越淡
+        static Mesh BuildCrackMesh(string assetName)
+        {
+            var verts = new List<Vector3>();
+            var colors = new List<Color>();
+            var tris = new List<int>();
+            var random = new System.Random(4021);
+            const int cracks = 7, steps = 5;
+            for (int c = 0; c < cracks; c++)
+            {
+                float angle = (c + (float)random.NextDouble() * 0.6f) / cracks * Mathf.PI * 2f;
+                float length = 0.6f + (float)random.NextDouble() * 0.4f;
+                Vector3 p = Vector3.zero;
+                for (int i = 0; i <= steps; i++)
+                {
+                    float t = (float)i / steps;
+                    float a = angle + ((float)random.NextDouble() - 0.5f) * 0.6f;
+                    var dir = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a));
+                    if (i > 0) p += dir * (length / steps);
+                    var side = Vector3.Cross(Vector3.up, dir) * Mathf.Lerp(0.05f, 0.008f, t);
+                    verts.Add(p - side);
+                    verts.Add(p + side);
+                    float alpha = 1f - t * 0.7f;
+                    colors.Add(new Color(1f, 1f, 1f, alpha));
+                    colors.Add(new Color(1f, 1f, 1f, alpha));
+                    if (i == steps) continue;
+                    int b = verts.Count - 2;
+                    tris.AddRange(new[] { b, b + 1, b + 2, b + 1, b + 3, b + 2 });
+                }
+            }
+            return SaveMesh(assetName, verts, colors, tris);
+        }
+
+        // 擲刃的圓盤殘影：半徑 1 的平環，內緣透明、外緣最亮
+        static Mesh BuildDiscMesh(string assetName, float inner)
+        {
+            const int steps = 32;
+            var verts = new List<Vector3>();
+            var colors = new List<Color>();
+            var tris = new List<int>();
+            for (int i = 0; i <= steps; i++)
+            {
+                float a = (float)i / steps * Mathf.PI * 2f;
+                var dir = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a));
+                verts.Add(dir);
+                verts.Add(dir * inner);
+                colors.Add(new Color(1f, 1f, 1f, 1f));
+                colors.Add(new Color(1f, 1f, 1f, 0f));
+                if (i == steps) continue;
+                int b = i * 2;
+                tris.AddRange(new[] { b, b + 2, b + 1, b + 1, b + 2, b + 3 });
+            }
+            return SaveMesh(assetName, verts, colors, tris);
+        }
+
         [MenuItem("Tools/Boss/Build Hazards")]
         public static void BuildFromMenu()
         {

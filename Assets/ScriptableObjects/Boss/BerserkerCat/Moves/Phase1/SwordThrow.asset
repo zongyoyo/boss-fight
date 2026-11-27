@@ -9,9 +9,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 56c10afa97f59534eb7215fa8ffc2ae2, type: 3}
+  m_Script: {fileID: 11500000, guid: 81f97496bc2efc54893baed57f8dca1b, type: 3}
   m_Name: SwordThrow
-  m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.Moves.BerserkerCatPlaceholderData
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.Moves.BerserkerCatSwordThrowData
   displayName: "\u64F2\u5203"
   phase: 1
   minDistance: 0
@@ -31,10 +31,15 @@ MonoBehaviour:
   endStance: 4
   countsTowardCombo: 1
   swordUse: 1
-  activeTimeMin: 0.25
-  activeTimeMax: 0.25
-  bristleTail: 0
-  hipWiggle: 0
-  travel: 0
-  travelShare: 0.6
-  throwRange: 7.2
+  damageMultiplier: 1.2
+  blockImbalance: 15
+  bonusMoveIfBlocked: {fileID: 0}
+  bonusWeightIfBlocked: 0
+  tauntIfLaunched: 0
+  flightSpeed: 18
+  maxRange: 7.2
+  wallMargin: 0.6
+  deflectDistance: 1.8
+  hitRadius: 0.9
+  hitHeight: 2.4
+  reaction: 2

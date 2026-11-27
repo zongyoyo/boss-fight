@@ -16,9 +16,15 @@ namespace BossFight.Boss.Moves
         [SerializeField] BerserkerCatMoveSelector selector;
         [Tooltip("狂戰貓的整體數值（基準傷害）")]
         [SerializeField] BerserkerCatData catData;
+        [Tooltip("刀柄的鈴鐺（T40：擲刃後仰急響、瞬刃劍氣消失時一響）")]
+        [SerializeField] BerserkerCatBell bell;
+        [Tooltip("擲刃丟到場上的刀（T40：擲刃、取刀技）")]
+        [SerializeField] BerserkerCatFieldSword fieldSword;
 
         protected BerserkerCatPoser Poser => poser;
         protected BerserkerCatMoveSelector Selector => selector;
+        protected BerserkerCatBell Bell => bell;
+        protected BerserkerCatFieldSword FieldSword => fieldSword;
         protected BerserkerCatMoveData CatData => Data as BerserkerCatMoveData;
         /// <summary>這招一下的傷害：基準傷害 × 傷害倍率。</summary>
         protected float Damage => (catData != null ? catData.baseDamage : 0f) * (CatData != null ? CatData.damageMultiplier : 0f);
@@ -31,6 +37,42 @@ namespace BossFight.Boss.Moves
             if (selector == null || selector.Data == null) return BerserkerCatRange.Near;
             float gap = Mathf.Max(0f, Boss.DistanceToTarget - Boss.BodyRadius);
             return selector.Data.RangeOf(gap);
+        }
+
+        /// <summary>刀插在哪裡（地面高度）；沒有擲出時（例如 F3 指定取刀技）用 fallback。</summary>
+        protected Vector3 SwordPointOr(Vector3 fallback) =>
+            OnGround(selector != null && selector.HasSwordPoint ? selector.SwordPoint : fallback);
+
+        /// <summary>要用 pose 的右手握住插在 swordPoint 的刀、面向 facing 時，Boss 該站在哪裡（地面高度、不出場地）。</summary>
+        protected Vector3 StandToGrip(Vector3 swordPoint, Vector3 facing, BerserkerCatMovePose pose)
+        {
+            facing.y = 0f;
+            if (facing.sqrMagnitude < 1e-6f) facing = Boss.transform.forward;
+            facing.y = 0f;
+            facing.Normalize();
+            Vector3 grip = poser != null ? poser.MovePoseGrip(pose) : Vector3.zero;
+            Vector3 right = Vector3.Cross(Vector3.up, facing);
+            return OnGround(Boss.ClampToArena(swordPoint - facing * grip.z - right * grip.x));
+        }
+
+        /// <summary>從 origin 往 dir 走 distance，碰到場地邊緣（扣掉 margin）就停在邊緣；回傳地面高度的點。</summary>
+        protected Vector3 RayToArenaEdge(Vector3 origin, Vector3 dir, float distance, float margin)
+        {
+            dir.y = 0f;
+            if (dir.sqrMagnitude < 1e-6f) return OnGround(origin);
+            dir.Normalize();
+            Vector3 end = origin + dir * distance;
+            if (Boss.Arena == null) return OnGround(end);
+            float limit = Mathf.Max(0f, Boss.Arena.radius - margin);
+            Vector3 c = Boss.ArenaCenter;
+            Vector3 o = Flat(origin - c);
+            if (Flat(end - c).sqrMagnitude <= limit * limit) return OnGround(end);
+            // |o + dir t| = limit 的正根
+            float b = Vector3.Dot(o, dir);
+            float disc = b * b - (o.sqrMagnitude - limit * limit);
+            float t = disc >= 0f ? -b + Mathf.Sqrt(disc) : 0f;
+            t = Mathf.Clamp(t, 0f, distance);
+            return OnGround(origin + dir * t);
         }
     }
 }

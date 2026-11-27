@@ -127,6 +127,18 @@ namespace BossFight.Core
         public FeedbackCue berserkerScrape = new FeedbackCue(0.6f, 0.05f);
         [Tooltip("刀刃反光（架刀放刀前、快速斜砍）")]
         public FeedbackCue berserkerGlint = new FeedbackCue(0.55f, 0f);
+        [Tooltip("哈氣聲（不可格擋招的確認提示，跟紅眼閃同時；T40）")]
+        public FeedbackCue berserkerHiss = new FeedbackCue(0.8f, 0f);
+        [Tooltip("跳斬落地（企劃書：強烈震動）")]
+        public FeedbackCue berserkerJumpLand = new FeedbackCue(1f, 0.6f);
+        [Tooltip("擲刃出手")]
+        public FeedbackCue berserkerThrow = new FeedbackCue(0.7f, 0.05f);
+        [Tooltip("刀插進地面或牆邊")]
+        public FeedbackCue berserkerSwordStick = new FeedbackCue(0.75f, 0.12f);
+        [Tooltip("化為殘影消失（瞬刃劍氣）")]
+        public FeedbackCue berserkerVanish = new FeedbackCue(0.6f, 0f);
+        [Tooltip("劍氣揮出")]
+        public FeedbackCue berserkerBladeWave = new FeedbackCue(0.85f, 0.15f);
 
         [Header("序章角色")]
         [Tooltip("小樹精被砍中（木頭聲）")]

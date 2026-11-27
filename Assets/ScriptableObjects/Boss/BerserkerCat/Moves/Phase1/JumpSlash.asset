@@ -9,9 +9,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 56c10afa97f59534eb7215fa8ffc2ae2, type: 3}
+  m_Script: {fileID: 11500000, guid: 7598f4e1c16bbf4438f09028b5b04af0, type: 3}
   m_Name: JumpSlash
-  m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.Moves.BerserkerCatPlaceholderData
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.Moves.BerserkerCatJumpSlashData
   displayName: "\u8DF3\u65AC"
   phase: 1
   minDistance: 0
@@ -22,7 +22,7 @@ MonoBehaviour:
   nearDistance: 0
   nearWeight: 0
   farWeight: 0
-  telegraphTime: 0.3
+  telegraphTime: 1.1
   recoveryTime: 0
   damage: 0
   canBlock: 0
@@ -31,10 +31,17 @@ MonoBehaviour:
   endStance: 5
   countsTowardCombo: 1
   swordUse: 0
-  activeTimeMin: 1.3
-  activeTimeMax: 1.3
-  bristleTail: 0
-  hipWiggle: 0
-  travel: 0
-  travelShare: 0.6
-  throwRange: 7.2
+  damageMultiplier: 2
+  blockImbalance: 0
+  bonusMoveIfBlocked: {fileID: 0}
+  bonusWeightIfBlocked: 0
+  tauntIfLaunched: 0
+  trackTime: 0.6
+  riseTime: 0.3
+  chopTime: 0.2
+  hitTime: 0.1
+  jumpHeight: 6.2
+  areaRadius: 2.25
+  hitHeight: 3
+  landOffset: 1.6
+  reaction: 3

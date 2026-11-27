@@ -52,6 +52,8 @@ namespace BossFight.Boss
         public Renderer[] blade = new Renderer[0];
         [Tooltip("刀尖離握點多遠（沿刀的區域 +Y，m）；火花、刮地的位置用")]
         [Min(0f)] public float bladeTip = 2.7f;
+        [Tooltip("柄尾的鈴鐺（BerserkerCatBell 在這裡響，T40）")]
+        public Transform bell;
 
         [Header("架式（依 BerserkerCatStance 的順序：無、左上、右後、上、丟出、落地、回整）")]
         public BerserkerCatPose[] stancePoses =
@@ -118,6 +120,26 @@ namespace BossFight.Boss
             // 踉蹌：轉完收不住，刀尖拖地、甩頭
             BerserkerCatPose.Sword(new Vector3(0.75f, 1f, 0.45f), new Vector3(0.25f, -0.4f, 0.88f), Vector3.down, 0.22f, 18f, -12f,
                                    footL: -0.2f, footR: 0.3f, headShake: true),
+            // 擲刃後仰（T40）：刀舉到右肩後上方、刀尖朝後上，上身後仰往右扭，左手往前指
+            BerserkerCatPose.Sword(new Vector3(0.7f, 2.35f, -0.35f), new Vector3(0.25f, 0.45f, -0.86f), Vector3.up, 0.12f, -12f, 30f,
+                                   leftHand: new Vector3(-0.45f, 1.75f, 0.85f), footL: 0.35f, footR: -0.3f),
+            // 擲刃出手：右手往前甩出（空手），身體前傾
+            BerserkerCatPose.Empty(new Vector3(-0.55f, 1.25f, 0.35f), new Vector3(0.45f, 1.75f, 1.2f), 0.12f, 18f, -6f),
+            // 跳斬空中：雙手把刀舉到頭後方、刀尖朝後上，雙腿收起
+            BerserkerCatPose.Sword(new Vector3(0f, 2.6f, 0.1f), new Vector3(0f, 0.55f, -0.83f), Vector3.up, 0.25f, -8f, 0f, twoHanded: true,
+                                   headPitch: 12f, footL: 0.3f, footR: 0.3f),
+            // 跳斬劈下：跟落地架式一樣，蹲低、雙手握刀砍進面前的地面
+            BerserkerCatPose.Sword(new Vector3(0f, 1f, 1.1f), new Vector3(0f, -0.6f, 0.8f), Vector3.down, 0.55f, 28f, twoHanded: true,
+                                   headPitch: -12f, footL: 0.35f, footR: -0.35f),
+            // 拔刃斬握柄：蹲低，雙手握住插在面前地上的刀（握點高度 = 場上的刀插地時的握點高度）
+            BerserkerCatPose.Sword(new Vector3(0f, 1.2f, 1f), new Vector3(0f, -1f, 0.08f), Vector3.forward, 0.45f, 28f, twoHanded: true,
+                                   headPitch: -8f, footL: 0.3f, footR: -0.3f),
+            // 瞬刃劍氣握柄：右手握住插在右前方地上的刀，上身往右扭、瞄準
+            BerserkerCatPose.Sword(new Vector3(0.55f, 1.2f, 0.85f), new Vector3(0f, -1f, 0.08f), Vector3.forward, 0.4f, 22f, 20f,
+                                   headPitch: -6f, leftHand: new Vector3(-0.5f, 1.3f, 0.6f), footL: 0.3f, footR: -0.3f),
+            // 瞬刃劍氣揮完：刀從右往左橫揮到左前方，刀身水平
+            BerserkerCatPose.Sword(new Vector3(-0.7f, 1.45f, 0.6f), new Vector3(-0.92f, 0.05f, 0.38f), Vector3.forward, 0.2f, 10f, -30f,
+                                   leftHand: new Vector3(-0.3f, 1.3f, 0.2f), footL: 0.35f, footR: -0.2f),
         };
 
         [Header("刀身（架刀微光、刀刃反光）")]
@@ -228,6 +250,10 @@ namespace BossFight.Boss
         // 水平斬的整圈：模型額外的轉角（度）
         float spinAngle, spinTotal, spinTime, spinDuration;
         bool bladeGlow, bladeLit;
+        // T40：蓋過架式的「手上有沒有刀」（取刀技握柄時、擲刃出手時）；藏起整隻貓（瞬刃劍氣化為殘影）
+        bool? swordHeldOverride;
+        bool hidden;
+        Renderer[] modelRenderers;
         float bladeGlintTimer;
         MaterialPropertyBlock bladeBlock;
         MaterialPropertyBlock eyeBlock;
@@ -239,6 +265,36 @@ namespace BossFight.Boss
         public BerserkerCatTail Tail => tailState;
         public bool EarsFlat => earsFlat;
         public bool HipWiggle => hipWiggle;
+        /// <summary>手上的刀現在看得見（不在丟出、沒被藏起來）。</summary>
+        public bool SwordInHand => swordVisible && !hidden;
+        /// <summary>鈴鐺的世界座標（沒接時用刀尖）。</summary>
+        public Vector3 BellPosition => bell != null ? bell.position : SwordTip;
+        /// <summary>整隻貓藏起來了（瞬刃劍氣化為殘影）。</summary>
+        public bool Hidden => hidden;
+
+        /// <summary>蓋過架式決定手上有沒有刀（T40）：true = 有（握住場上的刀）、false = 沒有（擲出）、null = 照架式與招式姿勢。</summary>
+        public void SetSwordHeld(bool? held) => swordHeldOverride = held;
+
+        /// <summary>藏起整隻貓的外觀（瞬刃劍氣消失到現身；碰撞、無敵由招式處理）。</summary>
+        public void SetHidden(bool on)
+        {
+            if (hidden == on) return;
+            hidden = on;
+            if (modelRenderers == null && model != null) modelRenderers = model.GetComponentsInChildren<Renderer>(true);
+            if (modelRenderers == null) return;
+            foreach (var r in modelRenderers)
+            {
+                if (r != null) r.enabled = !on;
+            }
+        }
+
+        /// <summary>招式姿勢的右手握點（模型座標）；取刀技用來決定站在刀旁的哪裡。</summary>
+        public Vector3 MovePoseGrip(BerserkerCatMovePose pose)
+        {
+            int i = (int)pose;
+            return movePoses != null && i >= 0 && i < movePoses.Length ? movePoses[i].grip : Vector3.zero;
+        }
+
         /// <summary>刀尖目前的世界座標（刀刮地的火花、塵土用）。</summary>
         public Vector3 SwordTip => sword != null ? sword.TransformPoint(0f, bladeTip, 0f) : transform.position;
 
@@ -302,6 +358,18 @@ namespace BossFight.Boss
             swinging = false;
             movePose = (int)pose;
         }
+
+        /// <summary>立刻擺成招式姿勢（不平滑；瞬刃劍氣現身的那一刻）。</summary>
+        public void SetMovePoseImmediate(BerserkerCatMovePose pose)
+        {
+            SetMovePose(pose);
+            EnsureInitialized();
+            current = TargetPose();
+            SnapWeights();
+        }
+
+        /// <summary>右手握刀的世界座標（擲刃出手的位置）。</summary>
+        public Vector3 GripPosition => sword != null ? sword.position : transform.position;
 
         /// <summary>揮刀：duration 秒內從目前的姿勢照時間掃到 to（先快後慢）；有 via 時先在 viaShare 的時間掃到 via 再到 to，控制刀走的弧線。之後停在 to。</summary>
         public void Swing(BerserkerCatMovePose to, float duration, BerserkerCatMovePose? via = null, float viaShare = 0.5f)
@@ -394,7 +462,7 @@ namespace BossFight.Boss
             var target = TargetPose();
             if (swinging && action != BerserkerCatAction.Stunned) TickSwing(dt, target);
             else Blend(ref current, target, k);
-            swordVisible = target.swordInHand;
+            swordVisible = swordHeldOverride ?? target.swordInHand;
             twoHandWeight = Mathf.Lerp(twoHandWeight, target.twoHanded ? 1f : 0f, k);
             kneelWeight = Mathf.Lerp(kneelWeight, target.kneelRight ? 1f : 0f, k);
             shakeWeight = Mathf.Lerp(shakeWeight, target.headShake ? 1f : 0f, k);

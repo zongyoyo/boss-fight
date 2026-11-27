@@ -215,6 +215,36 @@ MonoBehaviour:
     - {fileID: 8300000, guid: f830b237836087e418479470d3f11f3d, type: 3}
     volume: 0.55
     shake: 0
+  berserkerHiss:
+    clips:
+    - {fileID: 8300000, guid: a8969bbf71445684bbdc77ed03235702, type: 3}
+    volume: 0.8
+    shake: 0
+  berserkerJumpLand:
+    clips:
+    - {fileID: 8300000, guid: d90bfa2866b525a4190d76dde308b0fc, type: 3}
+    volume: 1
+    shake: 0.6
+  berserkerThrow:
+    clips:
+    - {fileID: 8300000, guid: 07cf99f0a2c527343915634b66dddee0, type: 3}
+    volume: 0.7
+    shake: 0.05
+  berserkerSwordStick:
+    clips:
+    - {fileID: 8300000, guid: 5c226391c28ec444690d55d3aa9f4036, type: 3}
+    volume: 0.75
+    shake: 0.12
+  berserkerVanish:
+    clips:
+    - {fileID: 8300000, guid: d73f89e5f27cf794bba2dde43f6b1b67, type: 3}
+    volume: 0.6
+    shake: 0
+  berserkerBladeWave:
+    clips:
+    - {fileID: 8300000, guid: 4e892c86e1c565847863694c41e1e296, type: 3}
+    volume: 0.85
+    shake: 0.15
   saplingHurt:
     clips:
     - {fileID: 8300000, guid: 7fe9c5f063fe8354390f2ec28350155a, type: 3}

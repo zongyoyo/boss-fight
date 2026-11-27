@@ -39,5 +39,25 @@ namespace BossFight.Boss
         [Min(0f)] public float damageNumberHeight = 3.5f;
         [Tooltip("命中火花的高度 (m)")]
         [Min(0f)] public float hitSparkHeight = 1.6f;
+
+        [Header("鈴鐺（T40，3D 音效）")]
+        [Tooltip("刀柄鈴鐺的聲音；BerserkerCatBell 在世界座標播（已確認事項：鈴鐺與刀的飛行聲是 3D）")]
+        public AudioClip bellClip;
+        [Tooltip("鈴鐺音量")]
+        [Range(0f, 1f)] public float bellVolume = 0.8f;
+        [Tooltip("音高的隨機範圍（±，1 = 原音高）")]
+        [Range(0f, 0.5f)] public float bellPitchJitter = 0.08f;
+        [Tooltip("3D 音效：這個距離 (m) 內不衰減")]
+        [Min(0.01f)] public float bellMinDistance = 4f;
+        [Tooltip("3D 音效：這個距離 (m) 外不再變小聲")]
+        [Min(0.1f)] public float bellMaxDistance = 40f;
+        [Tooltip("刀尖速度超過這個值 (m/s) 就響（刀快速移動時會響）")]
+        [Min(0f)] public float bellSpeedThreshold = 9f;
+        [Tooltip("揮刀時兩次鈴響至少隔幾秒")]
+        [Min(0.02f)] public float bellMinInterval = 0.22f;
+        [Tooltip("急響（擲刃後仰時）每隔幾秒響一次")]
+        [Min(0.02f)] public float bellRattleInterval = 0.08f;
+        [Tooltip("刀飛行時每隔幾秒在刀的位置響一次（標示刀的位置）")]
+        [Min(0.02f)] public float bellFlightInterval = 0.12f;
     }
 }

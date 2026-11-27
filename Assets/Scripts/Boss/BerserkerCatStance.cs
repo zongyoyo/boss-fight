@@ -48,6 +48,20 @@ namespace BossFight.Boss
         SpinWindup,
         SpinStrike,
         Stumble,
+        /// <summary>擲刃後仰蓄力：刀舉到右肩後上方（T40）。</summary>
+        ThrowWindup,
+        /// <summary>擲刃出手：右手往前甩出、手上沒有刀。</summary>
+        ThrowRelease,
+        /// <summary>跳斬空中：雙手把刀舉到頭後方。</summary>
+        JumpAir,
+        /// <summary>跳斬劈下：蹲低、刀砍進面前的地面（跟落地架式一樣）。</summary>
+        JumpChop,
+        /// <summary>拔刃斬握柄：蹲低、雙手握住插在面前地上的刀。</summary>
+        DrawGrip,
+        /// <summary>瞬刃劍氣握柄：右手握住插在右前方地上的刀、瞄準。</summary>
+        WaveGrip,
+        /// <summary>瞬刃劍氣揮完：刀從右往左橫揮到左前方。</summary>
+        WaveFollow,
     }
 
     /// <summary>尾巴的狀態（企劃書「肢體語言提示」）。</summary>

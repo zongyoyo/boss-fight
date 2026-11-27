@@ -28,6 +28,8 @@ namespace BossFight.Boss
         [SerializeField] BerserkerCatStanceData data;
         [Tooltip("狂戰貓的程序化姿勢（換架式、踱步）")]
         [SerializeField] BerserkerCatPoser poser;
+        [Tooltip("擲刃丟到場上的刀（T40）：暈眩、轉階段時收回手上（佔位）")]
+        [SerializeField] BerserkerCatFieldSword fieldSword;
         [Tooltip("每次架式轉換都在 Console 寫一行")]
         [SerializeField] bool logTransitions = true;
         [Tooltip("Debug 面板保留最近幾次架式轉換")]
@@ -149,7 +151,7 @@ namespace BossFight.Boss
             boss.OnMoveHit -= HandleMoveHit;
         }
 
-        /// <summary>擲刃把刀插在哪裡（取刀技回到這裡）。T37 由假擲刃設定，T40 換成場上的刀。</summary>
+        /// <summary>擲刃把刀插在哪裡（取刀技回到這裡）：T40 起由擲刃在場上的刀插地那一刻設定（T37 的假擲刃也還用）。</summary>
         public void SetSwordPoint(Vector3 point)
         {
             SwordPoint = point;
@@ -474,12 +476,14 @@ namespace BossFight.Boss
                     EndCombo();
                     breatherPending = false;
                     ClearDerivation();
+                    RecallSword();
                     EnterStance(BerserkerCatStance.Recover, "暈眩");
                     SetActivity(Activity.Stunned, 0f);
                     break;
                 case BossState.Transition:
                     EndCombo();
                     ClearDerivation();
+                    RecallSword();
                     EnterStance(BerserkerCatStance.None, "轉階段");
                     break;
                 case BossState.Defeated:
@@ -541,6 +545,13 @@ namespace BossFight.Boss
                     moveLaunched = true;
                     break;
             }
+        }
+
+        // 刀還插在場上（或在飛）時被暈眩、轉階段打斷：刀直接回到手上（佔位，使用者確認；T42 再看）
+        void RecallSword()
+        {
+            if (fieldSword != null) fieldSword.Recall();
+            HasSwordPoint = false;
         }
 
         void ClearDerivation()

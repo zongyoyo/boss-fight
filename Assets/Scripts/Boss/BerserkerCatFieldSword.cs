@@ -1,0 +1,226 @@
+using System;
+using BossFight.Core;
+using UnityEngine;
+
+namespace BossFight.Boss
+{
+    /// <summary>
+    /// 擲刃丟到場上的重刃刀（T40，`docs/boss-berserker-cat.md`「7. 擲刃」）：Boss prefab 的子物件，Awake 時脫離 Boss（留在場上，不跟著 Boss 走）。
+    /// 狀態：收著（藏起來）→ 飛行（Throw：直線、邊轉邊飛、白色圓盤殘影、判定沿路線掃過、每隔 bellFlightInterval 在刀的位置響鈴）
+    /// → 被格擋時彈開（Deflect：短弧線飛到新的插點，不再有判定）→ 插在地上（OnStuck）→ 取刀技握柄時 Hide。
+    /// 暈眩、轉階段時由 BerserkerCatMoveSelector 呼叫 Recall（刀回到手上，佔位）。
+    /// 判定用同物件的 Hitbox（attacker = Boss 根物件：格擋方向與擊退都以 Boss 為來源，跟其他 Hazard 一樣），結果用 OnHit 交給擲刃招式回報。
+    /// 這裡的數字（轉速、插地的高度與傾角、彈開的弧高）是純視覺參數；飛行速度、判定大小、傷害由擲刃招式交過來。
+    /// </summary>
+    [DisallowMultipleComponent]
+    public class BerserkerCatFieldSword : MonoBehaviour
+    {
+        public enum State { Hidden, Flying, Deflected, Stuck }
+
+        [Tooltip("刀的外觀的轉軸（飛行時旋轉、插地時決定刀身方向）")]
+        [SerializeField] Transform model;
+        [Tooltip("重刃刀模型的複本（model 的子物件；握點在原點，+Y 是刀尖）")]
+        [SerializeField] Transform blade;
+        [Tooltip("飛行時的白色圓盤殘影（可留空）")]
+        [SerializeField] Renderer disc;
+        [Tooltip("柄尾的鈴鐺（飛行時在這裡響）")]
+        [SerializeField] Transform bell;
+        [Tooltip("飛行的判定")]
+        [SerializeField] Hitbox hitbox;
+        [Tooltip("鈴鐺（飛行時標示刀的位置）")]
+        [SerializeField] BerserkerCatBell bellSound;
+        [Tooltip("狂戰貓的整體數值（飛行鈴響的間隔）")]
+        [SerializeField] BerserkerCatData data;
+
+        [Header("外觀（視覺）")]
+        [Tooltip("飛行時繞刀身的哪裡轉（從握點沿刀身的距離，m）")]
+        [SerializeField] float spinCenter = 1.1f;
+        [Tooltip("飛行時每秒轉幾度（繞世界上方）")]
+        [SerializeField] float spinSpeed = 1080f;
+        [Tooltip("插在地上時握點離地的高度 (m)；跟 BerserkerCatPoser 的握柄姿勢一樣高")]
+        [SerializeField] float stuckHeight = 1.2f;
+        [Tooltip("插在地上時刀身往飛行方向傾斜（度）")]
+        [SerializeField] float stuckTilt = 12f;
+        [Tooltip("被彈開時的弧高 (m)")]
+        [SerializeField] float deflectArc = 1.5f;
+        [Tooltip("被彈開飛多久（秒）")]
+        [SerializeField] float deflectTime = 0.35f;
+        [SerializeField] [ColorUsage(true, true)] Color discColor = new Color(2.2f, 2.2f, 2.4f, 0.6f);
+
+        /// <summary>刀打到東西並結算完（擲刃招式轉成 ReportHit）。</summary>
+        public event Action<HitReport> OnHit;
+        /// <summary>刀插進地面（或牆邊）：插點（地面高度）。</summary>
+        public event Action<Vector3> OnStuck;
+
+        public State Current { get; private set; } = State.Hidden;
+        /// <summary>刀插在哪裡（地面高度）；Current 是 Stuck 時才有意義。</summary>
+        public Vector3 StuckPoint { get; private set; }
+        public bool OnField => Current != State.Hidden;
+
+        Vector3 from, to, dir, lastPos;
+        float speed, travel, distance, groundY, hitRadius, hitHeight, deflectTimer, ringTimer, spin;
+        Vector3 deflectFrom;
+        MaterialPropertyBlock block;
+        static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+
+        void Awake()
+        {
+            transform.SetParent(null, true); // 留在場上，不跟著 Boss 走
+            block = new MaterialPropertyBlock();
+            if (hitbox != null) hitbox.OnHit += HandleHit;
+            SetVisible(false);
+        }
+
+        void OnDestroy()
+        {
+            if (hitbox != null) hitbox.OnHit -= HandleHit;
+        }
+
+        /// <summary>
+        /// 擲出：從 start（手上，世界座標）直線飛到 end（地面高度的插點），每秒 flySpeed m；判定是寬 2 × radius、高 height 的方塊沿路線掃過。
+        /// </summary>
+        public void Throw(Vector3 start, Vector3 end, float flySpeed, in DamageInfo damage, float radius, float height)
+        {
+            from = start;
+            to = end;
+            groundY = end.y;
+            Vector3 flat = new Vector3(end.x - start.x, 0f, end.z - start.z);
+            dir = flat.sqrMagnitude > 1e-6f ? flat.normalized : Vector3.forward;
+            distance = flat.magnitude;
+            speed = Mathf.Max(0.1f, flySpeed);
+            travel = 0f;
+            hitRadius = radius;
+            hitHeight = height;
+            ringTimer = 0f;
+            spin = 0f;
+            lastPos = start;
+            transform.position = start;
+            Current = State.Flying;
+            SetVisible(true);
+            if (disc != null) disc.enabled = true;
+            if (hitbox != null) hitbox.Activate(damage);
+            PoseFlying();
+        }
+
+        /// <summary>被格擋：判定關掉，從目前的位置用短弧線飛到 newPoint（地面高度）插下去。</summary>
+        public void Deflect(Vector3 newPoint)
+        {
+            if (Current != State.Flying) return;
+            if (hitbox != null) hitbox.Deactivate();
+            deflectFrom = transform.position;
+            to = newPoint;
+            Vector3 flat = new Vector3(newPoint.x - deflectFrom.x, 0f, newPoint.z - deflectFrom.z);
+            if (flat.sqrMagnitude > 1e-6f) dir = flat.normalized;
+            deflectTimer = 0f;
+            Current = State.Deflected;
+        }
+
+        /// <summary>取刀技握柄：刀從場上消失（Boss 手上的刀出現）。</summary>
+        public void Hide()
+        {
+            if (hitbox != null) hitbox.Deactivate();
+            Current = State.Hidden;
+            SetVisible(false);
+        }
+
+        /// <summary>暈眩、轉階段：刀回到 Boss 手上（佔位：場上的刀直接消失，在原地響一聲）。</summary>
+        public void Recall()
+        {
+            if (!OnField) return;
+            if (bellSound != null) bellSound.Ring(BellPosition);
+            Hide();
+        }
+
+        Vector3 BellPosition => bell != null ? bell.position : transform.position;
+
+        void Update()
+        {
+            float dt = Time.deltaTime;
+            if (dt <= 0f) return;
+            switch (Current)
+            {
+                case State.Flying:
+                    TickFlying(dt);
+                    break;
+                case State.Deflected:
+                    deflectTimer += dt;
+                    float u = Mathf.Clamp01(deflectTimer / Mathf.Max(0.01f, deflectTime));
+                    Vector3 p = Vector3.Lerp(deflectFrom, to + Vector3.up * stuckHeight, u);
+                    p.y += Mathf.Sin(u * Mathf.PI) * deflectArc;
+                    transform.position = p;
+                    spin += spinSpeed * 0.6f * dt;
+                    PoseFlying();
+                    RingWhileFlying(dt);
+                    if (u >= 1f) Stick(to);
+                    break;
+            }
+        }
+
+        void TickFlying(float dt)
+        {
+            travel = Mathf.Min(distance, travel + speed * dt);
+            float u = distance > 1e-4f ? travel / distance : 1f;
+            Vector3 p = Vector3.Lerp(from, to + Vector3.up * stuckHeight, u);
+            spin += spinSpeed * dt;
+            transform.position = p;
+            PoseFlying();
+            SweepHitbox(lastPos, p);
+            lastPos = p;
+            RingWhileFlying(dt);
+            if (u >= 1f) Stick(to);
+        }
+
+        // 判定：從上一幀到這一幀的位置之間（含刀的半徑）的方塊，底部貼地
+        void SweepHitbox(Vector3 a, Vector3 b)
+        {
+            if (hitbox == null) return;
+            Vector3 flatA = new Vector3(a.x, groundY, a.z), flatB = new Vector3(b.x, groundY, b.z);
+            float step = (flatB - flatA).magnitude;
+            hitbox.transform.SetPositionAndRotation((flatA + flatB) * 0.5f, Quaternion.LookRotation(dir, Vector3.up));
+            hitbox.SetBox(new Vector3(0f, hitHeight * 0.5f, 0f), new Vector3(hitRadius * 2f, hitHeight, hitRadius * 2f + step));
+        }
+
+        void RingWhileFlying(float dt)
+        {
+            ringTimer -= dt;
+            if (ringTimer > 0f || bellSound == null) return;
+            ringTimer = data != null ? data.bellFlightInterval : 0.12f;
+            bellSound.Ring(BellPosition);
+        }
+
+        void Stick(Vector3 point)
+        {
+            if (hitbox != null) hitbox.Deactivate();
+            Current = State.Stuck;
+            StuckPoint = point;
+            transform.position = point + Vector3.up * stuckHeight;
+            // 刀尖朝下、往飛行方向斜插，刃口朝飛行方向
+            Vector3 bladeDir = Quaternion.AngleAxis(stuckTilt, Vector3.Cross(Vector3.up, dir)) * Vector3.down;
+            if (model != null) model.rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(dir, bladeDir).normalized, bladeDir);
+            if (this.blade != null) this.blade.localPosition = Vector3.zero; // 握點在插點正上方
+            if (disc != null) disc.enabled = false;
+            OnStuck?.Invoke(point);
+        }
+
+        // 飛行：刀身平躺、繞世界上方旋轉（圓盤）
+        void PoseFlying()
+        {
+            if (model != null) model.rotation = Quaternion.Euler(0f, spin, 0f) * Quaternion.Euler(90f, 0f, 0f);
+            if (blade != null) blade.localPosition = new Vector3(0f, -spinCenter, 0f); // 繞刀身中段轉
+            if (disc != null)
+            {
+                disc.GetPropertyBlock(block);
+                block.SetColor(BaseColorId, discColor);
+                disc.SetPropertyBlock(block);
+            }
+        }
+
+        void SetVisible(bool on)
+        {
+            if (model != null) model.gameObject.SetActive(on);
+            if (disc != null) disc.enabled = on && Current != State.Stuck;
+        }
+
+        void HandleHit(HitReport report) => OnHit?.Invoke(report);
+    }
+}

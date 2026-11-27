@@ -594,6 +594,38 @@ namespace BossFight.DebugTools
                     if (sword is BerserkerCatHorizontalSlashData spin)
                         AddKnob(m, "圈數", spin, nameof(BerserkerCatHorizontalSlashData.turns), 1f, 3f, 1f);
                     break;
+                // T40：跳斬、擲刃、取刀技（預兆在後面共通的「預兆」：跳斬 = 起跳＋停頓＋劈砍、拔刃斬 = 握柄停頓、瞬刃劍氣 = 消失＋停頓）
+                case BerserkerCatJumpSlashData jump:
+                    AddKnob(m, "落點跟著玩家 (s)", jump, nameof(BerserkerCatJumpSlashData.trackTime), 0f, 3f, 0.05f);
+                    AddKnob(m, "起跳 (s)", jump, nameof(BerserkerCatJumpSlashData.riseTime), 0.01f, 1f, 0.01f);
+                    AddKnob(m, "劈砍 (s)", jump, nameof(BerserkerCatJumpSlashData.chopTime), 0.01f, 1f, 0.01f);
+                    AddKnob(m, "落地判定 (s)", jump, nameof(BerserkerCatJumpSlashData.hitTime), 0.01f, 0.5f, 0.01f);
+                    AddKnob(m, "起跳高度 (m)", jump, nameof(BerserkerCatJumpSlashData.jumpHeight), 0f, 12f, 0.1f);
+                    AddKnob(m, "落點圈半徑 (m)", jump, nameof(BerserkerCatJumpSlashData.areaRadius), 0f, 6f, 0.05f);
+                    AddKnob(m, "落在圈心前 (m)", jump, nameof(BerserkerCatJumpSlashData.landOffset), 0f, 4f, 0.05f);
+                    AddKnob(m, "受擊反應（1 小 2 中 3 大 4 極大）", jump, nameof(BerserkerCatJumpSlashData.reaction), 0f, 6f, 1f);
+                    break;
+                case BerserkerCatSwordThrowData thrown:
+                    AddKnob(m, "飛行速度 (m/s)", thrown, nameof(BerserkerCatSwordThrowData.flightSpeed), 1f, 40f, 0.5f);
+                    AddKnob(m, "最遠 (m)", thrown, nameof(BerserkerCatSwordThrowData.maxRange), 0f, 16f, 0.1f);
+                    AddKnob(m, "被格擋插在玩家前方 (m)", thrown, nameof(BerserkerCatSwordThrowData.deflectDistance), 0f, 5f, 0.05f);
+                    AddKnob(m, "判定半徑 (m)", thrown, nameof(BerserkerCatSwordThrowData.hitRadius), 0.05f, 3f, 0.05f);
+                    AddKnob(m, "受擊反應（1 小 2 中 3 大 4 極大）", thrown, nameof(BerserkerCatSwordThrowData.reaction), 0f, 6f, 1f);
+                    break;
+                case BerserkerCatDrawSlashData draw:
+                    AddKnob(m, "衝刺速度 (m/s)", draw, nameof(BerserkerCatDrawSlashData.dashSpeed), 1f, 30f, 0.5f);
+                    AddKnob(m, "上撩＝判定 (s)", draw, nameof(BerserkerCatDrawSlashData.swingTime), 0.01f, 1f, 0.01f);
+                    AddKnob(m, "範圍半徑 (m)", draw, nameof(BerserkerCatDrawSlashData.areaRadius), 0f, 6f, 0.05f);
+                    AddKnob(m, "受擊反應（5 地面擊飛）", draw, nameof(BerserkerCatDrawSlashData.reaction), 0f, 6f, 1f);
+                    break;
+                case BerserkerCatBladeWaveData wave:
+                    AddKnob(m, "消失 (s，含在預兆裡)", wave, nameof(BerserkerCatBladeWaveData.vanishTime), 0f, 2f, 0.05f);
+                    AddKnob(m, "劍氣寬 (m)", wave, nameof(BerserkerCatBladeWaveData.waveWidth), 0.1f, 6f, 0.05f);
+                    AddKnob(m, "劍氣長 (m)", wave, nameof(BerserkerCatBladeWaveData.waveLength), 0.1f, 20f, 0.1f);
+                    AddKnob(m, "推進到底 (s)", wave, nameof(BerserkerCatBladeWaveData.waveTime), 0.01f, 2f, 0.05f);
+                    AddKnob(m, "刀痕 (s)", wave, nameof(BerserkerCatBladeWaveData.scarTime), 0f, 6f, 0.1f);
+                    AddKnob(m, "受擊反應（1 小 2 中 3 大 4 極大）", wave, nameof(BerserkerCatBladeWaveData.reaction), 0f, 6f, 1f);
+                    break;
             }
         }
 
