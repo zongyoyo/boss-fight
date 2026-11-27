@@ -265,6 +265,11 @@ MonoBehaviour:
     - {fileID: 8300000, guid: e5510711eb631e045a5bdb2fb34c7a7e, type: 3}
     volume: 0.85
     shake: 0.25
+  berserkerRoar:
+    clips:
+    - {fileID: 8300000, guid: 12198d19df6b6fa40944ca560a57817e, type: 3}
+    volume: 0.9
+    shake: 0.15
   saplingHurt:
     clips:
     - {fileID: 8300000, guid: 7fe9c5f063fe8354390f2ec28350155a, type: 3}

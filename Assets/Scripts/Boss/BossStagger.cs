@@ -20,7 +20,9 @@ namespace BossFight.Boss
     /// 增加：玩家的攻擊直接命中時加 DamageInfo.imbalance（輕攻擊 +3、重攻擊 +15，數值在 PlayerStats）；
     /// 這隻 Boss 的招式被盾反時加 HitReport.counterImbalance（被打方回傳的值，玩家是 PlayerStats.parryImbalance +25，從 BossController.OnMoveHit 拿）；
     /// 招式可以呼叫 AddImbalance（龍捲風 +40）。不引用玩家，換角色（多職業）時不用改這裡。
-    /// 頭暈、轉階段、倒下、還沒開打時不累積。最後一次增加後 BossStats.imbalanceDecayDelay 秒開始每秒減少 imbalanceDecayRate。
+    /// 同物件有 IBossImbalanceRule（T42，狂戰貓）時，玩家的攻擊與招式的命中結果改由規則決定加多少（格擋也可以加），上面兩條不用。
+    /// 頭暈、轉階段、倒下、還沒開打時不累積。最後一次增加後 BossStats.imbalanceDecayDelay 秒開始每秒減少 imbalanceDecayRate
+    /// （目前階段的 BossPhaseData.imbalanceDecayRateOverride > 0 時用那個值）。
     /// 難度修正（BossController.Difficulty）：累積量乘 imbalanceGainMultiplier（所有來源），衰減速度乘 imbalanceDecayMultiplier。
     /// 上限是目前 BossPhaseData.imbalanceMax，換階段時保留目前的值（不超過新上限）。滿了呼叫 BossController.Stun，打斷招式、進入頭暈。
     /// 不管頭暈是怎麼來的（失衡值滿、招式指定的固定頭暈），頭暈期間受傷 × BossStats.stunDamageMultiplier、可以被處決（ExecutionTarget）；
@@ -56,10 +58,15 @@ namespace BossFight.Boss
         public float DecayDelayRemaining =>
             IsStunned || Current <= 0f ? 0f : Mathf.Max(0f, lastGainTime + stats.imbalanceDecayDelay - Time.time);
         public bool IsDecaying => !IsStunned && Current > 0f && DecayDelayRemaining <= 0f;
+        /// <summary>目前階段的衰減速度（每秒，未乘難度）。</summary>
+        public float DecayRate => boss.Phase != null && boss.Phase.imbalanceDecayRateOverride > 0f ? boss.Phase.imbalanceDecayRateOverride : stats.imbalanceDecayRate;
+        /// <summary>可替換的失衡規則（T42）；沒有 = 原本的規則。</summary>
+        public IBossImbalanceRule Rule => rule;
 
         BossController boss;
         BossHealth health;
         ExecutionTarget executionTarget;
+        IBossImbalanceRule rule;
         float lastGainTime = float.NegativeInfinity;
 
         void Awake()
@@ -67,6 +74,7 @@ namespace BossFight.Boss
             boss = GetComponent<BossController>();
             health = GetComponent<BossHealth>();
             executionTarget = GetComponent<ExecutionTarget>();
+            rule = GetComponent<IBossImbalanceRule>();
             if (stats == null)
             {
                 Debug.LogError("[Boss] BossStagger 沒有指定 BossStats，失衡值不會運作。", this);
@@ -111,7 +119,7 @@ namespace BossFight.Boss
         void Update()
         {
             if (Frozen || IsStunned || Current <= 0f || Time.time - lastGainTime < stats.imbalanceDecayDelay) return;
-            SetCurrent(Current - stats.imbalanceDecayRate * boss.Difficulty.imbalanceDecayMultiplier * Time.deltaTime);
+            SetCurrent(Current - DecayRate * boss.Difficulty.imbalanceDecayMultiplier * Time.deltaTime);
         }
 
         /// <summary>
@@ -162,13 +170,14 @@ namespace BossFight.Boss
                 if (!health.IsDefeated) boss.EndStun(); // 打倒時交給 OnDefeated 切到 Defeated
                 return;
             }
-            AddImbalance(report.info.imbalance);
+            AddImbalance(rule != null ? rule.FromBossHurt(report) : report.info.imbalance);
         }
 
         // OnMoveHit 只有這隻 Boss 的招式（Hitbox 與 Hazard）打到東西才會送
         void HandleMoveHit(BossMove move, HitReport report)
         {
-            if (report.result == DamageResult.Parried) AddImbalance(report.counterImbalance);
+            if (rule != null) AddImbalance(rule.FromMoveHit(move, report));
+            else if (report.result == DamageResult.Parried) AddImbalance(report.counterImbalance);
         }
 
         void HandlePhaseChanged(BossPhaseData phase)

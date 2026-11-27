@@ -123,20 +123,23 @@ namespace BossFight.DebugTools
             /// <summary>套用修正後的實際值（玩家數值）；null = 沒有修正的概念。</summary>
             public Func<float> actual;
 
-            /// <summary>欄位是 int（連段上限這類）或 enum（受擊反應等級，用數字調）：顯示與寫入時四捨五入。</summary>
-            public bool IsInt => field.FieldType == typeof(int) || field.FieldType.IsEnum;
+            /// <summary>欄位是 int（連段上限這類）、enum（受擊反應等級，用數字調）或 bool（T42 的懲罰窗口開關，0／1）：顯示與寫入時四捨五入。</summary>
+            public bool IsInt => field.FieldType == typeof(int) || field.FieldType.IsEnum || IsBool;
+            public bool IsBool => field.FieldType == typeof(bool);
             public float Value => Read(clone);
             public float Original => Read(original);
             public bool Changed => !Mathf.Approximately(Value, Original);
 
-            float Read(ScriptableObject so) => IsInt ? Convert.ToInt32(field.GetValue(so)) : (float)field.GetValue(so);
+            float Read(ScriptableObject so) => IsBool ? ((bool)field.GetValue(so) ? 1f : 0f)
+                                             : IsInt ? Convert.ToInt32(field.GetValue(so)) : (float)field.GetValue(so);
 
             public void Set(float value)
             {
                 if (IsInt) value = Mathf.Round(value);
                 float old = Value;
                 if (Mathf.Approximately(old, value)) return;
-                if (field.FieldType.IsEnum) field.SetValue(clone, Enum.ToObject(field.FieldType, (int)value));
+                if (IsBool) field.SetValue(clone, value >= 0.5f);
+                else if (field.FieldType.IsEnum) field.SetValue(clone, Enum.ToObject(field.FieldType, (int)value));
                 else if (IsInt) field.SetValue(clone, (int)value);
                 else field.SetValue(clone, value);
                 onChanged?.Invoke(old, value);
@@ -398,9 +401,9 @@ namespace BossFight.DebugTools
         {
             if (clone == null || !originalOf.TryGetValue(clone, out var original)) return null;
             var field = clone.GetType().GetField(fieldName, BindingFlags.Instance | BindingFlags.Public);
-            if (field == null || (field.FieldType != typeof(float) && field.FieldType != typeof(int) && !field.FieldType.IsEnum))
+            if (field == null || (field.FieldType != typeof(float) && field.FieldType != typeof(int) && field.FieldType != typeof(bool) && !field.FieldType.IsEnum))
             {
-                Debug.LogWarning($"[Balance] {clone.GetType().Name} 沒有 float、int 或 enum 欄位 {fieldName}");
+                Debug.LogWarning($"[Balance] {clone.GetType().Name} 沒有 float、int、bool 或 enum 欄位 {fieldName}");
                 return null;
             }
             var knob = new Knob { label = text, original = original, clone = clone, field = field, min = min, step = step };
@@ -441,6 +444,7 @@ namespace BossFight.DebugTools
                     AddKnob(p, "冷卻倍率", phase, nameof(BossPhaseData.cooldownMultiplier), 0.25f, 2f, 0.05f);
                     AddKnob(p, "失衡上限", phase, nameof(BossPhaseData.imbalanceMax), 25f, 300f, 5f);
                     AddKnob(p, "頭暈時間 (s)", phase, nameof(BossPhaseData.stunDuration), 0f, 8f, 0.1f);
+                    AddKnob(p, "失衡衰減速度 (/s，0 = 用 Boss 的)", phase, nameof(BossPhaseData.imbalanceDecayRateOverride), 0f, 40f, 0.5f);
                     AddKnob(p, "走位逾時 (s)", phase, nameof(BossPhaseData.repositionTimeout), 0f, 10f, 0.5f);
                 }
             }
@@ -471,7 +475,16 @@ namespace BossFight.DebugTools
                 AddKnob(c, "理毛嘲諷 (s)", stances, nameof(BerserkerCatStanceData.tauntTime), 0f, 5f, 0.1f);
                 AddKnob(c, "補血時斜砍 +", stances, nameof(BerserkerCatStanceData.healPunishBonus), 0f, 100f, 1f);
                 var catData = FindClone<BerserkerCatData>();
-                if (catData != null) AddKnob(c, "基準傷害（斜砍 1.0 倍）", catData, nameof(BerserkerCatData.baseDamage), 0f, 60f, 0.5f);
+                if (catData != null)
+                {
+                    AddKnob(c, "基準傷害（斜砍 1.0 倍）", catData, nameof(BerserkerCatData.baseDamage), 0f, 60f, 0.5f);
+                    var im = new Section { title = "失衡規則（狂戰貓，T42）" };
+                    sections[1].Add(im);
+                    AddKnob(im, "懲罰窗口 輕攻擊 +", catData, nameof(BerserkerCatData.punishLightImbalance), 0f, 50f, 0.5f);
+                    AddKnob(im, "懲罰窗口 重擊 +", catData, nameof(BerserkerCatData.punishHeavyImbalance), 0f, 80f, 0.5f);
+                    AddKnob(im, "盾反倍率（× 被格擋失衡值）", catData, nameof(BerserkerCatData.parryImbalanceMultiplier), 0f, 4f, 0.05f);
+                    AddKnob(im, "刀不在手上倍率", catData, nameof(BerserkerCatData.unarmedImbalanceMultiplier), 0f, 3f, 0.05f);
+                }
             }
 
             if (boss != null)
@@ -561,7 +574,8 @@ namespace BossFight.DebugTools
         void AddBerserkerCatMoveKnobs(Section m, BerserkerCatMoveData d)
         {
             AddKnob(m, "傷害倍率（× 基準傷害）", d, nameof(BerserkerCatMoveData.damageMultiplier), 0f, 5f, 0.05f);
-            AddKnob(m, "被格擋失衡值（T42 起有作用）", d, nameof(BerserkerCatMoveData.blockImbalance), 0f, 60f, 1f);
+            AddKnob(m, "被格擋失衡值", d, nameof(BerserkerCatMoveData.blockImbalance), 0f, 60f, 1f);
+            AddKnob(m, "後搖是懲罰窗口（0／1）", d, nameof(BerserkerCatMoveData.recoveryIsPunishWindow), 0f, 1f, 1f);
             if (d.bonusMoveIfBlocked != null)
                 AddKnob(m, $"被格擋後{d.bonusMoveIfBlocked.displayName} +", d, nameof(BerserkerCatMoveData.bonusWeightIfBlocked), 0f, 100f, 1f);
             switch (d)
@@ -655,6 +669,13 @@ namespace BossFight.DebugTools
                     AddKnob(m, "踢開反應（3 大）", pounce, nameof(BerserkerCatPounceData.kickReaction), 0f, 6f, 1f);
                     AddKnob(m, "踢開後的後搖 (s)", pounce, nameof(BerserkerCatPounceData.pinnedRecovery), 0f, 3f, 0.05f);
                     AddKnob(m, "撲空滑行 (m)", pounce, nameof(BerserkerCatPounceData.whiffSlideDistance), 0f, 5f, 0.05f);
+                    break;
+                case BerserkerCatRoarData roar:
+                    AddKnob(m, "甩頭起身 (s，其餘是停頓)", roar, nameof(BerserkerCatRoarData.riseTime), 0f, 2f, 0.05f);
+                    AddKnob(m, "咆哮 (s)", roar, nameof(BerserkerCatRoarData.roarTime), 0.01f, 3f, 0.05f);
+                    AddKnob(m, "推開判定 (s)", roar, nameof(BerserkerCatRoarData.pushHitTime), 0.01f, 1f, 0.01f);
+                    AddKnob(m, "推開半徑 (m)", roar, nameof(BerserkerCatRoarData.pushRadius), 0f, 8f, 0.1f);
+                    AddKnob(m, "推開反應（3 大）", roar, nameof(BerserkerCatRoarData.reaction), 0f, 6f, 1f);
                     break;
             }
         }
@@ -774,7 +795,8 @@ namespace BossFight.DebugTools
                 var so = new SerializedObject(k.original);
                 var prop = so.FindProperty(k.field.Name);
                 if (prop == null) continue;
-                if (k.IsInt) prop.intValue = Mathf.RoundToInt(k.Value);
+                if (k.IsBool) prop.boolValue = k.Value >= 0.5f;
+                else if (k.IsInt) prop.intValue = Mathf.RoundToInt(k.Value);
                 else prop.floatValue = k.Value;
                 so.ApplyModifiedPropertiesWithoutUndo();
                 dirty.Add(k.original);

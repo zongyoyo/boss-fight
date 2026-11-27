@@ -31,6 +31,11 @@ namespace BossFight.Boss
         public virtual float TelegraphTime => data.telegraphTime + (Boss != null ? Boss.Difficulty.telegraphBonus : 0f);
         /// <summary>破綻時間（秒）；例如衝撞撞牆與否可以覆寫成不同的值。</summary>
         public virtual float RecoveryTime => data.recoveryTime;
+        /// <summary>
+        /// 這一刻是不是這招的懲罰窗口（T42：可替換的失衡規則讀，例如狂戰貓在窗口內被打中才累積失衡）；預設不是。
+        /// 只在這招是 Boss 的 CurrentMove 時有意義。
+        /// </summary>
+        public virtual bool InPunishWindow => false;
 
         /// <summary>地面高度（場地中心的 y），地面提示與落點都貼在這個高度。</summary>
         protected float GroundY => Boss.ArenaCenter.y;

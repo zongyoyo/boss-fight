@@ -76,6 +76,8 @@ namespace BossFight.EditorTools
             public Renderer wave;
             /// <summary>T41：空手的三道細爪痕（直立在面前，招式轉向攻擊方向）。</summary>
             public TimedFx claw;
+            /// <summary>T42：怒吼往外擴散的環狀衝擊波（立起來的圓環，半徑 1、高 1，招式用 size 放大成推開半徑）。</summary>
+            public TimedFx roar;
             public Mesh disc;
             public Material additive;
             public Material alpha;
@@ -107,6 +109,8 @@ namespace BossFight.EditorTools
             result.disc = BuildDiscMesh("Fx_BerserkerDisc", 0.3f);
             result.claw = BuildFx("Fx_BerserkerClaw", BuildClawMesh("Fx_BerserkerClaw"), fxMat, 0.3f, new Vector3(0.85f, 0.85f, 1f), new Vector3(1.1f, 1.1f, 1f),
                                   new AnimationCurve(new Keyframe(0f, 1.3f), new Keyframe(0.3f, 1f), new Keyframe(1f, 0f)), 0f);
+            result.roar = BuildFx("Fx_BerserkerRoar", BuildRingWallMesh(), fxMat, 0.45f, new Vector3(0.1f, 0.5f, 0.1f), new Vector3(1f, 0.15f, 1f),
+                                  new AnimationCurve(new Keyframe(0f, 1.2f), new Keyframe(0.4f, 0.8f), new Keyframe(1f, 0f)), 0f);
             result.additive = fxMat;
             result.alpha = alphaMat;
             return result;

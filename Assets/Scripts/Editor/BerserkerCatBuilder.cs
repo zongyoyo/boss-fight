@@ -167,6 +167,7 @@ namespace BossFight.EditorTools
             var phase2 = GetOrCreate<BossPhaseData>(Phase2Path, p =>
             {
                 SetPhase(p, "第二階段「狂戰」", 1200f, 2, 2f, 0.5f, 1f, 130f);
+                p.imbalanceDecayRateOverride = 15f; // 企劃書「失衡與暈眩」：第二階段每秒 −15（T42）
             });
             return GetOrCreate<BossStats>(StatsPath, s =>
             {
@@ -320,6 +321,8 @@ namespace BossFight.EditorTools
                     // T41：空手招
                     case "ClawCombo": list.Add(GetOrMigrate<BerserkerCatClawComboData>(path, d => InitClaw(d, sp))); continue;
                     case "PouncePin": list.Add(GetOrMigrate<BerserkerCatPounceData>(path, d => InitPounce(d, sp))); continue;
+                    // T42：怒吼
+                    case "Roar": list.Add(GetOrMigrate<BerserkerCatRoarData>(path, d => InitRoar(d, sp))); continue;
                 }
                 list.Add(GetOrCreate<BerserkerCatPlaceholderData>(path, d =>
                 {
@@ -439,6 +442,7 @@ namespace BossFight.EditorTools
             InitCommon(d, sp, 0.5f, 0.8f, 1.4f, 15f);
             InitSword(d, 0.15f, 2.7f, 360f, 3f, 0f, HitReaction.Heavy, true);
             d.turns = 1;
+            d.recoveryIsPunishWindow = true; // 踉蹌 0.8 是懲罰窗口（T42）
         }
 
         // 跳斬：（快）起跳 0.3 →（小）停頓 0.6 →（快）劈砍 0.2，追蹤 0.6、鎖定 0.5；不可格擋；落點圈 2.25 m；大；2.0 倍；不累積失衡；落地架式由選擇器接拔刀
@@ -467,6 +471,7 @@ namespace BossFight.EditorTools
             d.hitRadius = 0.9f;
             d.hitHeight = 2.4f;
             d.reaction = HitReaction.Medium;
+            d.recoveryIsPunishWindow = true; // 後仰回正 0.5 是懲罰窗口（T42）
         }
 
         // 拔刃斬：（快）四足衝刺 12 m/s →（小）握柄 0.25 →（極快）上撩 0.12；以刀插點為圓心 2.25 m；地面擊飛；1.5 倍；失衡 18；命中擊飛改理毛或收刀
@@ -515,6 +520,7 @@ namespace BossFight.EditorTools
             d.lungeStopGap = 0.4f;
             d.swipeReaction = HitReaction.Light;
             d.pounceReaction = HitReaction.Medium;
+            d.recoveryIsPunishWindow = true; // 撲抓後 0.5 是懲罰窗口（T42）
         }
 
         // 飛撲壓制：（中）伏低搖臀 0.45 →（小）停頓 0.25（鎖定、哈氣）→（極快）飛撲 0.15，最遠 5.4 m；不可格擋；撲中 0.4、連抓 0.4 × 3、踢開 0.6（大）；撲空滑行 1.0；不累積失衡
@@ -536,6 +542,19 @@ namespace BossFight.EditorTools
             d.kickReaction = HitReaction.Heavy;
             d.pinnedRecovery = 0.5f;
             d.whiffSlideDistance = 1.5f;
+            d.recoveryIsPunishWindow = true; // 撲空滑行 1.0 是懲罰窗口（撲中踢開後不算，T42）
+        }
+
+        // 怒吼：（中）甩頭起身 0.45 →（小）停頓 0.25 → 咆哮 1.0；半徑 3.6 m 內推開（大、傷害 0、不可格擋）；不累積失衡、不計入連段
+        static void InitRoar(BerserkerCatRoarData d, MoveSpec sp)
+        {
+            InitCommon(d, sp, 0.7f, 0.3f, 0f, 0f);
+            d.riseTime = 0.45f;
+            d.roarTime = 1f;
+            d.pushHitTime = 0.1f;
+            d.pushRadius = 3.6f;
+            d.hitHeight = 3f;
+            d.reaction = HitReaction.Heavy;
         }
 
         /// <summary>
@@ -733,6 +752,11 @@ namespace BossFight.EditorTools
             DaoDunDogBuilder.SetReference(selector, "data", stances);
             DaoDunDogBuilder.SetReference(selector, "poser", poser);
             DaoDunDogBuilder.SetReference(selector, "fieldSword", fieldSword);
+            // 失衡規則（T42）：BossStagger 用 GetComponent 拿到後改照企劃書的規則累積
+            var imbalanceRule = root.AddComponent<BerserkerCatImbalanceRule>();
+            DaoDunDogBuilder.SetReference(imbalanceRule, "data", data);
+            DaoDunDogBuilder.SetReference(imbalanceRule, "selector", selector);
+            DaoDunDogBuilder.SetReference(imbalanceRule, "fieldSword", fieldSword);
 
             // 招式：一招一個子物件；T39 的持刀招式帶 Hitbox（以 Boss 根物件為攻擊方）與地面範圍，其他是 T37 的假招式
             var moves = new List<BossMove>();
@@ -843,6 +867,7 @@ namespace BossFight.EditorTools
                 case BerserkerCatBladeWaveData _: move = go.AddComponent<BerserkerCatBladeWaveMove>(); break;
                 case BerserkerCatClawComboData _: move = go.AddComponent<BerserkerCatClawComboMove>(); break;
                 case BerserkerCatPounceData _: move = go.AddComponent<BerserkerCatPounceMove>(); break;
+                case BerserkerCatRoarData _: move = go.AddComponent<BerserkerCatRoarMove>(); break;
                 default: move = go.AddComponent<BerserkerCatPlaceholderMove>(); break;
             }
 
@@ -898,6 +923,13 @@ namespace BossFight.EditorTools
                     so.FindProperty("telegraphPrefab").objectReferenceValue = LoadFx<GroundTelegraph>(TelegraphPath);
                     so.FindProperty("afterimage").objectReferenceValue = parts.afterimage;
                     so.FindProperty("clawPrefab").objectReferenceValue = parts.fx.claw;
+                    so.FindProperty("dustPrefab").objectReferenceValue = parts.fx.dust;
+                    break;
+                case BerserkerCatRoarMove _:
+                    so.FindProperty("hitbox").objectReferenceValue = OwnHitbox(go);
+                    so.FindProperty("telegraphPrefab").objectReferenceValue = LoadFx<GroundTelegraph>(TelegraphPath);
+                    so.FindProperty("wavePrefab").objectReferenceValue = parts.fx.roar;
+                    so.FindProperty("ringPrefab").objectReferenceValue = LoadFx<TimedFx>(RingFxPath);
                     so.FindProperty("dustPrefab").objectReferenceValue = parts.fx.dust;
                     break;
             }

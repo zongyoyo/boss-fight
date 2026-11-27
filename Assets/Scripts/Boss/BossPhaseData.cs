@@ -44,6 +44,8 @@ namespace BossFight.Boss
         [Min(1f)] public float imbalanceMax = 100f;
         [Tooltip("失衡值滿了的頭暈時間（秒）")]
         [Min(0f)] public float stunDuration = 3f;
+        [Tooltip("這個階段的失衡衰減速度（每秒）；0 = 用 BossStats.imbalanceDecayRate（T42：狂戰貓第二階段 15）")]
+        [Min(0f)] public float imbalanceDecayRateOverride;
 
         [Header("其他")]
         [Tooltip("碰到 Boss 本體的傷害（規則待定，尚未使用）")]

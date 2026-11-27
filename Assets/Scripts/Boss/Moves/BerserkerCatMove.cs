@@ -30,6 +30,13 @@ namespace BossFight.Boss.Moves
         protected float Damage => BaseDamage * (CatData != null ? CatData.damageMultiplier : 0f);
         /// <summary>基準傷害（斜砍 1.0 倍）；一招裡各下倍率不同時（飛撲壓制的連抓、踢開）自己乘。</summary>
         protected float BaseDamage => catData != null ? catData.baseDamage : 0f;
+        /// <summary>
+        /// 懲罰窗口（T42）：資料標了 recoveryIsPunishWindow 的招，後搖期間是窗口；只在部分情況算的招（飛撲壓制只算撲空）覆寫 RecoveryIsPunishWindow。
+        /// </summary>
+        public override bool InPunishWindow => Boss != null && Boss.CurrentMove == this && Boss.State == BossState.Recovery && RecoveryIsPunishWindow;
+        /// <summary>這一次的後搖算不算懲罰窗口（預設照資料）。</summary>
+        protected virtual bool RecoveryIsPunishWindow => CatData != null && CatData.recoveryIsPunishWindow;
+
         /// <summary>目前的架式（沒有選擇器時當成無）。</summary>
         protected BerserkerCatStance CurrentStance => selector != null ? selector.Stance : BerserkerCatStance.None;
 

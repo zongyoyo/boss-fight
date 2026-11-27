@@ -86,6 +86,12 @@ namespace BossFight.Boss
         PinKick,
         /// <summary>撲空落地滑行：四足撐地往前滑。</summary>
         PounceSlide,
+        /// <summary>怒吼起身（T42）：拄著刀甩頭、半蹲站起來。</summary>
+        RoarRise,
+        /// <summary>怒吼前的停頓：站直、吸氣、頭低下、刀垂在右邊。</summary>
+        RoarInhale,
+        /// <summary>咆哮：仰天、挺胸、雙臂往外張開。</summary>
+        Roar,
     }
 
     /// <summary>尾巴的狀態（企劃書「肢體語言提示」）。</summary>

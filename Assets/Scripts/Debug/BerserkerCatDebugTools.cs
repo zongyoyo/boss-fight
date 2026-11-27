@@ -14,6 +14,7 @@ namespace BossFight.DebugTools
     /// F10 切換動作（站著 → 踱步 → 理毛 → 暈眩跪地）。只改 BerserkerCatPoser 的姿勢，不影響 Boss 的狀態機（開打後架式選招下一次換架式就會蓋掉）。
     /// 左邊玩家狀態下面顯示姿勢一行，再加上架式選招（T37）：目前架式與維持時間、正在做的動作、連段數、距離分級、上一個選擇、
     /// 這次的候選與實際權重（含收刀遞增、被排除的原因），以及最近的架式轉換。按鍵直接讀 Keyboard.current，不放進 Input Actions。
+    /// 失衡（T42）：目前值／上限、衰減、是不是懲罰窗口、刀在不在手上、上一次累積的來源與加了多少（BerserkerCatImbalanceRule）。
     /// 受擊反應測試（T38，還沒有真招式時驗收用）：F11 從狂戰貓的位置對玩家打一下目前選的反應等級（直接呼叫 PlayerHealth.TakeDamage，
     /// 可格擋、可盾反；壓制不可格擋），Shift+F11 換下一級；壓制由這裡接著打 3 下連抓再踢開（大）。面板顯示上一次的結果、推開距離、最高高度與恢復時間。
     /// </summary>
@@ -60,12 +61,14 @@ namespace BossFight.DebugTools
         const int StanceCount = 7, CueCount = 5, ActionCount = 4;
         const float PanelTop = 350f; // 左上 PlayerDebugOverlay（10–340）的下面
         const float PanelWidth = 620f;
-        const float SelectorHeight = 330f;
-        static readonly string[] ActivityNames = { "抽選", "出招", "不派生（等維持上限）", "收刀", "拔刀", "踱步", "喘息（踱步）", "逼近", "四足衝刺逼近", "緩步逼近", "暈眩" };
+        const float SelectorHeight = 350f;
+        static readonly string[] ActivityNames = { "抽選", "出招", "不派生（等維持上限）", "收刀", "拔刀", "踱步", "喘息（踱步）", "逼近", "四足衝刺逼近", "緩步逼近", "暈眩", "理毛嘲諷" };
         readonly System.Text.StringBuilder sb = new System.Text.StringBuilder();
 
         int cue;
         GUIStyle style;
+        BossStagger stagger;
+        BerserkerCatImbalanceRule rule;
 
         void Update()
         {
@@ -174,6 +177,18 @@ namespace BossFight.DebugTools
                           $"刀插點 {(s.HasSwordPoint ? $"離玩家 {DistanceToSword(s):0.0} m" : "—")}" +
                           (s.ThrownThisCombo ? "　已擲刃" : "") + (s.BareHandUsed ? "　已空手" : ""));
             sb.AppendLine($"上一個選擇 <b>{s.LastChoice}</b>");
+            if (stagger == null) stagger = s.GetComponent<BossStagger>();
+            if (rule == null) rule = s.GetComponent<BerserkerCatImbalanceRule>();
+            if (stagger != null)
+            {
+                string decay = stagger.IsStunned ? "暈眩中" : stagger.IsDecaying ? $"衰減 −{stagger.DecayRate:0.#}/s" :
+                               stagger.Current > 0f ? $"{stagger.DecayDelayRemaining:0.0} s 後衰減" : "";
+                sb.Append($"失衡 <b>{stagger.Current:0.#} / {stagger.Max:0}</b>　{decay}");
+                if (rule != null)
+                    sb.Append($"　{(rule.InPunishWindow ? "<b><color=#ffd25a>懲罰窗口</color></b>" : "窗口外")}" +
+                              $"{(rule.Unarmed ? "　<color=#ffd25a>刀不在手上（累積加倍率）</color>" : "")}　上次 {rule.LastGain}");
+                sb.AppendLine();
+            }
             sb.Append("候選 ");
             if (s.Candidates.Count == 0) sb.Append("—");
             foreach (var c in s.Candidates)

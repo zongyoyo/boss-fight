@@ -145,6 +145,8 @@ namespace BossFight.Boss
         BerserkerPounceSlide,
         /// <summary>狂戰貓：壓制後把玩家踢開。</summary>
         BerserkerKick,
+        /// <summary>狂戰貓：怒吼的咆哮（T42，環狀衝擊波、輕震）。</summary>
+        BerserkerRoar,
     }
 
     /// <summary>一次招式的衝擊，OnMoveImpact 送出。</summary>

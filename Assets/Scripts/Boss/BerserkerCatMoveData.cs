@@ -35,8 +35,12 @@ namespace BossFight.Boss
         [Header("傷害與失衡（T39）")]
         [Tooltip("傷害倍率（斜砍 = 1.0）；實際傷害 = BerserkerCatData.baseDamage × 這個值。BossMoveData.damage 不用")]
         [Min(0f)] public float damageMultiplier;
-        [Tooltip("被格擋時給狂戰貓累積的失衡值（企劃書每招的「失衡值」；盾反 × 1.75 等規則在 T42 接上，在那之前沒有作用）")]
+        [Tooltip("被格擋時給狂戰貓累積的失衡值（企劃書每招的「失衡值」）；盾反再乘 BerserkerCatData.parryImbalanceMultiplier（T42）。不可格擋招填 0")]
         [Min(0f)] public float blockImbalance;
+
+        [Header("懲罰窗口（T42）")]
+        [Tooltip("這招的後搖是懲罰窗口：期間玩家打中狂戰貓才累積失衡（企劃書：水平斬踉蹌、擲刃後仰回正、貓爪撲抓後、飛撲撲空滑行）")]
+        public bool recoveryIsPunishWindow;
 
         [Header("派生（T39，企劃書「派生條件」）")]
         [Tooltip("這招被格擋或盾反後，下一次抽選時這招的權重加上 bonusWeightIfBlocked（上斬 → 跳斬）；留空 = 沒有")]

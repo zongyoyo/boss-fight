@@ -114,6 +114,11 @@ namespace BossFight.Boss
         /// <summary>上一招的命中結果（Debug 面板）：被格擋、命中擊飛。</summary>
         public bool LastMoveBlocked { get; private set; }
         public bool LastMoveLaunched { get; private set; }
+        /// <summary>
+        /// 選擇器這邊的懲罰窗口（T42，企劃書各招的「懲罰窗口」）：收刀 sheathTime 秒、拔刀 pullOutTime 秒。
+        /// 不派生的等待、落地 0.5 秒、理毛、踱步都不算（使用者決定）；招式後搖的窗口由招式自己宣告（BossMove.InPunishWindow）。
+        /// </summary>
+        public bool InPunishWindow => CurrentActivity == Activity.Sheathing || CurrentActivity == Activity.PullingOut;
 
         BossController boss;
         readonly List<CandidateView> candidates = new List<CandidateView>();
@@ -547,7 +552,7 @@ namespace BossFight.Boss
             }
         }
 
-        // 刀還插在場上（或在飛）時被暈眩、轉階段打斷：刀直接回到手上（佔位，使用者確認；T42 再看）
+        // 刀還插在場上（或在飛）時被暈眩、轉階段打斷：刀直接回到手上（T40 的佔位，T42 使用者決定維持）
         void RecallSword()
         {
             if (fieldSword != null) fieldSword.Recall();

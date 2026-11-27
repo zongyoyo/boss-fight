@@ -27,6 +27,7 @@ MonoBehaviour:
   repositionTimeout: 3
   imbalanceMax: 130
   stunDuration: 3
+  imbalanceDecayRateOverride: 15
   contactDamage: 0
   musicSpeed: 1
   electrified: 0

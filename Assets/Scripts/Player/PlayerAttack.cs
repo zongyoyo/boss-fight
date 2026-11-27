@@ -94,7 +94,7 @@ namespace BossFight.Player
             if (!windowOpened && Elapsed >= spec.hitStart)
             {
                 windowOpened = true;
-                swordHitbox.Activate(new DamageInfo(spec.damage, false, false, spec.imbalance, isExecution: IsExecution));
+                swordHitbox.Activate(new DamageInfo(spec.damage, false, false, spec.imbalance, isExecution: IsExecution, heavy: IsHeavy));
                 OnSwing?.Invoke();
             }
             else if (swordHitbox.IsActive && prev >= spec.hitEnd)

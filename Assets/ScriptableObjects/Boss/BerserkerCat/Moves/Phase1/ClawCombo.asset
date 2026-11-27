@@ -33,6 +33,7 @@ MonoBehaviour:
   swordUse: 2
   damageMultiplier: 0.4
   blockImbalance: 4
+  recoveryIsPunishWindow: 1
   bonusMoveIfBlocked: {fileID: 0}
   bonusWeightIfBlocked: 0
   tauntIfLaunched: 0

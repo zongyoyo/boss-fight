@@ -100,6 +100,7 @@ namespace BossFight.Boss
                 case BossImpactKind.BerserkerPounce: return Data.berserkerPounce;
                 case BossImpactKind.BerserkerPounceSlide: return Data.berserkerPounceSlide;
                 case BossImpactKind.BerserkerKick: return Data.berserkerKick;
+                case BossImpactKind.BerserkerRoar: return Data.berserkerRoar;
                 default: return default;
             }
         }

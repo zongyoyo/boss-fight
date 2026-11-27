@@ -78,6 +78,8 @@ namespace BossFight.Boss.Moves
         public int Rakes => rakes;
 
         public override float RecoveryTime => PinnedThisTime ? Pounce.pinnedRecovery : base.RecoveryTime;
+        // 懲罰窗口只有撲空的滑行（踢開後的後搖不算，T42）
+        protected override bool RecoveryIsPunishWindow => !PinnedThisTime && base.RecoveryIsPunishWindow;
 
         void Awake()
         {

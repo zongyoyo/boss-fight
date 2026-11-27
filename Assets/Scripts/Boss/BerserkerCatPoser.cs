@@ -164,6 +164,15 @@ namespace BossFight.Boss
             BerserkerCatPose.Empty(new Vector3(-0.5f, 1.35f, 0.25f), new Vector3(0.5f, 1.35f, 0.25f), 0.3f, -12f, 10f, footL: -0.25f, footR: 0.85f),
             // 撲空落地滑行：四足撐地、前腳往前抵住
             BerserkerCatPose.Empty(new Vector3(-0.5f, 0.15f, 1.05f), new Vector3(0.5f, 0.15f, 1.05f), 0.65f, 40f, -25f, footL: -0.4f, footR: 0.1f),
+            // 怒吼起身（T42）：拄著斜插在右邊的刀、半蹲站起來、甩頭
+            BerserkerCatPose.Sword(new Vector3(0.85f, 1.35f, 0.35f), new Vector3(0.3f, -0.85f, 0.45f), Vector3.right, 0.2f, 6f,
+                                   leftHand: new Vector3(-0.5f, 1.2f, 0.45f), headShake: true),
+            // 怒吼前的停頓：站直吸氣，肩膀往內收、頭低下，刀垂在右邊
+            BerserkerCatPose.Sword(new Vector3(0.75f, 1.05f, 0.25f), new Vector3(0.25f, -0.5f, 0.83f), Vector3.down, 0.1f, 10f,
+                                   headPitch: 18f, leftHand: new Vector3(-0.4f, 1.25f, 0.4f), footL: 0.15f, footR: -0.15f),
+            // 咆哮：仰天、挺胸往後仰，雙臂往外張開，刀尖朝右外下方
+            BerserkerCatPose.Sword(new Vector3(1.15f, 1.65f, 0.2f), new Vector3(0.75f, -0.45f, 0.48f), Vector3.down, 0f, -14f,
+                                   headPitch: -40f, leftHand: new Vector3(-1.15f, 1.75f, 0.25f), footL: 0.3f, footR: -0.3f),
         };
 
         [Header("刀身（架刀微光、刀刃反光）")]
