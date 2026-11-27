@@ -96,6 +96,10 @@ namespace BossFight.Boss
                 case BossImpactKind.BerserkerSwordStick: return Data.berserkerSwordStick;
                 case BossImpactKind.BerserkerVanish: return Data.berserkerVanish;
                 case BossImpactKind.BerserkerBladeWave: return Data.berserkerBladeWave;
+                case BossImpactKind.BerserkerClaw: return Data.berserkerClaw;
+                case BossImpactKind.BerserkerPounce: return Data.berserkerPounce;
+                case BossImpactKind.BerserkerPounceSlide: return Data.berserkerPounceSlide;
+                case BossImpactKind.BerserkerKick: return Data.berserkerKick;
                 default: return default;
             }
         }

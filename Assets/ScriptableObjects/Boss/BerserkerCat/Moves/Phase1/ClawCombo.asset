@@ -9,9 +9,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 56c10afa97f59534eb7215fa8ffc2ae2, type: 3}
+  m_Script: {fileID: 11500000, guid: 9baa4e764c28dbf4bb3a557455290d6a, type: 3}
   m_Name: ClawCombo
-  m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.Moves.BerserkerCatPlaceholderData
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.Moves.BerserkerCatClawComboData
   displayName: "\u8C93\u722A\u9023\u64CA"
   phase: 1
   minDistance: 0
@@ -31,10 +31,23 @@ MonoBehaviour:
   endStance: 4
   countsTowardCombo: 1
   swordUse: 2
-  activeTimeMin: 0.9
-  activeTimeMax: 0.9
-  bristleTail: 0
-  hipWiggle: 0
-  travel: 0
-  travelShare: 0.6
-  throwRange: 7.2
+  damageMultiplier: 0.4
+  blockImbalance: 4
+  bonusMoveIfBlocked: {fileID: 0}
+  bonusWeightIfBlocked: 0
+  tauntIfLaunched: 0
+  swipeTime: 0.1
+  secondWindup: 0.2
+  pounceWindup: 0.25
+  pounceTime: 0.15
+  swipeReach: 2.4
+  swipeArc: 100
+  pounceReach: 2.7
+  pounceArc: 80
+  hitHeight: 2.2
+  swipeLunge: 0.45
+  pounceLunge: 0.9
+  lungeDuration: 0.12
+  lungeStopGap: 0.4
+  swipeReaction: 1
+  pounceReaction: 2

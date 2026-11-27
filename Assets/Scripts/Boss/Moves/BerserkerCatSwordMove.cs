@@ -246,18 +246,7 @@ namespace BossFight.Boss.Moves
         }
 
         /// <summary>沿 dir 還能走多遠才碰到玩家（Boss 身體半徑 + 玩家身體半徑 + lungeStopGap）；玩家不在前進路線上時不限制。</summary>
-        protected float RoomToTarget(Vector3 dir)
-        {
-            var target = Boss.Target;
-            if (target == null) return float.PositiveInfinity;
-            Vector3 to = Flat(target.position - Boss.transform.position);
-            float along = Vector3.Dot(to, dir);
-            if (along <= 0f) return float.PositiveInfinity;
-            float r = Boss.BodyRadius + Boss.TargetBodyRadius + Sword.lungeStopGap;
-            float lateralSqr = Mathf.Max(0f, to.sqrMagnitude - along * along);
-            if (lateralSqr >= r * r) return float.PositiveInfinity;
-            return Mathf.Max(0f, along - Mathf.Sqrt(r * r - lateralSqr));
-        }
+        protected float RoomToTarget(Vector3 dir) => RoomToTarget(dir, Sword.lungeStopGap);
 
         // ---------- 視覺工具 ----------
 

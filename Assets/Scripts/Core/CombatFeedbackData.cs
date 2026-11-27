@@ -139,6 +139,14 @@ namespace BossFight.Core
         public FeedbackCue berserkerVanish = new FeedbackCue(0.6f, 0f);
         [Tooltip("劍氣揮出")]
         public FeedbackCue berserkerBladeWave = new FeedbackCue(0.85f, 0.15f);
+        [Tooltip("空手的一爪：貓爪連擊每一下、壓制連抓（T41）")]
+        public FeedbackCue berserkerClaw = new FeedbackCue(0.7f, 0.05f);
+        [Tooltip("飛撲壓制起撲")]
+        public FeedbackCue berserkerPounce = new FeedbackCue(0.75f, 0.1f);
+        [Tooltip("飛撲撲空、落地滑行")]
+        public FeedbackCue berserkerPounceSlide = new FeedbackCue(0.65f, 0.12f);
+        [Tooltip("壓制後把玩家踢開")]
+        public FeedbackCue berserkerKick = new FeedbackCue(0.85f, 0.25f);
 
         [Header("序章角色")]
         [Tooltip("小樹精被砍中（木頭聲）")]

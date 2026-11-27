@@ -67,13 +67,15 @@ namespace BossFight.EditorTools
             return result;
         }
 
-        /// <summary>狂戰貓 T40 的特效：跳斬的裂痕（約 5 秒）、握柄的龜裂發光、煙塵（約 1.5 秒）、劍氣月牙（招式自己移動）、擲刃的圓盤網格與材質。網格與 prefab 每次覆寫。</summary>
+        /// <summary>狂戰貓 T40 的特效：跳斬的裂痕（約 5 秒）、握柄的龜裂發光、煙塵（約 1.5 秒）、劍氣月牙（招式自己移動）、擲刃的圓盤網格與材質；T41 的爪痕。網格與 prefab 每次覆寫。</summary>
         public struct BerserkerFx
         {
             public TimedFx crack;
             public TimedFx crackGlow;
             public TimedFx dust;
             public Renderer wave;
+            /// <summary>T41：空手的三道細爪痕（直立在面前，招式轉向攻擊方向）。</summary>
+            public TimedFx claw;
             public Mesh disc;
             public Material additive;
             public Material alpha;
@@ -103,6 +105,8 @@ namespace BossFight.EditorTools
             waveRenderer.receiveShadows = false;
             result.wave = SavePrefab(wave, "Fx_BerserkerWave").GetComponent<Renderer>();
             result.disc = BuildDiscMesh("Fx_BerserkerDisc", 0.3f);
+            result.claw = BuildFx("Fx_BerserkerClaw", BuildClawMesh("Fx_BerserkerClaw"), fxMat, 0.3f, new Vector3(0.85f, 0.85f, 1f), new Vector3(1.1f, 1.1f, 1f),
+                                  new AnimationCurve(new Keyframe(0f, 1.3f), new Keyframe(0.3f, 1f), new Keyframe(1f, 0f)), 0f);
             result.additive = fxMat;
             result.alpha = alphaMat;
             return result;
@@ -151,6 +155,36 @@ namespace BossFight.EditorTools
                     verts.Add(p - side);
                     verts.Add(p + side);
                     float alpha = 1f - t * 0.7f;
+                    colors.Add(new Color(1f, 1f, 1f, alpha));
+                    colors.Add(new Color(1f, 1f, 1f, alpha));
+                    if (i == steps) continue;
+                    int b = verts.Count - 2;
+                    tris.AddRange(new[] { b, b + 1, b + 2, b + 1, b + 3, b + 2 });
+                }
+            }
+            return SaveMesh(assetName, verts, colors, tris);
+        }
+
+        // 空手的爪痕（T41）：直立在 XY 平面的三道平行細線，從左上斜到右下（長 1），中間粗、兩端細而淡
+        static Mesh BuildClawMesh(string assetName)
+        {
+            var verts = new List<Vector3>();
+            var colors = new List<Color>();
+            var tris = new List<int>();
+            const int marks = 3, steps = 6;
+            var along = new Vector3(0.7f, -0.714f, 0f).normalized;
+            var side = new Vector3(-along.y, along.x, 0f);
+            for (int m = 0; m < marks; m++)
+            {
+                Vector3 origin = side * ((m - 1) * 0.22f) - along * 0.5f;
+                for (int i = 0; i <= steps; i++)
+                {
+                    float t = (float)i / steps;
+                    float width = Mathf.Sin(t * Mathf.PI) * 0.045f + 0.004f;
+                    Vector3 p = origin + along * t + Vector3.forward * (Mathf.Sin(t * Mathf.PI) * -0.08f);
+                    verts.Add(p - side * width);
+                    verts.Add(p + side * width);
+                    float alpha = Mathf.Sin(t * Mathf.PI) * 0.8f + 0.2f;
                     colors.Add(new Color(1f, 1f, 1f, alpha));
                     colors.Add(new Color(1f, 1f, 1f, alpha));
                     if (i == steps) continue;

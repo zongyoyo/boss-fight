@@ -29,6 +29,7 @@ namespace BossFight.EditorTools
     /// 4. 架式選招（T37）：`Stances.asset`（架式維持上限、第一階段權重表、連段規則，只在不存在時建立）、
     ///    `Moves/Phase1/` 的 12 個假招式（BerserkerCatPlaceholderData：只有時間與起訖架式，只在不存在時建立），
     ///    Boss 根物件的 BerserkerCatMoveSelector 接到 BossController.moveSelector，Moves 底下一招一個 BerserkerCatPlaceholderMove。
+    ///    T39 起持刀招式、T40 跳斬／擲刃／取刀技、T41 貓爪連擊與飛撲壓制換成真招式（GetOrMigrate 換掉假招式資產的類別，GUID 不變），之後只剩怒吼是假招式。
     ///    建好後檢查權重表：每個候選招式的啟動架式都要包含它所在的架式（企劃書的轉換表）。
     /// Build Arena 會在複製完序章場景後接著跑這裡（BuildInScene）。從選單跑時，目前不是狂戰貓場景就先存好再打開它。
     /// 外觀尺寸、顏色都是純視覺參數；玩法尺寸（碰撞、構圖）讀 BerserkerCatData。
@@ -316,6 +317,9 @@ namespace BossFight.EditorTools
                     case "SwordThrow": list.Add(GetOrMigrate<BerserkerCatSwordThrowData>(path, d => InitThrow(d, sp))); continue;
                     case "DrawSlash": list.Add(GetOrMigrate<BerserkerCatDrawSlashData>(path, d => InitDraw(d, sp))); continue;
                     case "BladeWave": list.Add(GetOrMigrate<BerserkerCatBladeWaveData>(path, d => InitWave(d, sp))); continue;
+                    // T41：空手招
+                    case "ClawCombo": list.Add(GetOrMigrate<BerserkerCatClawComboData>(path, d => InitClaw(d, sp))); continue;
+                    case "PouncePin": list.Add(GetOrMigrate<BerserkerCatPounceData>(path, d => InitPounce(d, sp))); continue;
                 }
                 list.Add(GetOrCreate<BerserkerCatPlaceholderData>(path, d =>
                 {
@@ -490,6 +494,48 @@ namespace BossFight.EditorTools
             d.swingTime = 0.12f;
             d.scarTime = 2f;
             d.reaction = HitReaction.Medium;
+        }
+
+        // 貓爪連擊：（快）左爪 0.25 →（快）右爪 0.2 →（小）停頓 0.25 →（快）撲抓 0.15；每下 0.4 倍、失衡 4；小、小、中；共往前 1.8 m；撲抓後懲罰 0.5
+        static void InitClaw(BerserkerCatClawComboData d, MoveSpec sp)
+        {
+            InitCommon(d, sp, 0.25f, 0.5f, 0.4f, 4f);
+            d.swipeTime = 0.1f;
+            d.secondWindup = 0.2f;
+            d.pounceWindup = 0.25f;
+            d.pounceTime = 0.15f;
+            d.swipeReach = 2.4f;
+            d.swipeArc = 100f;
+            d.pounceReach = 2.7f;
+            d.pounceArc = 80f;
+            d.hitHeight = 2.2f;
+            d.swipeLunge = 0.45f;
+            d.pounceLunge = 0.9f;
+            d.lungeDuration = 0.12f;
+            d.lungeStopGap = 0.4f;
+            d.swipeReaction = HitReaction.Light;
+            d.pounceReaction = HitReaction.Medium;
+        }
+
+        // 飛撲壓制：（中）伏低搖臀 0.45 →（小）停頓 0.25（鎖定、哈氣）→（極快）飛撲 0.15，最遠 5.4 m；不可格擋；撲中 0.4、連抓 0.4 × 3、踢開 0.6（大）；撲空滑行 1.0；不累積失衡
+        static void InitPounce(BerserkerCatPounceData d, MoveSpec sp)
+        {
+            InitCommon(d, sp, 0.7f, 1f, 0.4f, 0f);
+            d.wiggleTime = 0.45f;
+            d.leapTime = 0.15f;
+            d.pounceDistance = 5.4f;
+            d.pathWidth = 1.4f;
+            d.hitHeight = 2f;
+            d.leapArcHeight = 0.5f;
+            d.pinStandOff = 1f;
+            d.rakeCount = 3;
+            d.rakeInterval = 0.35f;
+            d.rakeMultiplier = 0.4f;
+            d.kickDelay = 0.35f;
+            d.kickMultiplier = 0.6f;
+            d.kickReaction = HitReaction.Heavy;
+            d.pinnedRecovery = 0.5f;
+            d.whiffSlideDistance = 1.5f;
         }
 
         /// <summary>
@@ -795,6 +841,8 @@ namespace BossFight.EditorTools
                 case BerserkerCatSwordThrowData _: move = go.AddComponent<BerserkerCatSwordThrowMove>(); break;
                 case BerserkerCatDrawSlashData _: move = go.AddComponent<BerserkerCatDrawSlashMove>(); break;
                 case BerserkerCatBladeWaveData _: move = go.AddComponent<BerserkerCatBladeWaveMove>(); break;
+                case BerserkerCatClawComboData _: move = go.AddComponent<BerserkerCatClawComboMove>(); break;
+                case BerserkerCatPounceData _: move = go.AddComponent<BerserkerCatPounceMove>(); break;
                 default: move = go.AddComponent<BerserkerCatPlaceholderMove>(); break;
             }
 
@@ -838,6 +886,19 @@ namespace BossFight.EditorTools
                     so.FindProperty("afterimage").objectReferenceValue = parts.afterimage;
                     so.FindProperty("glowPrefab").objectReferenceValue = parts.fx.crackGlow;
                     so.FindProperty("wavePrefab").objectReferenceValue = parts.fx.wave;
+                    break;
+                case BerserkerCatClawComboMove _:
+                    so.FindProperty("hitbox").objectReferenceValue = OwnHitbox(go);
+                    so.FindProperty("telegraphPrefab").objectReferenceValue = LoadFx<GroundTelegraph>(TelegraphPath);
+                    so.FindProperty("clawPrefab").objectReferenceValue = parts.fx.claw;
+                    break;
+                case BerserkerCatPounceMove _:
+                    // 飛撲的判定每幀擺到 Boss 前緣、連抓擺到玩家身上，放在自己的子物件上
+                    so.FindProperty("hitbox").objectReferenceValue = OwnHitbox(DaoDunDogBuilder.Node(go.transform, "PounceHitbox", Vector3.zero).gameObject);
+                    so.FindProperty("telegraphPrefab").objectReferenceValue = LoadFx<GroundTelegraph>(TelegraphPath);
+                    so.FindProperty("afterimage").objectReferenceValue = parts.afterimage;
+                    so.FindProperty("clawPrefab").objectReferenceValue = parts.fx.claw;
+                    so.FindProperty("dustPrefab").objectReferenceValue = parts.fx.dust;
                     break;
             }
             if (move is BerserkerCatSwordMove)

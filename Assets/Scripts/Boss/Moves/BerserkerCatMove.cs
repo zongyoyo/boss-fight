@@ -27,7 +27,9 @@ namespace BossFight.Boss.Moves
         protected BerserkerCatFieldSword FieldSword => fieldSword;
         protected BerserkerCatMoveData CatData => Data as BerserkerCatMoveData;
         /// <summary>這招一下的傷害：基準傷害 × 傷害倍率。</summary>
-        protected float Damage => (catData != null ? catData.baseDamage : 0f) * (CatData != null ? CatData.damageMultiplier : 0f);
+        protected float Damage => BaseDamage * (CatData != null ? CatData.damageMultiplier : 0f);
+        /// <summary>基準傷害（斜砍 1.0 倍）；一招裡各下倍率不同時（飛撲壓制的連抓、踢開）自己乘。</summary>
+        protected float BaseDamage => catData != null ? catData.baseDamage : 0f;
         /// <summary>目前的架式（沒有選擇器時當成無）。</summary>
         protected BerserkerCatStance CurrentStance => selector != null ? selector.Stance : BerserkerCatStance.None;
 
@@ -53,6 +55,20 @@ namespace BossFight.Boss.Moves
             Vector3 grip = poser != null ? poser.MovePoseGrip(pose) : Vector3.zero;
             Vector3 right = Vector3.Cross(Vector3.up, facing);
             return OnGround(Boss.ClampToArena(swordPoint - facing * grip.z - right * grip.x));
+        }
+
+        /// <summary>沿 dir 還能走多遠才碰到玩家（Boss 身體半徑 + 玩家身體半徑 + stopGap）；玩家不在前進路線上時不限制（踏步用）。</summary>
+        protected float RoomToTarget(Vector3 dir, float stopGap)
+        {
+            var target = Boss.Target;
+            if (target == null) return float.PositiveInfinity;
+            Vector3 to = Flat(target.position - Boss.transform.position);
+            float along = Vector3.Dot(to, dir);
+            if (along <= 0f) return float.PositiveInfinity;
+            float r = Boss.BodyRadius + Boss.TargetBodyRadius + stopGap;
+            float lateralSqr = Mathf.Max(0f, to.sqrMagnitude - along * along);
+            if (lateralSqr >= r * r) return float.PositiveInfinity;
+            return Mathf.Max(0f, along - Mathf.Sqrt(r * r - lateralSqr));
         }
 
         /// <summary>從 origin 往 dir 走 distance，碰到場地邊緣（扣掉 margin）就停在邊緣；回傳地面高度的點。</summary>

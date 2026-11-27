@@ -88,7 +88,7 @@ namespace BossFight.Boss
                                                                    0.65f, 18f, headPitch: 30f, leftHand: new Vector3(-0.4f, 0.8f, 0.5f),
                                                                    footL: 0.45f, kneelRight: true);
 
-        [Header("招式姿勢（T39，依 BerserkerCatMovePose 的順序）")]
+        [Header("招式姿勢（T39；T40 取刀技、T41 空手招，依 BerserkerCatMovePose 的順序）")]
         public BerserkerCatPose[] movePoses =
         {
             // 斜砍抬手：刀舉到左上方，刀尖朝左上後、刃口朝右下前；上身往左扭
@@ -140,6 +140,30 @@ namespace BossFight.Boss
             // 瞬刃劍氣揮完：刀從右往左橫揮到左前方，刀身水平
             BerserkerCatPose.Sword(new Vector3(-0.7f, 1.45f, 0.6f), new Vector3(-0.92f, 0.05f, 0.38f), Vector3.forward, 0.2f, 10f, -30f,
                                    leftHand: new Vector3(-0.3f, 1.3f, 0.2f), footL: 0.35f, footR: -0.2f),
+            // 貓爪連擊左爪蓄力（T41，空手）：左爪舉到左上後方，上身往左扭、前傾
+            BerserkerCatPose.Empty(new Vector3(-0.75f, 2f, 0.25f), new Vector3(0.45f, 0.9f, 0.75f), 0.3f, 25f, -20f, yaw: -20f, footL: -0.1f, footR: 0.1f),
+            // 左爪揮完：左爪抓到右前下方，左腳往前踏
+            BerserkerCatPose.Empty(new Vector3(0.35f, 0.55f, 1.5f), new Vector3(0.55f, 1.1f, 0.35f), 0.35f, 35f, -25f, yaw: 22f, footL: 0.3f, footR: -0.2f),
+            // 右爪蓄力：右爪舉到右上後方，上身往右扭
+            BerserkerCatPose.Empty(new Vector3(-0.4f, 0.85f, 0.85f), new Vector3(0.75f, 2f, 0.25f), 0.3f, 25f, -20f, yaw: 20f, footL: 0.2f, footR: -0.1f),
+            // 右爪揮完：右爪抓到左前下方，右腳往前踏
+            BerserkerCatPose.Empty(new Vector3(-0.55f, 1.1f, 0.4f), new Vector3(-0.35f, 0.55f, 1.5f), 0.35f, 35f, -25f, yaw: -22f, footL: -0.2f, footR: 0.3f),
+            // 撲抓前壓低：雙爪貼地、身體壓低前傾
+            BerserkerCatPose.Empty(new Vector3(-0.4f, 0.3f, 0.95f), new Vector3(0.4f, 0.3f, 0.95f), 0.65f, 45f, -35f, footL: -0.2f, footR: -0.2f),
+            // 撲抓：雙爪往前撲出去、身體拉長
+            BerserkerCatPose.Empty(new Vector3(-0.35f, 0.85f, 1.9f), new Vector3(0.35f, 0.85f, 1.9f), 0.25f, 55f, -40f, footL: -0.45f, footR: -0.35f),
+            // 飛撲壓制伏低：整個身體壓到地上、雙爪撐在前面（搖臀疊在上面）
+            BerserkerCatPose.Empty(new Vector3(-0.45f, 0.15f, 1.25f), new Vector3(0.45f, 0.15f, 1.25f), 0.8f, 45f, -35f, footL: -0.25f, footR: -0.25f),
+            // 飛撲：身體拉長、雙爪往前伸、腿往後蹬
+            BerserkerCatPose.Empty(new Vector3(-0.3f, 1f, 2f), new Vector3(0.3f, 1f, 2f), 0.2f, 70f, -60f, footL: -0.6f, footR: -0.6f),
+            // 壓制連抓（左）：壓低，左爪抓到前方地上、右爪舉起
+            BerserkerCatPose.Empty(new Vector3(-0.15f, 0.15f, 1.35f), new Vector3(0.45f, 1.25f, 0.9f), 0.7f, 55f, -40f, yaw: 12f, footL: -0.3f, footR: -0.3f),
+            // 壓制連抓（右）：右爪抓到前方地上、左爪舉起
+            BerserkerCatPose.Empty(new Vector3(-0.45f, 1.25f, 0.9f), new Vector3(0.15f, 0.15f, 1.35f), 0.7f, 55f, -40f, yaw: -12f, footL: -0.3f, footR: -0.3f),
+            // 踢開：上身往後仰、雙爪收在胸前，右腳往前踢
+            BerserkerCatPose.Empty(new Vector3(-0.5f, 1.35f, 0.25f), new Vector3(0.5f, 1.35f, 0.25f), 0.3f, -12f, 10f, footL: -0.25f, footR: 0.85f),
+            // 撲空落地滑行：四足撐地、前腳往前抵住
+            BerserkerCatPose.Empty(new Vector3(-0.5f, 0.15f, 1.05f), new Vector3(0.5f, 0.15f, 1.05f), 0.65f, 40f, -25f, footL: -0.4f, footR: 0.1f),
         };
 
         [Header("刀身（架刀微光、刀刃反光）")]
@@ -757,12 +781,13 @@ namespace BossFight.Boss
                 kneelRight = kneelRight, headShake = headShake,
             };
 
-        public static BerserkerCatPose Empty(Vector3 leftHand, Vector3 rightHand, float crouch, float pitch, float headPitch) =>
+        public static BerserkerCatPose Empty(Vector3 leftHand, Vector3 rightHand, float crouch, float pitch, float headPitch,
+                                             float yaw = 0f, float footL = -0.1f, float footR = -0.1f) =>
             new BerserkerCatPose
             {
                 swordInHand = false, grip = new Vector3(0.6f, 1f, 0.6f), bladeDirection = Vector3.down, edgeDirection = Vector3.forward,
-                crouch = crouch, bodyPitch = pitch, headPitch = headPitch, leftHand = leftHand, rightHand = rightHand,
-                footOffsetL = -0.1f, footOffsetR = -0.1f,
+                crouch = crouch, bodyPitch = pitch, bodyYaw = yaw, headPitch = headPitch, leftHand = leftHand, rightHand = rightHand,
+                footOffsetL = footL, footOffsetR = footR,
             };
     }
 }

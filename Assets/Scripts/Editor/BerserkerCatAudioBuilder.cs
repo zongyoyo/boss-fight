@@ -6,7 +6,7 @@ using UnityEngine;
 namespace BossFight.EditorTools
 {
     /// <summary>
-    /// 狂戰貓的佔位合成音（T39）：揮刀、上斬、上斬被擋、水平斬、刀尖刮地、刀刃反光；T40 加哈氣、跳斬落地、擲刃出手、刀插地、消失、劍氣與鈴鐺。
+    /// 狂戰貓的佔位合成音（T39）：揮刀、上斬、上斬被擋、水平斬、刀尖刮地、刀刃反光；T40 加哈氣、跳斬落地、擲刃出手、刀插地、消失、劍氣與鈴鐺；T41 加爪擊、起撲、撲空滑行、踢開。
     /// 只在檔案不存在時生成（Assets/Audio/Placeholder/BerserkerCat），CombatFeedbackBuilder.BuildData 照 T11 的規則填進 CombatFeedbackData（只填空的或佔位的欄位）；
     /// 鈴鐺（3D）由 BerserkerCatBuilder 填進 BerserkerCatData.bellClip（空的時候）。
     /// </summary>
@@ -21,7 +21,8 @@ namespace BossFight.EditorTools
             DaoDunDogBuilder.EnsureFolder(DirectoryPath);
             var clips = new Dictionary<string, AudioClip>();
             foreach (var row in new[] { ("Slash", 0.35f), ("Upswing", 0.55f), ("Clash", 0.6f), ("Spin", 0.5f), ("Scrape", 0.45f), ("Glint", 0.4f),
-                                        ("Hiss", 0.6f), ("JumpLand", 0.9f), ("Throw", 0.4f), ("Stick", 0.45f), ("Vanish", 0.4f), ("Wave", 0.6f) })
+                                        ("Hiss", 0.6f), ("JumpLand", 0.9f), ("Throw", 0.4f), ("Stick", 0.45f), ("Vanish", 0.4f), ("Wave", 0.6f),
+                                        ("Claw", 0.25f), ("Pounce", 0.4f), ("Slide", 0.9f), ("Kick", 0.4f) })
                 clips.Add(row.Item1, GetClip(row.Item1, row.Item2));
             return new Dictionary<string, AudioClip[]>
             {
@@ -37,6 +38,10 @@ namespace BossFight.EditorTools
                 { "berserkerSwordStick", new[] { clips["Stick"] } },
                 { "berserkerVanish", new[] { clips["Vanish"] } },
                 { "berserkerBladeWave", new[] { clips["Wave"] } },
+                { "berserkerClaw", new[] { clips["Claw"] } },
+                { "berserkerPounce", new[] { clips["Pounce"] } },
+                { "berserkerPounceSlide", new[] { clips["Slide"] } },
+                { "berserkerKick", new[] { clips["Kick"] } },
             };
         }
 
@@ -108,6 +113,19 @@ namespace BossFight.EditorTools
                         break;
                     case "Wave": // 劍氣：尖銳的破風拉長
                         value = (noise - low) * 0.7f * Mathf.Sin(Mathf.Min(1f, u * 1.3f) * Mathf.PI) + Mathf.Sin(2f * Mathf.PI * 1800f * t) * 0.08f * (1f - u);
+                        break;
+                    case "Claw": // 爪子撕過：短促、偏高頻的三道刮聲
+                        value = (noise - low) * 0.8f * Mathf.Exp(-u * 5f) * (0.6f + 0.4f * Mathf.Abs(Mathf.Sin(u * Mathf.PI * 3f)));
+                        break;
+                    case "Pounce": // 起撲：一聲低沉的破風
+                        value = low * 2f * Mathf.Sin(u * Mathf.PI) + (noise - low) * 0.35f * Mathf.Sin(u * Mathf.PI);
+                        break;
+                    case "Slide": // 撲空滑行：爪子刮地、慢慢停下
+                        value = (noise - low) * (0.45f + 0.25f * Mathf.Sin(t * 2f * Mathf.PI * 29f)) * (1f - u) + low * 1.4f * (1f - u) * Mathf.Exp(-u * 2f);
+                        break;
+                    case "Kick": // 踢開：悶擊
+                        value = Mathf.Sin(2f * Mathf.PI * (110f - 50f * u) * t) * Mathf.Exp(-u * 6f) * 0.7f + low * 1.8f * Mathf.Exp(-u * 8f) +
+                                noise * Mathf.Exp(-t * 50f) * 0.3f;
                         break;
                     case "Bell": // 柄尾的小鈴：兩個高音、慢慢衰減
                         value = (Mathf.Sin(2f * Mathf.PI * 3520f * t) * 0.3f + Mathf.Sin(2f * Mathf.PI * 4410f * t) * 0.2f +

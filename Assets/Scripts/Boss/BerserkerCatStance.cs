@@ -62,6 +62,30 @@ namespace BossFight.Boss
         WaveGrip,
         /// <summary>瞬刃劍氣揮完：刀從右往左橫揮到左前方。</summary>
         WaveFollow,
+        /// <summary>貓爪連擊左爪蓄力：左爪舉到左上方（T41，空手）。</summary>
+        ClawLeftWindup,
+        /// <summary>左爪揮完：左爪從左上抓到右前下方。</summary>
+        ClawLeftStrike,
+        /// <summary>右爪蓄力：右爪舉到右上方。</summary>
+        ClawRightWindup,
+        /// <summary>右爪揮完：右爪從右上抓到左前下方。</summary>
+        ClawRightStrike,
+        /// <summary>撲抓前身體壓低：雙爪貼地。</summary>
+        ClawCrouch,
+        /// <summary>撲抓：雙爪往前撲出去。</summary>
+        ClawPounce,
+        /// <summary>飛撲壓制伏低：整個身體壓到地上（搖臀另外由 SetHipWiggle 疊上）。</summary>
+        PounceCrouch,
+        /// <summary>飛撲：身體拉長、雙爪往前伸。</summary>
+        PounceLeap,
+        /// <summary>壓制連抓（左爪抓下去）。</summary>
+        PinRakeLeft,
+        /// <summary>壓制連抓（右爪抓下去）。</summary>
+        PinRakeRight,
+        /// <summary>踢開：上身往後、右腳往前踢。</summary>
+        PinKick,
+        /// <summary>撲空落地滑行：四足撐地往前滑。</summary>
+        PounceSlide,
     }
 
     /// <summary>尾巴的狀態（企劃書「肢體語言提示」）。</summary>

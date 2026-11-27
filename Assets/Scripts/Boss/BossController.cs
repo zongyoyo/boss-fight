@@ -137,6 +137,14 @@ namespace BossFight.Boss
         BerserkerVanish,
         /// <summary>狂戰貓：劍氣揮出。</summary>
         BerserkerBladeWave,
+        /// <summary>狂戰貓：空手的一爪（貓爪連擊每一下、壓制連抓；T41）。</summary>
+        BerserkerClaw,
+        /// <summary>狂戰貓：飛撲壓制起撲。</summary>
+        BerserkerPounce,
+        /// <summary>狂戰貓：飛撲撲空、落地滑行。</summary>
+        BerserkerPounceSlide,
+        /// <summary>狂戰貓：壓制後把玩家踢開。</summary>
+        BerserkerKick,
     }
 
     /// <summary>一次招式的衝擊，OnMoveImpact 送出。</summary>

@@ -626,6 +626,36 @@ namespace BossFight.DebugTools
                     AddKnob(m, "刀痕 (s)", wave, nameof(BerserkerCatBladeWaveData.scarTime), 0f, 6f, 0.1f);
                     AddKnob(m, "受擊反應（1 小 2 中 3 大 4 極大）", wave, nameof(BerserkerCatBladeWaveData.reaction), 0f, 6f, 1f);
                     break;
+                // T41：空手招（共通的「預兆」= 貓爪第一下的蓄力、飛撲的伏低＋停頓）
+                case BerserkerCatClawComboData claw:
+                    AddKnob(m, "左右爪判定 (s)", claw, nameof(BerserkerCatClawComboData.swipeTime), 0.01f, 1f, 0.01f);
+                    AddKnob(m, "右爪蓄力 (s)", claw, nameof(BerserkerCatClawComboData.secondWindup), 0.01f, 1f, 0.01f);
+                    AddKnob(m, "撲抓前停頓 (s)", claw, nameof(BerserkerCatClawComboData.pounceWindup), 0.01f, 1f, 0.01f);
+                    AddKnob(m, "撲抓判定 (s)", claw, nameof(BerserkerCatClawComboData.pounceTime), 0.01f, 1f, 0.01f);
+                    AddKnob(m, "左右爪半徑 (m)", claw, nameof(BerserkerCatClawComboData.swipeReach), 0f, 6f, 0.05f);
+                    AddKnob(m, "左右爪張角", claw, nameof(BerserkerCatClawComboData.swipeArc), 0f, 360f, 5f);
+                    AddKnob(m, "撲抓半徑 (m)", claw, nameof(BerserkerCatClawComboData.pounceReach), 0f, 6f, 0.05f);
+                    AddKnob(m, "撲抓張角", claw, nameof(BerserkerCatClawComboData.pounceArc), 0f, 360f, 5f);
+                    AddKnob(m, "左右爪往前 (m)", claw, nameof(BerserkerCatClawComboData.swipeLunge), 0f, 3f, 0.05f);
+                    AddKnob(m, "撲抓往前 (m)", claw, nameof(BerserkerCatClawComboData.pounceLunge), 0f, 3f, 0.05f);
+                    AddKnob(m, "踏步時間 (s)", claw, nameof(BerserkerCatClawComboData.lungeDuration), 0.01f, 0.5f, 0.01f);
+                    AddKnob(m, "左右爪反應（1 小 2 中 3 大）", claw, nameof(BerserkerCatClawComboData.swipeReaction), 0f, 6f, 1f);
+                    AddKnob(m, "撲抓反應（1 小 2 中 3 大）", claw, nameof(BerserkerCatClawComboData.pounceReaction), 0f, 6f, 1f);
+                    break;
+                case BerserkerCatPounceData pounce:
+                    AddKnob(m, "伏低搖臀 (s，其餘是停頓)", pounce, nameof(BerserkerCatPounceData.wiggleTime), 0f, 2f, 0.05f);
+                    AddKnob(m, "飛撲 (s)", pounce, nameof(BerserkerCatPounceData.leapTime), 0.01f, 1f, 0.01f);
+                    AddKnob(m, "最遠 (m)", pounce, nameof(BerserkerCatPounceData.pounceDistance), 0f, 12f, 0.1f);
+                    AddKnob(m, "路線寬 (m)", pounce, nameof(BerserkerCatPounceData.pathWidth), 0.1f, 4f, 0.05f);
+                    AddKnob(m, "連抓下數", pounce, nameof(BerserkerCatPounceData.rakeCount), 0f, 6f, 1f);
+                    AddKnob(m, "連抓間隔 (s)", pounce, nameof(BerserkerCatPounceData.rakeInterval), 0.01f, 1f, 0.01f);
+                    AddKnob(m, "連抓倍率", pounce, nameof(BerserkerCatPounceData.rakeMultiplier), 0f, 3f, 0.05f);
+                    AddKnob(m, "踢開前 (s)", pounce, nameof(BerserkerCatPounceData.kickDelay), 0.01f, 1f, 0.01f);
+                    AddKnob(m, "踢開倍率", pounce, nameof(BerserkerCatPounceData.kickMultiplier), 0f, 3f, 0.05f);
+                    AddKnob(m, "踢開反應（3 大）", pounce, nameof(BerserkerCatPounceData.kickReaction), 0f, 6f, 1f);
+                    AddKnob(m, "踢開後的後搖 (s)", pounce, nameof(BerserkerCatPounceData.pinnedRecovery), 0f, 3f, 0.05f);
+                    AddKnob(m, "撲空滑行 (m)", pounce, nameof(BerserkerCatPounceData.whiffSlideDistance), 0f, 5f, 0.05f);
+                    break;
             }
         }
 

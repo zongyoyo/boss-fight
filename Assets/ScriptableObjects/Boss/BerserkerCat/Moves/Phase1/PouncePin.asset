@@ -9,9 +9,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 56c10afa97f59534eb7215fa8ffc2ae2, type: 3}
+  m_Script: {fileID: 11500000, guid: 639c288e6dfb20847a0c04c078a995bf, type: 3}
   m_Name: PouncePin
-  m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.Moves.BerserkerCatPlaceholderData
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.Moves.BerserkerCatPounceData
   displayName: "\u98DB\u64B2\u58D3\u5236"
   phase: 1
   minDistance: 0
@@ -22,7 +22,7 @@ MonoBehaviour:
   nearDistance: 0
   nearWeight: 0
   farWeight: 0
-  telegraphTime: 0.75
+  telegraphTime: 0.7
   recoveryTime: 1
   damage: 0
   canBlock: 0
@@ -31,10 +31,23 @@ MonoBehaviour:
   endStance: 4
   countsTowardCombo: 1
   swordUse: 2
-  activeTimeMin: 0.4
-  activeTimeMax: 0.4
-  bristleTail: 0
-  hipWiggle: 1
-  travel: 0
-  travelShare: 0.6
-  throwRange: 7.2
+  damageMultiplier: 0.4
+  blockImbalance: 0
+  bonusMoveIfBlocked: {fileID: 0}
+  bonusWeightIfBlocked: 0
+  tauntIfLaunched: 0
+  wiggleTime: 0.45
+  leapTime: 0.15
+  pounceDistance: 5.4
+  pathWidth: 1.4
+  hitHeight: 2
+  leapArcHeight: 0.5
+  pinStandOff: 1
+  rakeCount: 3
+  rakeInterval: 0.35
+  rakeMultiplier: 0.4
+  kickDelay: 0.35
+  kickMultiplier: 0.6
+  kickReaction: 3
+  pinnedRecovery: 0.5
+  whiffSlideDistance: 1.5
