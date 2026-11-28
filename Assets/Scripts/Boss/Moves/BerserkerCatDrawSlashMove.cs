@@ -46,7 +46,7 @@ namespace BossFight.Boss.Moves
         public Vector3 SwordPoint => swordPoint;
 
         public override float TelegraphTime =>
-            (started ? dashTime : PlanDash()) + Data.telegraphTime + (Boss != null ? Boss.Difficulty.telegraphBonus : 0f);
+            (started ? dashTime : PlanDash()) + Windup(Data.telegraphTime) + TelegraphBonus;
 
         void Awake()
         {

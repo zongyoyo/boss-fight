@@ -149,6 +149,12 @@ namespace BossFight.Core
         public FeedbackCue berserkerKick = new FeedbackCue(0.85f, 0.25f);
         [Tooltip("怒吼的咆哮（T42）：輕震")]
         public FeedbackCue berserkerRoar = new FeedbackCue(0.9f, 0.15f);
+        [Tooltip("回旋擲刃飛回手上（T43）")]
+        public FeedbackCue berserkerCatch = new FeedbackCue(0.7f, 0.08f);
+        [Tooltip("狂嵐旋斬的每一圈（T43）")]
+        public FeedbackCue berserkerWhirl = new FeedbackCue(0.8f, 0.15f);
+        [Tooltip("轉階段時刀身裂紋亮起暗紅光（T43）")]
+        public FeedbackCue berserkerRage = new FeedbackCue(0.9f, 0.2f);
 
         [Header("序章角色")]
         [Tooltip("小樹精被砍中（木頭聲）")]

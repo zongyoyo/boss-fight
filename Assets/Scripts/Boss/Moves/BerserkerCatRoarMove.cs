@@ -36,6 +36,7 @@ namespace BossFight.Boss.Moves
         [Range(0f, 1f)] [SerializeField] float dustRadiusShare = 0.7f;
 
         BerserkerCatRoarData Roar => Data as BerserkerCatRoarData;
+        public override float TelegraphTime => SplitTelegraph(Roar.riseTime);
 
         GroundTelegraph area;
         float timer;
@@ -79,7 +80,7 @@ namespace BossFight.Boss.Moves
         {
             base.TickTelegraph(dt);
             timer += dt;
-            if (!inhaled && timer >= Roar.riseTime)
+            if (!inhaled && timer >= Windup(Roar.riseTime))
             {
                 inhaled = true;
                 Poser.SetMovePose(BerserkerCatMovePose.RoarInhale);

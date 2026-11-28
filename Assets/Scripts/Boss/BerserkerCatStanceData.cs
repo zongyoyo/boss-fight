@@ -53,6 +53,8 @@ namespace BossFight.Boss
         public BerserkerCatMoveData move;
         [Tooltip("權重（企劃書「AI 出招邏輯」的表）")]
         [Min(0f)] public float weight;
+        [Tooltip("從第幾階段起才是候選（T43：第二階段新增的轉換，例如落地 → 跳斬）；1 = 一直都是")]
+        [Min(1)] public int minPhase = 1;
     }
 
     /// <summary>一個架式的權重表（近、中、遠三格）與超時處理。</summary>
@@ -63,6 +65,8 @@ namespace BossFight.Boss
         public BerserkerCatStance stance;
         [Tooltip("維持上限到了做什麼（維持上限本身在上面的「架式維持上限」，F12 可調）")]
         public BerserkerCatTimeout timeout;
+        [Tooltip("這個架式的收刀／拔刀（Hold）權重乘上階段的 holdWeightScale（T43：企劃書「第二階段右後與落地的收刀／拔刀權重減半」）")]
+        public bool holdWeightScaled;
         [Tooltip("玩家在近距離時的候選")]
         public BerserkerCatCandidate[] near = new BerserkerCatCandidate[0];
         [Tooltip("玩家在中距離時的候選")]
@@ -151,7 +155,7 @@ namespace BossFight.Boss
         [Tooltip("玩家在近距離補血時這招的權重加多少")]
         [Min(0f)] public float healPunishBonus = 20f;
 
-        [Header("權重表（第一階段起始權重）")]
+        [Header("權重表（第一階段起始權重；第二階段的新招與新轉換也在表上，用招式的 phase 或候選的 minPhase 排除）")]
         [Tooltip("每個架式一列；沒有列的架式只會做超時處理")]
         public BerserkerCatStanceEntry[] stances = new BerserkerCatStanceEntry[0];
 
@@ -165,7 +169,7 @@ namespace BossFight.Boss
             return null;
         }
 
-        /// <summary>架式的維持上限（秒）；0 = 不限（無、回整）。</summary>
+        /// <summary>架式的維持上限（秒，第一階段的基準）；0 = 不限（無、回整）。第二階段的縮短由選擇器乘上 BossPhaseData.holdScale。</summary>
         public float HoldLimit(BerserkerCatStance stance)
         {
             switch (stance)

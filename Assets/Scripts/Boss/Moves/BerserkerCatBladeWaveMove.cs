@@ -36,14 +36,21 @@ namespace BossFight.Boss.Moves
         [Tooltip("地上刀痕的顏色與寬度 (m)")]
         [SerializeField] [ColorUsage(true, true)] Color scarColor = new Color(0.9f, 0.9f, 0.95f, 0.8f);
         [Min(0.01f)] [SerializeField] float scarWidth = 0.35f;
+        [Tooltip("第二階段（刀身裂紋亮著）劍氣帶的紅色火星（T43）")]
+        [SerializeField] TimedFx emberPrefab;
+        [SerializeField] [ColorUsage(true, true)] Color emberColor = new Color(5f, 0.9f, 0.4f, 1f);
+        [Min(0f)] [SerializeField] float emberSize = 0.35f;
+        [Min(0.01f)] [SerializeField] float emberInterval = 0.03f;
 
         BerserkerCatBladeWaveData Wave => Data as BerserkerCatBladeWaveData;
+        float VanishTime => Windup(Wave.vanishTime);
+        public override float TelegraphTime => SplitTelegraph(Wave.vanishTime);
 
         GroundTelegraph area, scar;
         Renderer waveFx;
         MaterialPropertyBlock block;
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
-        float timer, front, scarTimer = -1f;
+        float timer, front, scarTimer = -1f, emberTimer;
         bool vanished, appeared, hitOpen, waving;
         Vector3 swordPoint, dir;
 
@@ -112,18 +119,18 @@ namespace BossFight.Boss.Moves
             Impact(BossImpactKind.BerserkerVanish, Boss.transform.position + Vector3.up * 1.5f);
             SetVanished(true);
             TimedFx.Spawn(glowPrefab, swordPoint + Vector3.up * 0.03f, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), glowColor, glowSize);
-            if (Wave.vanishTime <= 0f) Appear();
+            if (VanishTime <= 0f) Appear();
         }
 
         // 不呼叫 base（FaceTarget）：現身時鎖定方向
         public override void TickTelegraph(float dt)
         {
             timer += dt;
-            if (!appeared && timer >= Wave.vanishTime) Appear();
+            if (!appeared && timer >= VanishTime) Appear();
             if (appeared && area != null)
             {
-                float aim = Mathf.Max(0.01f, TelegraphTime - Wave.vanishTime);
-                area.SetFill((timer - Wave.vanishTime) / aim);
+                float aim = Mathf.Max(0.01f, TelegraphTime - VanishTime);
+                area.SetFill((timer - VanishTime) / aim);
             }
         }
 
@@ -172,6 +179,7 @@ namespace BossFight.Boss.Moves
                 hitbox.SetBox(new Vector3(0f, w.hitHeight * 0.5f, 0f), new Vector3(w.waveWidth, w.hitHeight, length));
             }
             if (scar != null) scar.MoveRect(swordPoint, dir, Mathf.Max(0.01f, front), scarWidth);
+            EmberAtFront(dt);
             float u = front / w.waveLength;
             PlaceWave(front, u > 0.8f ? (1f - u) / 0.2f : 1f);
             if (front < w.waveLength) return false;
@@ -193,6 +201,18 @@ namespace BossFight.Boss.Moves
         }
 
         const float MinSweep = 0.6f;
+
+        // 第二階段：劍氣前緣帶紅色火星（只是點綴，紅白分類照舊看預兆，T43）
+        void EmberAtFront(float dt)
+        {
+            if (emberPrefab == null || !Poser.CracksLit) return;
+            emberTimer -= dt;
+            if (emberTimer > 0f) return;
+            emberTimer = emberInterval;
+            Vector3 side = Vector3.Cross(Vector3.up, dir);
+            Vector3 p = swordPoint + dir * front + side * Random.Range(-0.5f, 0.5f) * Wave.waveWidth + Vector3.up * (waveHeight + Random.Range(-0.4f, 0.4f));
+            TimedFx.Spawn(emberPrefab, p, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), emberColor, emberSize);
+        }
 
         void Appear()
         {

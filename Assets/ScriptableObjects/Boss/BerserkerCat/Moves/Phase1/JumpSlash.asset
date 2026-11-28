@@ -27,16 +27,20 @@ MonoBehaviour:
   damage: 0
   canBlock: 0
   canParry: 0
-  startStances: 03000000
+  startStances: 0300000005000000
   endStance: 5
   countsTowardCombo: 1
   swordUse: 0
   damageMultiplier: 2
   blockImbalance: 0
+  phaseScaling: 0
+  recoveryIsPunishWindow: 0
   bonusMoveIfBlocked: {fileID: 0}
   bonusWeightIfBlocked: 0
   tauntIfLaunched: 0
+  dizzyIfNoFollowUp: 0
   trackTime: 0.6
+  chainTrackTime: 0.4
   riseTime: 0.3
   chopTime: 0.2
   hitTime: 0.1

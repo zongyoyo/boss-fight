@@ -38,6 +38,10 @@ namespace BossFight.Boss
         [Tooltip("被格擋時給狂戰貓累積的失衡值（企劃書每招的「失衡值」）；盾反再乘 BerserkerCatData.parryImbalanceMultiplier（T42）。不可格擋招填 0")]
         [Min(0f)] public float blockImbalance;
 
+        [Header("階段倍率（T43）")]
+        [Tooltip("套用階段的前搖與後搖倍率（BossPhaseData.windupScale／recoveryScale）。第二階段新招（數值本來就是第二階段的）與跳斬（鎖定時間不變）關掉")]
+        public bool phaseScaling = true;
+
         [Header("懲罰窗口（T42）")]
         [Tooltip("這招的後搖是懲罰窗口：期間玩家打中狂戰貓才累積失衡（企劃書：水平斬踉蹌、擲刃後仰回正、貓爪撲抓後、飛撲撲空滑行）")]
         public bool recoveryIsPunishWindow;
@@ -49,6 +53,8 @@ namespace BossFight.Boss
         [Min(0f)] public float bonusWeightIfBlocked;
         [Tooltip("這招命中擊飛（直接命中或破防）後不接攻擊，改成理毛嘲諷或收刀（上斬、拔刃斬）；機率與時間在 BerserkerCatStanceData")]
         public bool tauntIfLaunched;
+        [Tooltip("這招之後沒派生（選了收刀／不派生或連段達上限）時，改成頭暈搖晃這麼多秒（懲罰窗口）再回到無，取代「維持 → 收刀」（T43：狂嵐旋斬 1.2）；0 = 沒有")]
+        [Min(0f)] public float dizzyIfNoFollowUp;
 
         /// <summary>可以從這個架式啟動。</summary>
         public bool StartsFrom(BerserkerCatStance stance)

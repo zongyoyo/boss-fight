@@ -14,6 +14,8 @@ namespace BossFight.Boss.Moves
         [Header("時間（加起來是 telegraphTime）")]
         [Tooltip("落點圈跟著玩家的時間（秒，從起跳開始；企劃書：起跳 + 停頓的前半 = 0.6）；之後到落地是鎖定")]
         [Min(0f)] public float trackTime = 0.6f;
+        [Tooltip("第二階段從落地接著跳（連續跳斬的第二次）時，落點圈跟著玩家的時間（秒）；鎖定時間不變，所以整段預兆少 trackTime − 這個值（T43）")]
+        [Min(0f)] public float chainTrackTime = 0.4f;
         [Tooltip("起跳到最高點的時間（秒）")]
         [Min(0.01f)] public float riseTime = 0.3f;
         [Tooltip("劈下來到落地的時間（秒，預兆的最後一段）")]

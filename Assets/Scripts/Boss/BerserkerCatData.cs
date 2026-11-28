@@ -44,6 +44,18 @@ namespace BossFight.Boss
         [Tooltip("刀不在手上時（擲刃的刀插地後到取刀技握柄前），所有累積 × 這個倍率（擲刃本身被格擋不算）")]
         [Min(0f)] public float unarmedImbalanceMultiplier = 1.2f;
 
+        [Header("轉階段（T43，企劃書「轉階段演出」）")]
+        [Tooltip("咆哮推開的半徑 (m)：同怒吼，4 身位 = 3.6")]
+        [Min(0f)] public float transitionPushRadius = 3.6f;
+        [Tooltip("推開判定的高度 (m)，從腳底往上")]
+        [Min(0.1f)] public float transitionPushHeight = 3f;
+        [Tooltip("推開判定開多久（秒）")]
+        [Min(0.01f)] public float transitionPushTime = 0.1f;
+        [Tooltip("推開的反應等級（同怒吼：大）；沒有傷害")]
+        public Core.HitReaction transitionPushReaction = Core.HitReaction.Heavy;
+        [Tooltip("從第幾個階段起是第二階段的外觀（全身炸毛、細瞳、刀身裂紋；BossController.PhaseIndex + 1）")]
+        [Min(1)] public int enragedFromPhase = 2;
+
         [Header("受擊回饋")]
         [Tooltip("傷害數字出現的高度 (m)，頭頂上方")]
         [Min(0f)] public float damageNumberHeight = 3.5f;

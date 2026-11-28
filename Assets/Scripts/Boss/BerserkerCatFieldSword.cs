@@ -10,12 +10,15 @@ namespace BossFight.Boss
     /// → 被格擋時彈開（Deflect：短弧線飛到新的插點，不再有判定）→ 插在地上（OnStuck）→ 取刀技握柄時 Hide。
     /// 暈眩、轉階段時由 BerserkerCatMoveSelector 呼叫 Recall（刀回到手上，佔位）。
     /// 判定用同物件的 Hitbox（attacker = Boss 根物件：格擋方向與擊退都以 Boss 為來源，跟其他 Hazard 一樣），結果用 OnHit 交給擲刃招式回報。
+    /// 回旋擲刃（T43，Boomerang）：去程沿弧線穿過玩家的位置飛到折返點，回程飛回 Boss 手上（每幀追著手），去程與回程各開一次判定；
+    /// 這時判定的攻擊方換成刀自己（格擋方向與擊退以刀的位置為來源：從背後飛回來要轉身才擋得到），並排除 Boss 自己的受擊範圍。被格擋照樣飛完。
+    /// 回旋中不算「刀不在手上」（AwayFromHand 是 false：不進入丟出、失衡不乘 1.2）。
     /// 這裡的數字（轉速、插地的高度與傾角、彈開的弧高）是純視覺參數；飛行速度、判定大小、傷害由擲刃招式交過來。
     /// </summary>
     [DisallowMultipleComponent]
     public class BerserkerCatFieldSword : MonoBehaviour
     {
-        public enum State { Hidden, Flying, Deflected, Stuck }
+        public enum State { Hidden, Flying, Deflected, Stuck, Boomerang }
 
         [Tooltip("刀的外觀的轉軸（飛行時旋轉、插地時決定刀身方向）")]
         [SerializeField] Transform model;
@@ -46,27 +49,59 @@ namespace BossFight.Boss
         [Tooltip("被彈開飛多久（秒）")]
         [SerializeField] float deflectTime = 0.35f;
         [SerializeField] [ColorUsage(true, true)] Color discColor = new Color(2.2f, 2.2f, 2.4f, 0.6f);
+        [Tooltip("回旋擲刃（T43）的圓盤殘影顏色（帶紅色火星的白）")]
+        [SerializeField] [ColorUsage(true, true)] Color boomerangDiscColor = new Color(2.6f, 1.6f, 1.4f, 0.65f);
 
         /// <summary>刀打到東西並結算完（擲刃招式轉成 ReportHit）。</summary>
         public event Action<HitReport> OnHit;
         /// <summary>刀插進地面（或牆邊）：插點（地面高度）。</summary>
         public event Action<Vector3> OnStuck;
+        /// <summary>回旋擲刃到折返點、回程的判定重新打開（T43）。</summary>
+        public event Action OnTurn;
+        /// <summary>回旋擲刃飛回手上（T43）。</summary>
+        public event Action OnCaught;
 
         public State Current { get; private set; } = State.Hidden;
         /// <summary>刀插在哪裡（地面高度）；Current 是 Stuck 時才有意義。</summary>
         public Vector3 StuckPoint { get; private set; }
         public bool OnField => Current != State.Hidden;
+        /// <summary>刀離開手上、Boss 空手（擲刃飛出到取刀前）；回旋擲刃不算（T43）。</summary>
+        public bool AwayFromHand => Current == State.Flying || Current == State.Deflected || Current == State.Stuck;
+        /// <summary>回旋擲刃已經在回程（T43）。</summary>
+        public bool Returning => Current == State.Boomerang && returning;
+        /// <summary>回旋擲刃還要飛多久才到折返點（秒，T43）；已經在回程是 0。</summary>
+        public float TimeToTurn => Current == State.Boomerang && !returning ? Mathf.Max(0f, boomOut - boomTimer) : 0f;
 
         Vector3 from, to, dir, lastPos;
         float speed, travel, distance, groundY, hitRadius, hitHeight, deflectTimer, ringTimer, spin;
         Vector3 deflectFrom;
+        // 回旋擲刃（T43）：起點、控制點、折返點、回程往哪邊彎、去程與回程的時間、手的位置、這一下的攻擊
+        Vector3 boomStart, boomControl, boomApex, boomSide;
+        float boomOut, boomBack, boomTimer, boomHeight, boomReturnCurve;
+        bool returning;
+        Func<Vector3> boomHand;
+        DamageInfo boomDamage;
+        Transform owner;
+        Renderer[] cracks = new Renderer[0];
         MaterialPropertyBlock block;
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        static readonly int EmissionId = Shader.PropertyToID("_EmissionColor");
 
         void Awake()
         {
+            owner = transform.parent; // Boss 根物件（回旋擲刃排除自己的受擊範圍用）
             transform.SetParent(null, true); // 留在場上，不跟著 Boss 走
             block = new MaterialPropertyBlock();
+            if (blade != null)
+            {
+                // 刀身裂紋（T43）：手上的刀的複本裡名字以 Crack 開頭的部件，第二階段由 BerserkerCatPhaseVisual 打開
+                var list = new System.Collections.Generic.List<Renderer>();
+                foreach (var r in blade.GetComponentsInChildren<Renderer>(true))
+                {
+                    if (r.name.StartsWith("Crack")) list.Add(r);
+                }
+                cracks = list.ToArray();
+            }
             if (hitbox != null) hitbox.OnHit += HandleHit;
             SetVisible(false);
         }
@@ -95,9 +130,47 @@ namespace BossFight.Boss
             spin = 0f;
             lastPos = start;
             transform.position = start;
+            UseOwnerAsAttacker(false);
             Current = State.Flying;
             SetVisible(true);
             if (disc != null) disc.enabled = true;
+            if (hitbox != null) hitbox.Activate(damage);
+            PoseFlying();
+        }
+
+        /// <summary>
+        /// 回旋擲刃（T43）：從 start（手上）沿二次曲線在一半時穿過 through（玩家的位置，flightHeight 高）飛到 apex（折返點），花 outTime 秒；
+        /// 回程從 apex 飛回 hand()（每幀讀 Boss 手上的位置），花 backTime 秒，路線往 −side 方向彎（控制點偏 returnCurve m），所以會從玩家的背後或側面飛回來。
+        /// 去程、回程各 Activate 一次判定（同一個目標各打一次）；判定是寬 2 × radius、高 height 的方塊沿路線掃過，攻擊方是刀自己。
+        /// </summary>
+        public void Boomerang(Vector3 start, Vector3 through, Vector3 apex, Vector3 side, float returnCurve, Func<Vector3> hand,
+                              float outTime, float backTime, float flightHeight, in DamageInfo damage, float radius, float height)
+        {
+            groundY = through.y;
+            boomHeight = flightHeight;
+            boomStart = start;
+            boomApex = new Vector3(apex.x, groundY + flightHeight, apex.z);
+            Vector3 mid = new Vector3(through.x, groundY + flightHeight, through.z);
+            boomControl = 2f * mid - 0.5f * (boomStart + boomApex); // 二次曲線在 t = 0.5 穿過 through
+            boomSide = new Vector3(side.x, 0f, side.z).normalized;
+            boomReturnCurve = returnCurve;
+            boomHand = hand;
+            boomOut = Mathf.Max(0.05f, outTime);
+            boomBack = Mathf.Max(0.05f, backTime);
+            boomTimer = 0f;
+            returning = false;
+            boomDamage = damage;
+            hitRadius = radius;
+            hitHeight = height;
+            ringTimer = 0f;
+            spin = 0f;
+            lastPos = start;
+            dir = Vector3.forward;
+            transform.position = start;
+            Current = State.Boomerang;
+            SetVisible(true);
+            if (disc != null) disc.enabled = true;
+            UseOwnerAsAttacker(true);
             if (hitbox != null) hitbox.Activate(damage);
             PoseFlying();
         }
@@ -120,7 +193,23 @@ namespace BossFight.Boss
         {
             if (hitbox != null) hitbox.Deactivate();
             Current = State.Hidden;
+            returning = false;
             SetVisible(false);
+            UseOwnerAsAttacker(false);
+        }
+
+        /// <summary>刀身裂紋透出暗紅光（T43：第二階段）；color 是裂紋的 Emission。</summary>
+        public void SetCracks(bool on, Color color)
+        {
+            foreach (var r in cracks)
+            {
+                if (r == null) continue;
+                r.gameObject.SetActive(on);
+                if (!on) continue;
+                r.GetPropertyBlock(block);
+                block.SetColor(EmissionId, color);
+                r.SetPropertyBlock(block);
+            }
         }
 
         /// <summary>暈眩、轉階段：刀回到 Boss 手上（佔位：場上的刀直接消失，在原地響一聲）。</summary>
@@ -153,6 +242,73 @@ namespace BossFight.Boss
                     RingWhileFlying(dt);
                     if (u >= 1f) Stick(to);
                     break;
+                case State.Boomerang:
+                    TickBoomerang(dt);
+                    break;
+            }
+        }
+
+        // 回旋擲刃（T43）：去程穿過玩家的位置到折返點，回程追著 Boss 的手
+        void TickBoomerang(float dt)
+        {
+            boomTimer += dt;
+            Vector3 p;
+            if (!returning)
+            {
+                float u = Mathf.Clamp01(boomTimer / boomOut);
+                p = Bezier(boomStart, boomControl, boomApex, u);
+                if (u >= 1f)
+                {
+                    returning = true;
+                    boomTimer = 0f;
+                    if (hitbox != null) hitbox.Activate(boomDamage); // 回程是另一次判定，要再擋一次
+                    OnTurn?.Invoke();
+                }
+            }
+            else
+            {
+                float u = Mathf.Clamp01(boomTimer / boomBack);
+                Vector3 hand = boomHand != null ? boomHand() : boomStart;
+                Vector3 control = (boomApex + hand) * 0.5f - boomSide * boomReturnCurve;
+                control.y = groundY + boomHeight;
+                p = Bezier(boomApex, control, hand, u);
+                if (u >= 1f)
+                {
+                    transform.position = hand;
+                    Hide();
+                    OnCaught?.Invoke();
+                    return;
+                }
+            }
+            Vector3 flat = new Vector3(p.x - lastPos.x, 0f, p.z - lastPos.z);
+            if (flat.sqrMagnitude > 1e-8f) dir = flat.normalized;
+            spin += spinSpeed * dt;
+            transform.position = p;
+            PoseFlying();
+            SweepHitbox(lastPos, p);
+            lastPos = p;
+            RingWhileFlying(dt);
+        }
+
+        static Vector3 Bezier(Vector3 a, Vector3 b, Vector3 c, float t)
+        {
+            float s = 1f - t;
+            return s * s * a + 2f * s * t * b + t * t * c;
+        }
+
+        // 回旋擲刃時判定的攻擊方是刀自己（格擋方向、擊退以刀為來源），並排除 Boss 自己；平常是 Boss 根物件
+        void UseOwnerAsAttacker(bool boomerang)
+        {
+            if (hitbox == null) return;
+            if (boomerang)
+            {
+                hitbox.SetAttacker(transform);
+                hitbox.Filter = col => owner == null || !col.transform.IsChildOf(owner);
+            }
+            else
+            {
+                if (owner != null) hitbox.SetAttacker(owner);
+                hitbox.Filter = null;
             }
         }
 
@@ -210,7 +366,7 @@ namespace BossFight.Boss
             if (disc != null)
             {
                 disc.GetPropertyBlock(block);
-                block.SetColor(BaseColorId, discColor);
+                block.SetColor(BaseColorId, Current == State.Boomerang ? boomerangDiscColor : discColor);
                 disc.SetPropertyBlock(block);
             }
         }

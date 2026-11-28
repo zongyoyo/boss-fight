@@ -21,6 +21,12 @@ namespace BossFight.Cutscene
         FlowerBurrow,
         /// <summary>序章開場：中央土堆動一下（菊花還藏在土裡）。</summary>
         MoundPeek,
+        /// <summary>狂戰貓轉階段（T43）：瞳孔縮成細線。</summary>
+        BerserkerPupils,
+        /// <summary>狂戰貓轉階段：全身炸毛、仰天咆哮、推開玩家。</summary>
+        BerserkerRoar,
+        /// <summary>狂戰貓轉階段：刀身裂紋透出暗紅光。</summary>
+        BerserkerBladeGlow,
     }
 
     /// <summary>Timeline 標記：播到時把 kind 交給 CutsceneDirector.OnCue。</summary>

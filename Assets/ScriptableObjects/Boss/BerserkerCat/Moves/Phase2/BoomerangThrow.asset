@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a8fd6eb971091334a897842954d00a09, type: 3}
+  m_Name: BoomerangThrow
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.Moves.BerserkerCatBoomerangData
+  displayName: "\u56DE\u65CB\u64F2\u5203"
+  phase: 2
+  minDistance: 0
+  maxDistance: Infinity
+  cooldown: 0
+  weight: 0
+  distanceWeights: 0
+  nearDistance: 0
+  nearWeight: 0
+  farWeight: 0
+  telegraphTime: 0.5
+  recoveryTime: 0.3
+  damage: 0
+  canBlock: 1
+  canParry: 1
+  startStances: 0300000002000000
+  endStance: 2
+  countsTowardCombo: 1
+  swordUse: 0
+  damageMultiplier: 1
+  blockImbalance: 10
+  phaseScaling: 0
+  recoveryIsPunishWindow: 0
+  bonusMoveIfBlocked: {fileID: 0}
+  bonusWeightIfBlocked: 0
+  tauntIfLaunched: 0
+  dizzyIfNoFollowUp: 0
+  leanTime: 0.25
+  outTime: 0.75
+  returnTime: 0.75
+  maxRange: 9
+  overshoot: 2.7
+  sideOffset: 1.8
+  returnCurve: 2
+  flightHeight: 1.3
+  wallMargin: 0.8
+  returnWarning: 0.3
+  hitRadius: 0.9
+  hitHeight: 2.4
+  reaction: 2
+  approachSpeed: 1.2
+  approachStopGap: 1

@@ -138,7 +138,7 @@ namespace BossFight.Boss.Moves
             CloseHit();
             if (index >= StrikeCount - 1) return true;
             index++;
-            StartWindup(index == 1 ? Claw.secondWindup : Claw.pounceWindup, true);
+            StartWindup(Windup(index == 1 ? Claw.secondWindup : Claw.pounceWindup), true);
             return false;
         }
 

@@ -18,11 +18,18 @@ namespace BossFight.Boss.Moves
         BerserkerCatHorizontalSlashData SpinData => Data as BerserkerCatHorizontalSlashData;
 
         float sparkTimer;
+        int turns = 1, ringsShown;
 
+        /// <summary>這一次轉幾圈（預兆開始時決定，T43）。</summary>
+        public int Turns => turns;
+        protected override float SwingDuration => Sword.swingTime * Mathf.Max(1, turns);
         protected override BossImpactKind SwingImpact => BossImpactKind.BerserkerSpin;
 
         protected override void OnTelegraphStart()
         {
+            var d = SpinData;
+            turns = Mathf.Max(1, d.turns);
+            if (Boss.PhaseIndex + 1 >= d.extraTurnPhase && Random.value < d.extraTurnChance) turns = Mathf.Max(turns, d.extraTurns);
             base.OnTelegraphStart();
             sparkTimer = 0f;
             Impact(BossImpactKind.BerserkerScrape, OnGround(Poser.SwordTip));
@@ -39,7 +46,21 @@ namespace BossFight.Boss.Moves
         protected override void StartSwing()
         {
             Poser.Swing(followPose, Sword.swingTime * 0.25f);
-            Poser.Spin(Sword.swingTime, SpinData.turns);
+            Poser.Spin(SwingDuration, turns);
+            ringsShown = 1;
+        }
+
+        // 轉第 2 圈起每圈再放一次環狀刀光與衝擊（判定是同一個窗，同一個目標只打一次）
+        protected override void OnActiveTick(float dt)
+        {
+            int due = Mathf.Min(turns, Mathf.FloorToInt(Timer / Mathf.Max(0.01f, Sword.swingTime)) + 1);
+            while (ringsShown < due)
+            {
+                ringsShown++;
+                Vector3 origin = OnGround(Boss.transform.position);
+                SpawnSlashFx(origin, Flat(Boss.transform.forward).normalized);
+                Impact(SwingImpact, origin + Vector3.up * slashHeight);
+            }
         }
 
         protected override void SpawnSlashFx(Vector3 origin, Vector3 forward)

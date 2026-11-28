@@ -56,6 +56,8 @@ namespace BossFight.Boss
             Stunned,
             /// <summary>理毛嘲諷（命中擊飛之後，T39）。</summary>
             Taunting,
+            /// <summary>轉太多圈頭暈搖晃（狂嵐旋斬沒派生，T43）：懲罰窗口，結束回到無。</summary>
+            Dizzy,
         }
 
         /// <summary>這次抽選的一個候選（Debug 面板顯示）。</summary>
@@ -88,7 +90,11 @@ namespace BossFight.Boss
         public Activity CurrentActivity { get; private set; }
         /// <summary>進入目前架式後在架式裡等了幾秒（出招期間不算）。</summary>
         public float HoldTime { get; private set; }
-        public float HoldLimit => data != null ? data.HoldLimit(Stance) : 0f;
+        /// <summary>目前架式的維持上限（秒），第二階段乘上 BossPhaseData.holdScale（T43）。</summary>
+        public float HoldLimit => data != null ? ScaleHold(data.HoldLimit(Stance)) : 0f;
+        /// <summary>收刀、拔刀的時間（秒），第二階段乘上 BossPhaseData.recoveryScale（不低於 recoveryFloor，T43）。</summary>
+        public float SheathTime => data != null ? ScaleRecovery(data.sheathTime) : 0f;
+        public float PullOutTime => data != null ? ScaleRecovery(data.pullOutTime) : 0f;
         /// <summary>這一次連段已經出的攻擊招數。</summary>
         public int ComboCount { get; private set; }
         public int ComboLimit => data != null ? data.ComboLimit(boss != null ? boss.PhaseIndex : 0) : 0;
@@ -118,7 +124,7 @@ namespace BossFight.Boss
         /// 選擇器這邊的懲罰窗口（T42，企劃書各招的「懲罰窗口」）：收刀 sheathTime 秒、拔刀 pullOutTime 秒。
         /// 不派生的等待、落地 0.5 秒、理毛、踱步都不算（使用者決定）；招式後搖的窗口由招式自己宣告（BossMove.InPunishWindow）。
         /// </summary>
-        public bool InPunishWindow => CurrentActivity == Activity.Sheathing || CurrentActivity == Activity.PullingOut;
+        public bool InPunishWindow => CurrentActivity == Activity.Sheathing || CurrentActivity == Activity.PullingOut || CurrentActivity == Activity.Dizzy;
 
         BossController boss;
         readonly List<CandidateView> candidates = new List<CandidateView>();
@@ -133,6 +139,7 @@ namespace BossFight.Boss
         // 派生（T39）：這一招的命中結果、下一次抽選的加權、命中擊飛後的理毛或收刀
         bool moveBlocked, moveLaunched, launchFollowUp;
         BerserkerCatMoveData pendingBonusMove, activeBonusMove;
+        float pendingDizzy, activeDizzy; // 上一招沒派生時要頭暈搖晃幾秒（狂嵐旋斬，T43）
         float pendingBonusWeight, activeBonusWeight;
         string pendingBonusReason, activeBonusReason;
 
@@ -186,10 +193,15 @@ namespace BossFight.Boss
                     break;
                 case Activity.Sheathing:
                     boss.FaceTarget(dt);
-                    if (ActivityTime >= data.sheathTime) EnterStance(BerserkerCatStance.None, "收刀");
+                    if (ActivityTime >= SheathTime) EnterStance(BerserkerCatStance.None, "收刀");
                     return false;
                 case Activity.PullingOut:
-                    if (ActivityTime >= data.pullOutTime) EnterStance(BerserkerCatStance.RightBack, "拔刀");
+                    if (ActivityTime >= PullOutTime) EnterStance(BerserkerCatStance.RightBack, "拔刀");
+                    return false;
+                case Activity.Dizzy:
+                    if (ActivityTime < ActivityDuration) return false;
+                    if (poser != null) poser.ClearMovePose();
+                    EnterStance(BerserkerCatStance.None, "頭暈搖晃");
                     return false;
                 case Activity.Taunting:
                     if (ActivityTime < ActivityDuration) return false;
@@ -240,6 +252,10 @@ namespace BossFight.Boss
                 return false;
             }
 
+            // 沒派生的頭暈（狂嵐旋斬）只看這一次抽選
+            activeDizzy = pendingDizzy;
+            pendingDizzy = 0f;
+
             // 命中擊飛：不接攻擊，理毛嘲諷或收刀
             if (launchFollowUp)
             {
@@ -253,7 +269,7 @@ namespace BossFight.Boss
                 else
                 {
                     LastChoice = "命中擊飛，收刀";
-                    SetActivity(Activity.Sheathing, data.sheathTime);
+                    SetActivity(Activity.Sheathing, SheathTime);
                     if (poser != null) poser.SetStance(BerserkerCatStance.None);
                 }
                 return false;
@@ -271,6 +287,7 @@ namespace BossFight.Boss
             {
                 // 達上限：必定收刀（落地先拔刀）；丟出照常取刀、不計入上限
                 if (Stance == BerserkerCatStance.Thrown) return Retrieve(gap, "連段達上限，取刀", out move, out candidateCount);
+                if (StartDizzy("連段達上限")) return false;
                 LastChoice = $"連段達上限，{BerserkerCatText.Timeout(TimeoutOf(entry))}";
                 SetActivity(Activity.Holding, 0f);
                 return false;
@@ -331,6 +348,11 @@ namespace BossFight.Boss
         {
             note = "";
             if (c.weight <= 0f) return 0f;
+            if (boss.PhaseIndex + 1 < c.minPhase)
+            {
+                note = $"第{c.minPhase}階段才有";
+                return 0f;
+            }
             switch (c.kind)
             {
                 case BerserkerCatChoiceKind.Move:
@@ -365,8 +387,15 @@ namespace BossFight.Boss
                 case BerserkerCatChoiceKind.Hold:
                 {
                     float bonus = data.holdBonusPerMove * Mathf.Max(0, ComboCount - 1);
-                    if (bonus > 0f) note = $"+{bonus:0.#}（連段 {ComboCount}）";
-                    return c.weight + bonus;
+                    float baseWeight = c.weight;
+                    float scale = entry != null && entry.holdWeightScaled && boss.Phase != null ? boss.Phase.holdWeightScale : 1f;
+                    if (!Mathf.Approximately(scale, 1f))
+                    {
+                        baseWeight *= scale;
+                        note = $"×{scale:0.##}（階段）";
+                    }
+                    if (bonus > 0f) note += (note.Length > 0 ? " " : "") + $"+{bonus:0.#}（連段 {ComboCount}）";
+                    return baseWeight + bonus;
                 }
                 case BerserkerCatChoiceKind.Retrieve:
                     return ResolveRetrieve() != null ? c.weight : 0f;
@@ -386,6 +415,7 @@ namespace BossFight.Boss
                     SetActivity(Activity.Attacking, 0f);
                     return move != null;
                 case BerserkerCatChoiceKind.Hold:
+                    if (StartDizzy("不派生")) return false;
                     LastChoice = $"不派生（{BerserkerCatText.Timeout(TimeoutOf(entry))}）";
                     SetActivity(Activity.Holding, 0f);
                     return false;
@@ -411,6 +441,21 @@ namespace BossFight.Boss
             return false;
         }
 
+        // 上一招（狂嵐旋斬）沒派生：頭暈搖晃取代「維持 → 收刀」，搖完回到無（T43）
+        bool StartDizzy(string reason)
+        {
+            if (activeDizzy <= 0f) return false;
+            float time = activeDizzy;
+            activeDizzy = 0f;
+            LastChoice = $"{reason}，頭暈搖晃";
+            SetActivity(Activity.Dizzy, time);
+            if (poser != null) poser.SetMovePose(BerserkerCatMovePose.Stumble);
+            return true;
+        }
+
+        float ScaleHold(float seconds) => boss != null && boss.Phase != null ? boss.Phase.ScaleHold(seconds) : seconds;
+        float ScaleRecovery(float seconds) => boss != null && boss.Phase != null ? boss.Phase.ScaleRecovery(seconds) : seconds;
+
         // 維持上限到了（或選了收刀／不派生）：照這個架式的超時處理
         bool Timeout(float gap, out BossMove move, out int candidateCount)
         {
@@ -419,7 +464,7 @@ namespace BossFight.Boss
             switch (TimeoutOf(data.Entry(Stance)))
             {
                 case BerserkerCatTimeout.PullOut:
-                    SetActivity(Activity.PullingOut, data.pullOutTime);
+                    SetActivity(Activity.PullingOut, PullOutTime);
                     return false;
                 case BerserkerCatTimeout.Retrieve:
                     return Retrieve(gap, "超時，取刀", out move, out candidateCount);
@@ -427,7 +472,7 @@ namespace BossFight.Boss
                     SetActivity(Activity.Choosing, 0f);
                     return false;
                 default:
-                    SetActivity(Activity.Sheathing, data.sheathTime);
+                    SetActivity(Activity.Sheathing, SheathTime);
                     if (poser != null) poser.SetStance(BerserkerCatStance.None); // 收刀的動作：刀慢慢放回身側
                     return false;
             }
@@ -526,6 +571,7 @@ namespace BossFight.Boss
             // 派生：被格擋 → 下一次抽選加權；命中擊飛 → 理毛或收刀（取代下一次抽選）
             LastMoveBlocked = moveBlocked;
             LastMoveLaunched = moveLaunched;
+            pendingDizzy = d.dizzyIfNoFollowUp;
             if (moveLaunched && d.tauntIfLaunched) launchFollowUp = true;
             else if (moveBlocked && d.bonusMoveIfBlocked != null)
             {
@@ -562,6 +608,7 @@ namespace BossFight.Boss
         void ClearDerivation()
         {
             launchFollowUp = false;
+            pendingDizzy = activeDizzy = 0f;
             pendingBonusMove = activeBonusMove = null;
         }
 

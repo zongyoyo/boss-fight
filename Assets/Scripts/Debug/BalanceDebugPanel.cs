@@ -446,6 +446,17 @@ namespace BossFight.DebugTools
                     AddKnob(p, "頭暈時間 (s)", phase, nameof(BossPhaseData.stunDuration), 0f, 8f, 0.1f);
                     AddKnob(p, "失衡衰減速度 (/s，0 = 用 Boss 的)", phase, nameof(BossPhaseData.imbalanceDecayRateOverride), 0f, 40f, 0.5f);
                     AddKnob(p, "走位逾時 (s)", phase, nameof(BossPhaseData.repositionTimeout), 0f, 10f, 0.5f);
+                    if (FindClone<BerserkerCatStanceData>() != null)
+                    {
+                        // T43：狂戰貓的階段倍率（只有狂戰貓讀）
+                        AddKnob(p, "轉階段清空失衡（0／1）", phase, nameof(BossPhaseData.resetImbalanceOnTransition), 0f, 1f, 1f);
+                        AddKnob(p, "前搖倍率", phase, nameof(BossPhaseData.windupScale), 0.1f, 2f, 0.05f);
+                        AddKnob(p, "前搖下限 (s)", phase, nameof(BossPhaseData.windupFloor), 0f, 1f, 0.01f);
+                        AddKnob(p, "架式維持倍率", phase, nameof(BossPhaseData.holdScale), 0.1f, 2f, 0.05f);
+                        AddKnob(p, "後搖倍率", phase, nameof(BossPhaseData.recoveryScale), 0.1f, 2f, 0.05f);
+                        AddKnob(p, "後搖下限 (s)", phase, nameof(BossPhaseData.recoveryFloor), 0f, 2f, 0.05f);
+                        AddKnob(p, "收刀／拔刀權重倍率（右後、落地）", phase, nameof(BossPhaseData.holdWeightScale), 0f, 2f, 0.05f);
+                    }
                 }
             }
 
@@ -484,6 +495,11 @@ namespace BossFight.DebugTools
                     AddKnob(im, "懲罰窗口 重擊 +", catData, nameof(BerserkerCatData.punishHeavyImbalance), 0f, 80f, 0.5f);
                     AddKnob(im, "盾反倍率（× 被格擋失衡值）", catData, nameof(BerserkerCatData.parryImbalanceMultiplier), 0f, 4f, 0.05f);
                     AddKnob(im, "刀不在手上倍率", catData, nameof(BerserkerCatData.unarmedImbalanceMultiplier), 0f, 3f, 0.05f);
+                    var tr = new Section { title = "轉階段（狂戰貓，T43）" };
+                    sections[2].Add(tr);
+                    AddKnob(tr, "咆哮推開半徑 (m)", catData, nameof(BerserkerCatData.transitionPushRadius), 0f, 8f, 0.1f);
+                    AddKnob(tr, "推開判定 (s)", catData, nameof(BerserkerCatData.transitionPushTime), 0.01f, 1f, 0.01f);
+                    AddKnob(tr, "推開反應（3 大）", catData, nameof(BerserkerCatData.transitionPushReaction), 0f, 6f, 1f);
                 }
             }
 
@@ -576,6 +592,9 @@ namespace BossFight.DebugTools
             AddKnob(m, "傷害倍率（× 基準傷害）", d, nameof(BerserkerCatMoveData.damageMultiplier), 0f, 5f, 0.05f);
             AddKnob(m, "被格擋失衡值", d, nameof(BerserkerCatMoveData.blockImbalance), 0f, 60f, 1f);
             AddKnob(m, "後搖是懲罰窗口（0／1）", d, nameof(BerserkerCatMoveData.recoveryIsPunishWindow), 0f, 1f, 1f);
+            AddKnob(m, "套用階段倍率（0／1）", d, nameof(BerserkerCatMoveData.phaseScaling), 0f, 1f, 1f);
+            if (d.dizzyIfNoFollowUp > 0f)
+                AddKnob(m, "沒派生時頭暈搖晃 (s)", d, nameof(BerserkerCatMoveData.dizzyIfNoFollowUp), 0f, 3f, 0.05f);
             if (d.bonusMoveIfBlocked != null)
                 AddKnob(m, $"被格擋後{d.bonusMoveIfBlocked.displayName} +", d, nameof(BerserkerCatMoveData.bonusWeightIfBlocked), 0f, 100f, 1f);
             switch (d)
@@ -606,11 +625,16 @@ namespace BossFight.DebugTools
                         AddKnob(m, "慢動作 (s)", up, nameof(BerserkerCatUpswingData.slowMotionTime), 0f, 1f, 0.05f);
                     }
                     if (sword is BerserkerCatHorizontalSlashData spin)
+                    {
                         AddKnob(m, "圈數", spin, nameof(BerserkerCatHorizontalSlashData.turns), 1f, 3f, 1f);
+                        AddKnob(m, "第二階段多轉的機率", spin, nameof(BerserkerCatHorizontalSlashData.extraTurnChance), 0f, 1f, 0.05f);
+                        AddKnob(m, "多轉時的圈數", spin, nameof(BerserkerCatHorizontalSlashData.extraTurns), 1f, 4f, 1f);
+                    }
                     break;
                 // T40：跳斬、擲刃、取刀技（預兆在後面共通的「預兆」：跳斬 = 起跳＋停頓＋劈砍、拔刃斬 = 握柄停頓、瞬刃劍氣 = 消失＋停頓）
                 case BerserkerCatJumpSlashData jump:
                     AddKnob(m, "落點跟著玩家 (s)", jump, nameof(BerserkerCatJumpSlashData.trackTime), 0f, 3f, 0.05f);
+                    AddKnob(m, "連續跳斬第二次跟著玩家 (s)", jump, nameof(BerserkerCatJumpSlashData.chainTrackTime), 0f, 3f, 0.05f);
                     AddKnob(m, "起跳 (s)", jump, nameof(BerserkerCatJumpSlashData.riseTime), 0.01f, 1f, 0.01f);
                     AddKnob(m, "劈砍 (s)", jump, nameof(BerserkerCatJumpSlashData.chopTime), 0.01f, 1f, 0.01f);
                     AddKnob(m, "落地判定 (s)", jump, nameof(BerserkerCatJumpSlashData.hitTime), 0.01f, 0.5f, 0.01f);
@@ -669,6 +693,37 @@ namespace BossFight.DebugTools
                     AddKnob(m, "踢開反應（3 大）", pounce, nameof(BerserkerCatPounceData.kickReaction), 0f, 6f, 1f);
                     AddKnob(m, "踢開後的後搖 (s)", pounce, nameof(BerserkerCatPounceData.pinnedRecovery), 0f, 3f, 0.05f);
                     AddKnob(m, "撲空滑行 (m)", pounce, nameof(BerserkerCatPounceData.whiffSlideDistance), 0f, 5f, 0.05f);
+                    break;
+                // T43：第二階段新招（共通的「預兆」= 回旋擲刃的後仰＋停頓、狂嵐旋斬的蓄力＋停頓；冷卻在共通欄位）
+                case BerserkerCatBoomerangData boom:
+                    AddKnob(m, "後仰 (s，其餘是停頓)", boom, nameof(BerserkerCatBoomerangData.leanTime), 0f, 2f, 0.05f);
+                    AddKnob(m, "去程 (s)", boom, nameof(BerserkerCatBoomerangData.outTime), 0.05f, 3f, 0.05f);
+                    AddKnob(m, "回程 (s)", boom, nameof(BerserkerCatBoomerangData.returnTime), 0.05f, 3f, 0.05f);
+                    AddKnob(m, "最遠 (m)", boom, nameof(BerserkerCatBoomerangData.maxRange), 0f, 16f, 0.1f);
+                    AddKnob(m, "折返點在玩家後方 (m)", boom, nameof(BerserkerCatBoomerangData.overshoot), 0f, 8f, 0.1f);
+                    AddKnob(m, "折返點偏旁邊 (m)", boom, nameof(BerserkerCatBoomerangData.sideOffset), 0f, 6f, 0.1f);
+                    AddKnob(m, "回程彎曲 (m)", boom, nameof(BerserkerCatBoomerangData.returnCurve), 0f, 6f, 0.1f);
+                    AddKnob(m, "回程前再預告 (s)", boom, nameof(BerserkerCatBoomerangData.returnWarning), 0f, 1f, 0.05f);
+                    AddKnob(m, "判定半徑 (m)", boom, nameof(BerserkerCatBoomerangData.hitRadius), 0.1f, 3f, 0.05f);
+                    AddKnob(m, "受擊反應（1 小 2 中 3 大 4 極大）", boom, nameof(BerserkerCatBoomerangData.reaction), 0f, 6f, 1f);
+                    AddKnob(m, "飛行時逼近速度 (m/s)", boom, nameof(BerserkerCatBoomerangData.approachSpeed), 0f, 6f, 0.1f);
+                    break;
+                case BerserkerCatWhirlwindData whirl:
+                    AddKnob(m, "蓄力 (s，其餘是停頓)", whirl, nameof(BerserkerCatWhirlwindData.chargeTime), 0f, 2f, 0.05f);
+                    AddKnob(m, "圈數", whirl, nameof(BerserkerCatWhirlwindData.spinCount), 1f, 6f, 1f);
+                    AddKnob(m, "每圈 (s)", whirl, nameof(BerserkerCatWhirlwindData.spinTime), 0.05f, 1f, 0.01f);
+                    AddKnob(m, "每圈推進 (m)", whirl, nameof(BerserkerCatWhirlwindData.spinAdvance), 0f, 4f, 0.05f);
+                    AddKnob(m, "每圈判定 (s，每圈最後)", whirl, nameof(BerserkerCatWhirlwindData.hitWindow), 0.01f, 0.5f, 0.01f);
+                    AddKnob(m, "每圈半徑 (m)", whirl, nameof(BerserkerCatWhirlwindData.spinRadius), 0f, 6f, 0.05f);
+                    AddKnob(m, "轉向速度 (度/s)", whirl, nameof(BerserkerCatWhirlwindData.turnSpeed), 0f, 360f, 5f);
+                    AddKnob(m, "每圈反應（2 中）", whirl, nameof(BerserkerCatWhirlwindData.spinReaction), 0f, 6f, 1f);
+                    AddKnob(m, "每圈格擋推開 (m)", whirl, nameof(BerserkerCatWhirlwindData.blockPushDistance), 0f, 4f, 0.05f);
+                    AddKnob(m, "收尾上撩 (s)", whirl, nameof(BerserkerCatWhirlwindData.finisherTime), 0.01f, 1f, 0.01f);
+                    AddKnob(m, "收尾半徑 (m)", whirl, nameof(BerserkerCatWhirlwindData.finisherReach), 0f, 8f, 0.05f);
+                    AddKnob(m, "收尾張角", whirl, nameof(BerserkerCatWhirlwindData.finisherArc), 0f, 360f, 5f);
+                    AddKnob(m, "收尾倍率", whirl, nameof(BerserkerCatWhirlwindData.finisherMultiplier), 0f, 5f, 0.05f);
+                    AddKnob(m, "收尾被格擋失衡值", whirl, nameof(BerserkerCatWhirlwindData.finisherImbalance), 0f, 60f, 1f);
+                    AddKnob(m, "收尾反應（4 極大）", whirl, nameof(BerserkerCatWhirlwindData.finisherReaction), 0f, 6f, 1f);
                     break;
                 case BerserkerCatRoarData roar:
                     AddKnob(m, "甩頭起身 (s，其餘是停頓)", roar, nameof(BerserkerCatRoarData.riseTime), 0f, 2f, 0.05f);

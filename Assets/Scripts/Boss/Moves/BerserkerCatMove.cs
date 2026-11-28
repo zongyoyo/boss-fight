@@ -37,6 +37,29 @@ namespace BossFight.Boss.Moves
         /// <summary>這一次的後搖算不算懲罰窗口（預設照資料）。</summary>
         protected virtual bool RecoveryIsPunishWindow => CatData != null && CatData.recoveryIsPunishWindow;
 
+        // ---------- 階段倍率（T43） ----------
+
+        bool PhaseScaled => CatData != null && CatData.phaseScaling && Boss != null && Boss.Phase != null;
+        /// <summary>簡單模式的預兆加值（加在階段倍率之後）。</summary>
+        protected float TelegraphBonus => Boss != null ? Boss.Difficulty.telegraphBonus : 0f;
+
+        /// <summary>一段前搖（秒）套上目前階段的倍率（第二階段 × 0.8，不低於 0.2）；資料關掉 phaseScaling 時不變。</summary>
+        protected float Windup(float seconds) => PhaseScaled ? Boss.Phase.ScaleWindup(seconds) : seconds;
+
+        /// <summary>一段後搖或懲罰窗口（秒）套上目前階段的倍率（第二階段 × 0.75，不低於 0.5）。</summary>
+        protected float Recovery(float seconds) => PhaseScaled ? Boss.Phase.ScaleRecovery(seconds) : seconds;
+
+        /// <summary>預兆分成兩段（前 first 秒是動作、其餘是停頓）時各自套倍率再加上簡單模式的加值。</summary>
+        protected float SplitTelegraph(float first)
+        {
+            float total = Data.telegraphTime;
+            first = Mathf.Clamp(first, 0f, total);
+            return Windup(first) + Windup(total - first) + TelegraphBonus;
+        }
+
+        public override float TelegraphTime => Windup(Data.telegraphTime) + TelegraphBonus;
+        public override float RecoveryTime => Recovery(Data.recoveryTime);
+
         /// <summary>目前的架式（沒有選擇器時當成無）。</summary>
         protected BerserkerCatStance CurrentStance => selector != null ? selector.Stance : BerserkerCatStance.None;
 

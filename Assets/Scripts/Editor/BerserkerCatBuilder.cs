@@ -5,12 +5,16 @@ using BossFight.Boss;
 using BossFight.Boss.Moves;
 using BossFight.Cameras;
 using BossFight.Core;
+using BossFight.Cutscene;
 using BossFight.Hazards;
 using BossFight.Progression;
 using BossFight.UI;
+using Unity.Cinemachine;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Playables;
+using UnityEngine.Timeline;
 
 namespace BossFight.EditorTools
 {
@@ -31,6 +35,10 @@ namespace BossFight.EditorTools
     ///    Boss 根物件的 BerserkerCatMoveSelector 接到 BossController.moveSelector，Moves 底下一招一個 BerserkerCatPlaceholderMove。
     ///    T39 起持刀招式、T40 跳斬／擲刃／取刀技、T41 貓爪連擊與飛撲壓制換成真招式（GetOrMigrate 換掉假招式資產的類別，GUID 不變），之後只剩怒吼是假招式。
     ///    建好後檢查權重表：每個候選招式的啟動架式都要包含它所在的架式（企劃書的轉換表）。
+    /// 5. 第二階段（T43）：Phase2 寫入階段倍率（前搖 × 0.8、維持 × 0.7、後搖 × 0.75、收刀／拔刀權重減半）與「轉階段清空失衡」（只套一次）；
+    ///    `Moves/Phase2/` 的回旋擲刃與狂嵐旋斬（只在不存在時建立），跳斬加上從落地啟動；權重表補上第二階段的候選（只補一次）；
+    ///    模型加第二階段外觀（毛刺、細瞳、刀身裂紋，預設關著）與 BerserkerCatTransition（外觀切換、跪地、咆哮推開）；
+    ///    場景加轉階段演出（BerserkerCatTransitionCutscene：CutsceneDirector、鏡頭組、`Timelines/BerserkerCat/Transition.playable` 只在不存在時建立）與跳過提示，接到 BattleManager。
     /// Build Arena 會在複製完序章場景後接著跑這裡（BuildInScene）。從選單跑時，目前不是狂戰貓場景就先存好再打開它。
     /// 外觀尺寸、顏色都是純視覺參數；玩法尺寸（碰撞、構圖）讀 BerserkerCatData。
     /// </summary>
@@ -49,6 +57,14 @@ namespace BossFight.EditorTools
         const string ArenaPath = AssetDir + "/Arena.asset";
         const string StancesPath = AssetDir + "/Stances.asset";
         const string MoveDir = AssetDir + "/Moves/Phase1";
+        const string Move2Dir = AssetDir + "/Moves/Phase2";
+        const string TransitionName = "BerserkerCatTransitionCutscene";
+        const string TransitionPromptName = "BerserkerCatSkipPrompt";
+        const string TransitionTimelinePath = "Assets/Timelines/BerserkerCat/Transition.playable";
+        const string CutsceneSettingsPath = "Assets/ScriptableObjects/Cutscene/IntroCutsceneSettings.asset";
+        // 轉階段演出（T43）的鏡頭名稱（Cinemachine 片段用同樣的名稱對應）與 Timeline 長度
+        const string ShotKneel = "BC Kneel", ShotFace = "BC Face", ShotRoar = "BC Roar", ShotBlade = "BC Blade";
+        const double TransitionDuration = 4.6;
         const string GuardianArenaPath = "Assets/ScriptableObjects/Boss/Guardian/Arena.asset";
         public const string BattleSettingsPath = "Assets/ScriptableObjects/Battle/BerserkerCatBattle.asset";
         public const string BattleUIDataPath = "Assets/ScriptableObjects/UI/BerserkerCatBattleUI.asset";
@@ -67,7 +83,7 @@ namespace BossFight.EditorTools
 
         struct Mats
         {
-            public Material fur, furLight, dark, earInner, scar, eye, metal, metalDark, brass, cloth, wrap, steel, steelDark, gold;
+            public Material fur, furLight, dark, earInner, scar, eye, metal, metalDark, brass, cloth, wrap, steel, steelDark, gold, pupil, crack;
         }
 
         [MenuItem("Tools/Berserker Cat/Build Boss")]
@@ -130,6 +146,8 @@ namespace BossFight.EditorTools
             DaoDunDogBuilder.SetReference(battle, "bossHealth", boss.GetComponent<BossHealth>());
             DaoDunDogBuilder.SetReference(battle, "cameraController", Object.FindAnyObjectByType<CameraController>());
             DaoDunDogBuilder.SetReference(battle, "audioManager", Object.FindAnyObjectByType<AudioManager>(FindObjectsInactive.Include));
+            var transition = BuildTransitionCutscene(boss); // 轉階段演出（T43）：BattleManager 播完才套用第二階段
+            if (transition != null) DaoDunDogBuilder.SetReference(battle, "transition", transition);
 
             DebugToolsBuilder.Wire(); // DebugTools：BossDebugTools、F12、玩家狀態、F8–F10 架式；DeveloperMode
             // 戰鬥 UI 與 ESC 選單（BossArena 版：場景裡有 BattleManager），也會重接 SceneFlow、暫停、難度、PlayerSpawner 與 F12
@@ -169,6 +187,7 @@ namespace BossFight.EditorTools
                 SetPhase(p, "第二階段「狂戰」", 1200f, 2, 2f, 0.5f, 1f, 130f);
                 p.imbalanceDecayRateOverride = 15f; // 企劃書「失衡與暈眩」：第二階段每秒 −15（T42）
             });
+            UpgradePhase2(phase2);
             return GetOrCreate<BossStats>(StatsPath, s =>
             {
                 s.maxHealth = 2400f;
@@ -178,6 +197,22 @@ namespace BossFight.EditorTools
                 s.stunDamageMultiplier = 2f;
                 s.phases = new[] { phase1, phase2 };
             });
+        }
+
+        // 企劃書「階段設計」（T43）：轉階段清空失衡；前搖 × 0.8（不低於 0.2）、架式維持 × 0.7、後搖與懲罰窗口 × 0.75（不低於 0.5）、右後與落地的收刀／拔刀權重減半。
+        // 只套一次（resetImbalanceOnTransition 已經打開就不動，之後在資產調）；transitionTime 2 秒留著當沒接演出時的備用
+        static void UpgradePhase2(BossPhaseData p)
+        {
+            if (p.resetImbalanceOnTransition) return;
+            p.resetImbalanceOnTransition = true;
+            p.windupScale = 0.8f;
+            p.windupFloor = 0.2f;
+            p.holdScale = 0.7f;
+            p.recoveryScale = 0.75f;
+            p.recoveryFloor = 0.5f;
+            p.holdWeightScale = 0.5f;
+            EditorUtility.SetDirty(p);
+            Debug.Log("[BerserkerCat] 第二階段寫入 T43 的階段倍率與轉階段清空失衡");
         }
 
         static void SetPhase(BossPhaseData p, string label, float threshold, int pool, float transition, float intervalMin, float intervalMax, float imbalanceMax)
@@ -349,6 +384,17 @@ namespace BossFight.EditorTools
                 }));
             }
 
+            // T43：第二階段新招（只在不存在時建立）；跳斬第二階段也能從落地啟動（連續跳斬），不套階段倍率（鎖定時間不變）
+            list.Add(GetOrCreate<BerserkerCatBoomerangData>($"{Move2Dir}/BoomerangThrow.asset", InitBoomerang));
+            list.Add(GetOrCreate<BerserkerCatWhirlwindData>($"{Move2Dir}/Whirlwind.asset", InitWhirlwind));
+            var jumpSlash = list.Find(d => d.name == "JumpSlash");
+            if (jumpSlash != null && !jumpSlash.StartsFrom(BerserkerCatStance.Landed))
+            {
+                jumpSlash.startStances = S(BerserkerCatStance.Overhead, BerserkerCatStance.Landed);
+                jumpSlash.phaseScaling = false;
+                EditorUtility.SetDirty(jumpSlash);
+            }
+
             // 上斬被格擋 → 跳斬權重 +20；只在還沒接的時候接（跳斬剛換過類別時記憶體裡的引用讀起來是 null，這裡也會接回來）
             var upswing = list.Find(d => d.name == "Upswing");
             var jump = list.Find(d => d.name == "JumpSlash");
@@ -458,6 +504,9 @@ namespace BossFight.EditorTools
             d.hitHeight = 3f;
             d.landOffset = 1.6f;
             d.reaction = HitReaction.Heavy;
+            d.chainTrackTime = 0.4f; // T43：連續跳斬的第二次追蹤 0.4、鎖定不變
+            d.startStances = S(BerserkerCatStance.Overhead, BerserkerCatStance.Landed);
+            d.phaseScaling = false;
         }
 
         // 擲刃：（中）後仰 0.45 ＋（小）停頓 0.25 →（快）擲出；每秒 18 m、最遠 7.2 m；被格擋插在玩家前方 1.8 m；中；1.2 倍；失衡 15；後仰回正 0.5
@@ -543,6 +592,61 @@ namespace BossFight.EditorTools
             d.pinnedRecovery = 0.5f;
             d.whiffSlideDistance = 1.5f;
             d.recoveryIsPunishWindow = true; // 撲空滑行 1.0 是懲罰窗口（撲中踢開後不算，T42）
+        }
+
+        // 回旋擲刃（T43）：（快）後仰 0.25 →（小）停頓 0.25 →（快）擲出，去 0.75、回 0.75；每段 1.0 倍、中、失衡 10；接刀後 0.3；第二階段、不套階段倍率
+        static void InitBoomerang(BerserkerCatBoomerangData d)
+        {
+            var sp = Spec("BoomerangThrow", "回旋擲刃", S(BerserkerCatStance.Overhead, BerserkerCatStance.RightBack), BerserkerCatStance.RightBack, 0.5f, 1.5f, 0.3f);
+            InitCommon(d, sp, 0.5f, 0.3f, 1f, 10f);
+            d.phase = 2;
+            d.phaseScaling = false;
+            d.leanTime = 0.25f;
+            d.outTime = 0.75f;
+            d.returnTime = 0.75f;
+            d.maxRange = 9f;
+            d.overshoot = 2.7f;
+            d.sideOffset = 1.8f;
+            d.returnCurve = 2f;
+            d.flightHeight = 1.3f;
+            d.wallMargin = 0.8f;
+            d.returnWarning = 0.3f;
+            d.hitRadius = 0.9f;
+            d.hitHeight = 2.4f;
+            d.reaction = HitReaction.Medium;
+            d.approachSpeed = 1.2f;
+            d.approachStopGap = 1f;
+        }
+
+        // 狂嵐旋斬（T43）：（中）蓄力 0.45 →（小）停頓 0.25 → 旋轉 3 圈（每圈 0.35、推進 1.35、半徑 2.4、0.8 倍、中、格擋只推 0.45、失衡 8）
+        // →（快）上撩收尾（3.8 m、60°、1.6 倍、極大、失衡 20）；冷卻 20；沒派生時頭暈搖晃 1.2；命中擊飛照上斬改理毛或收刀；第二階段、不套階段倍率
+        static void InitWhirlwind(BerserkerCatWhirlwindData d)
+        {
+            var sp = Spec("Whirlwind", "狂嵐旋斬", S(BerserkerCatStance.Landed, BerserkerCatStance.RightBack), BerserkerCatStance.Overhead, 0.7f, 1.17f, 0.3f);
+            InitCommon(d, sp, 0.7f, 0.3f, 0.8f, 8f);
+            d.phase = 2;
+            d.phaseScaling = false;
+            d.cooldown = 20f;
+            d.chargeTime = 0.45f;
+            d.sparkInterval = 0.08f;
+            d.spinCount = 3;
+            d.spinTime = 0.35f;
+            d.spinAdvance = 1.35f;
+            d.hitWindow = 0.1f;
+            d.spinRadius = 2.4f;
+            d.hitHeight = 3f;
+            d.turnSpeed = 60f;
+            d.stopGap = 0.3f;
+            d.spinReaction = HitReaction.Medium;
+            d.blockPushDistance = 0.45f;
+            d.finisherTime = 0.12f;
+            d.finisherReach = 3.8f;
+            d.finisherArc = 60f;
+            d.finisherMultiplier = 1.6f;
+            d.finisherImbalance = 20f;
+            d.finisherReaction = HitReaction.Extreme;
+            d.dizzyIfNoFollowUp = 1.2f;
+            d.tauntIfLaunched = true;
         }
 
         // 怒吼：（中）甩頭起身 0.45 →（小）停頓 0.25 → 咆哮 1.0；半徑 3.6 m 內推開（大、傷害 0、不可格擋）；不累積失衡、不計入連段
@@ -652,7 +756,58 @@ namespace BossFight.EditorTools
                 stances.healPunishMove = m["Slash"];
                 EditorUtility.SetDirty(stances);
             }
+            UpgradeStancesPhase2(stances, m);
             return stances;
+        }
+
+        // 第二階段的候選（T43，計畫確認過的預設）：新招的資料 phase 是 2，第一階段自動排除；落地 → 跳斬是候選的 minPhase 2。
+        // 右後與落地的收刀／拔刀權重乘上階段的 holdWeightScale（第二階段 0.5）。表上已經有狂嵐旋斬就不動（之後在資產調）
+        static void UpgradeStancesPhase2(BerserkerCatStanceData stances, Dictionary<string, BerserkerCatMoveData> m)
+        {
+            if (!m.TryGetValue("Whirlwind", out var whirl) || !m.TryGetValue("BoomerangThrow", out var boomerang) || !m.TryGetValue("JumpSlash", out var jump)) return;
+            foreach (var e in stances.stances)
+            {
+                foreach (var list in new[] { e.near, e.mid, e.far })
+                {
+                    foreach (var c in list)
+                    {
+                        if (c != null && c.move == whirl) return;
+                    }
+                }
+            }
+            BerserkerCatCandidate Phase2(BerserkerCatMoveData d, float w) =>
+                new BerserkerCatCandidate { kind = BerserkerCatChoiceKind.Move, move = d, weight = w, minPhase = 2 };
+            BerserkerCatCandidate[] Add(BerserkerCatCandidate[] list, params BerserkerCatCandidate[] more)
+            {
+                var result = new List<BerserkerCatCandidate>(list);
+                result.AddRange(more);
+                return result.ToArray();
+            }
+            foreach (var e in stances.stances)
+            {
+                switch (e.stance)
+                {
+                    case BerserkerCatStance.RightBack:
+                        e.holdWeightScaled = true;
+                        e.near = Add(e.near, Phase2(whirl, 20f), Phase2(boomerang, 15f));
+                        e.mid = Add(e.mid, Phase2(boomerang, 25f), Phase2(whirl, 20f));
+                        e.far = Add(e.far, Phase2(boomerang, 40f));
+                        break;
+                    case BerserkerCatStance.Overhead:
+                        e.near = Add(e.near, Phase2(boomerang, 10f));
+                        e.mid = Add(e.mid, Phase2(boomerang, 20f));
+                        e.far = Add(e.far, Phase2(boomerang, 30f));
+                        break;
+                    case BerserkerCatStance.Landed:
+                        e.holdWeightScaled = true;
+                        e.near = Add(e.near, Phase2(whirl, 25f), Phase2(jump, 20f));
+                        e.mid = Add(e.mid, Phase2(jump, 40f), Phase2(whirl, 25f));
+                        e.far = Add(e.far, Phase2(jump, 50f), Phase2(whirl, 10f));
+                        break;
+                }
+            }
+            EditorUtility.SetDirty(stances);
+            Debug.Log("[BerserkerCat] 架式表補上第二階段的候選（回旋擲刃、狂嵐旋斬、落地 → 跳斬）");
         }
 
         /// <summary>權重表檢查：每個候選招式的啟動架式都要包含它所在的架式（企劃書的轉換表），取刀技要從丟出啟動。有錯寫 Console。</summary>
@@ -757,6 +912,18 @@ namespace BossFight.EditorTools
             DaoDunDogBuilder.SetReference(imbalanceRule, "data", data);
             DaoDunDogBuilder.SetReference(imbalanceRule, "selector", selector);
             DaoDunDogBuilder.SetReference(imbalanceRule, "fieldSword", fieldSword);
+            // 第二階段外觀與轉階段的動作（T43）：加在選擇器之後（轉階段時選擇器先換回無，這裡才跪地）
+            var transition = root.AddComponent<BerserkerCatTransition>();
+            DaoDunDogBuilder.SetReference(transition, "data", data);
+            DaoDunDogBuilder.SetReference(transition, "poser", poser);
+            DaoDunDogBuilder.SetReference(transition, "fieldSword", fieldSword);
+            var pushHitbox = HazardBuilder.AddHitbox(DaoDunDogBuilder.Node(root.transform, "TransitionPush", Vector3.zero).gameObject, hurtLayer);
+            DaoDunDogBuilder.SetReference(pushHitbox, "attacker", root.transform);
+            DaoDunDogBuilder.SetReference(transition, "pushHitbox", pushHitbox);
+            DaoDunDogBuilder.SetReference(transition, "wavePrefab", fx.roar);
+            DaoDunDogBuilder.SetReference(transition, "ringPrefab", LoadFx<TimedFx>(RingFxPath));
+            DaoDunDogBuilder.SetReference(transition, "dustPrefab", fx.dust);
+            DaoDunDogBuilder.SetReference(transition, "emberPrefab", LoadFx<TimedFx>(HitSparkPath));
 
             // 招式：一招一個子物件；T39 的持刀招式帶 Hitbox（以 Boss 根物件為攻擊方）與地面範圍，其他是 T37 的假招式
             var moves = new List<BossMove>();
@@ -868,6 +1035,8 @@ namespace BossFight.EditorTools
                 case BerserkerCatClawComboData _: move = go.AddComponent<BerserkerCatClawComboMove>(); break;
                 case BerserkerCatPounceData _: move = go.AddComponent<BerserkerCatPounceMove>(); break;
                 case BerserkerCatRoarData _: move = go.AddComponent<BerserkerCatRoarMove>(); break;
+                case BerserkerCatBoomerangData _: move = go.AddComponent<BerserkerCatBoomerangMove>(); break;
+                case BerserkerCatWhirlwindData _: move = go.AddComponent<BerserkerCatWhirlwindMove>(); break;
                 default: move = go.AddComponent<BerserkerCatPlaceholderMove>(); break;
             }
 
@@ -911,6 +1080,20 @@ namespace BossFight.EditorTools
                     so.FindProperty("afterimage").objectReferenceValue = parts.afterimage;
                     so.FindProperty("glowPrefab").objectReferenceValue = parts.fx.crackGlow;
                     so.FindProperty("wavePrefab").objectReferenceValue = parts.fx.wave;
+                    so.FindProperty("emberPrefab").objectReferenceValue = LoadFx<TimedFx>(HitSparkPath); // 第二階段的紅色火星（T43）
+                    break;
+                case BerserkerCatBoomerangMove _:
+                    so.FindProperty("telegraphPrefab").objectReferenceValue = LoadFx<GroundTelegraph>(TelegraphPath);
+                    so.FindProperty("emberPrefab").objectReferenceValue = LoadFx<TimedFx>(HitSparkPath);
+                    break;
+                case BerserkerCatWhirlwindMove _:
+                    // 每圈的判定擺到那一圈的落點，放在自己的子物件上
+                    so.FindProperty("hitbox").objectReferenceValue = OwnHitbox(DaoDunDogBuilder.Node(go.transform, "WhirlHitbox", Vector3.zero).gameObject);
+                    so.FindProperty("telegraphPrefab").objectReferenceValue = LoadFx<GroundTelegraph>(TelegraphPath);
+                    so.FindProperty("ringPrefab").objectReferenceValue = LoadFx<TimedFx>(RingFxPath);
+                    so.FindProperty("slashPrefab").objectReferenceValue = LoadFx<TimedFx>(SlashFxPath);
+                    so.FindProperty("sparkPrefab").objectReferenceValue = LoadFx<TimedFx>(HitSparkPath);
+                    so.FindProperty("dustPrefab").objectReferenceValue = parts.fx.dust;
                     break;
                 case BerserkerCatClawComboMove _:
                     so.FindProperty("hitbox").objectReferenceValue = OwnHitbox(go);
@@ -949,6 +1132,116 @@ namespace BossFight.EditorTools
             }
             so.ApplyModifiedPropertiesWithoutUndo();
             return move;
+        }
+
+        // ---------- 轉階段演出（T43） ----------
+
+        // 狂戰貓的轉階段演出：CutsceneDirector + PlayableDirector + BerserkerCatTransitionStage，鏡頭組（ShotRig）開始播時擺到狂戰貓腳下。
+        // Timeline 只在不存在時建立（之後在 Timeline 視窗調時間）；鏡頭片段依名稱接到同名的鏡頭。跳過提示另建一個 Canvas（只聽這段演出）。
+        static CutsceneDirector BuildTransitionCutscene(BossController boss)
+        {
+            var old = GameObject.Find(TransitionName);
+            if (old != null) Object.DestroyImmediate(old);
+            var oldPrompt = GameObject.Find(TransitionPromptName);
+            if (oldPrompt != null) Object.DestroyImmediate(oldPrompt);
+
+            var brain = Object.FindAnyObjectByType<CinemachineBrain>();
+            var cameraController = Object.FindAnyObjectByType<CameraController>();
+            var actor = boss.GetComponent<BerserkerCatTransition>();
+            var poser = boss.GetComponent<BerserkerCatPoser>();
+            if (brain == null || cameraController == null || actor == null || poser == null)
+            {
+                Debug.LogError("[BerserkerCat] 轉階段演出需要場景裡的 CinemachineBrain、CameraController 與狂戰貓的 BerserkerCatTransition；沒有建立，轉階段照 transitionTime 自動結束。");
+                return null;
+            }
+
+            var root = new GameObject(TransitionName);
+            var director = root.AddComponent<PlayableDirector>();
+            director.playOnAwake = false;
+            director.extrapolationMode = DirectorWrapMode.None;
+            director.timeUpdateMode = DirectorUpdateMode.GameTime;
+            var cutscene = root.AddComponent<CutsceneDirector>();
+            DaoDunDogBuilder.SetReference(cutscene, "cameraController", cameraController);
+            DaoDunDogBuilder.SetReference(cutscene, "faceTarget", boss.transform);
+            var settings = AssetDatabase.LoadAssetAtPath<IntroCutsceneSettings>(CutsceneSettingsPath);
+            if (settings != null) DaoDunDogBuilder.SetReference(cutscene, "settings", settings); // 只用長按跳過的秒數
+            else Debug.LogWarning($"[BerserkerCat] 找不到 {CutsceneSettingsPath}，轉階段演出不能跳過。");
+
+            // 鏡頭組：建立時擺在狂戰貓目前的位置（+Z = 狂戰貓的正面），進 Play 後每次開始播由 Stage 重新擺
+            var rig = DaoDunDogBuilder.Node(root.transform, "ShotRig", Vector3.zero);
+            rig.SetPositionAndRotation(new Vector3(boss.transform.position.x, 0f, boss.transform.position.z), boss.transform.rotation);
+            var freeLook = new SerializedObject(cameraController).FindProperty("freeLookCamera").objectReferenceValue as CinemachineCamera;
+            var lens = freeLook != null ? freeLook.Lens : LensSettings.Default;
+            var head = poser.head != null ? poser.head : boss.transform;
+            var body = DaoDunDogBuilder.Node(rig, "BodyTarget", new Vector3(0f, 1.6f, 0f));
+            var low = DaoDunDogBuilder.Node(rig, "RoarTarget", new Vector3(0f, 2.2f, 0f));
+            var sword = poser.sword != null ? poser.sword : boss.transform;
+            var shots = new Dictionary<string, CinemachineCamera>();
+            void Shot(string name, Vector3 local, Transform lookAt, float fov) =>
+                shots[name] = IntroCutsceneBuilder.Shot(rig, name, rig.TransformPoint(local), lookAt, fov, lens);
+            // 1. 跪地的中景 → 2. 臉部特寫（瞳孔）→ 3. 仰拍咆哮 → 4. 刀身裂紋，最後混回戰鬥視角（企劃書：臉部特寫，結束後拉回戰鬥視角）
+            Shot(ShotKneel, new Vector3(3.4f, 2f, 5.2f), body, 45f);
+            Shot(ShotFace, new Vector3(0.25f, 2.25f, 1.9f), head, 32f);
+            Shot(ShotRoar, new Vector3(-3.6f, 0.8f, 5.6f), low, 52f);
+            Shot(ShotBlade, new Vector3(2.4f, 1.7f, 2.8f), sword, 40f);
+
+            var stage = root.AddComponent<BerserkerCatTransitionStage>();
+            DaoDunDogBuilder.SetReference(stage, "actor", actor);
+            DaoDunDogBuilder.SetReference(stage, "shotRig", rig);
+
+            var timeline = AssetDatabase.LoadAssetAtPath<TimelineAsset>(TransitionTimelinePath);
+            if (timeline == null) timeline = CreateTransitionTimeline();
+            director.playableAsset = timeline;
+            foreach (var track in timeline.GetOutputTracks())
+            {
+                if (!(track is CinemachineTrack cams)) continue;
+                director.SetGenericBinding(track, brain);
+                foreach (var clip in cams.GetClips())
+                {
+                    var shot = (CinemachineShot)clip.asset;
+                    if (!shots.TryGetValue(clip.displayName, out var cam))
+                    {
+                        Debug.LogWarning($"[BerserkerCat] 轉階段鏡頭片段「{clip.displayName}」找不到同名的鏡頭，請在 Timeline 手動指定。");
+                        continue;
+                    }
+                    if (PropertyName.IsNullOrEmpty(shot.VirtualCamera.exposedName))
+                    {
+                        shot.VirtualCamera = new ExposedReference<CinemachineVirtualCameraBase> { exposedName = new PropertyName(GUID.Generate().ToString()) };
+                        EditorUtility.SetDirty(shot);
+                    }
+                    director.SetReferenceValue(shot.VirtualCamera.exposedName, cam);
+                }
+            }
+
+            GuardianChallengeBuilder.BuildSkipPrompt(cutscene, TransitionPromptName);
+            return cutscene;
+        }
+
+        // 企劃書「轉階段演出」：跪地 → 臉部特寫、瞳孔縮成細線 → 全身炸毛、仰天咆哮（推開）→ 刀身裂紋亮起，4.6 秒
+        static TimelineAsset CreateTransitionTimeline()
+        {
+            DaoDunDogBuilder.EnsureFolder(TransitionTimelinePath.Substring(0, TransitionTimelinePath.LastIndexOf('/')));
+            var tl = ScriptableObject.CreateInstance<TimelineAsset>();
+            tl.name = "Transition";
+            AssetDatabase.CreateAsset(tl, TransitionTimelinePath);
+            tl.durationMode = TimelineAsset.DurationMode.FixedLength;
+            tl.fixedDuration = TransitionDuration;
+
+            var cams = tl.CreateTrack<CinemachineTrack>(null, "Cameras");
+            IntroCutsceneBuilder.ShotClip(cams, ShotKneel, 0.0, 1.0);
+            IntroCutsceneBuilder.ShotClip(cams, ShotFace, 1.0, 1.3);
+            IntroCutsceneBuilder.ShotClip(cams, ShotRoar, 2.3, 1.3);
+            IntroCutsceneBuilder.ShotClip(cams, ShotBlade, 3.6, 1.0).easeOutDuration = 0.6;
+
+            tl.CreateMarkerTrack();
+            void Cue(double at, CutsceneCue kind) => tl.markerTrack.CreateMarker<CutsceneCueMarker>(at).kind = kind;
+            Cue(1.5, CutsceneCue.BerserkerPupils);
+            Cue(2.4, CutsceneCue.BerserkerRoar);
+            Cue(3.7, CutsceneCue.BerserkerBladeGlow);
+
+            EditorUtility.SetDirty(tl);
+            AssetDatabase.SaveAssets();
+            return tl;
         }
 
         // 擲刃丟到場上的刀：重刃刀模型的複本（轉軸 Model → 刀 Blade）、飛行時的圓盤殘影、判定（attacker = Boss 根物件）；Awake 時脫離 Boss
@@ -1052,10 +1345,28 @@ namespace BossFight.EditorTools
             for (int i = 0; i < 3; i++)
                 P(PrimitiveType.Sphere, pauldron, $"Rivet{i + 1}", new Vector3(0.05f, 0.14f, -0.25f + i * 0.25f), Vector3.one * 0.08f, m.brass);
             P(PrimitiveType.Cube, chest, "Strap", new Vector3(-0.14f, -0.2f, 0.47f), new Vector3(0.2f, 1.1f, 0.05f), m.cloth, new Vector3(-12f, 0f, -38f));
+            // 第二階段（T43）：全身炸毛的毛刺（背上、肩上、手臂外側的菱形方塊，預設關著，炸毛時長出來）
+            var bristle = new List<GameObject>();
+            for (int i = 0; i < 7; i++)
+            {
+                float a = (i - 3) * 24f;
+                var pos = new Vector3(Mathf.Sin(a * Mathf.Deg2Rad) * 0.62f, 0.12f + Mathf.Abs(i - 3) * -0.07f, -Mathf.Cos(a * Mathf.Deg2Rad) * 0.5f);
+                bristle.Add(P(PrimitiveType.Cube, chest, $"BristleBack{i + 1}", pos, new Vector3(0.14f, 0.36f, 0.14f), m.fur, new Vector3(-35f, a, 45f)));
+            }
+            for (int i = 0; i < 4; i++)
+            {
+                float side = i < 2 ? -1f : 1f;
+                var pos = new Vector3(0.6f * side, 0.38f - (i % 2) * 0.22f, -0.15f + (i % 2) * 0.1f);
+                bristle.Add(P(PrimitiveType.Cube, chest, $"BristleShoulder{i + 1}", pos, new Vector3(0.12f, 0.3f, 0.12f), m.fur, new Vector3(0f, 0f, 45f - side * 30f)));
+            }
 
             // 頭：圓臉、口鼻白毛、刀疤（右眼）、耳朵（左耳缺角）
             var head = DaoDunDogBuilder.Node(chest, "Head", new Vector3(0f, 0.35f, 0.1f));
             P(PrimitiveType.Sphere, head, "Skull", new Vector3(0f, 0.27f, 0.05f), new Vector3(0.82f, 0.74f, 0.78f), m.fur);
+            var headBristle = new List<GameObject>();
+            for (int i = 0; i < 3; i++)
+                headBristle.Add(P(PrimitiveType.Cube, head, $"BristleHead{i + 1}", new Vector3((i - 1) * 0.16f, 0.58f, -0.2f), new Vector3(0.1f, 0.26f, 0.1f), m.fur,
+                                  new Vector3(-40f, 0f, 45f + (i - 1) * 15f)));
             P(PrimitiveType.Sphere, head, "Cheeks", new Vector3(0f, 0.14f, 0.1f), new Vector3(0.98f, 0.48f, 0.7f), m.fur);
             P(PrimitiveType.Sphere, head, "Muzzle", new Vector3(0f, 0.12f, 0.4f), new Vector3(0.38f, 0.26f, 0.26f), m.furLight);
             P(PrimitiveType.Sphere, head, "Nose", new Vector3(0f, 0.2f, 0.53f), new Vector3(0.1f, 0.07f, 0.07f), m.dark, flashes: false);
@@ -1064,6 +1375,11 @@ namespace BossFight.EditorTools
                 eyes.Add(P(PrimitiveType.Sphere, head, side < 0 ? "EyeL" : "EyeR", new Vector3(0.17f * side, 0.32f, 0.37f),
                            new Vector3(0.15f, 0.09f, 0.07f), m.eye, new Vector3(0f, 0f, -8f * side), false).GetComponent<Renderer>());
             P(PrimitiveType.Cube, head, "Scar", new Vector3(0.17f, 0.32f, 0.415f), new Vector3(0.035f, 0.38f, 0.03f), m.scar, new Vector3(0f, 0f, -25f), false);
+            // 第二階段（T43）：瞳孔縮成細線、泛金光（預設關著）
+            var pupils = new List<GameObject>();
+            for (int side = -1; side <= 1; side += 2)
+                pupils.Add(P(PrimitiveType.Cube, head, side < 0 ? "PupilL" : "PupilR", new Vector3(0.17f * side, 0.32f, 0.405f),
+                             new Vector3(0.022f, 0.085f, 0.02f), m.pupil, new Vector3(0f, 0f, -8f * side), false));
 
             // 耳朵：外層節點拉高，裡面轉 45° 的方塊就變成上尖的菱形（貓耳）；左耳兩片錯開，尖端留一個缺口
             Transform Ear(string name, float side, float tilt)
@@ -1140,6 +1456,18 @@ namespace BossFight.EditorTools
             for (int i = 0; i < 3; i++) // 刃口的缺口
                 P(PrimitiveType.Cube, blade, $"Notch{i + 1}", new Vector3(0f, 0.85f + i * 0.62f, 0.23f), new Vector3(0.075f, 0.1f + i * 0.03f, 0.09f), m.dark,
                   new Vector3(0f, 0f, 0f), false);
+            // 第二階段（T43）：刀身兩面的裂紋（預設關著，亮起時發暗紅光；名字以 Crack 開頭，場上的刀的複本照名字找）
+            var cracks = new List<Renderer>();
+            for (int face = -1; face <= 1; face += 2)
+            {
+                for (int i = 0; i < 4; i++)
+                {
+                    var crack = P(PrimitiveType.Cube, blade, $"Crack{(face < 0 ? "L" : "R")}{i + 1}", new Vector3(0.032f * face, 0.55f + i * 0.5f, 0.02f + (i % 2) * 0.07f),
+                                  new Vector3(0.012f, 0.3f + (i % 2) * 0.12f, 0.035f), m.crack, new Vector3((i % 2 == 0 ? 28f : -22f), 0f, 0f), false);
+                    crack.SetActive(false);
+                    cracks.Add(crack.GetComponent<Renderer>());
+                }
+            }
 
             poser.model = model;
             poser.hips = hips;
@@ -1159,6 +1487,12 @@ namespace BossFight.EditorTools
             poser.bell = blade.Find("Bell");
             poser.blade = new[] { blade.Find("Blade").GetComponent<Renderer>(), blade.Find("Tip").GetComponent<Renderer>() };
             poser.eyes = eyes.ToArray();
+            bristle.AddRange(headBristle);
+            foreach (var g in bristle) g.SetActive(false);
+            foreach (var g in pupils) g.SetActive(false);
+            poser.bristleFur = bristle.ToArray();
+            poser.slitPupils = pupils.ToArray();
+            poser.bladeCracks = cracks.ToArray();
             var pose = poser.stancePoses[(int)BerserkerCatStance.None];
             sword.localPosition = pose.grip;
             sword.localRotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(pose.edgeDirection, pose.bladeDirection.normalized).normalized, pose.bladeDirection.normalized);
@@ -1305,6 +1639,9 @@ namespace BossFight.EditorTools
             steel = GetMat("BerserkerCat_Steel", new Color(0.88f, 0.9f, 0.94f), 0.85f, new Color(0.12f, 0.12f, 0.13f)),
             steelDark = GetMat("BerserkerCat_SteelBack", new Color(0.55f, 0.57f, 0.6f), 0.7f),
             gold = GetMat("BerserkerCat_Bell", new Color(1f, 0.78f, 0.25f), 0.85f, new Color(0.35f, 0.25f, 0.05f)),
+            // 第二階段（T43）：細瞳（金光由 BerserkerCatPoser 用 MaterialPropertyBlock 加）、刀身裂紋（暗紅光由 Poser 加）
+            pupil = GetMat("BerserkerCat_Pupil", new Color(0.08f, 0.05f, 0.02f), 0.8f, new Color(1.5f, 1f, 0.2f)),
+            crack = GetMat("BerserkerCat_Crack", new Color(0.3f, 0.04f, 0.02f), 0.3f),
         };
 
         /// 有 Emission 的 URP Lit 材質（預兆閃光用 MaterialPropertyBlock 改 _EmissionColor）；只在不存在時建立。

@@ -181,6 +181,25 @@ namespace BossFight.Boss
         [Tooltip("一次反光的時間（秒）")]
         [Min(0.01f)] public float bladeGlintTime = 0.25f;
 
+        [Header("第二階段外觀（T43）")]
+        [Tooltip("全身炸毛時多出來的毛刺（預設關著，炸毛時打開）")]
+        public GameObject[] bristleFur = new GameObject[0];
+        [Tooltip("縮成細線、泛金光的瞳孔（預設關著）")]
+        public GameObject[] slitPupils = new GameObject[0];
+        [Tooltip("刀身的裂紋（預設關著，亮起時打開並發暗紅光）")]
+        public Renderer[] bladeCracks = new Renderer[0];
+        [Tooltip("全身炸毛時剪影放大多少（企劃書：約 10%）；只放大外觀，碰撞與判定範圍不變")]
+        [Min(1f)] public float bristleScale = 1.1f;
+        [Tooltip("炸毛、裂紋亮起的速度（每秒）")]
+        [Min(0.01f)] public float enrageSpeed = 4f;
+        [Tooltip("刀身裂紋的暗紅光")]
+        [ColorUsage(true, true)] public Color crackColor = new Color(2.2f, 0.18f, 0.08f, 1f);
+        [Tooltip("裂紋的光脈動的幅度（0 = 不動）與速度")]
+        [Range(0f, 1f)] public float crackPulse = 0.3f;
+        [Min(0f)] public float crackPulseRate = 1.6f;
+        [Tooltip("第二階段瞳孔泛的金光")]
+        [ColorUsage(true, true)] public Color pupilColor = new Color(3f, 2.1f, 0.4f, 1f);
+
         [Header("姿勢切換")]
         [Tooltip("架式之間平滑過去的速度（越大越快）")]
         [Min(0f)] public float poseSpeed = 9f;
@@ -288,6 +307,11 @@ namespace BossFight.Boss
         bool hidden;
         Renderer[] modelRenderers;
         float bladeGlintTimer;
+        // 第二階段外觀（T43）：全身炸毛、細瞳、刀身裂紋
+        bool furBristled, pupilsSlit, cracksLit;
+        float furWeight, crackWeight;
+        Vector3[] bristleFurRest = new Vector3[0];
+        MaterialPropertyBlock crackBlock, pupilBlock;
         MaterialPropertyBlock bladeBlock;
         MaterialPropertyBlock eyeBlock;
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
@@ -308,6 +332,47 @@ namespace BossFight.Boss
         /// <summary>蓋過架式決定手上有沒有刀（T40）：true = 有（握住場上的刀）、false = 沒有（擲出）、null = 照架式與招式姿勢。</summary>
         public void SetSwordHeld(bool? held) => swordHeldOverride = held;
 
+        // ---------- 第二階段外觀（T43） ----------
+
+        /// <summary>第二階段的外觀全開（全身炸毛、細瞳、刀身裂紋）。</summary>
+        public bool Enraged => furBristled && pupilsSlit && cracksLit;
+        public bool FurBristled => furBristled;
+        public bool PupilsSlit => pupilsSlit;
+        public bool CracksLit => cracksLit;
+
+        /// <summary>全身炸毛：剪影放大 bristleScale、毛刺豎起、尾巴蓬起（尾巴的角度照舊是招式的提示）。immediate 時不漸變。</summary>
+        public void SetFurBristle(bool on, bool immediate = false)
+        {
+            EnsureInitialized();
+            furBristled = on;
+            if (immediate) furWeight = on ? 1f : 0f;
+        }
+
+        /// <summary>瞳孔縮成細線、泛金光。</summary>
+        public void SetPupilsSlit(bool on)
+        {
+            pupilsSlit = on;
+            foreach (var g in slitPupils)
+            {
+                if (g != null) g.SetActive(on);
+            }
+        }
+
+        /// <summary>刀身裂紋透出暗紅光。immediate 時不漸變。</summary>
+        public void SetBladeCracks(bool on, bool immediate = false)
+        {
+            cracksLit = on;
+            if (immediate) crackWeight = on ? 1f : 0f;
+        }
+
+        /// <summary>第二階段的外觀一次到位（開或關）。</summary>
+        public void SetEnraged(bool on, bool immediate = false)
+        {
+            SetFurBristle(on, immediate);
+            SetPupilsSlit(on);
+            SetBladeCracks(on, immediate);
+        }
+
         /// <summary>藏起整隻貓的外觀（瞬刃劍氣消失到現身；碰撞、無敵由招式處理）。</summary>
         public void SetHidden(bool on)
         {
@@ -325,7 +390,8 @@ namespace BossFight.Boss
         public Vector3 MovePoseGrip(BerserkerCatMovePose pose)
         {
             int i = (int)pose;
-            return movePoses != null && i >= 0 && i < movePoses.Length ? movePoses[i].grip : Vector3.zero;
+            Vector3 grip = movePoses != null && i >= 0 && i < movePoses.Length ? movePoses[i].grip : Vector3.zero;
+            return grip * Mathf.Lerp(1f, bristleScale, furWeight); // 第二階段剪影放大，握點跟著（T43）
         }
 
         /// <summary>刀尖目前的世界座標（刀刮地的火花、塵土用）。</summary>
@@ -462,6 +528,8 @@ namespace BossFight.Boss
             earRRest = earR != null ? earR.localRotation : Quaternion.identity;
             furRest = new Vector3[tailFur.Length];
             for (int i = 0; i < tailFur.Length; i++) furRest[i] = tailFur[i] != null ? tailFur[i].localScale : Vector3.one;
+            bristleFurRest = new Vector3[bristleFur.Length];
+            for (int i = 0; i < bristleFur.Length; i++) bristleFurRest[i] = bristleFur[i] != null ? bristleFur[i].transform.localScale : Vector3.one;
             eyeBlock = new MaterialPropertyBlock();
             current = TargetPose();
             SnapWeights();
@@ -506,6 +574,8 @@ namespace BossFight.Boss
             bristleWeight = Mathf.Lerp(bristleWeight, tailState == BerserkerCatTail.Bristle && !down ? 1f : 0f, k);
             tailDownWeight = Mathf.Lerp(tailDownWeight, down ? 1f : 0f, k);
             earWeight = Mathf.Lerp(earWeight, earsFlat ? 1f : 0f, ke);
+            furWeight = Mathf.MoveTowards(furWeight, furBristled ? 1f : 0f, enrageSpeed * dt);
+            crackWeight = Mathf.MoveTowards(crackWeight, cracksLit ? 1f : 0f, enrageSpeed * dt);
 
             ApplyModel(dt);
             float phase = time * paceRate * Mathf.PI * 2f;
@@ -516,6 +586,46 @@ namespace BossFight.Boss
             ApplyLegs(phase);
             ApplyEyes(dt);
             ApplyBlade(dt);
+            ApplyEnrage();
+        }
+
+        // 第二階段外觀：毛刺跟著炸毛的權重長出來、裂紋的暗紅光、細瞳的金光
+        void ApplyEnrage()
+        {
+            for (int i = 0; i < bristleFur.Length && i < bristleFurRest.Length; i++)
+            {
+                var g = bristleFur[i];
+                if (g == null) continue;
+                bool show = furWeight > 0.01f;
+                if (g.activeSelf != show) g.SetActive(show);
+                if (show) g.transform.localScale = bristleFurRest[i] * furWeight;
+            }
+            if (bladeCracks.Length > 0)
+            {
+                if (crackBlock == null) crackBlock = new MaterialPropertyBlock();
+                bool show = crackWeight > 0.01f;
+                float pulse = 1f - crackPulse * 0.5f * (1f + Mathf.Sin(time * crackPulseRate * Mathf.PI * 2f));
+                foreach (var r in bladeCracks)
+                {
+                    if (r == null) continue;
+                    if (r.gameObject.activeSelf != show) r.gameObject.SetActive(show);
+                    if (!show) continue;
+                    r.GetPropertyBlock(crackBlock);
+                    crackBlock.SetColor(EmissionId, crackColor * (crackWeight * pulse));
+                    r.SetPropertyBlock(crackBlock);
+                }
+            }
+            if (pupilsSlit && slitPupils.Length > 0)
+            {
+                if (pupilBlock == null) pupilBlock = new MaterialPropertyBlock();
+                foreach (var g in slitPupils)
+                {
+                    if (g == null || !g.TryGetComponent<Renderer>(out var r)) continue;
+                    r.GetPropertyBlock(pupilBlock);
+                    pupilBlock.SetColor(EmissionId, pupilColor);
+                    r.SetPropertyBlock(pupilBlock);
+                }
+            }
         }
 
         // 揮刀：照時間掃過去（先快後慢），不經過平滑；有 via 時分兩段
@@ -601,7 +711,8 @@ namespace BossFight.Boss
             model.localRotation = Quaternion.AngleAxis(fallAngle * fallWeight * fallWeight, fallAxis) * Quaternion.AngleAxis(flinchAngle * f, flinchAxis)
                                   * Quaternion.Euler(0f, spinAngle, 0f);
             float squash = flinchSquash * Mathf.Max(0f, f);
-            model.localScale = new Vector3(1f + squash * 0.5f, 1f - squash, 1f + squash * 0.5f);
+            float grow = Mathf.Lerp(1f, bristleScale, furWeight); // 第二階段全身炸毛，剪影放大（T43）
+            model.localScale = new Vector3(1f + squash * 0.5f, 1f - squash, 1f + squash * 0.5f) * grow;
         }
 
         void ApplyBody(float phase)
@@ -639,12 +750,13 @@ namespace BossFight.Boss
                 // 每節往 −Z 延伸：繞 X 轉正角度 = 往上翹
                 tail[i].localRotation = Quaternion.Euler(pitch, root ? sway : sway * 0.3f, 0f);
             }
+            float puffWeight = Mathf.Max(bristleWeight, furWeight); // 第二階段全身炸毛時尾巴一直蓬著，角度照舊看招式
             if (tailSkin != null && tailSkin.sharedMesh != null && tailSkin.sharedMesh.blendShapeCount > 0)
-                tailSkin.SetBlendShapeWeight(0, bristleWeight * 100f);
+                tailSkin.SetBlendShapeWeight(0, puffWeight * 100f);
             for (int i = 0; i < tailFur.Length && i < furRest.Length; i++)
             {
                 if (tailFur[i] == null) continue;
-                float puff = 1f + tailBristlePuff * bristleWeight;
+                float puff = 1f + tailBristlePuff * puffWeight;
                 tailFur[i].localScale = new Vector3(furRest[i].x * puff, furRest[i].y * puff, furRest[i].z);
             }
         }

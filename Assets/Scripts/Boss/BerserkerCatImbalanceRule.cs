@@ -33,7 +33,7 @@ namespace BossFight.Boss
         }
 
         /// <summary>刀不在手上（Debug 面板）。</summary>
-        public bool Unarmed => fieldSword != null && fieldSword.OnField;
+        public bool Unarmed => fieldSword != null && fieldSword.AwayFromHand;
 
         /// <summary>上一次累積的說明（Debug 面板）：來源與加了多少（乘難度之前）。</summary>
         public string LastGain { get; private set; } = "—";
@@ -64,14 +64,16 @@ namespace BossFight.Boss
             if (data == null || !(move != null && move.Data is BerserkerCatMoveData d)) return 0f;
             float amount;
             string label;
+            // 一招裡每一下的失衡不同時（狂嵐旋斬每圈 8、收尾 20，T43），招式在 DamageInfo.imbalance 帶這一下的值；Boss 的攻擊平常不帶（0 = 照資料）
+            float perHit = report.info.imbalance > 0f ? report.info.imbalance : d.blockImbalance;
             switch (report.result)
             {
                 case DamageResult.Blocked:
-                    amount = d.blockImbalance;
+                    amount = perHit;
                     label = $"{d.displayName}被格擋";
                     break;
                 case DamageResult.Parried:
-                    amount = d.blockImbalance * data.parryImbalanceMultiplier;
+                    amount = perHit * data.parryImbalanceMultiplier;
                     label = $"{d.displayName}被盾反";
                     break;
                 default:

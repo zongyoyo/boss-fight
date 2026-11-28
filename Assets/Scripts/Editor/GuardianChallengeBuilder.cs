@@ -102,12 +102,12 @@ namespace BossFight.EditorTools
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        // 右下角「長按 Space 跳過」與進度條（版面同 IntroCutsceneBuilder 的開場）
-        static void BuildSkipPrompt(CutsceneDirector entrance)
+        // 右下角「長按 Space 跳過」與進度條（版面同 IntroCutsceneBuilder 的開場）；T43 起狂戰貓的轉階段也用（BerserkerCatBuilder，另一個 Canvas 名稱）
+        internal static void BuildSkipPrompt(CutsceneDirector entrance, string promptName = PromptName)
         {
-            var old = GameObject.Find(PromptName);
+            var old = GameObject.Find(promptName);
             if (old != null) Object.DestroyImmediate(old);
-            var root = new GameObject(PromptName, typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
+            var root = new GameObject(promptName, typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
             var canvas = root.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = 10; // 在 ESC 選單（200）與黑幕（1000）下面

@@ -77,7 +77,8 @@ namespace BossFight.Boss.Moves
         /// <summary>已經連抓幾下。</summary>
         public int Rakes => rakes;
 
-        public override float RecoveryTime => PinnedThisTime ? Pounce.pinnedRecovery : base.RecoveryTime;
+        public override float RecoveryTime => PinnedThisTime ? Recovery(Pounce.pinnedRecovery) : base.RecoveryTime;
+        public override float TelegraphTime => SplitTelegraph(Pounce.wiggleTime);
         // 懲罰窗口只有撲空的滑行（踢開後的後搖不算，T42）
         protected override bool RecoveryIsPunishWindow => !PinnedThisTime && base.RecoveryIsPunishWindow;
 
@@ -124,7 +125,7 @@ namespace BossFight.Boss.Moves
                 area.ShowRect(OnGround(Boss.transform.position), dir, PathLength, Pounce.pathWidth, Data.canBlock);
                 area.SetFill(0f);
             }
-            if (Pounce.wiggleTime <= 0f) Lock();
+            if (Windup(Pounce.wiggleTime) <= 0f) Lock();
         }
 
         public override void TickTelegraph(float dt)
@@ -134,7 +135,7 @@ namespace BossFight.Boss.Moves
             {
                 Boss.FaceTarget(dt);
                 Aim();
-                if (timer >= Pounce.wiggleTime) Lock();
+                if (timer >= Windup(Pounce.wiggleTime)) Lock();
             }
             if (area != null)
             {

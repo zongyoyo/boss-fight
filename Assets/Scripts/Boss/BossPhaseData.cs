@@ -46,6 +46,22 @@ namespace BossFight.Boss
         [Min(0f)] public float stunDuration = 3f;
         [Tooltip("這個階段的失衡衰減速度（每秒）；0 = 用 BossStats.imbalanceDecayRate（T42：狂戰貓第二階段 15）")]
         [Min(0f)] public float imbalanceDecayRateOverride;
+        [Tooltip("轉階段開始時把失衡值清空（T43：狂戰貓的「轉階段期間失衡值清空」）；關著時保留（OIIA 貓）")]
+        public bool resetImbalanceOnTransition;
+
+        [Header("階段倍率（T43：只有狂戰貓的招式與架式選招讀；1 = 不改）")]
+        [Tooltip("前搖（每一段預兆）的倍率；第二階段 0.8")]
+        [Min(0f)] public float windupScale = 1f;
+        [Tooltip("前搖縮短後的下限（秒）：本來就比這個短的段不變（停頓不低於 0.2）")]
+        [Min(0f)] public float windupFloor = 0.2f;
+        [Tooltip("架式維持上限的倍率；第二階段 0.7")]
+        [Min(0f)] public float holdScale = 1f;
+        [Tooltip("後搖與懲罰窗口（含收刀、拔刀）的倍率；第二階段 0.75")]
+        [Min(0f)] public float recoveryScale = 1f;
+        [Tooltip("後搖縮短後的下限（秒）：本來就比這個短的不變（最短不低於 0.5）")]
+        [Min(0f)] public float recoveryFloor = 0.5f;
+        [Tooltip("權重表上標了「階段減半」的收刀／拔刀權重的倍率（右後與落地）；第二階段 0.5")]
+        [Min(0f)] public float holdWeightScale = 1f;
 
         [Header("其他")]
         [Tooltip("碰到 Boss 本體的傷害（規則待定，尚未使用）")]
@@ -61,5 +77,16 @@ namespace BossFight.Boss
 
         /// <summary>這次的出招間隔（秒）。</summary>
         public float RandomInterval() => Random.Range(moveIntervalMin, Mathf.Max(moveIntervalMin, moveIntervalMax));
+
+        /// <summary>一段前搖套上階段倍率：乘 windupScale，但本來不比 windupFloor 短的段不會縮到 windupFloor 以下。</summary>
+        public float ScaleWindup(float seconds) => Scale(seconds, windupScale, windupFloor);
+
+        /// <summary>後搖或懲罰窗口套上階段倍率（下限 recoveryFloor，規則同 ScaleWindup）。</summary>
+        public float ScaleRecovery(float seconds) => Scale(seconds, recoveryScale, recoveryFloor);
+
+        /// <summary>架式維持上限套上階段倍率。</summary>
+        public float ScaleHold(float seconds) => seconds * holdScale;
+
+        static float Scale(float seconds, float scale, float floor) => Mathf.Max(seconds * scale, Mathf.Min(seconds, floor));
     }
 }

@@ -44,6 +44,10 @@ namespace BossFight.Boss.Moves
         [Min(0f)] [SerializeField] protected float sparkSize = 0.5f;
         [SerializeField] [ColorUsage(true, true)] protected Color dustColor = new Color(0.55f, 0.45f, 0.35f, 1f);
         [Min(0f)] [SerializeField] protected float dustSize = 1.6f;
+        [Tooltip("第二階段（刀身裂紋亮著）刀光尾端的紅色火星（T43）")]
+        [SerializeField] [ColorUsage(true, true)] protected Color emberColor = new Color(5f, 0.9f, 0.4f, 1f);
+        [Min(0)] [SerializeField] protected int emberCount = 5;
+        [Min(0f)] [SerializeField] protected float emberSize = 0.35f;
 
         protected BerserkerCatSwordData Sword => Data as BerserkerCatSwordData;
         protected GroundTelegraph Area => area;
@@ -88,6 +92,8 @@ namespace BossFight.Boss.Moves
         /// <summary>這一刀往前踏多遠 (m)（斜砍的突進版改這裡）。</summary>
         protected virtual float LungeDistance => Sword.lungeDistance;
         protected virtual float LungeTime => Sword.lungeDuration;
+        /// <summary>判定持續的時間（秒）；水平斬轉 2 圈時加長（T43）。</summary>
+        protected virtual float SwingDuration => Sword.swingTime;
         /// <summary>揮刀那一刻送的衝擊。</summary>
         protected virtual BossImpactKind SwingImpact => BossImpactKind.BerserkerSlash;
 
@@ -102,7 +108,7 @@ namespace BossFight.Boss.Moves
         protected virtual void OnTelegraphTick(float dt) { }
 
         /// <summary>揮刀的姿勢。</summary>
-        protected virtual void StartSwing() => Poser.Swing(followPose, Sword.swingTime);
+        protected virtual void StartSwing() => Poser.Swing(followPose, SwingDuration);
 
         /// <summary>出招中每幀（判定與踏步之外）。</summary>
         protected virtual void OnActiveTick(float dt) { }
@@ -183,6 +189,7 @@ namespace BossFight.Boss.Moves
 
             Vector3 origin = OnGround(Boss.transform.position);
             SpawnSlashFx(origin, lungeDir);
+            if (Poser.CracksLit) SpawnEmbers(origin, lungeDir);
             Impact(SwingImpact, origin + lungeDir * (s.reach * 0.5f) + Vector3.up * slashHeight);
         }
 
@@ -191,7 +198,7 @@ namespace BossFight.Boss.Moves
             timer += dt;
             LungeStep(dt);
             OnActiveTick(dt);
-            if (timer < Sword.swingTime) return false;
+            if (timer < SwingDuration) return false;
             CloseHit();
             return true;
         }
@@ -257,6 +264,21 @@ namespace BossFight.Boss.Moves
             Vector3 tip = Poser.SwordTip;
             tip.y = Mathf.Max(GroundY + 0.05f, tip.y);
             TimedFx.Spawn(sparkPrefab, tip, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), sparkColor, sparkSize);
+        }
+
+        /// <summary>第二階段：刀光尾端（扇形外緣）的紅色火星（只是點綴，紅白分類照舊看預兆）。</summary>
+        protected void SpawnEmbers(Vector3 origin, Vector3 forward)
+        {
+            if (sparkPrefab == null || emberCount <= 0) return;
+            float arc = Mathf.Min(360f, Sword.arcAngle);
+            for (int i = 0; i < emberCount; i++)
+            {
+                float t = emberCount > 1 ? i / (emberCount - 1f) : 0.5f;
+                float yaw = Mathf.Lerp(-arc * 0.5f, arc * 0.5f, t);
+                Vector3 d = Quaternion.Euler(0f, yaw, 0f) * forward;
+                Vector3 p = origin + d * (Sword.reach * Random.Range(0.7f, 0.95f)) + Vector3.up * (slashHeight + Random.Range(-0.5f, 0.5f));
+                TimedFx.Spawn(sparkPrefab, p, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), emberColor, emberSize);
+            }
         }
 
         /// <summary>在位置揚起一團塵土。</summary>

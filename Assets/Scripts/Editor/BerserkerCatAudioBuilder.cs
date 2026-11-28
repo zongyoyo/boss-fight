@@ -6,7 +6,7 @@ using UnityEngine;
 namespace BossFight.EditorTools
 {
     /// <summary>
-    /// 狂戰貓的佔位合成音（T39）：揮刀、上斬、上斬被擋、水平斬、刀尖刮地、刀刃反光；T40 加哈氣、跳斬落地、擲刃出手、刀插地、消失、劍氣與鈴鐺；T41 加爪擊、起撲、撲空滑行、踢開；T42 加怒吼。
+    /// 狂戰貓的佔位合成音（T39）：揮刀、上斬、上斬被擋、水平斬、刀尖刮地、刀刃反光；T40 加哈氣、跳斬落地、擲刃出手、刀插地、消失、劍氣與鈴鐺；T41 加爪擊、起撲、撲空滑行、踢開；T42 加怒吼；T43 加接刀、狂嵐旋斬一圈、刀身裂紋亮起。
     /// 只在檔案不存在時生成（Assets/Audio/Placeholder/BerserkerCat），CombatFeedbackBuilder.BuildData 照 T11 的規則填進 CombatFeedbackData（只填空的或佔位的欄位）；
     /// 鈴鐺（3D）由 BerserkerCatBuilder 填進 BerserkerCatData.bellClip（空的時候）。
     /// </summary>
@@ -22,7 +22,8 @@ namespace BossFight.EditorTools
             var clips = new Dictionary<string, AudioClip>();
             foreach (var row in new[] { ("Slash", 0.35f), ("Upswing", 0.55f), ("Clash", 0.6f), ("Spin", 0.5f), ("Scrape", 0.45f), ("Glint", 0.4f),
                                         ("Hiss", 0.6f), ("JumpLand", 0.9f), ("Throw", 0.4f), ("Stick", 0.45f), ("Vanish", 0.4f), ("Wave", 0.6f),
-                                        ("Claw", 0.25f), ("Pounce", 0.4f), ("Slide", 0.9f), ("Kick", 0.4f), ("Roar", 1.1f) })
+                                        ("Claw", 0.25f), ("Pounce", 0.4f), ("Slide", 0.9f), ("Kick", 0.4f), ("Roar", 1.1f),
+                                        ("Catch", 0.35f), ("Whirl", 0.4f), ("Rage", 1.2f) })
                 clips.Add(row.Item1, GetClip(row.Item1, row.Item2));
             return new Dictionary<string, AudioClip[]>
             {
@@ -43,6 +44,9 @@ namespace BossFight.EditorTools
                 { "berserkerPounceSlide", new[] { clips["Slide"] } },
                 { "berserkerKick", new[] { clips["Kick"] } },
                 { "berserkerRoar", new[] { clips["Roar"] } },
+                { "berserkerCatch", new[] { clips["Catch"] } },
+                { "berserkerWhirl", new[] { clips["Whirl"] } },
+                { "berserkerRage", new[] { clips["Rage"] } },
             };
         }
 
@@ -133,6 +137,17 @@ namespace BossFight.EditorTools
                                  Mathf.Sin(2f * Mathf.PI * 143f * t + Mathf.Sin(t * 2f * Mathf.PI * 31f) * 2f) * 0.3f) *
                                 (0.7f + 0.3f * Mathf.Sin(t * 2f * Mathf.PI * 17f)) * Mathf.Min(1f, u * 8f) * (1f - u * 0.7f) +
                                 (noise - low) * 0.25f * (1f - u) + low * 1.6f * Mathf.Exp(-u * 3f);
+                        break;
+                    case "Catch": // 接刀：握柄的悶響加一點金屬
+                        value = low * 1.8f * Mathf.Exp(-u * 9f) + Mathf.Sin(2f * Mathf.PI * 740f * t) * Mathf.Exp(-t * 14f) * 0.3f +
+                                noise * Mathf.Exp(-t * 60f) * 0.3f;
+                        break;
+                    case "Whirl": // 狂嵐旋斬一圈：比水平斬急促、偏高的破風
+                        value = (noise - low) * 0.55f * Mathf.Sin(u * Mathf.PI) + low * 1.8f * Mathf.Sin(u * Mathf.PI) * (0.7f + 0.3f * Mathf.Sin(u * Mathf.PI * 4f));
+                        break;
+                    case "Rage": // 刀身裂紋亮起：低沉的嗡鳴往上升
+                        value = (Mathf.Sin(2f * Mathf.PI * (60f + 50f * u) * t) * 0.5f + Mathf.Sin(2f * Mathf.PI * (121f + 99f * u) * t) * 0.2f) *
+                                Mathf.Min(1f, u * 3f) * (1f - u * 0.5f) + (noise - low) * 0.12f * u;
                         break;
                     case "Bell": // 柄尾的小鈴：兩個高音、慢慢衰減
                         value = (Mathf.Sin(2f * Mathf.PI * 3520f * t) * 0.3f + Mathf.Sin(2f * Mathf.PI * 4410f * t) * 0.2f +

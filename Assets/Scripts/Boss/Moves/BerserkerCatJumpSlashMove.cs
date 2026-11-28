@@ -47,7 +47,12 @@ namespace BossFight.Boss.Moves
         /// <summary>落點圈中心（地面高度）。</summary>
         public Vector3 Center => center;
         /// <summary>落點已經鎖定。</summary>
-        public bool Locked => timer >= Jump.trackTime;
+        public bool Locked => timer >= TrackTime;
+        /// <summary>連續跳斬的第二次（T43）：從落地啟動（落地只有跳斬會進入，所以就是剛跳完再跳）。</summary>
+        public bool Chained => CurrentStance == BerserkerCatStance.Landed;
+        /// <summary>落點圈跟著玩家的時間：連續跳斬的第二次用 chainTrackTime，鎖定時間不變。</summary>
+        public float TrackTime => Chained ? Mathf.Min(Jump.trackTime, Jump.chainTrackTime) : Jump.trackTime;
+        public override float TelegraphTime => Windup(Mathf.Max(0.01f, Data.telegraphTime - (Jump.trackTime - TrackTime))) + TelegraphBonus;
 
         void Awake()
         {
@@ -102,7 +107,7 @@ namespace BossFight.Boss.Moves
             var j = Jump;
             timer += dt;
             float total = Mathf.Max(0.01f, TelegraphTime);
-            if (timer < j.trackTime) center = TrackPoint();
+            if (timer < TrackTime) center = TrackPoint();
             UpdateLandSpot();
 
             // 水平：從起跳點沿弧線追到落點；高度：起跳 → 停在最高點 → 劈下來

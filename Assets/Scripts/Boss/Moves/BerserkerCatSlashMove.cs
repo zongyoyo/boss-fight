@@ -21,7 +21,7 @@ namespace BossFight.Boss.Moves
         public bool IsDash => dash;
 
         public override float TelegraphTime =>
-            (IsQuick ? Slash.quickTelegraphTime : Data.telegraphTime) + (Boss != null ? Boss.Difficulty.telegraphBonus : 0f);
+            Windup(IsQuick ? Slash.quickTelegraphTime : Data.telegraphTime) + TelegraphBonus;
 
         protected override float LungeDistance => dash ? Slash.dashDistance : Sword.lungeDistance;
         protected override float LungeTime => dash ? Slash.dashDuration : Sword.lungeDuration;

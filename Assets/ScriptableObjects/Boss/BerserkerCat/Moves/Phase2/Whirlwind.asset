@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 887813c465e56094eafdd1d98726e643, type: 3}
+  m_Name: Whirlwind
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.Moves.BerserkerCatWhirlwindData
+  displayName: "\u72C2\u5D50\u65CB\u65AC"
+  phase: 2
+  minDistance: 0
+  maxDistance: Infinity
+  cooldown: 20
+  weight: 0
+  distanceWeights: 0
+  nearDistance: 0
+  nearWeight: 0
+  farWeight: 0
+  telegraphTime: 0.7
+  recoveryTime: 0.3
+  damage: 0
+  canBlock: 1
+  canParry: 1
+  startStances: 0500000002000000
+  endStance: 3
+  countsTowardCombo: 1
+  swordUse: 0
+  damageMultiplier: 0.8
+  blockImbalance: 8
+  phaseScaling: 0
+  recoveryIsPunishWindow: 0
+  bonusMoveIfBlocked: {fileID: 0}
+  bonusWeightIfBlocked: 0
+  tauntIfLaunched: 1
+  dizzyIfNoFollowUp: 1.2
+  chargeTime: 0.45
+  sparkInterval: 0.08
+  spinCount: 3
+  spinTime: 0.35
+  spinAdvance: 1.35
+  hitWindow: 0.1
+  spinRadius: 2.4
+  hitHeight: 3
+  turnSpeed: 60
+  stopGap: 0.3
+  spinReaction: 2
+  blockPushDistance: 0.45
+  finisherTime: 0.12
+  finisherReach: 3.8
+  finisherArc: 60
+  finisherMultiplier: 1.6
+  finisherImbalance: 20
+  finisherReaction: 4

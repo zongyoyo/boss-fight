@@ -28,6 +28,13 @@ MonoBehaviour:
   imbalanceMax: 130
   stunDuration: 3
   imbalanceDecayRateOverride: 15
+  resetImbalanceOnTransition: 1
+  windupScale: 0.8
+  windupFloor: 0.2
+  holdScale: 0.7
+  recoveryScale: 0.75
+  recoveryFloor: 0.5
+  holdWeightScale: 0.5
   contactDamage: 0
   musicSpeed: 1
   electrified: 0

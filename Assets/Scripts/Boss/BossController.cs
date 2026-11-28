@@ -147,6 +147,12 @@ namespace BossFight.Boss
         BerserkerKick,
         /// <summary>狂戰貓：怒吼的咆哮（T42，環狀衝擊波、輕震）。</summary>
         BerserkerRoar,
+        /// <summary>狂戰貓：回旋擲刃飛回手上（T43）。</summary>
+        BerserkerCatch,
+        /// <summary>狂戰貓：狂嵐旋斬的每一圈（T43）。</summary>
+        BerserkerWhirl,
+        /// <summary>狂戰貓：轉階段時刀身裂紋亮起暗紅光（T43）。</summary>
+        BerserkerRage,
     }
 
     /// <summary>一次招式的衝擊，OnMoveImpact 送出。</summary>

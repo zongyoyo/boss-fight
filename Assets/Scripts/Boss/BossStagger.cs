@@ -190,6 +190,12 @@ namespace BossFight.Boss
         {
             if (next == BossState.Stunned) BeginStun();
             else if (IsStunned) FinishStun(next);
+            // 轉階段時清空（T43：狂戰貓；PendingPhase 是要進入的階段）
+            if (next == BossState.Transition && boss.PendingPhase != null && boss.PendingPhase.resetImbalanceOnTransition)
+            {
+                lastGainTime = float.NegativeInfinity;
+                SetCurrent(0f);
+            }
         }
 
         void BeginStun()
