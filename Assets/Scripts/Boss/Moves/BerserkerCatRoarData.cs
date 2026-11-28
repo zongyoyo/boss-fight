@@ -20,6 +20,14 @@ namespace BossFight.Boss.Moves
         [Tooltip("推開的判定開著幾秒（從咆哮開始）")]
         [Min(0.01f)] public float pushHitTime = 0.1f;
 
+        [Header("先後躍到場地中央（T44 墜月的歸位）")]
+        [Tooltip("預兆開始前先後躍到場地中央再咆哮（墜月的歸位用；一般的怒吼關著）")]
+        public bool leapToCenter;
+        [Tooltip("後躍到中央的時間（秒），加在預兆前面")]
+        [Min(0.01f)] public float leapTime = 0.5f;
+        [Tooltip("後躍的弧高 (m)")]
+        [Min(0f)] public float leapHeight = 1.5f;
+
         [Header("推開")]
         [Tooltip("以 Boss 中心為圓心的推開半徑 (m)（企劃書 4 身位 = 3.6 m）")]
         [Min(0f)] public float pushRadius = 3.6f;

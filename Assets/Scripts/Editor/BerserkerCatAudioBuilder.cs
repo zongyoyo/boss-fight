@@ -23,7 +23,8 @@ namespace BossFight.EditorTools
             foreach (var row in new[] { ("Slash", 0.35f), ("Upswing", 0.55f), ("Clash", 0.6f), ("Spin", 0.5f), ("Scrape", 0.45f), ("Glint", 0.4f),
                                         ("Hiss", 0.6f), ("JumpLand", 0.9f), ("Throw", 0.4f), ("Stick", 0.45f), ("Vanish", 0.4f), ("Wave", 0.6f),
                                         ("Claw", 0.25f), ("Pounce", 0.4f), ("Slide", 0.9f), ("Kick", 0.4f), ("Roar", 1.1f),
-                                        ("Catch", 0.35f), ("Whirl", 0.4f), ("Rage", 1.2f) })
+                                        ("Catch", 0.35f), ("Whirl", 0.4f), ("Rage", 1.2f),
+                                        ("SlabRise", 0.9f), ("MoonRise", 1.6f), ("Heartbeat", 0.5f), ("Bonk", 0.4f), ("Moonfall", 1.6f), ("SlabBreak", 1f) })
                 clips.Add(row.Item1, GetClip(row.Item1, row.Item2));
             return new Dictionary<string, AudioClip[]>
             {
@@ -47,6 +48,12 @@ namespace BossFight.EditorTools
                 { "berserkerCatch", new[] { clips["Catch"] } },
                 { "berserkerWhirl", new[] { clips["Whirl"] } },
                 { "berserkerRage", new[] { clips["Rage"] } },
+                { "berserkerSlabRise", new[] { clips["SlabRise"] } },
+                { "berserkerMoonRise", new[] { clips["MoonRise"] } },
+                { "berserkerHeartbeat", new[] { clips["Heartbeat"] } },
+                { "berserkerSlabBonk", new[] { clips["Bonk"] } },
+                { "berserkerMoonfall", new[] { clips["Moonfall"] } },
+                { "berserkerSlabBreak", new[] { clips["SlabBreak"] } },
             };
         }
 
@@ -148,6 +155,24 @@ namespace BossFight.EditorTools
                     case "Rage": // 刀身裂紋亮起：低沉的嗡鳴往上升
                         value = (Mathf.Sin(2f * Mathf.PI * (60f + 50f * u) * t) * 0.5f + Mathf.Sin(2f * Mathf.PI * (121f + 99f * u) * t) * 0.2f) *
                                 Mathf.Min(1f, u * 3f) * (1f - u * 0.5f) + (noise - low) * 0.12f * u;
+                        break;
+                    case "SlabRise": // 岩板破土：低沉的轟隆加碎石
+                        value = low * 2.2f * Mathf.Min(1f, u * 6f) * (1f - u) + noise * 0.35f * Mathf.Exp(-u * 3f) * (0.5f + 0.5f * Mathf.Sin(t * 2f * Mathf.PI * 23f));
+                        break;
+                    case "MoonRise": // 刀擲上天：破風往上飄、遠去
+                        value = (noise - low) * 0.4f * (1f - u) * Mathf.Sin(u * Mathf.PI) + Mathf.Sin(2f * Mathf.PI * (180f + 420f * u) * t) * 0.15f * (1f - u);
+                        break;
+                    case "Heartbeat": // 心跳：兩下低沉的「咚咚」
+                        value = Mathf.Sin(2f * Mathf.PI * 55f * t) * (Mathf.Exp(-t * 18f) + 0.7f * Mathf.Exp(-Mathf.Max(0f, t - 0.18f) * 18f) * (t > 0.18f ? 1f : 0f));
+                        break;
+                    case "Bonk": // 撞上岩板：悶悶的「哚」
+                        value = Mathf.Sin(2f * Mathf.PI * (210f - 120f * u) * t) * Mathf.Exp(-t * 16f) * 0.9f + noise * Mathf.Exp(-t * 70f) * 0.3f;
+                        break;
+                    case "Moonfall": // 墜月劈下：重拍加長長的轟鳴
+                        value = low * 2.6f * Mathf.Exp(-u * 3f) + Mathf.Sin(2f * Mathf.PI * 45f * t) * 0.6f * Mathf.Exp(-u * 2.5f) + noise * 0.45f * Mathf.Exp(-t * 6f);
+                        break;
+                    case "SlabBreak": // 岩板崩解：碎石嘩啦
+                        value = noise * 0.55f * Mathf.Exp(-u * 2.2f) * (0.6f + 0.4f * Mathf.Sin(t * 2f * Mathf.PI * 31f)) + low * 1.2f * Mathf.Exp(-u * 4f);
                         break;
                     case "Bell": // 柄尾的小鈴：兩個高音、慢慢衰減
                         value = (Mathf.Sin(2f * Mathf.PI * 3520f * t) * 0.3f + Mathf.Sin(2f * Mathf.PI * 4410f * t) * 0.2f +

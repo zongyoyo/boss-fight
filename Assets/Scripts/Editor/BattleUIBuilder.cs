@@ -439,6 +439,7 @@ namespace BossFight.EditorTools
             so.FindProperty("battle").objectReferenceValue = battle;
             so.FindProperty("intro").objectReferenceValue = intro;
             so.FindProperty("group").objectReferenceValue = result.GetComponent<CanvasGroup>();
+            so.FindProperty("dimImage").objectReferenceValue = dim;
             so.FindProperty("titleText").objectReferenceValue = title;
             so.FindProperty("subtitleText").objectReferenceValue = subtitle;
             so.FindProperty("statsText").objectReferenceValue = stats;

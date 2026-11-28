@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 000c05189b69cff4fa702c56bcd9b81d, type: 3}
+  m_Name: Return
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.Moves.BerserkerCatRoarData
+  displayName: "\u589C\u6708\u30FB\u6B78\u4F4D"
+  phase: 2
+  minDistance: 0
+  maxDistance: Infinity
+  cooldown: 0
+  weight: 0
+  distanceWeights: 0
+  nearDistance: 0
+  nearWeight: 0
+  farWeight: 0
+  telegraphTime: 0.5
+  recoveryTime: 0.1
+  damage: 0
+  canBlock: 0
+  canParry: 0
+  startStances: 
+  endStance: 3
+  countsTowardCombo: 0
+  swordUse: 0
+  damageMultiplier: 0
+  blockImbalance: 0
+  phaseScaling: 0
+  recoveryIsPunishWindow: 0
+  bonusMoveIfBlocked: {fileID: 0}
+  bonusWeightIfBlocked: 0
+  tauntIfLaunched: 0
+  dizzyIfNoFollowUp: 0
+  riseTime: 0.25
+  roarTime: 0.4
+  pushHitTime: 0.1
+  leapToCenter: 1
+  leapTime: 0.5
+  leapHeight: 1.5
+  pushRadius: 3.6
+  hitHeight: 3
+  reaction: 3

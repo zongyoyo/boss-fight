@@ -73,6 +73,15 @@ namespace BossFight.Boss
             OnBossHealthChanged?.Invoke(Current, Max);
         }
 
+        /// <summary>
+        /// 開打前設定起始血量（T44：狂戰貓從第二階段重試時從第二階段的門檻開始）。不觸發 OnDamaged、不會倒下，送一次 OnBossHealthChanged。
+        /// </summary>
+        public void SetStartHealth(float value)
+        {
+            Current = Mathf.Clamp(value, float.Epsilon, Max);
+            OnBossHealthChanged?.Invoke(Current, Max);
+        }
+
         public DamageOutcome TakeDamage(in DamageInfo info)
         {
             if (IsDefeated) return DamageResult.Ignored;

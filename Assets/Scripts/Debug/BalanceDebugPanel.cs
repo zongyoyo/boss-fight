@@ -725,7 +725,15 @@ namespace BossFight.DebugTools
                     AddKnob(m, "收尾被格擋失衡值", whirl, nameof(BerserkerCatWhirlwindData.finisherImbalance), 0f, 60f, 1f);
                     AddKnob(m, "收尾反應（4 極大）", whirl, nameof(BerserkerCatWhirlwindData.finisherReaction), 0f, 6f, 1f);
                     break;
+                case BerserkerCatMoonfallData moon:
+                    AddMoonfallKnobs(m, moon);
+                    break;
                 case BerserkerCatRoarData roar:
+                    if (roar.leapToCenter)
+                    {
+                        AddKnob(m, "後躍到中央 (s)", roar, nameof(BerserkerCatRoarData.leapTime), 0.01f, 2f, 0.05f);
+                        AddKnob(m, "後躍弧高 (m)", roar, nameof(BerserkerCatRoarData.leapHeight), 0f, 5f, 0.1f);
+                    }
                     AddKnob(m, "甩頭起身 (s，其餘是停頓)", roar, nameof(BerserkerCatRoarData.riseTime), 0f, 2f, 0.05f);
                     AddKnob(m, "咆哮 (s)", roar, nameof(BerserkerCatRoarData.roarTime), 0.01f, 3f, 0.05f);
                     AddKnob(m, "推開判定 (s)", roar, nameof(BerserkerCatRoarData.pushHitTime), 0.01f, 1f, 0.01f);
@@ -733,6 +741,42 @@ namespace BossFight.DebugTools
                     AddKnob(m, "推開反應（3 大）", roar, nameof(BerserkerCatRoarData.reaction), 0f, 6f, 1f);
                     break;
             }
+        }
+
+        // 終結技墜月（T44）：觸發與流程、岩板、刀月、影子判定、月巡撲擊（升月 = 共通的「預兆」）
+        void AddMoonfallKnobs(Section m, BerserkerCatMoonfallData d)
+        {
+            AddKnob(m, "觸發血量比例", d, nameof(BerserkerCatMoonfallData.triggerHealthRatio), 0.01f, 0.99f, 0.01f);
+            AddKnob(m, "三裂次數", d, nameof(BerserkerCatMoonfallData.crackCount), 1f, 3f, 1f);
+            AddKnob(m, "跳斬之間停頓 (s)", d, nameof(BerserkerCatMoonfallData.crackGap), 0f, 3f, 0.05f);
+            AddKnob(m, "升月前停頓 (s)", d, nameof(BerserkerCatMoonfallData.moonGap), 0f, 3f, 0.05f);
+            AddKnob(m, "力竭暈眩 (s)", d, nameof(BerserkerCatMoonfallData.exhaustStunTime), 0f, 15f, 0.1f);
+            AddKnob(m, "岩板高 (m)", d, nameof(BerserkerCatMoonfallData.slabHeight), 0.5f, 10f, 0.05f);
+            AddKnob(m, "岩板寬 (m)", d, nameof(BerserkerCatMoonfallData.slabWidth), 0.5f, 8f, 0.05f);
+            AddKnob(m, "岩板厚 (m)", d, nameof(BerserkerCatMoonfallData.slabThickness), 0.1f, 4f, 0.05f);
+            AddKnob(m, "岩板離邊緣至少 (m)", d, nameof(BerserkerCatMoonfallData.slabEdgeMargin), 0f, 10f, 0.1f);
+            AddKnob(m, "岩板兩兩至少 (m)", d, nameof(BerserkerCatMoonfallData.slabSeparation), 0f, 15f, 0.1f);
+            AddKnob(m, "破土延遲 (s)", d, nameof(BerserkerCatMoonfallData.slabRiseDelay), 0f, 2f, 0.05f);
+            AddKnob(m, "破土時間 (s)", d, nameof(BerserkerCatMoonfallData.slabRiseTime), 0.01f, 2f, 0.05f);
+            AddKnob(m, "刀月高度 (m)", d, nameof(BerserkerCatMoonfallData.moonHeight), 6f, 40f, 0.5f);
+            AddKnob(m, "刀月半徑 (m，0 = 場地)", d, nameof(BerserkerCatMoonfallData.moonRimRadius), 0f, 30f, 0.5f);
+            AddKnob(m, "月巡 (s)", d, nameof(BerserkerCatMoonfallData.patrolTime), 0.5f, 20f, 0.5f);
+            AddKnob(m, "月巡角度", d, nameof(BerserkerCatMoonfallData.patrolSweep), 0f, 360f, 5f);
+            AddKnob(m, "定位 (s)", d, nameof(BerserkerCatMoonfallData.settleTime), 0.01f, 3f, 0.05f);
+            AddKnob(m, "胸口高度 (m)", d, nameof(BerserkerCatMoonfallData.chestHeight), 0f, 2f, 0.05f);
+            AddKnob(m, "墜月倒數 (s)", d, nameof(BerserkerCatMoonfallData.countdownTime), 0.5f, 10f, 0.1f);
+            AddKnob(m, "反應時間 (s)", d, nameof(BerserkerCatMoonfallData.reactionTime), 0f, 2f, 0.05f);
+            AddKnob(m, "倒數最長 (s)", d, nameof(BerserkerCatMoonfallData.maxCountdownTime), 0.5f, 15f, 0.1f);
+            AddKnob(m, "第三聲到劈下 (s)", d, nameof(BerserkerCatMoonfallData.strikeDelay), 0f, 1f, 0.01f);
+            AddKnob(m, "被照到幾秒撲出 (s)", d, nameof(BerserkerCatMoonfallData.exposureTime), 0f, 5f, 0.05f);
+            AddKnob(m, "潛伏距離 (m)", d, nameof(BerserkerCatMoonfallData.lurkRadius), 0f, 15f, 0.1f);
+            AddKnob(m, "潛伏速度 (m/s)", d, nameof(BerserkerCatMoonfallData.lurkSpeed), 0f, 10f, 0.1f);
+            AddKnob(m, "撲擊搖臀 (s)", d, nameof(BerserkerCatMoonfallData.pounceWiggleTime), 0f, 2f, 0.05f);
+            AddKnob(m, "撲擊停頓 (s)", d, nameof(BerserkerCatMoonfallData.pouncePauseTime), 0f, 2f, 0.05f);
+            AddKnob(m, "撲擊最遠 (m)", d, nameof(BerserkerCatMoonfallData.pounceDistance), 0f, 15f, 0.1f);
+            AddKnob(m, "撲擊反應（2 中）", d, nameof(BerserkerCatMoonfallData.pounceReaction), 0f, 6f, 1f);
+            AddKnob(m, "撞岩板愣住 (s)", d, nameof(BerserkerCatMoonfallData.bonkDazeTime), 0f, 3f, 0.05f);
+            AddKnob(m, "撲擊冷卻 (s)", d, nameof(BerserkerCatMoonfallData.pounceCooldown), 0f, 5f, 0.1f);
         }
 
         void AddGuardianMoveKnobs(Section m, GuardianMoveData g)
@@ -1012,7 +1056,7 @@ namespace BossFight.DebugTools
 
         void HandleBattleState(BattleState next)
         {
-            if (run != null && !run.finished && segmentState == BattleState.Ultimate && next == BattleState.Transition) run.survivedUltimate = true;
+            if (run != null && !run.finished && segmentState == BattleState.Ultimate && (next == BattleState.Transition || next == BattleState.Phase2)) run.survivedUltimate = true;
             CloseSegment();
             segmentState = next;
             segmentStart = Time.time;

@@ -44,6 +44,8 @@ namespace BossFight.Boss
         PhaseEntry,
         /// <summary>可替換的選招（IBossMoveSelector，狂戰貓的架式選招）。</summary>
         Stance,
+        /// <summary>終結技的一段（T44 狂戰貓的墜月：BerserkerCatFinisher 用 StartScriptedMove 依序出）。</summary>
+        Finisher,
     }
 
     /// <summary>選招的結果，OnMoveChosen 送出。</summary>
@@ -153,6 +155,18 @@ namespace BossFight.Boss
         BerserkerWhirl,
         /// <summary>狂戰貓：轉階段時刀身裂紋亮起暗紅光（T43）。</summary>
         BerserkerRage,
+        /// <summary>狂戰貓：墜月三裂的岩板破土（T44）。</summary>
+        BerserkerSlabRise,
+        /// <summary>狂戰貓：刀擲上天化為刀月（T44）。</summary>
+        BerserkerMoonRise,
+        /// <summary>狂戰貓：月巡的心跳聲（T44）。</summary>
+        BerserkerHeartbeat,
+        /// <summary>狂戰貓：月巡撲擊撞上岩板的「哚」（T44）。</summary>
+        BerserkerSlabBonk,
+        /// <summary>狂戰貓：墜月劈下（全樂團重拍，T44）。</summary>
+        BerserkerMoonfall,
+        /// <summary>狂戰貓：墜月後岩板崩解（碎石聲，T44）。</summary>
+        BerserkerSlabBreak,
     }
 
     /// <summary>一次招式的衝擊，OnMoveImpact 送出。</summary>
@@ -233,6 +247,8 @@ namespace BossFight.Boss
         public float TargetBodyRadius { get; set; }
         /// <summary>目標正在補血（啃骨頭）：由上層（BattleManager）轉送，Boss 不引用玩家（T39 狂戰貓的「補血時斜砍 +20」）。</summary>
         public bool TargetHealing { get; set; }
+        /// <summary>目標的跑速 (m/s)：由上層（BattleManager）從玩家的數值轉送（T44 墜月的「跑得到影子」檢查）；0 = 不知道。</summary>
+        public float TargetRunSpeed { get; set; }
         /// <summary>每段範圍攻擊實際開窗的分類，供模型閃光對齊重疊的多段預警。</summary>
         public event Action<bool> OnAttackWindowOpened;
         public void NotifyAttackWindowOpened(bool canBlock) => OnAttackWindowOpened?.Invoke(canBlock);
@@ -244,11 +260,15 @@ namespace BossFight.Boss
             SetState(BossState.Idle);
         }
         /// <summary>立即打斷普通招、清場並出指定招；頭暈由呼叫方等結束後請求。</summary>
-        public bool StartScriptedMove(BossMove move)
+        public bool StartScriptedMove(BossMove move) => StartScriptedMove(move, MoveChoiceSource.Forced);
+
+        /// <summary>同 StartScriptedMove，指定 OnMoveChosen 送出的來源（T44 墜月用 Finisher：轉階段中也不能出）。</summary>
+        public bool StartScriptedMove(BossMove move, MoveChoiceSource source)
         {
             if (!HasStarted || State == BossState.Stunned || State == BossState.Defeated || move == null || !moves.Contains(move)) return false;
+            if (source == MoveChoiceSource.Finisher && State == BossState.Transition) return false;
             InterruptMove(); ClearAllHazards(); ForcedNextMove = null; CombatSuspended = false;
-            StartMove(new BossMoveChoice(move, MoveChoiceSource.Forced, 0, DistanceToTarget));
+            StartMove(new BossMoveChoice(move, source, 0, DistanceToTarget));
             return true;
         }
         /// <summary>由外部流程請求既有階段轉場；階段完成仍走 CompleteTransition。</summary>
@@ -370,6 +390,26 @@ namespace BossFight.Boss
             if (HasStarted || State == BossState.Defeated) return;
             HasStarted = true;
             SetState(BossState.ChooseMove);
+        }
+
+        /// <summary>
+        /// 從第 phaseIndex 個階段直接開打（T44：狂戰貓的墜月即死後從第二階段重試）：套用那個階段（送 OnPhaseChanged、不播轉階段），再 StartBattle。
+        /// 血量由呼叫方設定（BossHealth.SetStartHealth）。已經開打或索引不合時只開打。
+        /// </summary>
+        public void StartBattleAtPhase(int phaseIndex)
+        {
+            if (!HasStarted && phaseIndex > 0 && phaseIndex < stats.phases.Length && phaseIndex != PhaseIndex) ApplyPhase(phaseIndex);
+            StartBattle();
+        }
+
+        /// <summary>這個階段的血量門檻（第 0 個是血量上限）。</summary>
+        public float PhaseStartHealth(int phaseIndex) =>
+            phaseIndex <= 0 || phaseIndex >= stats.phases.Length ? health.Max : stats.phases[phaseIndex].healthThreshold;
+
+        /// <summary>能不能被鎖定（T44 墜月：Boss 隱入黑暗時關掉，玩家的鎖定會自動解除）。倒下後一律不能。</summary>
+        public void SetLockable(bool on)
+        {
+            if (lockOn != null) lockOn.enabled = on && State != BossState.Defeated;
         }
 
         void Update()

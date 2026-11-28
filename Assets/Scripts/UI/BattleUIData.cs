@@ -143,5 +143,17 @@ namespace BossFight.UI
         public float defeatStatsY = -240f;
         [Tooltip("最下面那行小字的高度（同上），接在戰鬥資訊下面")]
         public float defeatHintY = -274f;
+
+        [Header("月落（T44：被狂戰貓的墜月即死）")]
+        [Tooltip("取代戰敗大字的專屬死亡字樣（中字與簡單模式提示不顯示）")]
+        public string moonfallTitle = "月落";
+        [Tooltip("重試按鈕的文字（重試從第二階段開始）")]
+        public string moonfallRetryButton = "從第二階段重試";
+        public Color moonfallColor = new Color(0.78f, 0.06f, 0.08f);
+        [Tooltip("月落的背景（全黑轉場）")]
+        public Color moonfallBackdropColor = Color.black;
+        [Min(1)] public int moonfallTitleSize = 240;
+        [Tooltip("月落字樣中心的高度（同上）")]
+        public float moonfallTitleY = 120f;
     }
 }

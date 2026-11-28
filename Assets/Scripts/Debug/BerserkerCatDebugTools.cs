@@ -15,6 +15,8 @@ namespace BossFight.DebugTools
     /// 左邊玩家狀態下面顯示姿勢一行，再加上架式選招（T37）：目前架式與維持時間、正在做的動作、連段數、距離分級、上一個選擇、
     /// 這次的候選與實際權重（含收刀遞增、被排除的原因），以及最近的架式轉換。按鍵直接讀 Keyboard.current，不放進 Input Actions。
     /// 失衡（T42）：目前值／上限、衰減、是不是懲罰窗口、刀在不在手上、上一次累積的來源與加了多少（BerserkerCatImbalanceRule）。
+    /// 墜月（T44）：流程的哪一步、鎖血線、三裂第幾次、月巡／定位／倒數的時間、玩家在不在影子裡、被照到的秒數、撲擊與撞岩板次數、
+    /// 這次的倒數與「最遠跑到影子」的秒數、第三聲鈴的判定（BerserkerCatFinisher、BerserkerCatMoonfallMove）。
     /// 受擊反應測試（T38，還沒有真招式時驗收用）：F11 從狂戰貓的位置對玩家打一下目前選的反應等級（直接呼叫 PlayerHealth.TakeDamage，
     /// 可格擋、可盾反；壓制不可格擋），Shift+F11 換下一級；壓制由這裡接著打 3 下連抓再踢開（大）。面板顯示上一次的結果、推開距離、最高高度與恢復時間。
     /// </summary>
@@ -61,13 +63,14 @@ namespace BossFight.DebugTools
         const int StanceCount = 7, CueCount = 5, ActionCount = 4;
         const float PanelTop = 350f; // 左上 PlayerDebugOverlay（10–340）的下面
         const float PanelWidth = 620f;
-        const float SelectorHeight = 350f;
+        const float SelectorHeight = 400f;
         static readonly string[] ActivityNames = { "抽選", "出招", "不派生（等維持上限）", "收刀", "拔刀", "踱步", "喘息（踱步）", "逼近", "四足衝刺逼近", "緩步逼近", "暈眩", "理毛嘲諷", "頭暈搖晃（懲罰窗口）" };
         readonly System.Text.StringBuilder sb = new System.Text.StringBuilder();
 
         int cue;
         GUIStyle style;
         BossStagger stagger;
+        BerserkerCatFinisher finisher;
         BerserkerCatImbalanceRule rule;
 
         void Update()
@@ -189,6 +192,8 @@ namespace BossFight.DebugTools
                               $"{(rule.Unarmed ? "　<color=#ffd25a>刀不在手上（累積加倍率）</color>" : "")}　上次 {rule.LastGain}");
                 sb.AppendLine();
             }
+            if (finisher == null) finisher = s.GetComponent<BerserkerCatFinisher>();
+            if (finisher != null) sb.AppendLine(FinisherText(finisher));
             sb.Append("候選 ");
             if (s.Candidates.Count == 0) sb.Append("—");
             foreach (var c in s.Candidates)
@@ -204,6 +209,26 @@ namespace BossFight.DebugTools
             sb.AppendLine("最近的架式轉換");
             foreach (var line in s.RecentTransitions) sb.AppendLine($"　{line}");
             return sb.ToString();
+        }
+
+        static readonly string[] FinisherSteps = { "待命", "等目前的招打完", "歸位", "三裂間隔", "三裂", "升月前", "墜月", "結束" };
+        static readonly string[] MoonStages = { "—", "升月", "月巡", "定位", "倒數", "劈下", "落回中央" };
+        static readonly string[] PounceStages = { "潛伏", "搖臀", "停頓", "飛撲", "撞岩板愣住", "後搖" };
+
+        string FinisherText(BerserkerCatFinisher f)
+        {
+            int step = (int)f.Current;
+            string text = $"墜月 <b>{(step < FinisherSteps.Length ? FinisherSteps[step] : f.Current.ToString())}</b>　鎖血 {f.LockHealth:0}";
+            if (f.Current == BerserkerCatFinisher.Step.Crack || f.Current == BerserkerCatFinisher.Step.CrackGap) text += $"　三裂 {f.CrackIndex + 1}";
+            var m = f.MoonfallMove;
+            if (m == null || m.CurrentStage == BossFight.Boss.Moves.BerserkerCatMoonfallMove.Stage.Idle) return text;
+            int st = (int)m.CurrentStage, ps = (int)m.CurrentPounce;
+            text += $"　{MoonStages[st]} {m.StageTime:0.0} s　{(m.TargetShadowed ? "<color=#7dbaff>在影子裡</color>" : "<color=#ff7d7d>月光下</color>")}" +
+                    $"　被照到 {m.Exposure:0.0} s　撲擊 {m.Pounces}（撞岩板 {m.Bonks}）　{PounceStages[ps]}";
+            if (m.CurrentStage >= BossFight.Boss.Moves.BerserkerCatMoonfallMove.Stage.Countdown)
+                text += $"\n　倒數 {m.CountdownTime:0.0} s（最遠跑到影子 {(float.IsInfinity(m.WorstRunTime) ? "沒有影子" : $"{m.WorstRunTime:0.00} s")}）　鈴 {m.Bells}/3" +
+                        (m.JudgedSafe.HasValue ? $"　判定 <b>{(m.JudgedSafe.Value ? "安全" : "即死")}</b>" : "") + (m.LethalWindow ? "　<color=#ff5050>即死判定中</color>" : "");
+            return text;
         }
 
         float DistanceToSword(BerserkerCatMoveSelector s)

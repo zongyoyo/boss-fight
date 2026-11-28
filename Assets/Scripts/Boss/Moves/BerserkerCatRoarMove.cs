@@ -10,6 +10,7 @@ namespace BossFight.Boss.Moves
     /// 地上以 Boss 為圓心的紅圈整段由中心往外填滿，填滿的那一刻開始咆哮。沒有飛機耳、紅眼閃、哈氣聲（那是會傷人的不可格擋招的確認提示）。
     /// 咆哮（Roar 姿勢）：開頭 pushHitTime 秒開推開的判定（圓柱，360 度，傷害 0、反應大），放環狀衝擊波、地上的衝擊圈、一圈塵土並送 BerserkerRoar（音效、輕震）。
     /// 後搖時刀放回身側（無的姿勢）。End／Interrupt 收掉判定、範圍與招式姿勢。這裡的數字（特效大小、顏色、塵土數）是純視覺參數。
+    /// T44 墜月的歸位用另一份資料（leapToCenter）：預兆前先面向玩家後躍到場地中央（leapTime 秒的弧線，空中關掉本體碰撞），紅圈一開始就畫在中央。
     /// </summary>
     [DisallowMultipleComponent]
     public class BerserkerCatRoarMove : BerserkerCatMove
@@ -36,11 +37,14 @@ namespace BossFight.Boss.Moves
         [Range(0f, 1f)] [SerializeField] float dustRadiusShare = 0.7f;
 
         BerserkerCatRoarData Roar => Data as BerserkerCatRoarData;
-        public override float TelegraphTime => SplitTelegraph(Roar.riseTime);
+        public override float TelegraphTime => SplitTelegraph(Roar.riseTime) + LeapTime;
+
+        float LeapTime => Roar.leapToCenter ? Roar.leapTime : 0f;
 
         GroundTelegraph area;
         float timer;
-        bool hitOpen, inhaled;
+        bool hitOpen, inhaled, leaping, risen;
+        Vector3 leapFrom;
 
         void Awake()
         {
@@ -72,7 +76,15 @@ namespace BossFight.Boss.Moves
             timer = 0f;
             inhaled = false;
             hitOpen = false;
-            Poser.SetMovePose(BerserkerCatMovePose.RoarRise);
+            leaping = Roar.leapToCenter;
+            risen = !leaping;
+            leapFrom = OnGround(Boss.transform.position);
+            if (leaping)
+            {
+                Boss.SetBodyCollision(false);
+                Poser.SetMovePose(BerserkerCatMovePose.JumpAir);
+            }
+            else Poser.SetMovePose(BerserkerCatMovePose.RoarRise);
             if (area != null) area.ShowCircle(Center, Roar.pushRadius, Data.canBlock);
         }
 
@@ -80,7 +92,20 @@ namespace BossFight.Boss.Moves
         {
             base.TickTelegraph(dt);
             timer += dt;
-            if (!inhaled && timer >= Windup(Roar.riseTime))
+            if (leaping)
+            {
+                // 後躍到中央：面向玩家（base 已轉向），水平沿直線、高度一個弧
+                float u = Mathf.Clamp01(timer / Mathf.Max(0.01f, LeapTime));
+                Vector3 flat = Vector3.Lerp(leapFrom, LeapTarget, u * (2f - u));
+                Boss.transform.position = flat + Vector3.up * (4f * Roar.leapHeight * u * (1f - u));
+                if (u >= 1f) Land();
+            }
+            if (!risen && !leaping)
+            {
+                risen = true;
+                Poser.SetMovePose(BerserkerCatMovePose.RoarRise);
+            }
+            if (!inhaled && timer >= LeapTime + Windup(Roar.riseTime))
             {
                 inhaled = true;
                 Poser.SetMovePose(BerserkerCatMovePose.RoarInhale);
@@ -94,6 +119,7 @@ namespace BossFight.Boss.Moves
 
         public override void BeginActive()
         {
+            if (leaping) Land();
             timer = 0f;
             var r = Roar;
             Poser.SetMovePose(BerserkerCatMovePose.Roar);
@@ -136,6 +162,7 @@ namespace BossFight.Boss.Moves
         public override void End()
         {
             CloseHit();
+            if (leaping) Land();
             if (area != null) area.HideImmediate();
             Poser.ClearMovePose();
             Poser.ResetPose();
@@ -148,6 +175,15 @@ namespace BossFight.Boss.Moves
             hitOpen = false;
         }
 
-        Vector3 Center => OnGround(Boss.transform.position);
+        Vector3 Center => Roar.leapToCenter && leaping ? LeapTarget : OnGround(Boss.transform.position);
+
+        Vector3 LeapTarget => OnGround(Boss.ArenaCenter);
+
+        void Land()
+        {
+            leaping = false;
+            Boss.transform.position = LeapTarget;
+            Boss.SetBodyCollision(true);
+        }
     }
 }

@@ -155,6 +155,18 @@ namespace BossFight.Core
         public FeedbackCue berserkerWhirl = new FeedbackCue(0.8f, 0.15f);
         [Tooltip("轉階段時刀身裂紋亮起暗紅光（T43）")]
         public FeedbackCue berserkerRage = new FeedbackCue(0.9f, 0.2f);
+        [Tooltip("墜月三裂：岩板帶著碎石破土（T44）")]
+        public FeedbackCue berserkerSlabRise = new FeedbackCue(0.85f, 0.2f);
+        [Tooltip("墜月：刀擲上天化為刀月")]
+        public FeedbackCue berserkerMoonRise = new FeedbackCue(0.8f, 0.05f);
+        [Tooltip("墜月：月巡的心跳聲")]
+        public FeedbackCue berserkerHeartbeat = new FeedbackCue(0.7f, 0f);
+        [Tooltip("墜月：月巡撲擊撞上岩板的「哚」")]
+        public FeedbackCue berserkerSlabBonk = new FeedbackCue(0.8f, 0.1f);
+        [Tooltip("墜月劈下（全樂團重拍的佔位）")]
+        public FeedbackCue berserkerMoonfall = new FeedbackCue(1f, 0.45f);
+        [Tooltip("墜月之後岩板崩解（碎石聲）")]
+        public FeedbackCue berserkerSlabBreak = new FeedbackCue(0.85f, 0.15f);
 
         [Header("序章角色")]
         [Tooltip("小樹精被砍中（木頭聲）")]

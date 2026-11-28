@@ -49,9 +49,13 @@ namespace BossFight.Battle
         public readonly Difficulty difficulty;
         /// <summary>這次拿到的首次擊敗獎勵（T24）；不是首通或失敗時是空的。</summary>
         public readonly IReadOnlyList<RewardData> firstClearRewards;
+        /// <summary>被終結技即死（T44 狂戰貓的墜月）：戰敗畫面換成「月落」，重試從第二階段開始。</summary>
+        public readonly bool moonfall;
 
-        public BattleResult(bool victory, float battleTime, int attempt, float bossHealthRatio, Difficulty difficulty, IReadOnlyList<RewardData> firstClearRewards)
+        public BattleResult(bool victory, float battleTime, int attempt, float bossHealthRatio, Difficulty difficulty, IReadOnlyList<RewardData> firstClearRewards,
+                            bool moonfall = false)
         {
+            this.moonfall = moonfall;
             this.firstClearRewards = firstClearRewards ?? Array.Empty<RewardData>();
             this.victory = victory;
             this.battleTime = battleTime;
@@ -82,6 +86,10 @@ namespace BossFight.Battle
     /// ESC 選單改難度後要重新挑戰才套用。
     /// ESC 選單的秘技（UnlockDeveloperOptions）記在 BattleSession，重試後 Start 時再送一次 OnDeveloperOptionsUnlocked，選單繼續顯示開發者模式開關。
     /// 暫停（ESC 選單，GamePause）：暫停時鎖住玩家與鏡頭的輸入、放開游標；解除時還原（演出中交給演出解鎖、勝敗畫面維持鎖定）。
+    /// 終結技（T44，狂戰貓的墜月，finisher 有接時）：BerserkerCatFinisher 觸發時切到 Ultimate、力竭時切回 Phase2；升月時音樂淡出、力竭時重新播放；
+    /// 第三聲鈴放慢動作（BattleSettings.finisherSlowMotion*）。在即死的判定開著時倒下 = 「月落」：畫面定格 moonfallFreezeTime 秒後顯示戰敗畫面（BattleResult.moonfall），
+    /// 並記下重試從第二階段開始（BattleSession.SetRetryPhase）：之後每次重試（Retry）都直接從那個階段開打（Boss 血量 = 那個階段的門檻、不播開場與轉階段），
+    /// 直到勝利或不是經由重試進場（從休息區、標題畫面進來）。
     /// UI 與演出訂閱 OnBattleStateChanged、OnBattleResult。
     /// 玩家（PlayerController、PlayerHealth）由 PlayerSpawner 生成後交給 BindPlayer（T18）。
     /// 放在 Battle（最上層）：它要指揮 Boss、玩家與演出，Core 才能維持在最底層、不引用其他系統。
@@ -110,6 +118,8 @@ namespace BossFight.Battle
         [SerializeField] DifficultyData difficultyData;
         [Tooltip("返回休息區；留空時不能返回")]
         [SerializeField] SceneFlow sceneFlow;
+        [Tooltip("終結技（T44 狂戰貓的墜月）；留空 = 沒有（OIIA 貓）")]
+        [SerializeField] BerserkerCatFinisher finisher;
 
         /// <summary>流程狀態改變；參數是新的狀態。</summary>
         public event Action<BattleState> OnBattleStateChanged;
@@ -128,8 +138,10 @@ namespace BossFight.Battle
         BattleResult pendingResult;
         IReadOnlyList<RewardData> firstClearRewards;
         float resultAt = -1f;      // 真實時間；< 0 = 沒有待送的結算
-        float slowMotionUntil = -1f;
+        float slowMotionUntil = -1f, slowMotionScale = 1f, freezeUntil = -1f;
         bool resultShown, pauseLocked;
+        int startPhase; // 0 = 從頭開始；> 0 = 墜月即死後重試，從這個階段開打（T44）
+        PlayerRig rig;
         // 玩家由 PlayerSpawner 交給 BindPlayer：血量歸零 → 失敗；結算、暫停時鎖住輸入、解除鎖定
         PlayerController player;
         PlayerHealth playerHealth;
@@ -141,6 +153,7 @@ namespace BossFight.Battle
         {
             if (subscribed && playerHealth != null) playerHealth.OnDied -= HandlePlayerDied;
             if (subscribed && player != null) player.OnActionChanged -= HandlePlayerActionChanged;
+            this.rig = rig;
             player = rig != null ? rig.Controller : null;
             playerHealth = rig != null ? rig.Health : null;
             if (subscribed && playerHealth != null) playerHealth.OnDied += HandlePlayerDied;
@@ -174,6 +187,7 @@ namespace BossFight.Battle
             }
             if (playerHealth != null) playerHealth.OnDied += HandlePlayerDied;
             if (player != null) player.OnActionChanged += HandlePlayerActionChanged;
+            if (finisher != null) finisher.OnCue += HandleFinisherCue;
             subscribed = true;
         }
 
@@ -194,6 +208,7 @@ namespace BossFight.Battle
             }
             if (playerHealth != null) playerHealth.OnDied -= HandlePlayerDied;
             if (player != null) player.OnActionChanged -= HandlePlayerActionChanged;
+            if (finisher != null) finisher.OnCue -= HandleFinisherCue;
             subscribed = false;
         }
 
@@ -206,8 +221,14 @@ namespace BossFight.Battle
         void Start()
         {
             if (boss != null) boss.AutoCompleteTransition = transition == null;
-            attempt = BattleSession.BeginChallengeAttempt(settings != null && settings.boss != null ? settings.boss.id : string.Empty);
+            attempt = BattleSession.BeginChallengeAttempt(BossId);
+            startPhase = BattleSession.TakeRetryPhase(BossId);
             if (BattleSession.DeveloperOptionsUnlocked) OnDeveloperOptionsUnlocked?.Invoke();
+            if (startPhase > 0 && boss != null)
+            {
+                StartAtPhase(startPhase); // 墜月即死後重試：跳過開場與轉階段
+                return;
+            }
             if (intro == null)
             {
                 StartPhase1();
@@ -218,8 +239,11 @@ namespace BossFight.Battle
             BattleSession.MarkIntroSeen(); // 開始播就算看過：演出中途重試或返回休息區時不會收到 OnCutsceneFinished
         }
 
+        string BossId => settings != null && settings.boss != null ? settings.boss.id : string.Empty;
+
         void Update()
         {
+            if (boss != null && rig != null && rig.Stats != null) boss.TargetRunSpeed = rig.Stats.moveSpeed; // 墜月的「跑得到影子」（T44）；F12 換數值後也跟著
             UpdateSlowMotion();
             if (resultAt >= 0f && Time.unscaledTime >= resultAt)
             {
@@ -259,6 +283,7 @@ namespace BossFight.Battle
         public void Retry()
         {
             Time.timeScale = 1f; // 慢動作或畫面停頓中按下時不要把 timeScale 帶到新場景
+            BattleSession.MarkRetrying(BossId); // 墜月即死過：重試從第二階段開始（T44）
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
 
@@ -278,11 +303,13 @@ namespace BossFight.Battle
             remove => OnBattleStateChanged -= value;
         }
         bool IBattleDebugTarget.DebugUltimateBeforeTransition => false;
-        string IBattleDebugTarget.DebugUltimateName => "大迴旋";
+        string IBattleDebugTarget.DebugUltimateName => finisher != null ? "墜月" : "大迴旋";
         Difficulty IBattleDebugTarget.DebugDifficulty => Difficulty;
         int IBattleDebugTarget.DebugAttempt => attempt;
         bool IBattleDebugTarget.DebugIsOver => IsOver;
         BossMove IBattleDebugTarget.DebugPendingMove => null;
+        /// <summary>這次是從第幾個階段開打的（0 起算；墜月即死後重試是 1）。</summary>
+        public int StartPhaseIndex => startPhase;
         string IBattleDebugTarget.DebugNextPhaseHint => "Boss 血量→下一門檻+1";
 
         // F1：血量設為「下一個階段的門檻 + 1」（第一階段時是 1001，再打一下就轉階段）
@@ -290,6 +317,12 @@ namespace BossFight.Battle
         {
             if (boss == null || bossHealth == null) return "F1：沒有接 Boss";
             var next = boss.NextPhase;
+            if (next == null && finisher != null && finisher.Current == BerserkerCatFinisher.Step.Armed)
+            {
+                float lockHealth = finisher.LockHealth + 1f;
+                bossHealth.DebugSetHealth(lockHealth);
+                return $"F1：Boss 血量設為 {lockHealth:0}（墜月門檻 + 1）";
+            }
             if (next == null) return "F1：已經是最後一個階段，沒有下一個門檻";
             float value = next.healthThreshold + 1f;
             bossHealth.DebugSetHealth(value);
@@ -299,12 +332,19 @@ namespace BossFight.Battle
         string IBattleDebugTarget.DebugDefeatBoss()
         {
             if (bossHealth == null || bossHealth.IsDefeated) return null;
+            if (finisher != null) finisher.DebugDisarm(); // 墜月的鎖血也解除
             bossHealth.DebugSetHealth(0f);
             return "F6：Boss 血量歸零";
         }
 
         void IBattleDebugTarget.DebugRetry() => Retry();
-        bool IBattleDebugTarget.DebugForceMove(BossMove move) => false;
+        // F3 指定墜月的一段：改成觸發整個墜月（不管血量）
+        bool IBattleDebugTarget.DebugForceMove(BossMove move)
+        {
+            if (finisher == null || !finisher.Owns(move)) return false;
+            finisher.DebugTrigger();
+            return true;
+        }
         string IBattleDebugTarget.DebugPanelLines() => string.Empty;
 
         /// <summary>ESC 選單輸入了秘技：這次執行（含重試）都顯示開發者模式開關。</summary>
@@ -326,6 +366,43 @@ namespace BossFight.Battle
             battleStartTime = Time.time;
             SetState(BattleState.Phase1);
             if (boss != null) boss.StartBattle();
+        }
+
+        // 墜月即死後重試（T44）：Boss 直接套用那個階段（血量 = 門檻），不播開場與轉階段
+        void StartAtPhase(int phaseIndex)
+        {
+            battleStartTime = Time.time;
+            if (bossHealth != null) bossHealth.SetStartHealth(boss.PhaseStartHealth(phaseIndex));
+            boss.StartBattleAtPhase(phaseIndex);
+            SetState(BattleState.Phase2);
+        }
+
+        // ---------- 終結技（T44 墜月） ----------
+
+        void HandleFinisherCue(BerserkerCatFinisherCue cue, float seconds)
+        {
+            if (IsOver) return;
+            switch (cue)
+            {
+                case BerserkerCatFinisherCue.Triggered:
+                    SetState(BattleState.Ultimate);
+                    break;
+                case BerserkerCatFinisherCue.MoonRise:
+                    if (audioManager != null) audioManager.FadeOutMusic(seconds); // 企劃書：BGM 完全靜音，只剩鈴鐺聲
+                    break;
+                case BerserkerCatFinisherCue.Judged:
+                    if (settings != null && settings.finisherSlowMotionTime > 0f && settings.finisherSlowMotionScale < 1f)
+                    {
+                        slowMotionScale = settings.finisherSlowMotionScale;
+                        slowMotionUntil = Time.unscaledTime + settings.finisherSlowMotionTime;
+                    }
+                    break;
+                case BerserkerCatFinisherCue.Exhausted:
+                case BerserkerCatFinisherCue.Aborted:
+                    if (audioManager != null) audioManager.RestartBattleMusic(); // BGM 重新進入
+                    if (State == BattleState.Ultimate) SetState(BattleState.Phase2);
+                    break;
+            }
         }
 
         void HandleBossStateChanged(BossState next)
@@ -363,6 +440,8 @@ namespace BossFight.Battle
                     break;
                 case BattleState.Phase2:
                 case BattleState.Ultimate:
+                    // 從第二階段重試時 BossController.Start 會再送一次目前的階段：不是新的階段就不算狂暴（T44）
+                    if (boss != null && boss.PhaseIndex <= startPhase) break;
                     SetState(BattleState.Berserk);
                     break;
             }
@@ -376,23 +455,35 @@ namespace BossFight.Battle
         {
             if (IsOver) return;
             firstClearRewards = settings != null ? ProgressRecorder.RecordBossDefeat(settings.boss) : null;
+            BattleSession.ClearRetryPhase(BossId); // 打贏了：下次重試從頭開始
             EndBattle(true);
             if (settings != null && settings.victorySlowMotionTime > 0f && settings.victorySlowMotionScale < 1f)
+            {
+                slowMotionScale = settings.victorySlowMotionScale;
                 slowMotionUntil = Time.unscaledTime + settings.victorySlowMotionTime;
+            }
         }
 
         void HandlePlayerDied()
         {
             if (IsOver) return;
-            EndBattle(false); // Boss 不停手：繼續對倒下的玩家出招，當作嘲諷
+            bool moonfall = finisher != null && finisher.LethalWindow;
+            if (moonfall)
+            {
+                // 月落：記下重試的階段，畫面定格後轉黑
+                BattleSession.SetRetryPhase(BossId, finisher.RetryPhaseIndex);
+                slowMotionUntil = -1f;
+                if (settings != null && settings.moonfallFreezeTime > 0f) freezeUntil = Time.unscaledTime + settings.moonfallFreezeTime;
+            }
+            EndBattle(false, moonfall); // Boss 不停手：繼續對倒下的玩家出招，當作嘲諷
         }
 
-        void EndBattle(bool victory)
+        void EndBattle(bool victory, bool moonfall = false)
         {
             float time = State == BattleState.None || State == BattleState.Intro ? 0f : Time.time - battleStartTime;
-            pendingResult = new BattleResult(victory, time, attempt, bossHealthRatio, Difficulty, victory ? firstClearRewards : null);
+            pendingResult = new BattleResult(victory, time, attempt, bossHealthRatio, Difficulty, victory ? firstClearRewards : null, moonfall);
             if (victory && audioManager != null) audioManager.FadeOutMusic(settings != null ? settings.resultMusicFadeTime : 0f); // 失敗時照播（嘲諷）
-            float delay = settings == null ? 0f : victory ? settings.victoryResultDelay : settings.defeatResultDelay;
+            float delay = settings == null ? 0f : victory ? settings.victoryResultDelay : moonfall ? settings.moonfallFreezeTime : settings.defeatResultDelay;
             resultAt = Time.unscaledTime + delay;
             SetState(victory ? BattleState.Victory : BattleState.Defeat);
         }
@@ -414,12 +505,24 @@ namespace BossFight.Battle
         }
 
         // 最後一擊的慢動作；畫面停頓（HitStop 把 timeScale 設 0）期間不搶，等它還原後再放慢
+        // 月落的定格：timeScale 0 到時間（真實時間）為止
         void UpdateSlowMotion()
         {
+            bool paused = pause != null && pause.IsPaused;
+            if (freezeUntil >= 0f)
+            {
+                if (Time.unscaledTime < freezeUntil)
+                {
+                    if (!paused) Time.timeScale = 0f;
+                    return;
+                }
+                freezeUntil = -1f;
+                if (!paused) Time.timeScale = 1f;
+            }
             if (slowMotionUntil < 0f || Time.timeScale <= 0f) return;
             if (Time.unscaledTime < slowMotionUntil)
             {
-                Time.timeScale = settings.victorySlowMotionScale;
+                Time.timeScale = slowMotionScale;
                 return;
             }
             Time.timeScale = 1f;

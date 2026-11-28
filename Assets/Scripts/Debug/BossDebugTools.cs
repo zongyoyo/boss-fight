@@ -211,6 +211,9 @@ namespace BossFight.DebugTools
                 case MoveChoiceSource.Stance:
                     source = $"架式選招（候選 {choice.candidateCount}）";
                     break;
+                case MoveChoiceSource.Finisher:
+                    source = "終結技";
+                    break;
                 case MoveChoiceSource.PhaseEntry:
                     source = $"進場招式（之後進入{(boss.PendingPhase != null ? boss.PendingPhase.displayName : "下一階段")}）";
                     break;

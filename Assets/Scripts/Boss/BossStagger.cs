@@ -54,6 +54,8 @@ namespace BossFight.Boss
         /// <summary>劇情招式凍結累積與衰減，不改 SO。</summary>
         public bool Frozen { get; set; }
         public void ResetImbalance() { lastGainTime = Time.time; SetCurrent(0f); }
+        /// <summary>失衡值直接填滿（T44：狂戰貓墜月後力竭；接著由呼叫方讓 Boss 頭暈）。不會自己觸發頭暈。</summary>
+        public void FillImbalance() { lastGainTime = Time.time; SetCurrent(Max); }
         /// <summary>再過幾秒開始衰減；衰減中、頭暈中或沒有失衡值時為 0。</summary>
         public float DecayDelayRemaining =>
             IsStunned || Current <= 0f ? 0f : Mathf.Max(0f, lastGainTime + stats.imbalanceDecayDelay - Time.time);

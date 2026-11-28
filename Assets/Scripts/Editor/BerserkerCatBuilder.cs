@@ -39,10 +39,12 @@ namespace BossFight.EditorTools
     ///    `Moves/Phase2/` 的回旋擲刃與狂嵐旋斬（只在不存在時建立），跳斬加上從落地啟動；權重表補上第二階段的候選（只補一次）；
     ///    模型加第二階段外觀（毛刺、細瞳、刀身裂紋，預設關著）與 BerserkerCatTransition（外觀切換、跪地、咆哮推開）；
     ///    場景加轉階段演出（BerserkerCatTransitionCutscene：CutsceneDirector、鏡頭組、`Timelines/BerserkerCat/Transition.playable` 只在不存在時建立）與跳過提示，接到 BattleManager。
+    /// 6. 終結技墜月（T44，BerserkerCatFinisherBuilder.cs）：`Moves/Finisher/` 的歸位與墜月資料、刀月、三塊岩板、黑暗中的貓眼、BerserkerCatFinisher，
+    ///    場景加 BerserkerCatFinisherStage（場地轉暗）並接到 BattleManager。
     /// Build Arena 會在複製完序章場景後接著跑這裡（BuildInScene）。從選單跑時，目前不是狂戰貓場景就先存好再打開它。
     /// 外觀尺寸、顏色都是純視覺參數；玩法尺寸（碰撞、構圖）讀 BerserkerCatData。
     /// </summary>
-    public static class BerserkerCatBuilder
+    public static partial class BerserkerCatBuilder
     {
         const string RootName = "BerserkerCat";
         const string BattleName = "BattleManager";
@@ -148,6 +150,7 @@ namespace BossFight.EditorTools
             DaoDunDogBuilder.SetReference(battle, "audioManager", Object.FindAnyObjectByType<AudioManager>(FindObjectsInactive.Include));
             var transition = BuildTransitionCutscene(boss); // 轉階段演出（T43）：BattleManager 播完才套用第二階段
             if (transition != null) DaoDunDogBuilder.SetReference(battle, "transition", transition);
+            WireFinisherScene(battle, boss); // 墜月（T44）：場地轉暗、BattleManager 的流程狀態與「月落」
 
             DebugToolsBuilder.Wire(); // DebugTools：BossDebugTools、F12、玩家狀態、F8–F10 架式；DeveloperMode
             // 戰鬥 UI 與 ESC 選單（BossArena 版：場景裡有 BattleManager），也會重接 SceneFlow、暫停、難度、PlayerSpawner 與 F12
@@ -403,6 +406,7 @@ namespace BossFight.EditorTools
                 upswing.bonusMoveIfBlocked = jump;
                 EditorUtility.SetDirty(upswing);
             }
+            AddFinisherData(list); // T44：墜月的歸位與墜月（不在權重表裡）
             return list;
         }
 
@@ -883,6 +887,7 @@ namespace BossFight.EditorTools
             DaoDunDogBuilder.SetReference(afterimage, "model", poser.model);
             DaoDunDogBuilder.SetReference(afterimage, "ghostMaterial", GetGhostMaterial());
             var fieldSword = BuildFieldSword(root.transform, poser, hurtLayer, bell, data, fx);
+            var finisherParts = BuildFinisherParts(root.transform, poser, hurtLayer, fx); // T44：刀月、岩板、貓眼
 
             // 受擊範圍：比實心碰撞大一點的 trigger 膠囊
             var hurt = DaoDunDogBuilder.Node(root.transform, "Hurtbox", Vector3.zero);
@@ -927,8 +932,9 @@ namespace BossFight.EditorTools
 
             // 招式：一招一個子物件；T39 的持刀招式帶 Hitbox（以 Boss 根物件為攻擊方）與地面範圍，其他是 T37 的假招式
             var moves = new List<BossMove>();
-            var parts = new MoveParts { bell = bell, fieldSword = fieldSword, afterimage = afterimage, fx = fx };
+            var parts = new MoveParts { bell = bell, fieldSword = fieldSword, afterimage = afterimage, fx = fx, finisher = finisherParts };
             foreach (var d in moveData) moves.Add(AddMove(movesNode, d, root.transform, hurtLayer, poser, selector, data, parts));
+            AddFinisher(root, moves, finisherParts); // T44：墜月的觸發與流程
 
             var cso = new SerializedObject(controller);
             cso.FindProperty("stats").objectReferenceValue = stats;
@@ -992,6 +998,7 @@ namespace BossFight.EditorTools
             public BerserkerCatFieldSword fieldSword;
             public BerserkerCatAfterimage afterimage;
             public HazardBuilder.BerserkerFx fx;
+            public FinisherParts finisher;
         }
 
         // 一招一個子物件：依資料的類別掛招式元件，持刀招式加 Hitbox、地面範圍、刀光與火花
@@ -1037,6 +1044,7 @@ namespace BossFight.EditorTools
                 case BerserkerCatRoarData _: move = go.AddComponent<BerserkerCatRoarMove>(); break;
                 case BerserkerCatBoomerangData _: move = go.AddComponent<BerserkerCatBoomerangMove>(); break;
                 case BerserkerCatWhirlwindData _: move = go.AddComponent<BerserkerCatWhirlwindMove>(); break;
+                case BerserkerCatMoonfallData _: move = go.AddComponent<BerserkerCatMoonfallMove>(); break;
                 default: move = go.AddComponent<BerserkerCatPlaceholderMove>(); break;
             }
 
@@ -1107,6 +1115,9 @@ namespace BossFight.EditorTools
                     so.FindProperty("afterimage").objectReferenceValue = parts.afterimage;
                     so.FindProperty("clawPrefab").objectReferenceValue = parts.fx.claw;
                     so.FindProperty("dustPrefab").objectReferenceValue = parts.fx.dust;
+                    break;
+                case BerserkerCatMoonfallMove _:
+                    WireMoonfallMove(so, go, attacker, hurtLayer, parts);
                     break;
                 case BerserkerCatRoarMove _:
                     so.FindProperty("hitbox").objectReferenceValue = OwnHitbox(go);

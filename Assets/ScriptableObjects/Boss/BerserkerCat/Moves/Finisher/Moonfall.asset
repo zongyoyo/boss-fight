@@ -1,0 +1,86 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 37ac5865e07dee64c8b2ff3048701c28, type: 3}
+  m_Name: Moonfall
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.Moves.BerserkerCatMoonfallData
+  displayName: "\u589C\u6708"
+  phase: 2
+  minDistance: 0
+  maxDistance: Infinity
+  cooldown: 0
+  weight: 0
+  distanceWeights: 0
+  nearDistance: 0
+  nearWeight: 0
+  farWeight: 0
+  telegraphTime: 2
+  recoveryTime: 0
+  damage: 0
+  canBlock: 0
+  canParry: 0
+  startStances: 
+  endStance: 5
+  countsTowardCombo: 0
+  swordUse: 0
+  damageMultiplier: 0.8
+  blockImbalance: 0
+  phaseScaling: 0
+  recoveryIsPunishWindow: 0
+  bonusMoveIfBlocked: {fileID: 0}
+  bonusWeightIfBlocked: 0
+  tauntIfLaunched: 0
+  dizzyIfNoFollowUp: 0
+  triggerHealthRatio: 0.25
+  triggerPhase: 2
+  retryFromPhase: 2
+  crackCount: 3
+  crackGap: 0.4
+  moonGap: 0.4
+  exhaustStunTime: 5
+  slabHeight: 4.65
+  slabWidth: 2.7
+  slabThickness: 0.9
+  slabEdgeMargin: 3.6
+  slabSeparation: 5.4
+  slabRiseDelay: 0.3
+  slabRiseTime: 0.5
+  slabCrumbleTime: 0.8
+  moonHeight: 21
+  moonRimRadius: 0
+  patrolTime: 8
+  patrolEnterTime: 1
+  patrolSweep: 180
+  settleTime: 1
+  chestHeight: 1
+  countdownTime: 3
+  reactionTime: 0.5
+  reachGridStep: 0.5
+  maxCountdownTime: 6
+  strikeDelay: 0.15
+  strikeHitTime: 0.1
+  strikeSweepTime: 0.8
+  lethalDamage: 9999
+  fallTime: 0.6
+  exposureTime: 1.5
+  lurkRadius: 7
+  lurkSpeed: 3
+  pounceWiggleTime: 0.45
+  pouncePauseTime: 0.25
+  pounceLeapTime: 0.2
+  pounceDistance: 8
+  pouncePathWidth: 1.4
+  pounceHitHeight: 1.6
+  pounceReaction: 2
+  bonkDazeTime: 0.8
+  pounceRecovery: 0.4
+  pounceCooldown: 1
+  heartbeatInterval: 0.85

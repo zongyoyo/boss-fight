@@ -285,6 +285,36 @@ MonoBehaviour:
     - {fileID: 8300000, guid: c50c877fafc7fcc48a368db276f39b36, type: 3}
     volume: 0.9
     shake: 0.2
+  berserkerSlabRise:
+    clips:
+    - {fileID: 8300000, guid: cb92148ec7ef034459414874b5d15475, type: 3}
+    volume: 0.85
+    shake: 0.2
+  berserkerMoonRise:
+    clips:
+    - {fileID: 8300000, guid: 5c98c1969afd6004298803ffe52b1757, type: 3}
+    volume: 0.8
+    shake: 0.05
+  berserkerHeartbeat:
+    clips:
+    - {fileID: 8300000, guid: f5f00bb7bf701bb42975dbf6b8af0b71, type: 3}
+    volume: 0.7
+    shake: 0
+  berserkerSlabBonk:
+    clips:
+    - {fileID: 8300000, guid: f9a3da8f62dbfbe48971d86ceb174149, type: 3}
+    volume: 0.8
+    shake: 0.1
+  berserkerMoonfall:
+    clips:
+    - {fileID: 8300000, guid: 49afc47df28f6874d90117743f008b88, type: 3}
+    volume: 1
+    shake: 0.45
+  berserkerSlabBreak:
+    clips:
+    - {fileID: 8300000, guid: a59ecbce99300a84397be0050485240d, type: 3}
+    volume: 0.85
+    shake: 0.15
   saplingHurt:
     clips:
     - {fileID: 8300000, guid: 7fe9c5f063fe8354390f2ec28350155a, type: 3}

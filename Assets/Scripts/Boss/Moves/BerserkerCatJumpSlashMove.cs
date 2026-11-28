@@ -11,6 +11,7 @@ namespace BossFight.Boss.Moves
     /// 簡單模式多的預兆時間加在鎖定那一段（跟著的時間不變）。空中關掉本體碰撞。
     /// 出招（填滿那一刻）：落地、開圓柱判定 hitTime 秒（反應大），強烈震動（BerserkerJumpLand）、地上裂痕與煙塵。結束架式落地。
     /// 這裡的數字（特效大小、顏色）是純視覺參數；玩法數值都在資料。
+    /// T44 墜月的三裂沿用這一招：LandingFilter 改落點（內圈、岩板彼此的距離），落地時送 OnLanded（圈心）給 BerserkerCatFinisher 掀起岩板。
     /// </summary>
     [DisallowMultipleComponent]
     public class BerserkerCatJumpSlashMove : BerserkerCatMove
@@ -43,6 +44,11 @@ namespace BossFight.Boss.Moves
         float timer;
         bool hitOpen, chopping, airborne;
         Vector3 start, center, landSpot, jumpDir;
+
+        /// <summary>改落點（T44 墜月的三裂）：輸入玩家的位置（地面高度），回傳要落的圈心；null = 照玩家的位置。</summary>
+        public System.Func<Vector3, Vector3> LandingFilter { get; set; }
+        /// <summary>落地、刀砍在圈心（參數是圈心，地面高度）。</summary>
+        public event System.Action<Vector3> OnLanded;
 
         /// <summary>落點圈中心（地面高度）。</summary>
         public Vector3 Center => center;
@@ -157,6 +163,7 @@ namespace BossFight.Boss.Moves
             }
             if (area != null) area.Strike();
             Impact(BossImpactKind.BerserkerJumpLand, center);
+            OnLanded?.Invoke(center);
             TimedFx.Spawn(crackPrefab, center + Vector3.up * 0.03f, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), crackColor, crackSize);
             TimedFx.Spawn(dustPrefab, center + Vector3.up * 0.3f, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), dustColor, dustSize);
             TimedFx.Spawn(ringPrefab, center + Vector3.up * 0.1f, Quaternion.identity, ringColor, ringSize);
@@ -200,7 +207,8 @@ namespace BossFight.Boss.Moves
         {
             var target = Boss.Target;
             Vector3 p = target != null ? target.position : Boss.transform.position + Boss.transform.forward * Jump.landOffset;
-            return OnGround(Boss.ClampToArena(p, 0f));
+            p = OnGround(Boss.ClampToArena(p, 0f));
+            return LandingFilter != null ? OnGround(LandingFilter(p)) : p;
         }
 
         // Boss 落在圈心前方 landOffset（沿起跳點 → 圈心的方向），刀砍在圈心

@@ -16,6 +16,7 @@ namespace BossFight.UI
     /// 戰敗：中央大字「菜」（defeatColorDelay 秒後花 defeatColorTime 秒從白色轉紅）、中字「就多練」、按鈕「重試」，
     /// 按鈕下面是一行小字的 Boss 剩餘血量／戰鬥時間／第幾次挑戰，再下面是灰色小字「選單裡有簡單模式」（簡單模式戰敗時不顯示，看 BattleResult.difficulty）。
     /// 戰敗的文字、顏色、字級、高度都讀 BattleUIData（Awake 時套用，改資產不用重建）。
+    /// 月落（T44，BattleResult.moonfall：被狂戰貓的墜月即死）：背景換成全黑、大字換成「月落」（不轉色）、中字與簡單模式提示不顯示，重試按鈕寫「從第二階段重試」。
     /// 按鈕呼叫 BattleManager.Retry（重新載入場景，之後開場可以長按跳過）；出現時把按鈕設為選取，Enter／手把 A 也能按。
     /// 右邊的「返回休息區」呼叫 BattleManager.ReturnToHub（不先確認，跟重試一樣直接走；勝敗共用）。
     /// 序章（prologue 有接）：只顯示「返回休息區」並置中，不顯示通關時間與挑戰次數。
@@ -32,6 +33,8 @@ namespace BossFight.UI
         [Tooltip("開場演出：字卡上的 Boss 名稱；可留空")]
         [SerializeField] CutsceneDirector intro;
         [SerializeField] CanvasGroup group;
+        [Tooltip("背景的暗幕（月落時換成全黑）")]
+        [SerializeField] Image dimImage;
         [Header("勝利")]
         [Tooltip("勝利那一組文字的父物件")]
         [SerializeField] GameObject victoryGroup;
@@ -64,7 +67,7 @@ namespace BossFight.UI
 
         string bossName;
         float shownAt = -1f;
-        bool defeated;
+        bool defeated, moonfall;
 
         void Awake()
         {
@@ -139,6 +142,19 @@ namespace BossFight.UI
                 defeatStatsText.text = $"{bossName} 剩餘血量 {Mathf.CeilToInt(result.bossHealthRatio * 100f)}%{gap}" +
                                        $"戰鬥時間 {FormatTime(result.battleTime)}{gap}第 {result.attempt} 次挑戰";
                 retryLabel.text = data.defeatButton;
+                moonfall = result.moonfall;
+                if (moonfall)
+                {
+                    defeatTitleText.text = data.moonfallTitle;
+                    defeatTitleText.fontSize = data.moonfallTitleSize;
+                    defeatTitleText.color = data.moonfallColor;
+                    var rt = defeatTitleText.rectTransform;
+                    rt.anchoredPosition = new Vector2(rt.anchoredPosition.x, data.moonfallTitleY);
+                    if (defeatSubtitleText != null) defeatSubtitleText.gameObject.SetActive(false);
+                    defeatHintText.gameObject.SetActive(false);
+                    if (dimImage != null) dimImage.color = data.moonfallBackdropColor;
+                    retryLabel.text = data.moonfallRetryButton;
+                }
             }
             if (hubLabel != null) hubLabel.text = data.returnToHubButton;
             if (prologue != null && prologue.IsChallenge)
@@ -210,7 +226,7 @@ namespace BossFight.UI
             if (shownAt < 0f) return;
             float elapsed = Time.unscaledTime - shownAt;
             group.alpha = Mathf.Clamp01(elapsed / data.resultFadeTime);
-            if (!defeated) return;
+            if (!defeated || moonfall) return;
             // 剛出現是白色，停一下再慢慢轉紅
             float t = Mathf.SmoothStep(0f, 1f, (elapsed - data.defeatColorDelay) / data.defeatColorTime);
             defeatTitleText.color = Color.Lerp(data.defeatTitleStartColor, data.defeatColor, t);
