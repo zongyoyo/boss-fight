@@ -197,7 +197,8 @@ namespace BossFight.Boss.Moves
             {
                 var c = Claw;
                 hitbox.SetSector(new Vector3(0f, c.hitHeight * 0.5f, 0f), s.reach, c.hitHeight, s.arc);
-                hitbox.Activate(new DamageInfo(Damage, Data.canBlock, Data.canParry, 0f, reaction: s.reaction));
+                hitbox.Activate(new DamageInfo(Damage, Data.canBlock, Data.canParry, 0f, reaction: s.reaction,
+                                               ignoreHitInvulnerability: index > 0 && c.followUpsIgnoreHitInvulnerability));
                 hitOpen = true;
             }
             if (area != null)

@@ -20,6 +20,10 @@ namespace BossFight.Battle
         bool DebugUltimateBeforeTransition { get; }
         /// <summary>計時上 Ultimate 那一段的名稱。</summary>
         string DebugUltimateName { get; }
+        /// <summary>第二階段有沒有狂暴那一段（OIIA 貓有，狂戰貓與序章沒有）；平衡面板的每場紀錄才知道要不要列。</summary>
+        bool DebugHasBerserk { get; }
+        /// <summary>平衡面板上的通關時間目標（例如「4:00–5:00」）；null = 不顯示。</summary>
+        string DebugTargetTime { get; }
         /// <summary>這場的難度（平衡面板的每場紀錄）。</summary>
         Difficulty DebugDifficulty { get; }
         /// <summary>第幾次挑戰。</summary>

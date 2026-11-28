@@ -307,6 +307,8 @@ namespace BossFight.Battle
         }
         bool IBattleDebugTarget.DebugUltimateBeforeTransition => false;
         string IBattleDebugTarget.DebugUltimateName => finisher != null ? "墜月" : "大迴旋";
+        bool IBattleDebugTarget.DebugHasBerserk => finisher == null;
+        string IBattleDebugTarget.DebugTargetTime => settings != null ? settings.balanceTargetTime : null;
         Difficulty IBattleDebugTarget.DebugDifficulty => Difficulty;
         int IBattleDebugTarget.DebugAttempt => attempt;
         bool IBattleDebugTarget.DebugIsOver => IsOver;

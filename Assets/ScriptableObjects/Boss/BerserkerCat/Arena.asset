@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Arena
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.Core.ArenaData
   radius: 16.2
+  bossWallClearance: 1
   segments: 128
   wallHeight: 4
   wallThickness: 1.5

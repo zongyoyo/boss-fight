@@ -190,7 +190,8 @@ namespace BossFight.Player
             DamageResult result;
             float healthLoss = 0f, staminaLoss = 0f;
             // 被壓住時受擊後無敵不算（T38）：壓制的連抓與踢開都要打得到
-            bool hitInvulnerable = IsHitInvulnerable && !controller.IsPinned;
+            // 一招裡指定不理會受擊後無敵的那幾下也打得到（T46：貓爪連擊）
+            bool hitInvulnerable = IsHitInvulnerable && !controller.IsPinned && !info.ignoreHitInvulnerability;
             if (!info.ignoreInvulnerability && (ForcedInvulnerable || controller.IsInvulnerable || hitInvulnerable))
             {
                 result = DamageResult.Evaded;

@@ -41,6 +41,12 @@ namespace BossFight.Core
         [Min(0f)] public float tornadoSpeedMultiplier = 1f;
         [Tooltip("雙重衝擊波兩圈之間的間隔加多少秒（SpinShockwaveData.waveInterval）")]
         public float shockwaveIntervalBonus;
+
+        [Header("狂戰貓：終結技墜月（T46）")]
+        [Tooltip("墜月的鈴聲倒數加多少秒（加在「跑得到影子」拉長之後，BerserkerCatMoonfallData.countdownTime）")]
+        public float moonfallCountdownBonus;
+        [Tooltip("月巡時被月光照到連續幾秒才撲出，加多少秒（BerserkerCatMoonfallData.exposureTime）")]
+        public float moonlightExposureBonus;
     }
 
     /// <summary>
@@ -62,6 +68,8 @@ namespace BossFight.Core
             pawSwipeFirstStrikeBonus = 0.2f,
             tornadoSpeedMultiplier = 0.9f,
             shockwaveIntervalBonus = 0.1f,
+            moonfallCountdownBonus = 0.5f,
+            moonlightExposureBonus = 0.5f,
         };
 
         public DifficultyModifiers Get(Difficulty difficulty) => difficulty == Difficulty.Easy ? easy : hard;

@@ -28,6 +28,9 @@ namespace BossFight.Core
         [Min(1f)] public float radius = 12f;
         [Tooltip("圓周分段數，越高越圓")]
         [Range(16, 256)] public int segments = 128;
+        [Tooltip("Boss 本體離牆至少再留多少 m（加在身體半徑外面，BossController.ClampToArena）。至少要一個玩家身寬：" +
+                 "不然 Boss 的實心碰撞把靠牆的玩家壓住時，CharacterController 會被擠穿牆（T46）。0 = 不留（OIIA 貓照舊）")]
+        [Min(0f)] public float bossWallClearance;
 
         [Header("外牆（碰撞）")]
         [Min(1f)] public float wallHeight = 4f;

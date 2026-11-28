@@ -164,7 +164,7 @@ namespace BossFight.Boss.Moves
             Vector3 to = target != null ? Flat(target.position - from) : Vector3.zero;
             dir = to.sqrMagnitude > 1e-4f ? to.normalized : Flat(Boss.transform.forward).normalized;
             float want = Mathf.Min(to.magnitude, Pounce.pounceDistance);
-            distance = Flat(RayToArenaEdge(from, dir, want, Boss.BodyRadius) - from).magnitude;
+            distance = Flat(RayToArenaEdge(from, dir, want, Boss.WallMargin) - from).magnitude;
         }
 
         // 地上的路線含 Boss 的前緣（撲到底時身體前面也打得到）

@@ -21,6 +21,8 @@ MonoBehaviour:
     pawSwipeFirstStrikeBonus: 0
     tornadoSpeedMultiplier: 1
     shockwaveIntervalBonus: 0
+    moonfallCountdownBonus: 0
+    moonlightExposureBonus: 0
   easy:
     rollInvulnerableBonus: 0.1
     parryWindowBonus: 0.05
@@ -30,3 +32,5 @@ MonoBehaviour:
     pawSwipeFirstStrikeBonus: 0.2
     tornadoSpeedMultiplier: 0.9
     shockwaveIntervalBonus: 0.1
+    moonfallCountdownBonus: 0.5
+    moonlightExposureBonus: 0.5

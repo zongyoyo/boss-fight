@@ -357,6 +357,8 @@ namespace BossFight.Battle
         BattleState IBattleDebugTarget.DebugState => debugState;
         bool IBattleDebugTarget.DebugUltimateBeforeTransition => true;
         string IBattleDebugTarget.DebugUltimateName => guardian.Barrage != null ? guardian.Barrage.DisplayName : "萬根齊發";
+        bool IBattleDebugTarget.DebugHasBerserk => false;
+        string IBattleDebugTarget.DebugTargetTime => null;
         Difficulty IBattleDebugTarget.DebugDifficulty => Difficulty.Hard;
         int IBattleDebugTarget.DebugAttempt => outcome.IsChallenge ? outcome.Attempt : 1;
         bool IBattleDebugTarget.DebugIsOver => outcome.HasOutcome;

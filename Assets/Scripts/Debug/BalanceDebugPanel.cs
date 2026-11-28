@@ -166,6 +166,9 @@ namespace BossFight.DebugTools
             // 序章：終極技（萬根齊發）在轉階段之前，活過才算進入轉階段
             public bool ultimateBeforeTransition, survivedUltimate;
             public string ultimateName;
+            // OIIA 貓的第二階段有狂暴；狂戰貓沒有（T46）。從第二階段重試（狂戰貓墜月即死後）的那場沒有第一階段
+            public bool hasBerserk = true, startedAtPhase2;
+            public string targetTime;
             public float damagePhase1, damagePhase2, damageTaken;
             public int parries, stuns, executions, hitsTaken, bonesUsed, bonesEarned;
             public int tunedCount;
@@ -722,6 +725,7 @@ namespace BossFight.DebugTools
                     AddKnob(m, "踏步時間 (s)", claw, nameof(BerserkerCatClawComboData.lungeDuration), 0.01f, 0.5f, 0.01f);
                     AddKnob(m, "左右爪反應（1 小 2 中 3 大）", claw, nameof(BerserkerCatClawComboData.swipeReaction), 0f, 6f, 1f);
                     AddKnob(m, "撲抓反應（1 小 2 中 3 大）", claw, nameof(BerserkerCatClawComboData.pounceReaction), 0f, 6f, 1f);
+                    AddKnob(m, "後兩下不理受擊後無敵（0／1）", claw, nameof(BerserkerCatClawComboData.followUpsIgnoreHitInvulnerability), 0f, 1f, 1f);
                     break;
                 case BerserkerCatPounceData pounce:
                     AddKnob(m, "伏低搖臀 (s，其餘是停頓)", pounce, nameof(BerserkerCatPounceData.wiggleTime), 0f, 2f, 0.05f);
@@ -1104,7 +1108,7 @@ namespace BossFight.DebugTools
             segmentState = next;
             segmentStart = Time.time;
 
-            if (next == BattleState.Phase1 && run == null)
+            if ((next == BattleState.Phase1 || next == BattleState.Phase2) && run == null)
             {
                 run = new RunRecord
                 {
@@ -1112,6 +1116,9 @@ namespace BossFight.DebugTools
                     difficulty = Target != null ? Target.DebugDifficulty : Difficulty.Hard,
                     ultimateBeforeTransition = Target != null && Target.DebugUltimateBeforeTransition,
                     ultimateName = Target != null ? Target.DebugUltimateName : "大迴旋",
+                    hasBerserk = Target == null || Target.DebugHasBerserk,
+                    targetTime = Target != null ? Target.DebugTargetTime : null,
+                    startedAtPhase2 = next == BattleState.Phase2,
                 };
                 runs.Add(run);
                 ResetStunCount();
@@ -1206,9 +1213,10 @@ namespace BossFight.DebugTools
         static string Dps(float damage, float time) => time > 0f ? $"{damage / time:0.0}" : "—";
 
         static string RunLine(RunRecord r) => r.ultimateBeforeTransition ? PrologueRunLine(r) :
-            $"第 {r.attempt} 次（{(r.difficulty == Difficulty.Easy ? "簡單" : "困難")}）{r.result}｜總 {Clock(r.Total)}｜第一階段 {Clock(r.phase1)}（DPS {Dps(r.damagePhase1, r.phase1)}）" +
+            $"第 {r.attempt} 次（{(r.difficulty == Difficulty.Easy ? "簡單" : "困難")}{(r.startedAtPhase2 ? "，從第二階段重試" : "")}）{r.result}｜總 {Clock(r.Total)}" +
+            $"｜第一階段 {Clock(r.phase1)}（DPS {Dps(r.damagePhase1, r.phase1)}）" +
             $"｜轉階段 {Clock(r.transition)}｜第二階段 {Clock(r.Phase2Total)}（DPS {Dps(r.damagePhase2, r.Phase2Total)}；" +
-            $"大迴旋 {Clock(r.ultimate)}、狂暴 {Clock(r.berserk)}）｜盾反 {r.parries}、頭暈 {r.stuns}、處決 {r.executions}" +
+            $"{r.ultimateName} {Clock(r.ultimate)}{(r.hasBerserk ? $"、狂暴 {Clock(r.berserk)}" : "")}）｜盾反 {r.parries}、頭暈 {r.stuns}、處決 {r.executions}" +
             $"｜被打中 {r.hitsTaken} 次、受傷 {r.damageTaken:0}、骨頭 用 {r.bonesUsed}／得 {r.bonesEarned}｜調整 {r.tunedCount} 項";
 
         // 序章：一階段 → 萬根齊發（活過沒有）→ 轉階段 → 二階段
@@ -1310,11 +1318,12 @@ namespace BossFight.DebugTools
                 float p2 = run.phase2 + LiveSegment(BattleState.Phase2);
                 float ul = run.ultimate + LiveSegment(BattleState.Ultimate);
                 float be = run.berserk + LiveSegment(BattleState.Berserk);
-                GUILayout.Label($"<b>第 {run.attempt} 次挑戰</b>　{run.result}　（目標 4:00–5:00）", header);
+                string target = string.IsNullOrEmpty(run.targetTime) ? "" : $"　（目標 {run.targetTime}）";
+                GUILayout.Label($"<b>第 {run.attempt} 次挑戰</b>　{run.result}{target}{(run.startedAtPhase2 ? "　從第二階段重試" : "")}", header);
                 GUILayout.Label($"第一階段　{Clock(p1)}　造成 {run.damagePhase1:0}　DPS {Dps(run.damagePhase1, p1)}", label);
                 GUILayout.Label($"轉階段　　{Clock(tr)}", label);
                 GUILayout.Label($"第二階段　{Clock(p2 + ul + be)}　造成 {run.damagePhase2:0}　DPS {Dps(run.damagePhase2, p2 + ul + be)}", label);
-                GUILayout.Label($"　　強化 {Clock(p2)}　大迴旋 {Clock(ul)}　狂暴 {Clock(be)}", label);
+                GUILayout.Label(run.hasBerserk ? $"　　強化 {Clock(p2)}　{run.ultimateName} {Clock(ul)}　狂暴 {Clock(be)}" : $"　　{run.ultimateName} {Clock(ul)}", label);
                 GUILayout.Label($"<b>總時間　　{Clock(p1 + tr + p2 + ul + be)}</b>", label);
                 GUILayout.Label($"盾反 {run.parries}　頭暈 {run.stuns}　處決 {run.executions}　被打中 {run.hitsTaken} 次　受傷 {run.damageTaken:0}　骨頭 用 {run.bonesUsed}／得 {run.bonesEarned}", label);
                 string max = stagger != null ? $" / {stagger.Max:0}" : "";

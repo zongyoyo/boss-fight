@@ -49,5 +49,9 @@ namespace BossFight.Boss.Moves
         public HitReaction swipeReaction = HitReaction.Light;
         [Tooltip("撲抓打中玩家時的反應等級（企劃書：中）")]
         public HitReaction pounceReaction = HitReaction.Medium;
+
+        [Header("連擊（T46）")]
+        [Tooltip("第 2、3 下不理會玩家受擊後的 0.5 秒無敵：第一下直接命中後，後兩下也打得到（翻滾無敵、F2 照常）")]
+        public bool followUpsIgnoreHitInvulnerability;
     }
 }

@@ -105,7 +105,7 @@ namespace BossFight.Boss.Moves
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
 
         float timer, pounceTimer, heartbeatTimer, lurkAngle, patrolStart, patrolDir, cooldown;
-        bool thrown, hidden, struck, strikeOpen, bonk, pounceHitOpen, pounceLocked;
+        bool thrown, hidden, struck, strikeOpen, bonk, pounceHitOpen;
         Vector3 moonFrom, moonTo, fallFrom, fallTo, pounceStart, pounceDir, crescentFrom, crescentTo;
         float pounceLength, pounceTravelled;
 
@@ -311,7 +311,7 @@ namespace BossFight.Boss.Moves
                 cooldown = Mathf.Max(0f, cooldown - dt);
                 Exposure = TargetShadowed ? 0f : Exposure + dt;
                 bool timeLeft = timer + m.pounceWiggleTime + m.pouncePauseTime + m.pounceLeapTime < m.patrolTime;
-                if (Exposure >= m.exposureTime && cooldown <= 0f && timeLeft && Boss.Target != null) BeginPounce();
+                if (Exposure >= m.exposureTime + Boss.Difficulty.moonlightExposureBonus && cooldown <= 0f && timeLeft && Boss.Target != null) BeginPounce();
             }
             else TickPounce(dt);
 
@@ -340,7 +340,6 @@ namespace BossFight.Boss.Moves
             var m = Moonfall;
             CurrentPounce = PounceStage.Wiggle;
             pounceTimer = 0f;
-            pounceLocked = false;
             Hide(false);
             Poser.SetMovePose(BerserkerCatMovePose.PounceCrouch);
             Poser.SetHipWiggle(true);
@@ -361,7 +360,7 @@ namespace BossFight.Boss.Moves
             Vector3 to = target != null ? Flat(target.position - from) : Flat(Boss.transform.forward);
             pounceDir = to.sqrMagnitude > 1e-4f ? to.normalized : Vector3.forward;
             float want = Mathf.Min(to.magnitude, m.pounceDistance);
-            pounceLength = Flat(RayToArenaEdge(from, pounceDir, want, Boss.BodyRadius) - from).magnitude;
+            pounceLength = Flat(RayToArenaEdge(from, pounceDir, want, Boss.WallMargin) - from).magnitude;
             // 路線上的岩板：撞上去就停在板前面
             bonk = false;
             Vector3 rayFrom = from + Vector3.up * BonkRayHeight;
@@ -394,7 +393,6 @@ namespace BossFight.Boss.Moves
                     // 停頓：鎖定方向、飛機耳、紅眼閃、哈氣聲
                     CurrentPounce = PounceStage.Pause;
                     pounceTimer = 0f;
-                    pounceLocked = true;
                     Boss.transform.rotation = Quaternion.LookRotation(pounceDir);
                     Poser.SetHipWiggle(false);
                     Poser.SetEarsFlat(true);
@@ -542,7 +540,8 @@ namespace BossFight.Boss.Moves
             WorstRunTime = MeasureWorstRunTime();
             float speed = Boss.TargetRunSpeed;
             float needed = speed > 0f ? WorstRunTime + m.reactionTime : 0f;
-            CountdownTime = Mathf.Clamp(Mathf.Max(m.countdownTime, needed), m.countdownTime, Mathf.Max(m.countdownTime, m.maxCountdownTime));
+            CountdownTime = Mathf.Clamp(Mathf.Max(m.countdownTime, needed), m.countdownTime, Mathf.Max(m.countdownTime, m.maxCountdownTime))
+                            + Boss.Difficulty.moonfallCountdownBonus; // 簡單模式（T46）加在拉長之後
             if (float.IsInfinity(WorstRunTime)) Debug.LogWarning("[狂戰貓] 墜月：場地上沒有任何影子（岩板沒升起來？），倒數用最長的時間。", this);
             OnCue?.Invoke(BerserkerCatFinisherCue.Countdown, CountdownTime);
         }

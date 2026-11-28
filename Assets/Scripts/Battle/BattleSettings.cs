@@ -34,5 +34,9 @@ namespace BossFight.Battle
         [Min(0f)] public float finisherSlowMotionTime = 0.5f;
         [Tooltip("被墜月劈死時畫面定格幾秒（真實時間，企劃書 0.5 秒），接著轉黑顯示「月落」")]
         [Min(0f)] public float moonfallFreezeTime = 0.5f;
+
+        [Header("平衡面板（Debug）")]
+        [Tooltip("F12「計時」頁顯示的通關時間目標（只是文字）。OIIA 貓 4:00–5:00；狂戰貓 T46 使用者定 5:00–6:00")]
+        public string balanceTargetTime = "4:00–5:00";
     }
 }

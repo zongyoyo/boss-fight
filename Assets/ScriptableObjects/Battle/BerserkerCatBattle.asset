@@ -18,3 +18,4 @@ MonoBehaviour:
   victorySlowMotionTime: 0.8
   defeatResultDelay: 2
   resultMusicFadeTime: 2
+  balanceTargetTime: "5:00–6:00"

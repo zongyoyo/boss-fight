@@ -52,3 +52,4 @@ MonoBehaviour:
   lungeStopGap: 0.4
   swipeReaction: 1
   pounceReaction: 2
+  followUpsIgnoreHitInvulnerability: 1

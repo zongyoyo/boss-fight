@@ -825,7 +825,7 @@ namespace BossFight.Boss
             if (distance < data.minDistance && arena != null)
             {
                 Vector3 radial = Flat(transform.position - ArenaCenter);
-                float limit = Mathf.Max(0f, arena.radius - BodyRadius);
+                float limit = Mathf.Max(0f, arena.radius - WallMargin);
                 if (Flat(next - ArenaCenter).magnitude > limit && radial.sqrMagnitude > 1e-4f)
                 {
                     Vector3 tangent = Vector3.Cross(Vector3.up, radial.normalized);
@@ -836,8 +836,11 @@ namespace BossFight.Boss
             transform.position = ClampToArena(next);
         }
 
-        /// <summary>把位置拉回場地內（扣掉身體半徑），高度不變。</summary>
-        public Vector3 ClampToArena(Vector3 pos) => ClampToArena(pos, BodyRadius);
+        /// <summary>把本體的位置拉回場地內（扣掉身體半徑與 ArenaData.bossWallClearance），高度不變。</summary>
+        public Vector3 ClampToArena(Vector3 pos) => ClampToArena(pos, WallMargin);
+
+        /// <summary>本體中心離場地邊緣至少要留的距離：身體半徑 + ArenaData.bossWallClearance。</summary>
+        public float WallMargin => BodyRadius + (arena != null ? arena.bossWallClearance : 0f);
 
         /// <summary>把位置拉回離場地邊緣至少 margin 的範圍內，高度不變。</summary>
         public Vector3 ClampToArena(Vector3 pos, float margin)

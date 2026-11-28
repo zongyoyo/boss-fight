@@ -15,7 +15,7 @@ namespace BossFight.EditorTools
     /// 2. 拿掉序章專屬的物件：教學、菊花與小樹精、大樹守衛的戰鬥與 UI、序章演出、序章結局、Debug 工具、菊花的土包與守衛重複挑戰的出生點，
     ///    以及序章的輸入鎖仲裁（`Prologue` 物件；T36 起由 BattleManager 自己上鎖，跟 BossArena 一樣）。
     ///    保留佈景（Level：地面、森林、草叢、遠山、隱形牆）、天色與後處理、主光、鏡頭、PlayerSpawner、GameOptions、AudioManager、SceneFlow。
-    /// 3. Boss 定義 `Progression/Bosses/BerserkerCat.asset`（id berserker_cat、developerOnly：傳送門只在開發者模式列出、沒有首通獎勵），加進 GameDatabase.bosses。
+    /// 3. Boss 定義 `Progression/Bosses/BerserkerCat.asset`（id berserker_cat、developerOnly：傳送門只在開發者模式列出；首通獎勵 T46 起寫在資產裡：技能點 ×3），加進 GameDatabase.bosses。
     /// 4. 接著重建這個場景的戰鬥（BerserkerCatBuilder.BuildInScene，T36：狂戰貓、BattleManager、戰鬥 UI、BossArena 版 ESC 選單、開發者工具）、存檔，
     ///    把場景排進 Build Settings（Title、Hub、BossArena、Prologue 之後）。之後各任務在這個場景加的物件也由 BuildInScene 接著建。
     /// 開始前目前的場景要先存檔（不跳對話框，背景跑 CLI 時會卡住主執行緒）。
@@ -128,7 +128,7 @@ namespace BossFight.EditorTools
                 definition.displayName = "狂戰貓";
                 definition.portalDescription = "扛著一把缺口重刃刀的獨耳老貓。刀在哪裡，下一招就從哪裡來。";
                 definition.showInPortal = true;
-                definition.developerOnly = true; // 使用者決定：戰鬥做完前只在開發者模式列出，沒有首通獎勵
+                definition.developerOnly = true; // 使用者決定：在前景試玩過之前只在開發者模式列出（T46 維持）；首通獎勵在資產調
                 AssetDatabase.CreateAsset(definition, DefinitionPath);
             }
             definition.sceneName = SceneName;

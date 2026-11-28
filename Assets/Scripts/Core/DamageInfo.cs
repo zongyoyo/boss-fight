@@ -59,13 +59,15 @@ namespace BossFight.Core
         public readonly HitStopSpec hitStop;
         /// <summary>重攻擊（T42：玩家的重擊；狂戰貓的失衡規則分輕重）。一般攻擊為 false。</summary>
         public readonly bool heavy;
+        /// <summary>不理會受擊後的無敵（T46：貓爪連擊第 2、3 下，一招裡每一下都要打得到）；翻滾、強制無敵照常。一般攻擊為 false。</summary>
+        public readonly bool ignoreHitInvulnerability;
 
         public DamageInfo(float damage, bool canBlock, bool canParry, float imbalance,
                           Vector3 sourcePosition = default, GameObject source = null, float blockStaminaMultiplier = 1f,
                           bool isExecution = false, bool ignoreInvulnerability = false, bool ignoreDefense = false,
                           float pushDistance = 0f, float pushDuration = 0f,
                           HitReaction reaction = HitReaction.Default, float blockPushDistance = 0f, HitStopSpec hitStop = default,
-                          bool heavy = false)
+                          bool heavy = false, bool ignoreHitInvulnerability = false)
         {
             this.damage = damage;
             this.canBlock = canBlock;
@@ -83,27 +85,33 @@ namespace BossFight.Core
             this.blockPushDistance = blockPushDistance;
             this.hitStop = hitStop;
             this.heavy = heavy;
+            this.ignoreHitInvulnerability = ignoreHitInvulnerability;
         }
 
         /// <summary>換掉來源位置與物件，其他不變。</summary>
         public DamageInfo WithSource(Vector3 position, GameObject sourceObject) =>
             new DamageInfo(damage, canBlock, canParry, imbalance, position, sourceObject, blockStaminaMultiplier, isExecution,
-                           ignoreInvulnerability, ignoreDefense, pushDistance, pushDuration, reaction, blockPushDistance, hitStop, heavy);
+                           ignoreInvulnerability, ignoreDefense, pushDistance, pushDuration, reaction, blockPushDistance, hitStop, heavy, ignoreHitInvulnerability);
 
         /// <summary>換掉受擊反應等級與格擋推開距離（0 = 不覆寫），其他不變。</summary>
         public DamageInfo WithReaction(HitReaction value, float blockPush = 0f) =>
             new DamageInfo(damage, canBlock, canParry, imbalance, sourcePosition, source, blockStaminaMultiplier, isExecution,
-                           ignoreInvulnerability, ignoreDefense, pushDistance, pushDuration, value, blockPush, hitStop, heavy);
+                           ignoreInvulnerability, ignoreDefense, pushDistance, pushDuration, value, blockPush, hitStop, heavy, ignoreHitInvulnerability);
 
         /// <summary>換掉要被打方播的畫面停頓，其他不變。</summary>
         public DamageInfo WithHitStop(in HitStopSpec value) =>
             new DamageInfo(damage, canBlock, canParry, imbalance, sourcePosition, source, blockStaminaMultiplier, isExecution,
-                           ignoreInvulnerability, ignoreDefense, pushDistance, pushDuration, reaction, blockPushDistance, value, heavy);
+                           ignoreInvulnerability, ignoreDefense, pushDistance, pushDuration, reaction, blockPushDistance, value, heavy, ignoreHitInvulnerability);
+
+        /// <summary>改成不理會受擊後的無敵，其他不變。</summary>
+        public DamageInfo WithIgnoreHitInvulnerability(bool value) =>
+            new DamageInfo(damage, canBlock, canParry, imbalance, sourcePosition, source, blockStaminaMultiplier, isExecution,
+                           ignoreInvulnerability, ignoreDefense, pushDistance, pushDuration, reaction, blockPushDistance, hitStop, heavy, value);
 
         /// <summary>換掉格擋時的耐力倍率，其他不變。</summary>
         public DamageInfo WithBlockStaminaMultiplier(float multiplier) =>
             new DamageInfo(damage, canBlock, canParry, imbalance, sourcePosition, source, multiplier, isExecution,
-                           ignoreInvulnerability, ignoreDefense, pushDistance, pushDuration, reaction, blockPushDistance, hitStop, heavy);
+                           ignoreInvulnerability, ignoreDefense, pushDistance, pushDuration, reaction, blockPushDistance, hitStop, heavy, ignoreHitInvulnerability);
     }
 
     /// <summary>被打方結算一次攻擊的結果，會回報給攻擊方（例如 Boss 被盾反時加失衡）。</summary>
