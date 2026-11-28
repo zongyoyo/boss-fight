@@ -33,6 +33,8 @@ namespace BossFight.Boss
         Groom,
         /// <summary>暈眩：單膝跪地、刀插地支撐、尾巴垂地。</summary>
         Stunned,
+        /// <summary>睡覺（T45 登場）：趴在橫放地上的刀上，身體隨呼吸起伏。</summary>
+        Sleep,
     }
 
     /// <summary>狂戰貓招式的揮刀姿勢（BerserkerCatPoser.movePoses，T39）。往後加、不要插在中間。</summary>
@@ -92,6 +94,12 @@ namespace BossFight.Boss
         RoarInhale,
         /// <summary>咆哮：仰天、挺胸、雙臂往外張開。</summary>
         Roar,
+        /// <summary>登場（T45）：伸懶腰，前腳往前伸、屁股翹高，右手還按著地上的刀。</summary>
+        IntroStretch,
+        /// <summary>登場（T45）：坐起來打哈欠，頭往後仰、張大嘴。</summary>
+        IntroYawn,
+        /// <summary>登場（T45）：單手把刀從地上拔起、舉到右上方（接著扛上肩 = 左上架式）。</summary>
+        IntroDraw,
     }
 
     /// <summary>尾巴的狀態（企劃書「肢體語言提示」）。</summary>

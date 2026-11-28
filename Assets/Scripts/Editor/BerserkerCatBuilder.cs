@@ -151,6 +151,10 @@ namespace BossFight.EditorTools
             var transition = BuildTransitionCutscene(boss); // 轉階段演出（T43）：BattleManager 播完才套用第二階段
             if (transition != null) DaoDunDogBuilder.SetReference(battle, "transition", transition);
             WireFinisherScene(battle, boss); // 墜月（T44）：場地轉暗、BattleManager 的流程狀態與「月落」
+            var intro = BuildIntroCutscene(boss, audioManager); // 登場演出（T45）：BattleManager 播完才開打；戰鬥 UI 接字卡與 HUD
+            if (intro != null) DaoDunDogBuilder.SetReference(battle, "intro", intro);
+            BuildCameraCues(boss); // 鏡頭重點（T45）：上斬、跳斬、狂嵐旋斬、暈眩、墜月
+            UpgradeFeedbackT45(); // 跳斬落地的震動 0.3 秒（T45，只寫一次）
 
             DebugToolsBuilder.Wire(); // DebugTools：BossDebugTools、F12、玩家狀態、F8–F10 架式；DeveloperMode
             // 戰鬥 UI 與 ESC 選單（BossArena 版：場景裡有 BattleManager），也會重接 SceneFlow、暫停、難度、PlayerSpawner 與 F12
@@ -929,6 +933,14 @@ namespace BossFight.EditorTools
             DaoDunDogBuilder.SetReference(transition, "ringPrefab", LoadFx<TimedFx>(RingFxPath));
             DaoDunDogBuilder.SetReference(transition, "dustPrefab", fx.dust);
             DaoDunDogBuilder.SetReference(transition, "emberPrefab", LoadFx<TimedFx>(HitSparkPath));
+            // 登場（T45）：趴在刀上睡覺 → 伸懶腰、打哈欠 → 拔刀扛肩 → 咆哮；低沉呼嚕（踱步、理毛、喘息、睡覺、月巡）
+            var purr = root.AddComponent<BerserkerCatPurr>();
+            DaoDunDogBuilder.SetReference(purr, "data", data);
+            DaoDunDogBuilder.SetReference(purr, "selector", selector);
+            DaoDunDogBuilder.SetReference(purr, "source", poser.head);
+            var intro = root.AddComponent<BerserkerCatIntro>();
+            DaoDunDogBuilder.SetReference(intro, "poser", poser);
+            DaoDunDogBuilder.SetReference(intro, "purr", purr);
 
             // 招式：一招一個子物件；T39 的持刀招式帶 Hitbox（以 Boss 根物件為攻擊方）與地面範圍，其他是 T37 的假招式
             var moves = new List<BossMove>();
@@ -1381,6 +1393,12 @@ namespace BossFight.EditorTools
             P(PrimitiveType.Sphere, head, "Cheeks", new Vector3(0f, 0.14f, 0.1f), new Vector3(0.98f, 0.48f, 0.7f), m.fur);
             P(PrimitiveType.Sphere, head, "Muzzle", new Vector3(0f, 0.12f, 0.4f), new Vector3(0.38f, 0.26f, 0.26f), m.furLight);
             P(PrimitiveType.Sphere, head, "Nose", new Vector3(0f, 0.2f, 0.53f), new Vector3(0.1f, 0.07f, 0.07f), m.dark, flashes: false);
+            // 嘴（T45）：口鼻下面的下巴往下轉就張開，裡面的暗色方塊跟著張開的比例放大（打哈欠、咆哮）
+            var jaw = DaoDunDogBuilder.Node(head, "Jaw", new Vector3(0f, 0.07f, 0.3f));
+            P(PrimitiveType.Sphere, jaw, "Chin", new Vector3(0f, -0.02f, 0.08f), new Vector3(0.3f, 0.1f, 0.2f), m.furLight);
+            var mouthInside = P(PrimitiveType.Cube, head, "MouthInside", new Vector3(0f, 0.04f, 0.42f), new Vector3(0.2f, 0.16f, 0.06f), m.dark,
+                                flashes: false).transform;
+            mouthInside.gameObject.SetActive(false);
             var eyes = new List<Renderer>();
             for (int side = -1; side <= 1; side += 2)
                 eyes.Add(P(PrimitiveType.Sphere, head, side < 0 ? "EyeL" : "EyeR", new Vector3(0.17f * side, 0.32f, 0.37f),
@@ -1496,6 +1514,8 @@ namespace BossFight.EditorTools
             poser.sword = sword;
             poser.swordModel = blade.gameObject;
             poser.bell = blade.Find("Bell");
+            poser.jaw = jaw;
+            poser.mouthInside = mouthInside;
             poser.blade = new[] { blade.Find("Blade").GetComponent<Renderer>(), blade.Find("Tip").GetComponent<Renderer>() };
             poser.eyes = eyes.ToArray();
             bristle.AddRange(headBristle);

@@ -1,6 +1,7 @@
 using BossFight.Battle;
 using BossFight.Boss;
 using BossFight.Cameras;
+using BossFight.Cutscene;
 using BossFight.DebugTools;
 using BossFight.Progression;
 using UnityEditor;
@@ -56,6 +57,8 @@ namespace BossFight.EditorTools
                 if (guardian != null) roots.Add(guardian.gameObject);
                 if (actors != null) roots.Add(actors.gameObject);
             }
+            var catCamera = Object.FindAnyObjectByType<BerserkerCatCameraCues>(); // 狂戰貓的鏡頭觸發（T45）：BerserkerCatCameraData 也換成複本
+            if (catCamera != null) roots.Add(catCamera.gameObject);
             IntroCutsceneBuilder.SetArray(so.FindProperty("extraRoots"), roots);
             so.FindProperty("spawner").objectReferenceValue = PlayerSpawnerBuilder.Find();
             so.FindProperty("testModifiers").objectReferenceValue = EnsureTestModifiers();

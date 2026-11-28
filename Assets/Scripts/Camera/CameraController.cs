@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using BossFight.Core;
 using BossFight.Player;
 using Unity.Cinemachine;
@@ -16,6 +17,10 @@ namespace BossFight.Cameras
     /// 重建鏡頭：Tools > Camera > Build Camera Rig。
     /// 演出期間 CutsceneDirector 呼叫 SetInputLocked 鎖住視角，Timeline 的 Cinemachine Track 接管畫面；
     /// 演出結束前先解除玩家的鎖定，再用 ResetBehind 把自由視角擺到玩家背後、面向 Boss，Timeline 混回來時就是這個角度。
+    /// 構圖偏移（T45）：SetFraming(key, 偏移, 淡入秒數)／ClearFraming(key, 淡出秒數) 依來源登記 CameraFraming（距離、俯仰、看的點高度），
+    /// 各自淡入淡出（SmoothStep）後相加，疊在兩台鏡頭原本的構圖上：自由視角的距離與看的點、鎖定視角目標設定（LockOnTarget）的距離與俯仰也都加上；
+    /// 自由視角的俯仰是「加上這一幀的變化量」，玩家照常能轉。沒人登記時完全不動（狂戰貓的 BerserkerCatCameraCues 用，OIIA 貓、序章沒有）。
+    /// 淡入淡出用真實時間，timeScale 0（暫停、畫面停頓）時停住。
     /// </summary>
     [DisallowMultipleComponent]
     public class CameraController : MonoBehaviour, IPlayerBinding
@@ -48,6 +53,23 @@ namespace BossFight.Cameras
         public bool InputLocked { get; private set; }
         /// <summary>游標放開給 UI 用（勝敗畫面的按鈕）：點滑鼠不會再鎖回去。</summary>
         public bool CursorReleased { get; private set; }
+
+        // 構圖偏移（T45）：來源 → 偏移與權重
+        class FramingEntry
+        {
+            public CameraFraming value;
+            public float weight, targetWeight, rate;
+        }
+        readonly Dictionary<string, FramingEntry> framings = new Dictionary<string, FramingEntry>();
+        readonly List<string> finishedFramings = new List<string>();
+        CameraFraming framing;          // 這一幀的總偏移
+        float appliedFreePitch;         // 已經加到自由視角俯仰上的量
+        float freeRadius = -1f;         // 自由視角原本的距離
+        CinemachineRotationComposer freeComposer, lockOnComposer;
+        float freeLookHeight, lockOnLookHeight; // 兩台鏡頭看的點原本的高度
+
+        /// <summary>目前疊在鏡頭上的構圖偏移（各來源淡入淡出後相加；Debug 與驗收讀）。</summary>
+        public CameraFraming Framing => framing;
 
         InputAction lookAction;
         float lockYaw, lockYawVelocity;
@@ -117,6 +139,11 @@ namespace BossFight.Cameras
             }
             lookAction = actions.FindAction("Player/Look", true);
             defaultLockDistance = lockOnOrbit.Radius;
+            freeRadius = freeLookOrbit.Radius;
+            freeComposer = freeLookCamera.GetComponent<CinemachineRotationComposer>();
+            lockOnComposer = lockOnCamera.GetComponent<CinemachineRotationComposer>();
+            if (freeComposer != null) freeLookHeight = freeComposer.TargetOffset.y;
+            if (lockOnComposer != null) lockOnLookHeight = lockOnComposer.TargetOffset.y;
             SetLockOnCameraLive(false);
         }
 
@@ -148,6 +175,7 @@ namespace BossFight.Cameras
                 lockOnGroup.RemoveMember(leavingMember);
                 leavingMember = null;
             }
+            UpdateFraming();
             if (CurrentTarget != null)
             {
                 UpdateLockOnYaw();
@@ -176,7 +204,70 @@ namespace BossFight.Cameras
             Vector3 to = lookAt - player.transform.position;
             if (to.x * to.x + to.z * to.z > 1e-4f)
                 freeLookOrbit.HorizontalAxis.Value = freeLookOrbit.HorizontalAxis.ClampValue(Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg);
-            freeLookOrbit.VerticalAxis.Value = freeLookOrbit.VerticalAxis.Center;
+            SetFreePitch(freeLookOrbit.VerticalAxis.Center);
+        }
+
+        // 自由視角的俯仰設成 basePitch（不含構圖偏移），再加上目前的偏移
+        void SetFreePitch(float basePitch)
+        {
+            ref var p = ref freeLookOrbit.VerticalAxis;
+            p.Value = p.ClampValue(basePitch + appliedFreePitch);
+            appliedFreePitch = p.Value - basePitch;
+        }
+
+        /// <summary>
+        /// 登記（或更新）一個來源的構圖偏移：權重在 blendIn 秒內淡到 1（已經在 1 時直接換成新的值）。
+        /// 每幀呼叫來跟著變的值（例如玩家被擊飛的高度）也可以。
+        /// </summary>
+        public void SetFraming(string key, CameraFraming value, float blendIn)
+        {
+            if (string.IsNullOrEmpty(key)) return;
+            if (!framings.TryGetValue(key, out var e))
+            {
+                e = new FramingEntry();
+                framings[key] = e;
+            }
+            e.value = value;
+            e.targetWeight = 1f;
+            e.rate = blendIn > 0f ? 1f / blendIn : float.PositiveInfinity;
+        }
+
+        /// <summary>收掉一個來源的構圖偏移：權重在 blendOut 秒內淡到 0 後移除。沒有這個來源時不做事。</summary>
+        public void ClearFraming(string key, float blendOut)
+        {
+            if (string.IsNullOrEmpty(key) || !framings.TryGetValue(key, out var e)) return;
+            e.targetWeight = 0f;
+            e.rate = blendOut > 0f ? 1f / blendOut : float.PositiveInfinity;
+        }
+
+        /// <summary>這個來源目前有沒有登記（還在淡出也算）。</summary>
+        public bool HasFraming(string key) => !string.IsNullOrEmpty(key) && framings.ContainsKey(key);
+
+        // 各來源淡入淡出、相加，套到兩台鏡頭（鎖定視角的距離與俯仰在 UpdateLockOnFraming 加）
+        void UpdateFraming()
+        {
+            if (framings.Count == 0 && framing.IsZero && Mathf.Approximately(appliedFreePitch, 0f)) return;
+            float dt = Time.timeScale > 0f ? Time.unscaledDeltaTime : 0f;
+            var total = new CameraFraming();
+            finishedFramings.Clear();
+            foreach (var pair in framings)
+            {
+                var e = pair.Value;
+                e.weight = float.IsPositiveInfinity(e.rate) ? e.targetWeight : Mathf.MoveTowards(e.weight, e.targetWeight, e.rate * dt);
+                if (e.targetWeight <= 0f && e.weight <= 0f) finishedFramings.Add(pair.Key);
+                else total += e.value * Mathf.SmoothStep(0f, 1f, e.weight);
+            }
+            foreach (var key in finishedFramings) framings.Remove(key);
+            framing = total;
+
+            if (freeRadius > 0f) freeLookOrbit.Radius = Mathf.Max(1f, freeRadius + framing.distance);
+            ref var p = ref freeLookOrbit.VerticalAxis;
+            float before = p.Value;
+            p.Value = p.ClampValue(p.Value + framing.pitch - appliedFreePitch);
+            appliedFreePitch += p.Value - before;
+            if (framings.Count == 0) appliedFreePitch = 0f; // 全部收掉：被範圍夾掉的部分不再追回
+            if (freeComposer != null) freeComposer.TargetOffset = new Vector3(freeComposer.TargetOffset.x, freeLookHeight + framing.lookHeight, freeComposer.TargetOffset.z);
+            if (lockOnComposer != null) lockOnComposer.TargetOffset = new Vector3(lockOnComposer.TargetOffset.x, lockOnLookHeight + framing.lookHeight, lockOnComposer.TargetOffset.z);
         }
 
         void SetTarget(LockOnTarget target)
@@ -198,15 +289,15 @@ namespace BossFight.Cameras
                     lockYaw = freeLookOrbit.HorizontalAxis.Value;
                     lockYawVelocity = lockPitchVelocity = lockDistanceVelocity = 0f;
                     lockOnOrbit.HorizontalAxis.Value = lockYaw;
-                    freePitchBeforeLock = freeLookOrbit.VerticalAxis.Value;
-                    lockOnOrbit.VerticalAxis.Value = lockOnOrbit.VerticalAxis.ClampValue(freePitchBeforeLock);
+                    lockOnOrbit.VerticalAxis.Value = lockOnOrbit.VerticalAxis.ClampValue(freeLookOrbit.VerticalAxis.Value);
+                    freePitchBeforeLock = freeLookOrbit.VerticalAxis.Value - appliedFreePitch; // 不含構圖偏移（T45）：解除時再加上當時的偏移
                 }
             }
             else
             {
                 // 解除時水平方向從鎖定鏡頭目前的角度接手（不會跳回鎖定前的方向），俯仰回到鎖定前的角度，不帶走目標的鎖定仰角
                 freeLookOrbit.HorizontalAxis.Value = lockOnOrbit.HorizontalAxis.Value;
-                freeLookOrbit.VerticalAxis.Value = freeLookOrbit.VerticalAxis.ClampValue(freePitchBeforeLock);
+                SetFreePitch(freePitchBeforeLock);
             }
 
             CurrentTarget = target;
@@ -232,9 +323,10 @@ namespace BossFight.Cameras
         void UpdateLockOnFraming()
         {
             ref var pitch = ref lockOnOrbit.VerticalAxis;
-            float targetPitch = pitch.ClampValue(CurrentTarget.LockOnPitch);
+            float targetPitch = pitch.ClampValue(CurrentTarget.LockOnPitch + framing.pitch);
             pitch.Value = Mathf.SmoothDamp(pitch.Value, targetPitch, ref lockPitchVelocity, lockOnFramingSmoothTime);
             float targetDistance = CurrentTarget.LockOnDistance > 0f ? CurrentTarget.LockOnDistance : defaultLockDistance;
+            if (targetDistance > 0f) targetDistance = Mathf.Max(1f, targetDistance + framing.distance);
             if (targetDistance > 0f)
                 lockOnOrbit.Radius = Mathf.SmoothDamp(lockOnOrbit.Radius, targetDistance, ref lockDistanceVelocity, lockOnFramingSmoothTime);
         }

@@ -27,6 +27,20 @@ namespace BossFight.Cutscene
         BerserkerRoar,
         /// <summary>狂戰貓轉階段：刀身裂紋透出暗紅光。</summary>
         BerserkerBladeGlow,
+        /// <summary>狂戰貓登場（T45）：睡夢中耳朵轉動。</summary>
+        BerserkerIntroEar,
+        /// <summary>狂戰貓登場：伸懶腰。</summary>
+        BerserkerIntroStretch,
+        /// <summary>狂戰貓登場：打哈欠。</summary>
+        BerserkerIntroYawn,
+        /// <summary>狂戰貓登場：單手拔起重刃刀。</summary>
+        BerserkerIntroDraw,
+        /// <summary>狂戰貓登場：刀扛上肩。</summary>
+        BerserkerIntroShoulder,
+        /// <summary>狂戰貓登場：咆哮。</summary>
+        BerserkerIntroRoar,
+        /// <summary>狂戰貓登場：放下刀成「無」架式（之後混回戰鬥視角）。</summary>
+        BerserkerIntroReady,
     }
 
     /// <summary>Timeline 標記：播到時把 kind 交給 CutsceneDirector.OnCue。</summary>

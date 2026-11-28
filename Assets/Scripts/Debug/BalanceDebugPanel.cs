@@ -8,6 +8,7 @@ using BossFight.Boss;
 using BossFight.Boss.Moves;
 using BossFight.Cameras;
 using BossFight.Core;
+using BossFight.Cutscene;
 using BossFight.Player;
 using BossFight.Progression;
 using UnityEngine;
@@ -397,6 +398,43 @@ namespace BossFight.DebugTools
 
         // ---------- 欄位清單 ----------
 
+        // 狂戰貓的鏡頭重點（T45）：距離 (m)、俯仰（度）、看的點高度 (m) 與淡入淡出（秒）
+        void BuildBerserkerCameraKnobs(BerserkerCatCameraData cam)
+        {
+            var s = new Section { title = "鏡頭重點（狂戰貓，T45）", foldable = true };
+            sections[2].Add(s);
+            AddKnob(s, "上斬格擋 拉遠 (m)", cam, nameof(BerserkerCatCameraData.upswingBlockDistance), -5f, 8f, 0.1f);
+            AddKnob(s, "上斬格擋 淡入 (s)", cam, nameof(BerserkerCatCameraData.upswingBlockIn), 0f, 2f, 0.05f);
+            AddKnob(s, "上斬格擋 維持 (s)", cam, nameof(BerserkerCatCameraData.upswingBlockHold), 0f, 3f, 0.05f);
+            AddKnob(s, "上斬格擋 淡出 (s)", cam, nameof(BerserkerCatCameraData.upswingBlockOut), 0f, 2f, 0.05f);
+            AddKnob(s, "擊飛 拉遠 (m)", cam, nameof(BerserkerCatCameraData.launchDistance), -5f, 8f, 0.1f);
+            AddKnob(s, "擊飛 跟著上升的比例", cam, nameof(BerserkerCatCameraData.launchFollowShare), 0f, 1.5f, 0.05f);
+            AddKnob(s, "擊飛 淡入 (s)", cam, nameof(BerserkerCatCameraData.launchIn), 0f, 2f, 0.05f);
+            AddKnob(s, "擊飛 落地後維持 (s)", cam, nameof(BerserkerCatCameraData.launchLandHold), 0f, 2f, 0.05f);
+            AddKnob(s, "擊飛 淡出 (s)", cam, nameof(BerserkerCatCameraData.launchOut), 0f, 2f, 0.05f);
+            AddKnob(s, "跳斬 俯仰（負 = 上仰）", cam, nameof(BerserkerCatCameraData.jumpPitch), -40f, 30f, 1f);
+            AddKnob(s, "跳斬 看的點往上 (m)", cam, nameof(BerserkerCatCameraData.jumpLookHeight), -3f, 8f, 0.1f);
+            AddKnob(s, "跳斬 拉遠 (m)", cam, nameof(BerserkerCatCameraData.jumpDistance), -5f, 8f, 0.1f);
+            AddKnob(s, "跳斬 淡入 (s)", cam, nameof(BerserkerCatCameraData.jumpIn), 0f, 2f, 0.05f);
+            AddKnob(s, "跳斬 淡出 (s)", cam, nameof(BerserkerCatCameraData.jumpOut), 0f, 2f, 0.05f);
+            AddKnob(s, "狂嵐旋斬 拉遠 (m)", cam, nameof(BerserkerCatCameraData.whirlwindDistance), -5f, 10f, 0.1f);
+            AddKnob(s, "狂嵐旋斬 俯仰", cam, nameof(BerserkerCatCameraData.whirlwindPitch), -30f, 40f, 1f);
+            AddKnob(s, "狂嵐旋斬 淡入 (s)", cam, nameof(BerserkerCatCameraData.whirlwindIn), 0f, 2f, 0.05f);
+            AddKnob(s, "狂嵐旋斬 淡出 (s)", cam, nameof(BerserkerCatCameraData.whirlwindOut), 0f, 2f, 0.05f);
+            AddKnob(s, "暈眩 拉近（負）(m)", cam, nameof(BerserkerCatCameraData.stunDistance), -5f, 5f, 0.1f);
+            AddKnob(s, "暈眩 淡入 (s)", cam, nameof(BerserkerCatCameraData.stunIn), 0f, 2f, 0.05f);
+            AddKnob(s, "暈眩 淡出 (s)", cam, nameof(BerserkerCatCameraData.stunOut), 0f, 2f, 0.05f);
+            AddKnob(s, "墜月歸位 拉遠 (m)", cam, nameof(BerserkerCatCameraData.returnDistance), -5f, 15f, 0.1f);
+            AddKnob(s, "墜月歸位 俯仰", cam, nameof(BerserkerCatCameraData.returnPitch), -30f, 50f, 1f);
+            AddKnob(s, "墜月歸位 淡入 (s)", cam, nameof(BerserkerCatCameraData.returnIn), 0f, 2f, 0.05f);
+            AddKnob(s, "墜月歸位 淡出 (s)", cam, nameof(BerserkerCatCameraData.returnOut), 0f, 2f, 0.05f);
+            AddKnob(s, "墜月升月 俯仰（負 = 仰拍）", cam, nameof(BerserkerCatCameraData.moonRisePitch), -60f, 30f, 1f);
+            AddKnob(s, "墜月升月 看的點往上 (m)", cam, nameof(BerserkerCatCameraData.moonRiseLookHeight), -3f, 20f, 0.1f);
+            AddKnob(s, "墜月升月 拉遠 (m)", cam, nameof(BerserkerCatCameraData.moonRiseDistance), -5f, 15f, 0.1f);
+            AddKnob(s, "墜月升月 淡入 (s)", cam, nameof(BerserkerCatCameraData.moonRiseIn), 0f, 3f, 0.05f);
+            AddKnob(s, "墜月升月 淡出 (s)", cam, nameof(BerserkerCatCameraData.moonRiseOut), 0f, 3f, 0.05f);
+        }
+
         Knob AddKnob(Section section, string text, ScriptableObject clone, string fieldName, float min, float max, float step)
         {
             if (clone == null || !originalOf.TryGetValue(clone, out var original)) return null;
@@ -500,7 +538,12 @@ namespace BossFight.DebugTools
                     AddKnob(tr, "咆哮推開半徑 (m)", catData, nameof(BerserkerCatData.transitionPushRadius), 0f, 8f, 0.1f);
                     AddKnob(tr, "推開判定 (s)", catData, nameof(BerserkerCatData.transitionPushTime), 0.01f, 1f, 0.01f);
                     AddKnob(tr, "推開反應（3 大）", catData, nameof(BerserkerCatData.transitionPushReaction), 0f, 6f, 1f);
+                    var au = new Section { title = "音效（狂戰貓，T45）" };
+                    sections[2].Add(au);
+                    AddKnob(au, "低沉呼嚕間隔 (s)", catData, nameof(BerserkerCatData.purrInterval), 0.1f, 10f, 0.1f);
                 }
+                var cam = FindClone<BerserkerCatCameraData>();
+                if (cam != null) BuildBerserkerCameraKnobs(cam);
             }
 
             if (boss != null)

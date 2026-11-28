@@ -547,9 +547,10 @@ namespace BossFight.EditorTools
 
         // ---------- UI ----------
 
-        static void BuildUI(CutsceneDirector cutscene, IntroCutsceneSettings settings)
+        /// <summary>開場的字卡與跳過提示（一個 Canvas）；狂戰貓的登場（T45）也用，換一個物件名稱。</summary>
+        internal static void BuildUI(CutsceneDirector cutscene, IntroCutsceneSettings settings, string uiName = UiName)
         {
-            var root = new GameObject(UiName, typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
+            var root = new GameObject(uiName, typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
             Undo.RegisterCreatedObjectUndo(root, "Build Intro Cutscene");
             var canvas = root.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;

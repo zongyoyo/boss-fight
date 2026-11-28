@@ -81,5 +81,9 @@ namespace BossFight.Boss
         [Min(0.02f)] public float bellRattleInterval = 0.08f;
         [Tooltip("刀飛行時每隔幾秒在刀的位置響一次（標示刀的位置）")]
         [Min(0.02f)] public float bellFlightInterval = 0.12f;
+
+        [Header("低沉呼嚕（T45，2D 音效）")]
+        [Tooltip("踱步、理毛、喘息、登場睡覺、月巡時每隔幾秒呼嚕一次（BerserkerCatPurr）")]
+        [Min(0.1f)] public float purrInterval = 2.5f;
     }
 }

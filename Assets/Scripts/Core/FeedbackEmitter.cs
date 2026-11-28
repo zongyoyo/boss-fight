@@ -51,6 +51,7 @@ namespace BossFight.Core
 
             float strength = data != null ? cue.shake * data.shakeScale : 0f;
             if (impulse == null || strength <= 0f) return;
+            impulse.ImpulseDefinition.ImpulseDuration = cue.shakeDuration > 0f ? cue.shakeDuration : data.shakeDuration; // 有自己的長度就用（T45）
             // 往下為主、帶一點隨機的水平方向，每次晃的方向才不會一樣
             Vector2 side = Random.insideUnitCircle * 0.5f;
             Vector3 direction = new Vector3(side.x, -1f, side.y).normalized;

@@ -67,7 +67,7 @@ namespace BossFight.Battle
 
     /// <summary>
     /// 戰鬥流程狀態機：Intro → Phase1 → Transition → Phase2 → Ultimate → Berserk → Victory／Defeat。Start 時記一次挑戰（依 BattleSettings.boss 的 id，OIIA 貓與狂戰貓分開算），
-    /// 播開場動畫；第二次挑戰起開場可以長按跳過。OIIA 貓（BossArena）與狂戰貓（BerserkerCatArena，T36 起，還沒有登場與轉階段演出）共用。
+    /// 播開場動畫；第二次挑戰起開場可以長按跳過。OIIA 貓（BossArena）與狂戰貓（BerserkerCatArena，T36 起；T43 轉階段、T45 登場演出）共用。「看過開場」T45 起依 BattleSettings.boss 的 id。
     /// 開場開始播時就記下「看過開場」（中途重試或返回休息區，下次也能跳過）；開場結束（播完或跳過）時切到第一階段並呼叫 BossController.StartBattle，Boss 從固定開場序列開打。
     /// Boss 血量降到第二階段門檻時 BossController 自己進入 Transition（無敵、打斷招式、清 Hazard）；這裡收到後播轉階段演出，
     /// 演出結束時呼叫 BossController.CompleteTransition 套用第二階段，切到 Phase2。有接轉階段演出時會關掉 Boss 的 AutoCompleteTransition。
@@ -235,9 +235,12 @@ namespace BossFight.Battle
                 return;
             }
             SetState(BattleState.Intro);
-            intro.Play(BattleSession.IntroSeen);
-            BattleSession.MarkIntroSeen(); // 開始播就算看過：演出中途重試或返回休息區時不會收到 OnCutsceneFinished
+            intro.Play(BattleSession.IsIntroSeen(BossId));
+            BattleSession.MarkIntroSeen(BossId); // 開始播就算看過：演出中途重試或返回休息區時不會收到 OnCutsceneFinished
         }
+
+        /// <summary>這隻 Boss 的開場在這次執行播過（之後可以長按跳過；T45 起依 Boss id）。Debug 的 F5 訊息讀。</summary>
+        public bool IntroSeen => BattleSession.IsIntroSeen(BossId);
 
         string BossId => settings != null && settings.boss != null ? settings.boss.id : string.Empty;
 

@@ -6,7 +6,7 @@ using UnityEngine;
 namespace BossFight.EditorTools
 {
     /// <summary>
-    /// 狂戰貓的佔位合成音（T39）：揮刀、上斬、上斬被擋、水平斬、刀尖刮地、刀刃反光；T40 加哈氣、跳斬落地、擲刃出手、刀插地、消失、劍氣與鈴鐺；T41 加爪擊、起撲、撲空滑行、踢開；T42 加怒吼；T43 加接刀、狂嵐旋斬一圈、刀身裂紋亮起。
+    /// 狂戰貓的佔位合成音（T39）：揮刀、上斬、上斬被擋、水平斬、刀尖刮地、刀刃反光；T40 加哈氣、跳斬落地、擲刃出手、刀插地、消失、劍氣與鈴鐺；T41 加爪擊、起撲、撲空滑行、踢開；T42 加怒吼；T43 加接刀、狂嵐旋斬一圈、刀身裂紋亮起；T44 加墜月的六種；T45 加低沉呼嚕、打哈欠。
     /// 只在檔案不存在時生成（Assets/Audio/Placeholder/BerserkerCat），CombatFeedbackBuilder.BuildData 照 T11 的規則填進 CombatFeedbackData（只填空的或佔位的欄位）；
     /// 鈴鐺（3D）由 BerserkerCatBuilder 填進 BerserkerCatData.bellClip（空的時候）。
     /// </summary>
@@ -24,7 +24,8 @@ namespace BossFight.EditorTools
                                         ("Hiss", 0.6f), ("JumpLand", 0.9f), ("Throw", 0.4f), ("Stick", 0.45f), ("Vanish", 0.4f), ("Wave", 0.6f),
                                         ("Claw", 0.25f), ("Pounce", 0.4f), ("Slide", 0.9f), ("Kick", 0.4f), ("Roar", 1.1f),
                                         ("Catch", 0.35f), ("Whirl", 0.4f), ("Rage", 1.2f),
-                                        ("SlabRise", 0.9f), ("MoonRise", 1.6f), ("Heartbeat", 0.5f), ("Bonk", 0.4f), ("Moonfall", 1.6f), ("SlabBreak", 1f) })
+                                        ("SlabRise", 0.9f), ("MoonRise", 1.6f), ("Heartbeat", 0.5f), ("Bonk", 0.4f), ("Moonfall", 1.6f), ("SlabBreak", 1f),
+                                        ("Purr", 1.4f), ("Yawn", 1.3f) })
                 clips.Add(row.Item1, GetClip(row.Item1, row.Item2));
             return new Dictionary<string, AudioClip[]>
             {
@@ -54,6 +55,8 @@ namespace BossFight.EditorTools
                 { "berserkerSlabBonk", new[] { clips["Bonk"] } },
                 { "berserkerMoonfall", new[] { clips["Moonfall"] } },
                 { "berserkerSlabBreak", new[] { clips["SlabBreak"] } },
+                { "berserkerPurr", new[] { clips["Purr"] } },
+                { "berserkerYawn", new[] { clips["Yawn"] } },
             };
         }
 
@@ -161,6 +164,14 @@ namespace BossFight.EditorTools
                         break;
                     case "MoonRise": // 刀擲上天：破風往上飄、遠去
                         value = (noise - low) * 0.4f * (1f - u) * Mathf.Sin(u * Mathf.PI) + Mathf.Sin(2f * Mathf.PI * (180f + 420f * u) * t) * 0.15f * (1f - u);
+                        break;
+                    case "Purr": // 低沉呼嚕：約 25 Hz 的顫動調變一個低音與氣音，吸氣、吐氣兩段
+                        value = (Mathf.Sin(2f * Mathf.PI * 62f * t) * 0.5f + low * 1.8f) * (0.55f + 0.45f * Mathf.Sin(t * 2f * Mathf.PI * 25f)) *
+                                Mathf.Sin(Mathf.Min(1f, u * 2f) * Mathf.PI) * (u < 0.5f ? 0.8f : 1f);
+                        break;
+                    case "Yawn": // 打哈欠：音高往上再往下滑的長氣音，尾巴帶一點吱聲
+                        value = (Mathf.Sin(2f * Mathf.PI * (180f + 220f * Mathf.Sin(u * Mathf.PI)) * t) * 0.3f + (noise - low) * 0.25f + low * 0.8f) *
+                                Mathf.Sin(u * Mathf.PI) + Mathf.Sin(2f * Mathf.PI * 900f * t) * 0.12f * Mathf.Max(0f, u - 0.75f) * 4f * (1f - u) * 4f;
                         break;
                     case "Heartbeat": // 心跳：兩下低沉的「咚咚」
                         value = Mathf.Sin(2f * Mathf.PI * 55f * t) * (Mathf.Exp(-t * 18f) + 0.7f * Mathf.Exp(-Mathf.Max(0f, t - 0.18f) * 18f) * (t > 0.18f ? 1f : 0f));

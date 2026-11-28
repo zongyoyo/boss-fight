@@ -13,12 +13,15 @@ namespace BossFight.Core
         [Range(0f, 1f)] public float volume;
         [Tooltip("鏡頭震動強度（0 = 不震）；實際幅度再乘上 shakeScale")]
         [Min(0f)] public float shake;
+        [Tooltip("這一種的震動長度（秒）；0 = 用共用的 shakeDuration（T45：狂戰貓的跳斬落地 0.3 秒）")]
+        [Min(0f)] public float shakeDuration;
 
         public FeedbackCue(float volume, float shake)
         {
             clips = null;
             this.volume = volume;
             this.shake = shake;
+            shakeDuration = 0f;
         }
     }
 
@@ -167,6 +170,10 @@ namespace BossFight.Core
         public FeedbackCue berserkerMoonfall = new FeedbackCue(1f, 0.45f);
         [Tooltip("墜月之後岩板崩解（碎石聲）")]
         public FeedbackCue berserkerSlabBreak = new FeedbackCue(0.85f, 0.15f);
+        [Tooltip("低沉呼嚕（T45）：踱步、理毛、喘息、登場睡覺、月巡；不震")]
+        public FeedbackCue berserkerPurr = new FeedbackCue(0.45f, 0f);
+        [Tooltip("登場打哈欠（T45）")]
+        public FeedbackCue berserkerYawn = new FeedbackCue(0.7f, 0f);
 
         [Header("序章角色")]
         [Tooltip("小樹精被砍中（木頭聲）")]

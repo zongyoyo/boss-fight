@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7662c12647fea014aae01b9180d1e59a, type: 3}
+  m_Name: BerserkerCatCamera
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.Cutscene.BerserkerCatCameraData
+  upswingBlockDistance: 1.5
+  upswingBlockIn: 0.2
+  upswingBlockHold: 0.6
+  upswingBlockOut: 0.5
+  launchDistance: 1.5
+  launchFollowShare: 0.5
+  launchIn: 0.15
+  launchLandHold: 0
+  launchOut: 0.4
+  launchMaxTime: 2.5
+  jumpPitch: -10
+  jumpLookHeight: 1.5
+  jumpDistance: 0
+  jumpIn: 0.3
+  jumpOut: 0.4
+  whirlwindDistance: 3
+  whirlwindPitch: 8
+  whirlwindIn: 0.4
+  whirlwindOut: 0.6
+  stunDistance: -1
+  stunIn: 0.4
+  stunOut: 0.4
+  returnDistance: 6
+  returnPitch: 15
+  returnIn: 0.5
+  returnOut: 0.8
+  moonRisePitch: -25
+  moonRiseLookHeight: 6
+  moonRiseDistance: 0
+  moonRiseIn: 0.6
+  moonRiseOut: 0.8
+  clearAllOut: 0.3

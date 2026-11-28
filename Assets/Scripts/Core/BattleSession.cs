@@ -4,7 +4,7 @@ using UnityEngine;
 namespace BossFight.Core
 {
     /// <summary>
-    /// 這次執行（開遊戲到關遊戲）的挑戰紀錄：每隻 Boss 第幾次挑戰（依 Boss id，T36 起 OIIA 貓與狂戰貓分開算）、看過開場沒有、看過轉階段沒有（T43 起依 Boss id），
+    /// 這次執行（開遊戲到關遊戲）的挑戰紀錄：每隻 Boss 第幾次挑戰（依 Boss id，T36 起 OIIA 貓與狂戰貓分開算）、看過開場沒有（T45 起依 Boss id）、看過轉階段沒有（T43 起依 Boss id），
     /// ESC 選單的秘技解鎖了開發者模式開關沒有，以及重試要從第幾個階段開始（T44 狂戰貓的墜月即死：依 Boss id，只在重試時用）。
     /// 重新載入場景（重試）時保留，關掉遊戲就歸零。
     /// 只有 BattleManager 讀寫；其他系統要知道就訂閱 BattleManager 的事件，或由它用參數傳過去（例如 CutsceneDirector.Play 的 canSkip）。
@@ -15,13 +15,8 @@ namespace BossFight.Core
     /// </summary>
     public static class BattleSession
     {
-        /// <summary>開場動畫已經開始播過一次（中途重試或返回休息區也算）；之後的挑戰可以長按跳過。</summary>
-        public static bool IntroSeen { get; private set; }
-
         /// <summary>ESC 選單輸入了秘技：這次執行的選單都顯示開發者模式開關（不存檔）。</summary>
         public static bool DeveloperOptionsUnlocked { get; private set; }
-
-        public static void MarkIntroSeen() => IntroSeen = true;
 
         public static void MarkDeveloperOptionsUnlocked() => DeveloperOptionsUnlocked = true;
 
@@ -29,6 +24,7 @@ namespace BossFight.Core
 
         static readonly Dictionary<string, int> challengeAttempts = new Dictionary<string, int>();
         static readonly HashSet<string> challengeEntranceSeen = new HashSet<string>();
+        static readonly HashSet<string> introSeen = new HashSet<string>();
         static readonly HashSet<string> transitionSeen = new HashSet<string>();
         static readonly Dictionary<string, int> retryPhase = new Dictionary<string, int>();
         static readonly HashSet<string> retrying = new HashSet<string>();
@@ -63,6 +59,11 @@ namespace BossFight.Core
         /// <summary>重試時要從第幾個階段開始（Debug 面板顯示）；沒有記下是 0。</summary>
         public static int RetryPhase(string bossId) => retryPhase.TryGetValue(bossId ?? string.Empty, out int phase) ? phase : 0;
 
+        /// <summary>這隻 Boss 的開場（登場）演出已經開始播過一次（中途重試或返回休息區也算）；之後的挑戰可以長按跳過。T45 起依 Boss id（OIIA 貓與狂戰貓分開記）。</summary>
+        public static bool IsIntroSeen(string bossId) => introSeen.Contains(bossId ?? string.Empty);
+
+        public static void MarkIntroSeen(string bossId) => introSeen.Add(bossId ?? string.Empty);
+
         /// <summary>這隻 Boss 的轉階段演出已經開始播過一次（中途重試或返回休息區也算）；之後再轉階段可以長按跳過。T43 起依 Boss id（OIIA 貓與狂戰貓分開記）。</summary>
         public static bool IsTransitionSeen(string bossId) => transitionSeen.Contains(bossId ?? string.Empty);
 
@@ -87,7 +88,7 @@ namespace BossFight.Core
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetOnLaunch()
         {
-            IntroSeen = false;
+            introSeen.Clear();
             transitionSeen.Clear();
             DeveloperOptionsUnlocked = false;
             challengeAttempts.Clear();

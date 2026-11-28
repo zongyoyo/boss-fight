@@ -110,6 +110,8 @@ namespace BossFight.Boss
                 case BossImpactKind.BerserkerSlabBonk: return Data.berserkerSlabBonk;
                 case BossImpactKind.BerserkerMoonfall: return Data.berserkerMoonfall;
                 case BossImpactKind.BerserkerSlabBreak: return Data.berserkerSlabBreak;
+                case BossImpactKind.BerserkerPurr: return Data.berserkerPurr;
+                case BossImpactKind.BerserkerYawn: return Data.berserkerYawn;
                 default: return default;
             }
         }

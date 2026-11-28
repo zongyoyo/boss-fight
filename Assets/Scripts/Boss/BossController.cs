@@ -167,6 +167,10 @@ namespace BossFight.Boss
         BerserkerMoonfall,
         /// <summary>狂戰貓：墜月後岩板崩解（碎石聲，T44）。</summary>
         BerserkerSlabBreak,
+        /// <summary>狂戰貓：低沉呼嚕（T45：踱步、理毛、喘息、登場睡覺、月巡）。</summary>
+        BerserkerPurr,
+        /// <summary>狂戰貓：登場打哈欠（T45）。</summary>
+        BerserkerYawn,
     }
 
     /// <summary>一次招式的衝擊，OnMoveImpact 送出。</summary>
