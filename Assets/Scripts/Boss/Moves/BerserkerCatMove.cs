@@ -43,8 +43,13 @@ namespace BossFight.Boss.Moves
         /// <summary>簡單模式的預兆加值（加在階段倍率之後）。</summary>
         protected float TelegraphBonus => Boss != null ? Boss.Difficulty.telegraphBonus : 0f;
 
-        /// <summary>一段前搖（秒）套上目前階段的倍率（第二階段 × 0.8，不低於 0.2）；資料關掉 phaseScaling 時不變。</summary>
-        protected float Windup(float seconds) => PhaseScaled ? Boss.Phase.ScaleWindup(seconds) : seconds;
+        /// <summary>
+        /// 一段前搖（秒）套上目前階段的倍率（第二階段 × 0.8，不低於 0.2；資料關掉 phaseScaling 時不套），
+        /// 再乘狂戰貓整體的預兆倍率 BerserkerCatData.telegraphScale（試玩回饋 1：1.1；墜月流程出的招不乘）。
+        /// </summary>
+        protected float Windup(float seconds) => (PhaseScaled ? Boss.Phase.ScaleWindup(seconds) : seconds) * TelegraphScale;
+
+        float TelegraphScale => catData != null && Boss != null && Boss.CurrentMoveSource != MoveChoiceSource.Finisher ? catData.telegraphScale : 1f;
 
         /// <summary>一段後搖或懲罰窗口（秒）套上目前階段的倍率（第二階段 × 0.75，不低於 0.5）。</summary>
         protected float Recovery(float seconds) => PhaseScaled ? Boss.Phase.ScaleRecovery(seconds) : seconds;

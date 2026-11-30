@@ -71,8 +71,8 @@ MonoBehaviour:
   block:
     clips:
     - {fileID: 8300000, guid: 5f22d42bb927ea4499bbfdbca69a06e8, type: 3}
-    volume: 0.8
-    shake: 0.15
+    volume: 1
+    shake: 0.25
     shakeDuration: 0
   guardBreak:
     clips:
@@ -84,7 +84,7 @@ MonoBehaviour:
     clips:
     - {fileID: 8300000, guid: 62117a306e2695047a9c8409f3dd4e21, type: 3}
     volume: 1
-    shake: 0.3
+    shake: 0.4
     shakeDuration: 0
   evade:
     clips:

@@ -47,6 +47,8 @@ namespace BossFight.EditorTools
             public TimedFx dogSlash;
             public TimedFx dogSlashHeavy;
             public TimedFx seedBlast;
+            /// <summary>試玩回饋 1：格擋、盾反成功時立在玩家與攻擊來源之間的雙圓（實心圓＋圓環），稍微放大後淡出。</summary>
+            public TimedFx guardRing;
         }
 
         /// <summary>只建 ExtraFx 那幾個（CombatFeedbackBuilder、GuardianBuilder 用），不重建其他 Hazard。網格與 prefab 每次覆寫。</summary>
@@ -64,7 +66,55 @@ namespace BossFight.EditorTools
                                            new Vector3(0.7f, 1f, 0.7f), new Vector3(1.15f, 1f, 1.15f), fade, 0f);
             result.seedBlast = BuildFx("Fx_SeedBlast", GetBuiltinSphere(), fxMat, 0.4f, Vector3.one * 0.5f, Vector3.one * 2f,
                                        new AnimationCurve(new Keyframe(0f, 1.4f), new Keyframe(0.3f, 0.8f), new Keyframe(1f, 0f)), 6f);
+            // 格擋雙圓（試玩回饋 1）：0.4 秒；前一半放大到 1.25 倍（先快後慢），後一半淡出
+            result.guardRing = BuildFx("Fx_GuardRing", BuildGuardRingMesh("Fx_GuardRing"), fxMat, 0.4f, Vector3.one, Vector3.one * 1.25f,
+                                       new AnimationCurve(new Keyframe(0f, 1.2f), new Keyframe(0.5f, 1f), new Keyframe(1f, 0f)), 0f);
+            SetScaleCurve(result.guardRing, new AnimationCurve(new Keyframe(0f, 0f, 3f, 3f), new Keyframe(0.5f, 1f, 0f, 0f), new Keyframe(1f, 1f)));
             return result;
+        }
+
+        static void SetScaleCurve(TimedFx fx, AnimationCurve curve)
+        {
+            if (fx == null) return;
+            var so = new SerializedObject(fx);
+            so.FindProperty("scaleCurve").animationCurveValue = curve;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            PrefabUtility.SavePrefabAsset(fx.gameObject);
+        }
+
+        // 格擋雙圓：立在 XY 平面（法線 +Z = prefab 的前方），中間實心圓半徑 0.4，外圈圓環 0.5–0.9（實心圓半徑 = 圓環寬度，中間留 0.1 的空隙）
+        static Mesh BuildGuardRingMesh(string assetName)
+        {
+            const int steps = 40;
+            const float disc = 0.4f, ringInner = 0.5f, ringOuter = 0.9f;
+            var verts = new List<Vector3>();
+            var colors = new List<Color>();
+            var tris = new List<int>();
+            // 實心圓：中心點＋一圈
+            verts.Add(Vector3.zero);
+            colors.Add(new Color(1f, 1f, 1f, 1f));
+            for (int i = 0; i <= steps; i++)
+            {
+                float a = (float)i / steps * Mathf.PI * 2f;
+                verts.Add(new Vector3(Mathf.Sin(a), Mathf.Cos(a), 0f) * disc);
+                colors.Add(new Color(1f, 1f, 1f, 1f));
+                if (i > 0) tris.AddRange(new[] { 0, i, i + 1 });
+            }
+            // 圓環
+            int start = verts.Count;
+            for (int i = 0; i <= steps; i++)
+            {
+                float a = (float)i / steps * Mathf.PI * 2f;
+                var dir = new Vector3(Mathf.Sin(a), Mathf.Cos(a), 0f);
+                verts.Add(dir * ringOuter);
+                verts.Add(dir * ringInner);
+                colors.Add(new Color(1f, 1f, 1f, 1f));
+                colors.Add(new Color(1f, 1f, 1f, 1f));
+                if (i == steps) continue;
+                int b = start + i * 2;
+                tris.AddRange(new[] { b, b + 2, b + 1, b + 1, b + 2, b + 3 });
+            }
+            return SaveMesh(assetName, verts, colors, tris);
         }
 
         /// <summary>狂戰貓 T40 的特效：跳斬的裂痕（約 5 秒）、握柄的龜裂發光、煙塵（約 1.5 秒）、劍氣月牙（招式自己移動）、擲刃的圓盤網格與材質；T41 的爪痕。網格與 prefab 每次覆寫。</summary>

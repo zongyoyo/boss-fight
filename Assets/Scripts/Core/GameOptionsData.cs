@@ -19,6 +19,8 @@ namespace BossFight.Core
         public bool defaultDeveloperMode;
         [Tooltip("開發者模式開啟時略過序章；不會寫入序章完成紀錄")]
         public bool defaultSkipPrologue;
+        [Tooltip("開發者模式開啟時播狂戰貓的刀柄鈴聲（測試，試玩回饋 1：預設關）；沒有 Debug 程式的 build 一律不響")]
+        public bool defaultBerserkerBellSound;
 
         [Header("難度")]
         [Tooltip("沒有存檔時的難度")]

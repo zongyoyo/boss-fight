@@ -141,6 +141,7 @@ namespace BossFight.EditorTools
             var audioManager = Object.FindAnyObjectByType<AudioManager>(FindObjectsInactive.Include);
             CombatFeedbackBuilder.WireBossAudio(root, audioManager); // 招式的音效與震動（T39）
             DaoDunDogBuilder.SetReference(root.GetComponent<BerserkerCatBell>(), "audioManager", audioManager); // 鈴鐺（T40，3D）
+            DaoDunDogBuilder.SetReference(root.GetComponent<BerserkerCatBell>(), "options", Object.FindAnyObjectByType<GameOptions>()); // 鈴聲開關（試玩回饋 1）
 
             var battle = new GameObject(BattleName).AddComponent<BattleManager>();
             DaoDunDogBuilder.SetReference(battle, "boss", boss);

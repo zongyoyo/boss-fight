@@ -163,6 +163,24 @@ namespace BossFight.Boss
             boss.OnMoveHit -= HandleMoveHit;
         }
 
+        /// <summary>
+        /// 這一招正常結束時改用別的結束架式（試玩回饋 1：回旋擲刃被格擋時刀落地 → 丟出；被盾反時照原本的架式但接頭暈搖晃）。
+        /// swordDropped：刀落在場上（算這次連段擲過刃）；stagger &gt; 0：進入架式後頭暈搖晃這麼久（懲罰窗口）再回到無。只用在下一次 OnMoveFinished。
+        /// </summary>
+        public void OverrideNextEndStance(BerserkerCatStance stance, bool swordDropped, float stagger, string reason)
+        {
+            endOverride = stance;
+            endOverrideDropped = swordDropped;
+            endOverrideStagger = stagger;
+            endOverrideReason = reason;
+            hasEndOverride = true;
+        }
+
+        bool hasEndOverride, endOverrideDropped;
+        BerserkerCatStance endOverride;
+        float endOverrideStagger;
+        string endOverrideReason;
+
         /// <summary>擲刃把刀插在哪裡（取刀技回到這裡）：T40 起由擲刃在場上的刀插地那一刻設定（T37 的假擲刃也還用）。</summary>
         public void SetSwordPoint(Vector3 point)
         {
@@ -518,6 +536,7 @@ namespace BossFight.Boss
             {
                 case BossState.Telegraph:
                     moveBlocked = moveLaunched = false;
+                    hasEndOverride = false;
                     SetActivity(Activity.Attacking, 0f);
                     if (poser != null) poser.SetAction(BerserkerCatAction.None);
                     break;
@@ -566,6 +585,20 @@ namespace BossFight.Boss
                     HasSwordPoint = false;
                     break;
             }
+            if (hasEndOverride)
+            {
+                hasEndOverride = false;
+                if (endOverrideDropped) ThrownThisCombo = true;
+                EnterStance(endOverride, endOverrideReason);
+                if (endOverrideStagger > 0f)
+                {
+                    LastChoice = endOverrideReason + "，頭暈搖晃";
+                    SetActivity(Activity.Dizzy, endOverrideStagger);
+                    if (poser != null) poser.SetMovePose(BerserkerCatMovePose.Stumble);
+                }
+                moveBlocked = moveLaunched = false; // 已經照被格擋處理，不再派生
+                return;
+            }
             EnterStance(d.endStance, d.displayName);
 
             // 派生：被格擋 → 下一次抽選加權；命中擊飛 → 理毛或收刀（取代下一次抽選）
@@ -608,6 +641,7 @@ namespace BossFight.Boss
         void ClearDerivation()
         {
             launchFollowUp = false;
+            hasEndOverride = false;
             pendingDizzy = activeDizzy = 0f;
             pendingBonusMove = activeBonusMove = null;
         }

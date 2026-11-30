@@ -40,6 +40,6 @@ MonoBehaviour:
   riseTime: 0.45
   roarTime: 1
   pushHitTime: 0.1
-  pushRadius: 3.6
+  pushRadius: 5.4
   hitHeight: 3
   reaction: 3

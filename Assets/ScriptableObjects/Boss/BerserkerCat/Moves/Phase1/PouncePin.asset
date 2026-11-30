@@ -40,7 +40,7 @@ MonoBehaviour:
   wiggleTime: 0.45
   leapTime: 0.15
   pounceDistance: 5.4
-  pathWidth: 1.4
+  pathWidth: 2.1
   hitHeight: 2
   leapArcHeight: 0.5
   pinStandOff: 1

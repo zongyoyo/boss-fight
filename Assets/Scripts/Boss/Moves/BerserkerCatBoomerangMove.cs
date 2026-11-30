@@ -12,6 +12,9 @@ namespace BossFight.Boss.Moves
     /// 地上的白圈一直跟著刀（看得到的白圈就是判定）；回程折返前 returnWarning 秒再閃一次白光與叮聲（Telegraph）。鈴鐺全程標示刀的位置（場上的刀每 0.12 秒在刀的位置響）。
     /// 刀飛行時 Boss 緩步逼近玩家；刀回到手上（BerserkerCatch）出招結束，接後搖。被打斷時刀直接收回。
     /// 第二階段外觀：殘影帶紅色火星（這招只在第二階段出，所以一直帶）。
+    /// 試玩回饋 1（使用者決定）：刀飛行中（去程或回程）被普通格擋（藍）→ 刀落地插在格擋的位置（Deflect），插地時出招結束、Boss 進入丟出（刀不在手上）；
+    /// 被盾反（金）→ 刀直立旋轉、沿小拋物線飛回 Boss 胸口（Reflect），打中 Boss（reflectDamage）後回到手上，出招結束、頭暈搖晃 reflectStagger 秒（懲罰窗口）再回到無。
+    /// 盾反照常加失衡；剛好讓失衡滿了就直接暈眩（暈眩打斷招式、刀收回，不再硬直）。
     /// 這裡的數字（火星顏色、大小、間隔）是純視覺參數；玩法數值都在資料。
     /// </summary>
     [DisallowMultipleComponent]
@@ -29,7 +32,7 @@ namespace BossFight.Boss.Moves
         BerserkerCatBoomerangData Boom => Data as BerserkerCatBoomerangData;
 
         GroundTelegraph area;
-        bool thrown, caught, warned;
+        bool thrown, caught, warned, dropped, reflected;
         float emberTimer;
 
         /// <summary>刀已經回到手上。</summary>
@@ -56,6 +59,8 @@ namespace BossFight.Boss.Moves
             if (FieldSword == null) return;
             FieldSword.OnHit += HandleHit;
             FieldSword.OnCaught += HandleCaught;
+            FieldSword.OnStuck += HandleStuck;
+            FieldSword.OnReflectHit += HandleReflectHit;
         }
 
         void OnDisable()
@@ -63,13 +68,17 @@ namespace BossFight.Boss.Moves
             if (FieldSword == null) return;
             FieldSword.OnHit -= HandleHit;
             FieldSword.OnCaught -= HandleCaught;
+            FieldSword.OnStuck -= HandleStuck;
+            FieldSword.OnReflectHit -= HandleReflectHit;
         }
 
         public override float TelegraphTime => SplitTelegraph(Boom.leanTime);
+        // 被格擋落地或被盾反打回來時沒有接刀的後搖（接著是丟出或頭暈搖晃）
+        public override float RecoveryTime => dropped || reflected ? 0f : base.RecoveryTime;
 
         public override void BeginTelegraph()
         {
-            thrown = caught = warned = false;
+            thrown = caught = warned = dropped = reflected = false;
             Poser.SetMovePose(BerserkerCatMovePose.ThrowWindup);
             Poser.GlintBlade();
             Impact(BossImpactKind.BerserkerGlint, Poser.SwordTip);
@@ -139,7 +148,11 @@ namespace BossFight.Boss.Moves
                     if (step > 0f) Boss.transform.position = Boss.ClampToArena(Boss.transform.position + dir * step);
                 }
             }
-            if (FieldSword != null && FieldSword.Current == BerserkerCatFieldSword.State.Boomerang)
+            if (FieldSword != null && (FieldSword.Current == BerserkerCatFieldSword.State.Deflected || FieldSword.Reflecting))
+            {
+                if (area != null) area.Hide();
+            }
+            else if (FieldSword != null && FieldSword.Current == BerserkerCatFieldSword.State.Boomerang)
             {
                 Vector3 pos = FieldSword.transform.position;
                 if (area != null) area.MoveCircle(OnGround(pos), b.hitRadius);
@@ -178,12 +191,58 @@ namespace BossFight.Boss.Moves
         void HandleHit(HitReport report)
         {
             if (Boss.CurrentMove != this) return;
+            // 先回報（失衡照回旋擲刃本身算，不乘刀不在手上的倍率）；盾反剛好讓失衡滿時回報裡就會暈眩、打斷招式、把刀收回，這時不再落地或飛回
+            bool flying = thrown && !caught && FieldSword != null && FieldSword.Current == BerserkerCatFieldSword.State.Boomerang;
             ReportHit(report);
+            if (!flying || Boss.CurrentMove != this || FieldSword.Current != BerserkerCatFieldSword.State.Boomerang) return;
+            if (report.result == DamageResult.Blocked) Drop();
+            else if (report.result == DamageResult.Parried) Reflect();
+        }
+
+        // 普通格擋：刀落在格擋的位置（場地內），插地時出招結束、進入丟出
+        void Drop()
+        {
+            var b = Boom;
+            Vector3 point = OnGround(Boss.ClampToArena(FieldSword.transform.position, b.dropWallMargin));
+            FieldSword.Deflect(point);
+            if (area != null) area.Hide();
+        }
+
+        // 盾反：刀直立旋轉、拋物線飛回 Boss 胸口
+        void Reflect()
+        {
+            var b = Boom;
+            reflected = true;
+            if (area != null) area.Hide();
+            FieldSword.Reflect(() => Boss.transform.position + Vector3.up * b.reflectAimHeight, b.reflectTime, b.reflectArcHeight,
+                               new DamageInfo(b.reflectDamage, false, false, 0f), b.hitRadius, b.hitHeight);
+        }
+
+        void HandleStuck(Vector3 point)
+        {
+            if (Boss.CurrentMove != this || !thrown || caught) return;
+            dropped = true;
+            caught = true; // 出招結束（刀不在手上）
+            Impact(BossImpactKind.BerserkerSwordStick, point);
+            if (Selector != null)
+            {
+                Selector.SetSwordPoint(point);
+                Selector.OverrideNextEndStance(BerserkerCatStance.Thrown, true, 0f, "回旋擲刃被格擋，刀落地");
+            }
+        }
+
+        void HandleReflectHit(HitReport report)
+        {
+            if (Boss.CurrentMove != this || !reflected || caught) return;
+            caught = true;
+            Poser.SetSwordHeld(null);
+            Impact(BossImpactKind.BerserkerCatch, Poser.GripPosition);
+            if (Selector != null) Selector.OverrideNextEndStance(CatData.endStance, false, Boom.reflectStagger, "被盾反，刀飛回打中自己");
         }
 
         void HandleCaught()
         {
-            if (caught) return;
+            if (caught || reflected) return;
             caught = true;
             Poser.SetSwordHeld(null);
             Impact(BossImpactKind.BerserkerCatch, Poser.GripPosition);

@@ -10,7 +10,7 @@ namespace BossFight.Player
     /// 盾反的畫面停頓照舊由 PlayerHealth 處理（PlayerStats.parryHitStop），這裡不另外停頓。
     /// 可見回饋也在角色這一側（序章修正 A1–A5），三個場景、換角色都一樣：揮刀的刀光（輕攻擊每段換傾斜與大小、重擊與處決另一款），
     /// 成功閃避的綠色火花與閃避聲（只由 PlayerHealth.OnDodgeSucceeded 驅動，空滾、強制無敵、受擊後無敵都不播）。
-    /// 被 Boss 打中、格擋、盾反的火花在攻擊方的 BossHitFeedback。
+    /// 被 Boss 打中、格擋、盾反的火花在攻擊方的 BossHitFeedback；試玩回饋 1 起格擋（藍）、盾反（金）另外在盾前立一個面向攻擊來源的雙圓（實心圓＋圓環），稍微放大後淡出。
     /// </summary>
     [RequireComponent(typeof(FeedbackEmitter))]
     [DisallowMultipleComponent]
@@ -40,6 +40,16 @@ namespace BossFight.Player
         [SerializeField] TimedFx evadeSparkPrefab;
         [SerializeField] [ColorUsage(true, true)] Color evadeColor = new Color(0.6f, 2.5f, 0.8f, 1f);
         [Min(0f)] [SerializeField] float evadeSparkSize = 1f;
+
+        [Header("格擋、盾反的雙圓（試玩回饋 1，純視覺）")]
+        [Tooltip("實心圓＋圓環，立在玩家與攻擊來源之間、面向攻擊來源")]
+        [SerializeField] TimedFx guardRingPrefab;
+        [Tooltip("雙圓中心離角色往攻擊來源的距離 (m)：在盾牌前方")]
+        [Min(0f)] [SerializeField] float guardRingForward = 0.6f;
+        [SerializeField] [ColorUsage(true, true)] Color blockRingColor = new Color(0.5f, 1.3f, 3f, 1f);
+        [SerializeField] [ColorUsage(true, true)] Color parryRingColor = new Color(3f, 2.1f, 0.5f, 1f);
+        [Min(0f)] [SerializeField] float blockRingSize = 1f;
+        [Min(0f)] [SerializeField] float parryRingSize = 1.3f;
 
         FeedbackEmitter emitter;
         PlayerController controller;
@@ -134,6 +144,8 @@ namespace BossFight.Player
 
         void HandleDamageTaken(PlayerDamageReport report)
         {
+            if (report.result == DamageResult.Blocked) SpawnGuardRing(report.info, blockRingColor, blockRingSize);
+            else if (report.result == DamageResult.Parried) SpawnGuardRing(report.info, parryRingColor, parryRingSize);
             if (Data == null) return;
             switch (report.result)
             {
@@ -142,6 +154,16 @@ namespace BossFight.Player
                 case DamageResult.GuardBroken: emitter.Play(Data.guardBreak, Body); break;
                 case DamageResult.Parried: emitter.Play(Data.parry, Body); break;
             }
+        }
+
+        // 雙圓立在玩家與攻擊來源之間的垂直平分面方向上（面朝攻擊來源），放在盾牌前方；來源跟玩家重疊時用角色的前方
+        void SpawnGuardRing(in DamageInfo info, Color color, float size)
+        {
+            if (guardRingPrefab == null) return;
+            Vector3 toSource = info.sourcePosition - transform.position;
+            toSource.y = 0f;
+            Vector3 dir = toSource.sqrMagnitude > 1e-4f ? toSource.normalized : transform.forward;
+            TimedFx.Spawn(guardRingPrefab, Body + dir * guardRingForward, Quaternion.LookRotation(dir, Vector3.up), color, size);
         }
 
         void HandleRollStarted(Vector3 direction)

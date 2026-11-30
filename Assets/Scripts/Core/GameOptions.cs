@@ -32,6 +32,7 @@ namespace BossFight.Core
         const string DeveloperModeKey = KeyPrefix + "DeveloperMode";
         const string DifficultyKey = KeyPrefix + "Difficulty";
         const string SkipPrologueKey = KeyPrefix + "SkipPrologue";
+        const string BerserkerBellKey = KeyPrefix + "BerserkerBellSound";
 
         [Tooltip("沒有存檔時的預設值")]
         [SerializeField] GameOptionsData data;
@@ -44,6 +45,23 @@ namespace BossFight.Core
         public event Action<Difficulty> OnDifficultyChanged;
         /// <summary>開發者的略過序章設定（Start 也送一次初始值）。</summary>
         public event Action<bool> OnSkipPrologueChanged;
+        /// <summary>狂戰貓鈴聲（測試）的偏好改變（Start 也送一次初始值）。</summary>
+        public event Action<bool> OnBerserkerBellSoundChanged;
+
+        /// <summary>狂戰貓鈴聲（測試）的偏好；實際響不響看 BerserkerBellSoundOn。</summary>
+        public bool BerserkerBellSound { get; private set; }
+        /// <summary>狂戰貓刀柄的鈴聲要不要響（試玩回饋 1）：開發者模式開著而且勾了才響，正式版一律不響。</summary>
+        public bool BerserkerBellSoundOn
+        {
+            get
+            {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || BOSSFIGHT_DEV_TOOLS
+                return DeveloperMode && BerserkerBellSound;
+#else
+                return false;
+#endif
+            }
+        }
 
         public bool SkipPrologue { get; private set; }
         /// <summary>正式版不接受開發者略過；開發者模式關閉時保留偏好但不生效。</summary>
@@ -74,6 +92,7 @@ namespace BossFight.Core
                 volumes[(int)channel] = Mathf.Clamp01(PlayerPrefs.GetFloat(VolumeKey(channel), DefaultVolume(channel)));
             DeveloperMode = PlayerPrefs.GetInt(DeveloperModeKey, data != null && data.defaultDeveloperMode ? 1 : 0) != 0;
             SkipPrologue = PlayerPrefs.GetInt(SkipPrologueKey, data != null && data.defaultSkipPrologue ? 1 : 0) != 0;
+            BerserkerBellSound = PlayerPrefs.GetInt(BerserkerBellKey, data != null && data.defaultBerserkerBellSound ? 1 : 0) != 0;
             int difficulty = PlayerPrefs.GetInt(DifficultyKey, (int)(data != null ? data.defaultDifficulty : Difficulty.Hard));
             Difficulty = Enum.IsDefined(typeof(Difficulty), difficulty) ? (Difficulty)difficulty : Difficulty.Hard;
             LoadBindings();
@@ -85,6 +104,7 @@ namespace BossFight.Core
             OnDeveloperModeChanged?.Invoke(DeveloperMode);
             OnDifficultyChanged?.Invoke(Difficulty);
             OnSkipPrologueChanged?.Invoke(SkipPrologue);
+            OnBerserkerBellSoundChanged?.Invoke(BerserkerBellSound);
         }
 
         void OnDisable() => PlayerPrefs.Save();
@@ -113,6 +133,15 @@ namespace BossFight.Core
             PlayerPrefs.SetInt(SkipPrologueKey, on ? 1 : 0);
             PlayerPrefs.Save();
             OnSkipPrologueChanged?.Invoke(on);
+        }
+
+        public void SetBerserkerBellSound(bool on)
+        {
+            if (BerserkerBellSound == on) return;
+            BerserkerBellSound = on;
+            PlayerPrefs.SetInt(BerserkerBellKey, on ? 1 : 0);
+            PlayerPrefs.Save();
+            OnBerserkerBellSoundChanged?.Invoke(on);
         }
 
         /// <summary>改難度並立刻存檔；這一場不會變，要重新挑戰（重新載入場景）才套用。</summary>

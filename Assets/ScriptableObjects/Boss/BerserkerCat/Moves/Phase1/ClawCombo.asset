@@ -41,9 +41,9 @@ MonoBehaviour:
   secondWindup: 0.2
   pounceWindup: 0.25
   pounceTime: 0.15
-  swipeReach: 2.4
+  swipeReach: 3.6
   swipeArc: 100
-  pounceReach: 2.7
+  pounceReach: 4.05
   pounceArc: 80
   hitHeight: 2.2
   swipeLunge: 0.45

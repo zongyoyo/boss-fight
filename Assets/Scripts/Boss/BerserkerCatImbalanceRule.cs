@@ -6,7 +6,8 @@ namespace BossFight.Boss
     /// <summary>
     /// 狂戰貓的失衡規則（T42，`docs/boss-berserker-cat.md`「失衡與暈眩」、已確認事項）：掛在 Boss 根物件，BossStagger 用 GetComponent 拿到後改問這裡。
     /// 招式被格擋：加招式的 blockImbalance；被盾反：× parryImbalanceMultiplier；破防、直接命中、閃過：0（不可格擋招的 blockImbalance 本來就是 0）。
-    /// 玩家打中狂戰貓：懲罰窗口內輕攻擊 +punishLightImbalance、重擊 +punishHeavyImbalance，窗口外 0（玩家攻擊自帶的 DamageInfo.imbalance 與盾反的 counterImbalance 不用）。
+    /// 玩家打中狂戰貓：試玩回饋 1 起先加玩家攻擊自帶的 DamageInfo.imbalance（跟 OIIA 貓、大樹守衛相同），懲罰窗口內再加輕攻擊 +punishLightImbalance、重擊 +punishHeavyImbalance；
+    /// 盾反的 counterImbalance 不用（盾反照招式的 blockImbalance × parryImbalanceMultiplier）。
     /// 懲罰窗口：選擇器的收刀、拔刀（BerserkerCatMoveSelector.InPunishWindow），或目前招式自己宣告的後搖（BossMove.InPunishWindow）。
     /// 刀不在手上（場上的刀 OnField：擲刃的刀插地後到取刀技握柄前）時，所有累積 × unarmedImbalanceMultiplier；擲刃本身被格擋不乘。
     /// 數值在 BerserkerCatData「失衡」；衰減、上限、頭暈時間照 BossStats／BossPhaseData，頭暈的處理照 BossStagger。
@@ -50,13 +51,19 @@ namespace BossFight.Boss
         {
             if (data == null) return 0f;
             bool heavy = report.info.heavy;
-            if (!InPunishWindow)
-            {
-                LastGain = $"窗口外{(heavy ? "重擊" : "輕攻擊")} +0";
-                return 0f;
-            }
-            float amount = heavy ? data.punishHeavyImbalance : data.punishLightImbalance;
-            return Note($"懲罰窗口{(heavy ? "重擊" : "輕攻擊")}", amount, true);
+            // 試玩回饋 1（使用者決定）：玩家攻擊本身的失衡值（PlayerStats 的 AttackSpec.imbalance，跟 OIIA 貓、大樹守衛一樣）隨時都加；
+            // 懲罰窗口內再加企劃書的懲罰加值
+            float amount = Mathf.Max(0f, report.info.imbalance);
+            string kind = heavy ? "重擊" : "輕攻擊";
+            if (!InPunishWindow) return amount > 0f ? Note(kind, amount, true) : NoteZero($"{kind} +0");
+            amount += heavy ? data.punishHeavyImbalance : data.punishLightImbalance;
+            return Note($"懲罰窗口{kind}", amount, true);
+        }
+
+        float NoteZero(string label)
+        {
+            LastGain = label;
+            return 0f;
         }
 
         public float FromMoveHit(BossMove move, in HitReport report)

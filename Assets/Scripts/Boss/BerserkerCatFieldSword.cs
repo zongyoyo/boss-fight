@@ -18,7 +18,7 @@ namespace BossFight.Boss
     [DisallowMultipleComponent]
     public class BerserkerCatFieldSword : MonoBehaviour
     {
-        public enum State { Hidden, Flying, Deflected, Stuck, Boomerang }
+        public enum State { Hidden, Flying, Deflected, Stuck, Boomerang, Reflected }
 
         [Tooltip("刀的外觀的轉軸（飛行時旋轉、插地時決定刀身方向）")]
         [SerializeField] Transform model;
@@ -60,6 +60,8 @@ namespace BossFight.Boss
         public event Action OnTurn;
         /// <summary>回旋擲刃飛回手上（T43）。</summary>
         public event Action OnCaught;
+        /// <summary>被盾反飛回的刀打中 Boss（試玩回饋 1）；之後刀回到手上。</summary>
+        public event Action<HitReport> OnReflectHit;
 
         public State Current { get; private set; } = State.Hidden;
         /// <summary>刀插在哪裡（地面高度）；Current 是 Stuck 時才有意義。</summary>
@@ -67,6 +69,8 @@ namespace BossFight.Boss
         public bool OnField => Current != State.Hidden;
         /// <summary>刀離開手上、Boss 空手（擲刃飛出到取刀前）；回旋擲刃不算（T43）。</summary>
         public bool AwayFromHand => Current == State.Flying || Current == State.Deflected || Current == State.Stuck;
+        /// <summary>被盾反、正飛回 Boss 身上（試玩回饋 1）。</summary>
+        public bool Reflecting => Current == State.Reflected;
         /// <summary>回旋擲刃已經在回程（T43）。</summary>
         public bool Returning => Current == State.Boomerang && returning;
         /// <summary>回旋擲刃還要飛多久才到折返點（秒，T43）；已經在回程是 0。</summary>
@@ -81,6 +85,11 @@ namespace BossFight.Boss
         bool returning;
         Func<Vector3> boomHand;
         DamageInfo boomDamage;
+        // 被盾反飛回（試玩回饋 1）：起點、飛回的目標（每幀讀 Boss 胸口）、時間、弧高
+        Vector3 reflectFrom;
+        Func<Vector3> reflectTarget;
+        float reflectTime, reflectTimer, reflectArc;
+        bool reflectHit;
         Transform owner;
         Renderer[] cracks = new Renderer[0];
         MaterialPropertyBlock block;
@@ -175,17 +184,47 @@ namespace BossFight.Boss
             PoseFlying();
         }
 
-        /// <summary>被格擋：判定關掉，從目前的位置用短弧線飛到 newPoint（地面高度）插下去。</summary>
+        /// <summary>被格擋：判定關掉，從目前的位置用短弧線飛到 newPoint（地面高度）插下去。回旋擲刃被普通格擋時也用（試玩回饋 1：刀落地）。</summary>
         public void Deflect(Vector3 newPoint)
         {
-            if (Current != State.Flying) return;
+            if (Current != State.Flying && Current != State.Boomerang) return;
             if (hitbox != null) hitbox.Deactivate();
+            UseOwnerAsAttacker(false);
+            returning = false;
             deflectFrom = transform.position;
             to = newPoint;
             Vector3 flat = new Vector3(newPoint.x - deflectFrom.x, 0f, newPoint.z - deflectFrom.z);
             if (flat.sqrMagnitude > 1e-6f) dir = flat.normalized;
             deflectTimer = 0f;
             Current = State.Deflected;
+        }
+
+        /// <summary>
+        /// 回旋擲刃被盾反（試玩回饋 1）：刀改成直立旋轉（轉軸平行地面），從目前的位置沿小拋物線花 time 秒飛到 target()（每幀讀，Boss 胸口），
+        /// 判定只打 Boss 自己（攻擊方是刀）；打中或飛到時刀回到手上並送 OnReflectHit。
+        /// </summary>
+        public void Reflect(Func<Vector3> target, float time, float arcHeight, in DamageInfo damage, float radius, float height)
+        {
+            if (Current != State.Boomerang) return;
+            reflectFrom = transform.position;
+            reflectTarget = target;
+            reflectTime = Mathf.Max(0.05f, time);
+            reflectArc = arcHeight;
+            reflectTimer = 0f;
+            reflectHit = false;
+            returning = false;
+            hitRadius = radius;
+            hitHeight = height;
+            lastPos = reflectFrom;
+            groundY = 0f;
+            Current = State.Reflected;
+            if (disc != null) disc.enabled = false;
+            if (hitbox != null)
+            {
+                hitbox.SetAttacker(transform);
+                hitbox.Filter = col => owner != null && col.transform.IsChildOf(owner);
+                hitbox.Activate(damage);
+            }
         }
 
         /// <summary>取刀技握柄：刀從場上消失（Boss 手上的刀出現）。</summary>
@@ -245,7 +284,55 @@ namespace BossFight.Boss
                 case State.Boomerang:
                     TickBoomerang(dt);
                     break;
+                case State.Reflected:
+                    TickReflected(dt);
+                    break;
             }
+        }
+
+        // 被盾反飛回 Boss（試玩回饋 1）：直立旋轉、拋物線
+        void TickReflected(float dt)
+        {
+            reflectTimer += dt;
+            float u = Mathf.Clamp01(reflectTimer / reflectTime);
+            Vector3 target = reflectTarget != null ? reflectTarget() : reflectFrom;
+            Vector3 p = Vector3.Lerp(reflectFrom, target, u);
+            p.y += Mathf.Sin(u * Mathf.PI) * reflectArc;
+            Vector3 flat = new Vector3(p.x - lastPos.x, 0f, p.z - lastPos.z);
+            if (flat.sqrMagnitude > 1e-8f) dir = flat.normalized;
+            spin += spinSpeed * dt;
+            transform.position = p;
+            PoseWheel();
+            // 判定：這一幀掃過的方塊（底部在刀的高度往下半個判定高）
+            if (hitbox != null)
+            {
+                Vector3 mid = (lastPos + p) * 0.5f;
+                float step = (p - lastPos).magnitude;
+                hitbox.transform.SetPositionAndRotation(mid, Quaternion.LookRotation(dir, Vector3.up));
+                hitbox.SetBox(Vector3.zero, new Vector3(hitRadius * 2f, hitHeight, hitRadius * 2f + step));
+            }
+            lastPos = p;
+            RingWhileFlying(dt);
+            if (u >= 1f && !reflectHit) FinishReflect(default, false); // 保險：沒掃到也算打中（Boss 被別的東西擋住、或剛好移開）
+        }
+
+        void FinishReflect(in HitReport report, bool hit)
+        {
+            reflectHit = true;
+            Hide();
+            OnReflectHit?.Invoke(report);
+        }
+
+        // 被盾反飛回：刀直立（+Y 是刀尖）、繞「飛行方向的右邊」轉，像輪子一樣往前滾
+        void PoseWheel()
+        {
+            if (model != null)
+            {
+                Vector3 right = Vector3.Cross(Vector3.up, dir);
+                if (right.sqrMagnitude < 1e-6f) right = Vector3.right;
+                model.rotation = Quaternion.AngleAxis(spin, right.normalized) * Quaternion.LookRotation(dir, Vector3.up);
+            }
+            if (blade != null) blade.localPosition = new Vector3(0f, -spinCenter, 0f); // 繞刀身中段轉
         }
 
         // 回旋擲刃（T43）：去程穿過玩家的位置到折返點，回程追著 Boss 的手
@@ -377,6 +464,14 @@ namespace BossFight.Boss
             if (disc != null) disc.enabled = on && Current != State.Stuck;
         }
 
-        void HandleHit(HitReport report) => OnHit?.Invoke(report);
+        void HandleHit(HitReport report)
+        {
+            if (Current == State.Reflected)
+            {
+                if (!reflectHit) FinishReflect(report, true);
+                return;
+            }
+            OnHit?.Invoke(report);
+        }
     }
 }

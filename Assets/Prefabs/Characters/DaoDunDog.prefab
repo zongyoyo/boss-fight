@@ -1970,6 +1970,7 @@ MonoBehaviour:
   radius: 0.5
   height: 1
   innerRadius: 0
+  arcAngle: 360
 --- !u!1 &1956784572274914182
 GameObject:
   m_ObjectHideFlags: 0
@@ -6493,6 +6494,8 @@ MonoBehaviour:
   boneEatenScale: 0.55
   deathFallTime: 0.5
   deathSink: 0.1
+  knockdownFallTime: 0.2
+  knockdownSink: 0.1
   rollPivot: {x: 0, y: 0.6, z: 0}
   sitHeight: 0.27
   sitLegPose: {x: -80, y: 0, z: 12}
@@ -6631,6 +6634,12 @@ MonoBehaviour:
   evadeSparkPrefab: {fileID: 4876250761671480826, guid: 64061b1410fa98f4893ff480c4eac183, type: 3}
   evadeColor: {r: 0.6, g: 2.5, b: 0.8, a: 1}
   evadeSparkSize: 1
+  guardRingPrefab: {fileID: 1649852590992801429, guid: 5614482fc17dede479c18e32bc3c07de, type: 3}
+  guardRingForward: 0.6
+  blockRingColor: {r: 0.5, g: 1.3, b: 3, a: 1}
+  parryRingColor: {r: 3, g: 2.1, b: 0.5, a: 1}
+  blockRingSize: 1
+  parryRingSize: 1.3
 --- !u!1 &8198196101880076762
 GameObject:
   m_ObjectHideFlags: 0

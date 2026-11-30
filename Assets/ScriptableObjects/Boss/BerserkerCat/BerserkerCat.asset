@@ -20,7 +20,8 @@ MonoBehaviour:
   framingRadius: 1.8
   lockOnPitch: 15
   lockOnDistance: 0
-  baseDamage: 12
+  baseDamage: 14.4
+  telegraphScale: 1.1
   damageNumberHeight: 3.5
   hitSparkHeight: 1.6
   bellClip: {fileID: 8300000, guid: a49b89921f74ea04cb83d0ed3d53dc90, type: 3}

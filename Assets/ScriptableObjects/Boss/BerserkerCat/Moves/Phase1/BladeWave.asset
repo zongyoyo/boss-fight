@@ -37,8 +37,8 @@ MonoBehaviour:
   bonusWeightIfBlocked: 0
   tauntIfLaunched: 0
   vanishTime: 0.25
-  waveWidth: 1.8
-  waveLength: 10.8
+  waveWidth: 2.7
+  waveLength: 16.2
   waveTime: 0.5
   hitHeight: 2.5
   swingTime: 0.12

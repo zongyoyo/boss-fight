@@ -45,7 +45,7 @@ MonoBehaviour:
   chopTime: 0.2
   hitTime: 0.1
   jumpHeight: 6.2
-  areaRadius: 2.25
+  areaRadius: 3.375
   hitHeight: 3
   landOffset: 1.6
   reaction: 3

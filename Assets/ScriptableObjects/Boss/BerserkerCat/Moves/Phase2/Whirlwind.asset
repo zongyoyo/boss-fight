@@ -45,14 +45,14 @@ MonoBehaviour:
   spinTime: 0.35
   spinAdvance: 1.35
   hitWindow: 0.1
-  spinRadius: 2.4
+  spinRadius: 3.6
   hitHeight: 3
   turnSpeed: 60
   stopGap: 0.3
   spinReaction: 2
   blockPushDistance: 0.45
   finisherTime: 0.12
-  finisherReach: 3.8
+  finisherReach: 5.7
   finisherArc: 60
   finisherMultiplier: 1.6
   finisherImbalance: 20

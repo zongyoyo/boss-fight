@@ -160,6 +160,7 @@ MonoBehaviour:
   radius: 0.5
   height: 1
   innerRadius: 0
+  arcAngle: 360
 --- !u!114 &2195769570719348670
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -240,6 +241,7 @@ MonoBehaviour:
   radius: 0.5
   height: 1
   innerRadius: 0
+  arcAngle: 360
 --- !u!114 &2450885862176615146
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -934,6 +936,7 @@ MonoBehaviour:
   radius: 0.5
   height: 1
   innerRadius: 0
+  arcAngle: 360
 --- !u!114 &2600451596902735385
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1773,6 +1776,7 @@ MonoBehaviour:
   - {fileID: 440319963586103991}
   - {fileID: 2600451596902735385}
   - {fileID: 5458567970030796684}
+  moveSelector: {fileID: 0}
   startOnPlay: 0
 --- !u!114 &1786431513284646014
 MonoBehaviour:
@@ -2177,6 +2181,7 @@ MonoBehaviour:
   radius: 0.5
   height: 1
   innerRadius: 0
+  arcAngle: 360
 --- !u!114 &5496946736481980450
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2554,6 +2559,7 @@ MonoBehaviour:
   radius: 0.5
   height: 1
   innerRadius: 0
+  arcAngle: 360
 --- !u!114 &4842519950205972135
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2809,6 +2815,7 @@ MonoBehaviour:
   radius: 0.5
   height: 1
   innerRadius: 0
+  arcAngle: 360
 --- !u!114 &2947506713563282992
 MonoBehaviour:
   m_ObjectHideFlags: 0

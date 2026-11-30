@@ -34,6 +34,10 @@ namespace BossFight.Boss
         [Tooltip("基準傷害：斜砍 1.0 倍（已確認事項：12）；每招的傷害 = 這個值 × 招式資料的 damageMultiplier")]
         [Min(0f)] public float baseDamage = 12f;
 
+        [Header("預兆（試玩回饋 1）")]
+        [Tooltip("所有招式每一段前搖的倍率（跟第二階段的階段倍率相乘）；墜月流程出的招（歸位、三裂、升月）不套")]
+        [Min(0.1f)] public float telegraphScale = 1f;
+
         [Header("失衡（T42，企劃書「失衡與暈眩」）")]
         [Tooltip("懲罰窗口內被玩家的輕攻擊打中：加這麼多失衡值（窗口外 0）")]
         [Min(0f)] public float punishLightImbalance = 5f;

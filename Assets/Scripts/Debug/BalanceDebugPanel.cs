@@ -530,6 +530,7 @@ namespace BossFight.DebugTools
                 if (catData != null)
                 {
                     AddKnob(c, "基準傷害（斜砍 1.0 倍）", catData, nameof(BerserkerCatData.baseDamage), 0f, 60f, 0.5f);
+                    AddKnob(c, "預兆倍率（墜月流程不套）", catData, nameof(BerserkerCatData.telegraphScale), 0.5f, 2f, 0.05f);
                     var im = new Section { title = "失衡規則（狂戰貓，T42）" };
                     sections[1].Add(im);
                     AddKnob(im, "懲罰窗口 輕攻擊 +", catData, nameof(BerserkerCatData.punishLightImbalance), 0f, 50f, 0.5f);
@@ -747,6 +748,10 @@ namespace BossFight.DebugTools
                     AddKnob(m, "去程 (s)", boom, nameof(BerserkerCatBoomerangData.outTime), 0.05f, 3f, 0.05f);
                     AddKnob(m, "回程 (s)", boom, nameof(BerserkerCatBoomerangData.returnTime), 0.05f, 3f, 0.05f);
                     AddKnob(m, "最遠 (m)", boom, nameof(BerserkerCatBoomerangData.maxRange), 0f, 16f, 0.1f);
+                    AddKnob(m, "盾反飛回 (s)", boom, nameof(BerserkerCatBoomerangData.reflectTime), 0.05f, 2f, 0.05f);
+                    AddKnob(m, "盾反飛回弧高 (m)", boom, nameof(BerserkerCatBoomerangData.reflectArcHeight), 0f, 5f, 0.1f);
+                    AddKnob(m, "盾反打中 Boss 傷害", boom, nameof(BerserkerCatBoomerangData.reflectDamage), 0f, 200f, 1f);
+                    AddKnob(m, "盾反打中後硬直 (s)", boom, nameof(BerserkerCatBoomerangData.reflectStagger), 0f, 5f, 0.05f);
                     AddKnob(m, "折返點在玩家後方 (m)", boom, nameof(BerserkerCatBoomerangData.overshoot), 0f, 8f, 0.1f);
                     AddKnob(m, "折返點偏旁邊 (m)", boom, nameof(BerserkerCatBoomerangData.sideOffset), 0f, 6f, 0.1f);
                     AddKnob(m, "回程彎曲 (m)", boom, nameof(BerserkerCatBoomerangData.returnCurve), 0f, 6f, 0.1f);

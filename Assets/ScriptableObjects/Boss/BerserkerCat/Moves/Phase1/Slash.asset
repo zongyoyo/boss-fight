@@ -37,7 +37,7 @@ MonoBehaviour:
   bonusWeightIfBlocked: 0
   tauntIfLaunched: 0
   swingTime: 0.2
-  reach: 3.6
+  reach: 5.4
   arcAngle: 120
   hitHeight: 3
   lungeDistance: 0.45

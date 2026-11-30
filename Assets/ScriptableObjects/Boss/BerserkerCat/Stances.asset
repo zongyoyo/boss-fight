@@ -168,7 +168,7 @@ MonoBehaviour:
     near:
     - kind: 0
       move: {fileID: 11400000, guid: eef2b23beac7fb54c8059a717766650c, type: 2}
-      weight: 50
+      weight: 55
       minPhase: 1
     - kind: 1
       move: {fileID: 0}
@@ -185,7 +185,7 @@ MonoBehaviour:
     mid:
     - kind: 0
       move: {fileID: 11400000, guid: eef2b23beac7fb54c8059a717766650c, type: 2}
-      weight: 70
+      weight: 75
       minPhase: 1
     - kind: 0
       move: {fileID: 11400000, guid: 63416d0b2a696c44e82b2b1bcd646b10, type: 2}
@@ -198,7 +198,7 @@ MonoBehaviour:
     far:
     - kind: 0
       move: {fileID: 11400000, guid: eef2b23beac7fb54c8059a717766650c, type: 2}
-      weight: 60
+      weight: 65
       minPhase: 1
     - kind: 0
       move: {fileID: 11400000, guid: 63416d0b2a696c44e82b2b1bcd646b10, type: 2}
@@ -226,7 +226,7 @@ MonoBehaviour:
       minPhase: 2
     - kind: 0
       move: {fileID: 11400000, guid: eef2b23beac7fb54c8059a717766650c, type: 2}
-      weight: 20
+      weight: 25
       minPhase: 2
     mid:
     - kind: 0
@@ -239,7 +239,7 @@ MonoBehaviour:
       minPhase: 1
     - kind: 0
       move: {fileID: 11400000, guid: eef2b23beac7fb54c8059a717766650c, type: 2}
-      weight: 40
+      weight: 45
       minPhase: 2
     - kind: 0
       move: {fileID: 11400000, guid: c324cb571c2b7ca408131851f934e15c, type: 2}
@@ -252,7 +252,7 @@ MonoBehaviour:
       minPhase: 1
     - kind: 0
       move: {fileID: 11400000, guid: eef2b23beac7fb54c8059a717766650c, type: 2}
-      weight: 50
+      weight: 55
       minPhase: 2
     - kind: 0
       move: {fileID: 11400000, guid: c324cb571c2b7ca408131851f934e15c, type: 2}

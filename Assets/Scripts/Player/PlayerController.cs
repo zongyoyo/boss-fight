@@ -277,8 +277,11 @@ namespace BossFight.Player
 
             bool stunned = hitStunTime > 0f;
             if (!IsDead && !InputLocked) HandleActionInput(wishDir);
+            // 試玩回饋 1：按下舉盾的那一幀就能中斷大部分的動作與後搖（CanBlockCancel），盾反的計時從這一幀開始
+            if (!IsDead && !InputLocked && blockAction.WasPressedThisFrame() && CanBlockCancel()) CancelForBlock();
 
-            bool blocking = !InputLocked && Action == PlayerAction.None && IsGrounded && blockAction.IsPressed();
+            // 試玩回饋 1：空中也能舉盾（原本要站在地上）
+            bool blocking = !InputLocked && Action == PlayerAction.None && blockAction.IsPressed();
             if (blocking && !IsBlocking) blockStartTime = Time.time;
             IsBlocking = blocking;
             stamina.Regenerate(dt, IsBlocking, BlockHeldTime);
@@ -404,6 +407,39 @@ namespace BossFight.Player
                     else if (bufferedAttack && HasNextCombo) StartLightAttack(attack.ComboIndex + 1, wishDir);
                     break;
             }
+        }
+
+        /// <summary>
+        /// 現在按舉盾能不能中斷目前的動作（試玩回饋 1，使用者決定）：揮刀判定結束後的後搖、翻滾的無敵段之後、啃骨頭（已回的血留著、骨頭照樣用掉）、
+        /// 中硬直、倒地後的起身可以；揮刀前搖與判定中、處決、擊飛、倒地躺著、被壓制、破防不行。蓄力本來就能用舉盾取消（HandleActionInput）。
+        /// </summary>
+        bool CanBlockCancel()
+        {
+            switch (Action)
+            {
+                case PlayerAction.Attack:
+                    return attack.IsAttacking && !attack.IsExecution && attack.Elapsed >= attack.Current.hitEnd;
+                case PlayerAction.Roll:
+                    return rollTime >= stats.rollInvulnerableTime + Difficulty.rollInvulnerableBonus;
+                case PlayerAction.Heal:
+                case PlayerAction.Staggered:
+                    return true;
+                case PlayerAction.KnockedDown:
+                    return gettingUp;
+                default:
+                    return false;
+            }
+        }
+
+        void CancelForBlock()
+        {
+            if (Action == PlayerAction.Attack)
+            {
+                attack.Stop();
+                bufferedAttack = bufferedRoll = bufferedExecute = false;
+            }
+            planarVelocity = Vector3.zero;
+            SetAction(PlayerAction.None);
         }
 
         void UpdateActionTimers(float dt)

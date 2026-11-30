@@ -183,13 +183,17 @@ namespace BossFight.EditorTools
 
             // ---------- 設定 ----------
             // 執行時 PauseMenuUI 重排：重置存檔一律顯示、移到第 3 格，開發者模式開關移到第 4 格；沒顯示的列由「返回」往上補
-            var settings = Window("Settings", root.transform, new Vector2(620f, 600f + ButtonGap * 2f), data.settingsLabel);
-            var settingButtons = ButtonColumn(settings, 130f + ButtonGap, data.controlsLabel, data.volumeLabel,
+            // 試玩回饋 1：多一列「狂戰貓鈴聲音效（測試）」，視窗加高一列、整組往上半列
+            float settingsTop = 130f + ButtonGap * 1.5f;
+            var settings = Window("Settings", root.transform, new Vector2(620f, 600f + ButtonGap * 3f), data.settingsLabel);
+            var settingButtons = ButtonColumn(settings, settingsTop, data.controlsLabel, data.volumeLabel,
                                               string.Format(data.developerModeFormat, data.onText), data.resetSaveLabel, data.backLabel);
-            // 多一列真正的勾選框；關閉開發者模式時沿用原本的返回按鈕補位。
-            var skip = BuildSkipToggle(settings, new Vector2(0f, 130f - ButtonGap * 3f));
+            // 多兩列真正的勾選框；關閉開發者模式時沿用原本的返回按鈕補位。
+            var skip = BuildSkipToggle(settings, new Vector2(0f, settingsTop - ButtonGap * 4f), "SkipPrologue", data.skipPrologueLabel, 34);
             so.FindProperty("skipPrologueToggle").objectReferenceValue = skip;
-            ((RectTransform)settingButtons[4].transform).anchoredPosition -= Vector2.up * ButtonGap;
+            var bellToggle = BuildSkipToggle(settings, new Vector2(0f, settingsTop - ButtonGap * 5f), "BerserkerBell", data.berserkerBellLabel, 28);
+            so.FindProperty("berserkerBellToggle").objectReferenceValue = bellToggle;
+            ((RectTransform)settingButtons[4].transform).anchoredPosition -= Vector2.up * ButtonGap * 2f;
             so.FindProperty("settingsPage").objectReferenceValue = settings.gameObject;
             Set(so, "controlsButton", settingButtons[0]);
             Set(so, "volumeButton", settingButtons[1]);
@@ -286,6 +290,10 @@ namespace BossFight.EditorTools
             var hub = Object.FindAnyObjectByType<HubManager>();
             var prologue = Object.FindAnyObjectByType<InputLockArbiter>();
             var audio = Object.FindAnyObjectByType<AudioManager>();
+
+            // 狂戰貓的刀柄鈴鐺：開發者模式的「狂戰貓鈴聲音效（測試）」（試玩回饋 1）
+            foreach (var bell in Object.FindObjectsByType<BossFight.Boss.BerserkerCatBell>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                DaoDunDogBuilder.SetReference(bell, "options", options);
 
             // 音量：選單試聽的 AudioSource、演出 Timeline 音軌的 AudioSource
             if (audio != null)
@@ -602,9 +610,9 @@ namespace BossFight.EditorTools
             return button;
         }
 
-        static Toggle BuildSkipToggle(Transform parent, Vector2 position)
+        static Toggle BuildSkipToggle(Transform parent, Vector2 position, string name, string text, int fontSize)
         {
-            var row = Img("SkipPrologue", parent, roundSprite, data.buttonColor);
+            var row = Img(name, parent, roundSprite, data.buttonColor);
             row.type = Image.Type.Sliced;
             row.raycastTarget = true;
             Place(row.rectTransform, new Vector2(0.5f, 0.5f), position, ButtonSize);
@@ -612,8 +620,8 @@ namespace BossFight.EditorTools
             Place(box.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(-160f, 0f), new Vector2(36f, 36f));
             var check = Img("Check", box.transform, null, data.titleColor);
             Place(check.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(24f, 24f));
-            var label = Label("Label", row.transform, data.skipPrologueLabel, 34, FontStyle.Normal, data.textColor, TextAnchor.MiddleCenter);
-            Place(label.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(20f, 0f), new Vector2(320f, 70f));
+            var label = Label("Label", row.transform, text, fontSize, FontStyle.Normal, data.textColor, TextAnchor.MiddleCenter);
+            Place(label.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(20f, 0f), new Vector2(340f, 70f));
             var toggle = row.gameObject.AddComponent<Toggle>();
             toggle.targetGraphic = row;
             toggle.graphic = check;

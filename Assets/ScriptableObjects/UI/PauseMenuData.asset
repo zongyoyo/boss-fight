@@ -107,6 +107,7 @@ MonoBehaviour:
   backLabel: "\u8FD4\u56DE"
   resetSaveLabel: "\u91CD\u7F6E\u5B58\u6A94"
   skipPrologueLabel: "\u7565\u904E\u5E8F\u7AE0"
+  berserkerBellLabel: "\u72C2\u6230\u8C93\u9234\u8072\u97F3\u6548\uFF08\u6E2C\u8A66\uFF09"
   navigationHintKeyboard: "Esc \u8FD4\u56DE"
   navigationHintGamepad: "B \u8FD4\u56DE"
   keyboardLabel: "\u9375\u9F20\u6309\u9375\u8A2D\u5B9A"

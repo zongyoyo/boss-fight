@@ -8,6 +8,7 @@ namespace BossFight.Boss.Moves
     /// 預兆 telegraphTime = 後仰 leanTime ＋ 停頓；擲出後刀沿弧線在一半時穿過玩家的位置、飛到玩家後方 overshoot 再往旁邊偏 sideOffset 的折返點（outTime 秒），
     /// 再往另一側彎著飛回 Boss 手上（returnTime 秒，共約 1.5 秒）；回程折返前 returnWarning 秒再閃一次白光與叮聲。刀飛行時 Boss 緩步逼近玩家。
     /// 傷害每段 = 基準 12 × damageMultiplier（1.0），失衡每段 blockImbalance（10）。數值本來就是第二階段的，不套階段倍率（phaseScaling 關掉）。執行期只讀不寫。
+    /// 試玩回饋 1：飛行中被普通格擋 → 刀落地、Boss 進入丟出；被盾反 → 刀飛回打中 Boss（reflectDamage）並硬直 reflectStagger 秒。
     /// </summary>
     [CreateAssetMenu(fileName = "BoomerangThrow", menuName = "BossFight/Boss/Berserker Cat/Boomerang Throw")]
     public class BerserkerCatBoomerangData : BerserkerCatMoveData
@@ -49,5 +50,19 @@ namespace BossFight.Boss.Moves
         [Min(0f)] public float approachSpeed = 1.2f;
         [Tooltip("逼近到離玩家身體多遠就停 (m)")]
         [Min(0f)] public float approachStopGap = 1f;
+
+        [Header("被格擋（試玩回饋 1）")]
+        [Tooltip("刀飛行中被普通格擋（藍）：刀落地插在格擋的位置，Boss 進入「丟出」，之後照丟出的規則接空手招或取刀技。落點離場地邊緣至少幾公尺")]
+        [Min(0f)] public float dropWallMargin = 0.8f;
+        [Tooltip("被完美格擋（盾反，金）：刀直立旋轉、沿小拋物線飛回 Boss 身上的時間（秒）")]
+        [Min(0.05f)] public float reflectTime = 0.5f;
+        [Tooltip("飛回 Boss 的拋物線最高比直線高幾公尺")]
+        [Min(0f)] public float reflectArcHeight = 1.5f;
+        [Tooltip("飛回的刀打中 Boss 的傷害（玩家造成的，不乘狂戰貓的基準傷害）")]
+        [Min(0f)] public float reflectDamage = 24f;
+        [Tooltip("飛回的刀打中 Boss 後的硬直（秒，頭暈搖晃，算懲罰窗口）；硬直結束回到無")]
+        [Min(0f)] public float reflectStagger = 1f;
+        [Tooltip("飛回的刀打中 Boss 胸口的高度 (m，從 Boss 腳底算)")]
+        [Min(0f)] public float reflectAimHeight = 1.7f;
     }
 }

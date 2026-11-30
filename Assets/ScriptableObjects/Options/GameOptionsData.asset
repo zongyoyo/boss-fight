@@ -17,4 +17,5 @@ MonoBehaviour:
   defaultSfxVolume: 1
   defaultDeveloperMode: 0
   defaultSkipPrologue: 0
+  defaultBerserkerBellSound: 0
   defaultDifficulty: 0

@@ -39,6 +39,6 @@ MonoBehaviour:
   dashSpeed: 12
   dashMinDistance: 0.3
   swingTime: 0.12
-  areaRadius: 2.25
+  areaRadius: 3.375
   hitHeight: 3
   reaction: 5

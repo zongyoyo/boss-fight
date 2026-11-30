@@ -296,6 +296,8 @@ namespace BossFight.Boss
         public BossMove CurrentMove { get; private set; }
         /// <summary>上一次選到的招（不連出同一招用）。</summary>
         public BossMove LastMove { get; private set; }
+        /// <summary>目前這一招是怎麼選到的（試玩回饋 1：狂戰貓的墜月流程〔Finisher〕出的招不套預兆倍率）。</summary>
+        public MoveChoiceSource CurrentMoveSource { get; private set; }
         /// <summary>下一次選招直接出的招（Debug F3）；null = 不指定。</summary>
         public BossMove ForcedNextMove { get; private set; }
         /// <summary>沒有能出的招時，正在走進哪一招的距離範圍；null = 原地等。</summary>
@@ -604,6 +606,7 @@ namespace BossFight.Boss
         {
             CurrentMove = choice.move;
             LastMove = choice.move;
+            CurrentMoveSource = choice.source;
             OnMoveChosen?.Invoke(choice);
             SetState(BossState.Telegraph);
             if (CurrentMove.SendsTelegraph) OnMoveTelegraph?.Invoke(new MoveTelegraph(CurrentMove, CurrentMove.Data.canBlock, CurrentMove.TelegraphTime));

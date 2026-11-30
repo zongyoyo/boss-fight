@@ -97,6 +97,8 @@ namespace BossFight.UI
         [SerializeField] Button settingsBackButton;
         [Tooltip("開發者模式的略過序章偏好；舊場景尚未重建時可留空")]
         [SerializeField] Toggle skipPrologueToggle;
+        [Tooltip("開發者模式的狂戰貓鈴聲音效（測試，試玩回饋 1）；舊場景尚未重建時可留空")]
+        [SerializeField] Toggle berserkerBellToggle;
 
         [Header("按鍵設定")]
         [SerializeField] GameObject controlsPage;
@@ -155,7 +157,7 @@ namespace BossFight.UI
         ConfirmAction confirmAction;
         Difficulty difficulty, pendingDifficulty;
         float nextPreviewTime;
-        Vector2 settingsBackPosition, developerPosition, resetSavePosition, skipPosition;
+        Vector2 settingsBackPosition, developerPosition, resetSavePosition, skipPosition, bellPosition;
 
         // 秘技：最近的輸入（最多 code 的長度）、目前對到第幾個、輸入中暫時取消的選取
         readonly List<MenuCodeInput> codeInputs = new List<MenuCodeInput>();
@@ -197,6 +199,7 @@ namespace BossFight.UI
             resetSaveButton.onClick.AddListener(() => ShowConfirm(ConfirmAction.ResetSave));
             settingsBackButton.onClick.AddListener(Back);
             if (skipPrologueToggle != null) skipPrologueToggle.onValueChanged.AddListener(SetSkipPrologue);
+            if (berserkerBellToggle != null) berserkerBellToggle.onValueChanged.AddListener(SetBerserkerBell);
             // 改鍵頁第一次打開時才 Awake、建立各列，第一格在換頁之後才拿得到（DefaultSelectable）
             keyboardButton.onClick.AddListener(() => ShowPage(PauseMenuPage.Keyboard, null));
             gamepadButton.onClick.AddListener(() => ShowPage(PauseMenuPage.Gamepad, null));
@@ -211,6 +214,7 @@ namespace BossFight.UI
             developerPosition = ((RectTransform)developerButton.transform).anchoredPosition;
             resetSavePosition = ((RectTransform)resetSaveButton.transform).anchoredPosition;
             skipPosition = skipPrologueToggle != null ? ((RectTransform)skipPrologueToggle.transform).anchoredPosition : settingsBackPosition;
+            bellPosition = berserkerBellToggle != null ? ((RectTransform)berserkerBellToggle.transform).anchoredPosition : settingsBackPosition;
             ApplyDeveloperVisible();
             ApplyPrologueButtons();
             if (noticeText != null) noticeText.enabled = false;
@@ -229,6 +233,7 @@ namespace BossFight.UI
                 options.OnDeveloperModeChanged += HandleDeveloperModeChanged;
                 options.OnDifficultyChanged += HandleDifficultyChanged;
                 options.OnSkipPrologueChanged += HandleSkipPrologue;
+                options.OnBerserkerBellSoundChanged += HandleBerserkerBell;
             }
             if (battle != null) battle.OnDeveloperOptionsUnlocked += HandleDeveloperOptionsUnlocked;
             if (hub != null)
@@ -250,6 +255,7 @@ namespace BossFight.UI
                 options.OnDeveloperModeChanged -= HandleDeveloperModeChanged;
                 options.OnDifficultyChanged -= HandleDifficultyChanged;
                 options.OnSkipPrologueChanged -= HandleSkipPrologue;
+                options.OnBerserkerBellSoundChanged -= HandleBerserkerBell;
             }
             if (battle != null) battle.OnDeveloperOptionsUnlocked -= HandleDeveloperOptionsUnlocked;
             if (hub != null)
@@ -530,6 +536,16 @@ namespace BossFight.UI
             if (skipPrologueToggle != null) skipPrologueToggle.SetIsOnWithoutNotify(value);
         }
 
+        void SetBerserkerBell(bool value)
+        {
+            if (options != null) options.SetBerserkerBellSound(value);
+        }
+
+        void HandleBerserkerBell(bool value)
+        {
+            if (berserkerBellToggle != null) berserkerBellToggle.SetIsOnWithoutNotify(value);
+        }
+
         void HandleDeveloperModeChanged(bool on)
         {
             developerMode = on;
@@ -549,7 +565,7 @@ namespace BossFight.UI
         }
 
         // 重置存檔一律顯示（發布版的玩家也要能從序章重來），排在音量設定下面（Builder 建的開發者模式那一格）；
-        // 開發者模式開關出現時排在它下面，開著時再加「略過序章」；「返回」補到最後一列的下一格。
+        // 開發者模式開關出現時排在它下面，開著時再加「略過序章」與「狂戰貓鈴聲音效（測試）」；「返回」補到最後一列的下一格。
         // 標題畫面（settingsOnly）不顯示重置存檔（用欄位的刪除），下面的列往上補。
         void ApplyDeveloperVisible()
         {
@@ -557,13 +573,16 @@ namespace BossFight.UI
             bool skip = developerVisible && developerMode && skipPrologueToggle != null;
             resetSaveButton.gameObject.SetActive(reset);
             developerButton.gameObject.SetActive(developerVisible);
+            bool bell = developerVisible && developerMode && berserkerBellToggle != null;
             if (skipPrologueToggle != null) skipPrologueToggle.gameObject.SetActive(skip);
-            // Builder 建的列位置（由上往下）：開發者模式那一格、重置存檔那一格、略過序章、返回
-            var rows = new[] { developerPosition, resetSavePosition, skipPosition, settingsBackPosition };
+            if (berserkerBellToggle != null) berserkerBellToggle.gameObject.SetActive(bell);
+            // Builder 建的列位置（由上往下）：開發者模式那一格、重置存檔那一格、略過序章、狂戰貓鈴聲（試玩回饋 1）、返回
+            var rows = new[] { developerPosition, resetSavePosition, skipPosition, bellPosition, settingsBackPosition };
             int row = 0;
             if (reset) ((RectTransform)resetSaveButton.transform).anchoredPosition = rows[row++];
             if (developerVisible) ((RectTransform)developerButton.transform).anchoredPosition = rows[row++];
             if (skip) ((RectTransform)skipPrologueToggle.transform).anchoredPosition = rows[row++];
+            if (bell) ((RectTransform)berserkerBellToggle.transform).anchoredPosition = rows[row++];
             ((RectTransform)settingsBackButton.transform).anchoredPosition = rows[row];
         }
 
