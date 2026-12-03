@@ -187,26 +187,33 @@ namespace BossFight.EditorTools
         static BerserkerCatSlab BuildSlab(Transform root, int index, HazardBuilder.BerserkerFx fx)
         {
             var node = DaoDunDogBuilder.Node(root, $"Slab{index + 1}", Vector3.zero);
-            var body = node.gameObject.AddComponent<BoxCollider>();
-            body.enabled = false;
+            var rock = BuildSlabRockMesh(index);
+            var mat = GetMat("BerserkerCat_Slab", new Color(0.3f, 0.27f, 0.25f), 0.1f);
 
-            Transform Cube(string name, Material mat, ShadowCastingMode shadows)
+            Transform Rock(string name, ShadowCastingMode shadows)
             {
-                var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                go.name = name;
-                Object.DestroyImmediate(go.GetComponent<Collider>());
+                var go = new GameObject(name);
                 go.transform.SetParent(node, false);
-                var r = go.GetComponent<Renderer>();
+                go.AddComponent<MeshFilter>().sharedMesh = rock;
+                var r = go.AddComponent<MeshRenderer>();
                 r.sharedMaterial = mat;
                 r.shadowCastingMode = shadows;
                 return go.transform;
             }
-            // 外觀不投影子（畫面上的影子由影子方塊投，跟判定一致）；影子方塊只在刀月燈的渲染層
-            var visual = Cube("Visual", GetMat("BerserkerCat_Slab", new Color(0.3f, 0.27f, 0.25f), 0.1f), ShadowCastingMode.Off);
-            var proxy = Cube("ShadowProxy", GetMat("BerserkerCat_Slab", new Color(0.3f, 0.27f, 0.25f), 0.1f), ShadowCastingMode.ShadowsOnly);
+            // 外觀不投影子（畫面上的影子由影子網格投，跟判定一致）；影子網格只在刀月燈的渲染層
+            var visual = Rock("Visual", ShadowCastingMode.Off);
+            var proxy = Rock("ShadowProxy", ShadowCastingMode.ShadowsOnly);
             var proxyRenderer = proxy.GetComponent<Renderer>();
             proxyRenderer.renderingLayerMask = (1u << ShadowRenderingLayer) | 1u;
             proxyRenderer.receiveShadows = false;
+
+            // 實心碰撞與影子判定：同一個網格（不是凸包，判定跟外觀、影子一致）
+            var bodyGo = new GameObject("Body");
+            bodyGo.transform.SetParent(node, false);
+            var body = bodyGo.AddComponent<MeshCollider>();
+            body.sharedMesh = rock;
+            body.convex = false;
+            body.enabled = false;
 
             var lineGo = new GameObject("Outline");
             lineGo.transform.SetParent(node, false);
@@ -226,7 +233,7 @@ namespace BossFight.EditorTools
 
             var slab = node.gameObject.AddComponent<BerserkerCatSlab>();
             var so = new SerializedObject(slab);
-            so.FindProperty("visual").objectReferenceValue = visual;
+            so.FindProperty("visual").objectReferenceValue = visual.GetComponent<MeshFilter>();
             so.FindProperty("body").objectReferenceValue = body;
             so.FindProperty("shadowProxy").objectReferenceValue = proxy;
             so.FindProperty("outline").objectReferenceValue = line;
@@ -234,6 +241,92 @@ namespace BossFight.EditorTools
             so.FindProperty("glowPrefab").objectReferenceValue = fx.crackGlow;
             so.ApplyModifiedPropertiesWithoutUndo();
             return slab;
+        }
+
+        /// <summary>
+        /// 岩板的不規則岩石網格（試玩回饋 2）：腳底在 y = 0、頂在 y = 1、水平收在 ±0.5 的單位網格（BerserkerCatSlab 照寬、高、厚縮放），
+        /// 一圈圈不規則的多邊形往上收、頂端參差加一個尖，低面數平面著色。每塊一個種子，存成 Models/BerserkerCat/Meshes/SlabRock{n}.asset（每次覆寫內容、GUID 不變）。
+        /// 網格封閉、法線朝外（MeshCollider 的 Raycast 只打正面）。全是視覺參數。
+        /// </summary>
+        static Mesh BuildSlabRockMesh(int index)
+        {
+            var mesh = GetMeshAsset($"Assets/Models/BerserkerCat/Meshes/SlabRock{index + 1}.asset", $"SlabRock{index + 1}");
+            var rng = new System.Random(9173 + index * 31);
+            float R(float a, float b) => a + (float)rng.NextDouble() * (b - a);
+
+            const int sides = 10;
+            float[] ringY = { 0f, 0.14f, 0.38f, 0.62f, 0.82f };
+            float[] taper = { 1f, 0.97f, 0.88f, 0.74f, 0.56f };
+            float leanX = R(-0.07f, 0.07f), leanZ = R(-0.05f, 0.05f);
+            var angle = new float[sides];
+            var column = new float[sides];
+            for (int j = 0; j < sides; j++)
+            {
+                angle[j] = (j + R(-0.3f, 0.3f)) * Mathf.PI * 2f / sides;
+                column[j] = R(0.86f, 1f);
+            }
+            var rings = new List<Vector3[]>();
+            for (int i = 0; i < ringY.Length; i++)
+            {
+                var ring = new Vector3[sides];
+                for (int j = 0; j < sides; j++)
+                {
+                    float r = 0.5f * taper[i] * column[j] * (i == 0 ? 1f : R(0.94f, 1f));
+                    ring[j] = new Vector3(Mathf.Cos(angle[j]) * r + leanX * ringY[i], ringY[i], Mathf.Sin(angle[j]) * r + leanZ * ringY[i]);
+                }
+                rings.Add(ring);
+            }
+            // 頂端：參差的一圈加一個尖
+            var top = new Vector3[sides];
+            for (int j = 0; j < sides; j++)
+            {
+                float y = R(0.86f, 0.96f);
+                float r = 0.5f * 0.34f * column[j] * R(0.85f, 1f);
+                top[j] = new Vector3(Mathf.Cos(angle[j]) * r + leanX * y, y, Mathf.Sin(angle[j]) * r + leanZ * y);
+            }
+            rings.Add(top);
+            var apex = new Vector3(leanX + R(-0.06f, 0.06f), 1f, leanZ + R(-0.03f, 0.03f));
+            var bottom = Vector3.zero;
+
+            var verts = new List<Vector3>();
+            var tris = new List<int>();
+            var inside = new Vector3(leanX * 0.35f, 0.35f, leanZ * 0.35f);
+            void Tri(Vector3 a, Vector3 b, Vector3 c)
+            {
+                Vector3 n = Vector3.Cross(b - a, c - a);
+                if (n.sqrMagnitude < 1e-12f) return;
+                if (Vector3.Dot(n, (a + b + c) / 3f - inside) < 0f) (b, c) = (c, b);
+                int k = verts.Count;
+                verts.Add(a);
+                verts.Add(b);
+                verts.Add(c);
+                tris.Add(k);
+                tris.Add(k + 1);
+                tris.Add(k + 2);
+            }
+            for (int i = 0; i + 1 < rings.Count; i++)
+            {
+                var lo = rings[i];
+                var hi = rings[i + 1];
+                for (int j = 0; j < sides; j++)
+                {
+                    int n = (j + 1) % sides;
+                    Tri(lo[j], hi[j], hi[n]);
+                    Tri(lo[j], hi[n], lo[n]);
+                }
+            }
+            for (int j = 0; j < sides; j++)
+            {
+                int n = (j + 1) % sides;
+                Tri(top[j], apex, top[n]);
+                Tri(rings[0][j], rings[0][n], bottom);
+            }
+            mesh.SetVertices(verts);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            EditorUtility.SetDirty(mesh);
+            return mesh;
         }
 
         static void WireMoonfallMove(SerializedObject so, GameObject go, Transform attacker, int hurtLayer, MoveParts parts)

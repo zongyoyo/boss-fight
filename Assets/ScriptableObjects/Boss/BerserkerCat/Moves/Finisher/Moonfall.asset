@@ -46,7 +46,7 @@ MonoBehaviour:
   crackGap: 0.4
   moonGap: 0.4
   exhaustStunTime: 5
-  slabHeight: 4.65
+  slabHeight: 3.4875
   slabWidth: 2.7
   slabThickness: 0.9
   slabEdgeMargin: 3.6
@@ -56,7 +56,7 @@ MonoBehaviour:
   slabCrumbleTime: 0.8
   moonHeight: 21
   moonRimRadius: 0
-  patrolTime: 8
+  patrolTime: 5.2
   patrolEnterTime: 1
   patrolSweep: 180
   settleTime: 1

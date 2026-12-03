@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using BossFight.Hazards;
 using UnityEngine;
 
@@ -5,21 +6,23 @@ namespace BossFight.Boss
 {
     /// <summary>
     /// 墜月三裂掀起的岩板（T44，`docs/boss-berserker-cat.md`「終結技「墜月」」）：Boss prefab 的子物件，Awake 時脫離 Boss（三塊一組，BerserkerCatFinisher 輪流用）。
-    /// 外觀（visual，單位方塊）與實心碰撞（body，Default 層：擋玩家、擋鏡頭）照 Raise 給的寬、高、厚；本地 +Z 是厚度方向（朝場地中心），X 是寬度。
+    /// 外觀（visual）是不規則的岩石網格（試玩回饋 2：取代原本的方塊；腳底在 y = 0、頂在 y = 1、水平收在 ±0.5 的單位網格），
+    /// 實心碰撞（body，Default 層：擋玩家、擋鏡頭）是同一個網格的 MeshCollider；兩者都照 Raise 給的寬、高、厚縮放。本地 +Z 是厚度方向（朝場地中心），X 是寬度。
     /// 影子判定：刀月中心到玩家胸口的線段被 body 擋住就安全（Blocks，用 Collider.Raycast，只看這塊的碰撞）。
-    /// 畫面上的影子由另一個只投影子的方塊（shadowProxy，ShadowsOnly，渲染層只有刀月的燈會投它）投出：高度 = H(h − c)/(H − c)（H 刀月高、h 岩板高、c 胸口高），
-    /// 這樣地上的影子剛好是「胸口被擋住」的範圍；岩板外觀本身不投影子。影子邊緣的冷藍描邊（outline）由招式算好點交給 SetOutline。
+    /// 畫面上的影子由另一個只投影子的同一個網格（shadowProxy，ShadowsOnly，渲染層只有刀月的燈會投它）投出：每一點的高度 y 換成 H(y − c)/(H − c)
+    /// （H 刀月高、c 胸口高；SetShadowMapping 的倍率與位移），任何形狀的地上影子都剛好是「胸口被擋住」的範圍；岩板外觀本身不投影子。
+    /// 影子邊緣的冷藍描邊（outline）：CollectChestShadowPoints 給出胸口高度以上的部分投到胸口平面的點，招式取凸包後交給 SetOutline。
     /// 升起：raiseDelay 後 riseTime 秒從地下長出來（碰撞在長好時才開），帶碎石煙塵；崩解：crumbleTime 秒沉回地下、碰撞立刻關掉。
     /// 這裡的數字（煙塵大小、顏色、描邊寬）是純視覺參數；尺寸與時間由 BerserkerCatFinisher 從招式資料傳進來。
     /// </summary>
     [DisallowMultipleComponent]
     public class BerserkerCatSlab : MonoBehaviour
     {
-        [Tooltip("外觀（單位方塊，腳底在 y = 0 的父物件底下）")]
-        [SerializeField] Transform visual;
-        [Tooltip("實心碰撞（同時是影子判定）")]
-        [SerializeField] BoxCollider body;
-        [Tooltip("只投影子的方塊（單位方塊，ShadowsOnly）")]
+        [Tooltip("外觀（不規則岩石的單位網格，腳底在 y = 0）")]
+        [SerializeField] MeshFilter visual;
+        [Tooltip("實心碰撞（同一個網格的 MeshCollider，同時是影子判定）")]
+        [SerializeField] Collider body;
+        [Tooltip("只投影子的同一個網格（ShadowsOnly）")]
         [SerializeField] Transform shadowProxy;
         [Tooltip("影子邊緣的冷藍描邊")]
         [SerializeField] LineRenderer outline;
@@ -44,13 +47,58 @@ namespace BossFight.Boss
         public float Thickness { get; private set; }
         /// <summary>地面高度的中心。</summary>
         public Vector3 Center => transform.position;
+        /// <summary>實心碰撞（升好才開）。</summary>
+        public Collider Body => body;
 
-        float timer, delay, riseTime, crumbleTime, proxyHeight;
+        float timer, delay, riseTime, crumbleTime;
+        float shadowScale = 1f, shadowOffset;
+        Vector3[] localPoints = new Vector3[0];
+        int[] edges = new int[0];
 
         void Awake()
         {
             transform.SetParent(null, true);
+            CacheOutlineGeometry();
             HideImmediate();
+        }
+
+        // 描邊用：網格的頂點（同位置合併）與邊
+        void CacheOutlineGeometry()
+        {
+            var mesh = visual != null ? visual.sharedMesh : null;
+            if (mesh == null || !mesh.isReadable) return;
+            var verts = mesh.vertices;
+            var tris = mesh.triangles;
+            var index = new Dictionary<Vector3Int, int>();
+            var points = new List<Vector3>();
+            var remap = new int[verts.Length];
+            for (int i = 0; i < verts.Length; i++)
+            {
+                var key = Vector3Int.RoundToInt(verts[i] * 10000f);
+                if (!index.TryGetValue(key, out int id))
+                {
+                    id = points.Count;
+                    points.Add(verts[i]);
+                    index.Add(key, id);
+                }
+                remap[i] = id;
+            }
+            var edgeSet = new HashSet<long>();
+            var edgeList = new List<int>();
+            for (int t = 0; t + 2 < tris.Length; t += 3)
+            {
+                for (int e = 0; e < 3; e++)
+                {
+                    int a = remap[tris[t + e]], b = remap[tris[t + (e + 1) % 3]];
+                    if (a == b) continue;
+                    long key = a < b ? ((long)a << 32) | (uint)b : ((long)b << 32) | (uint)a;
+                    if (!edgeSet.Add(key)) continue;
+                    edgeList.Add(a);
+                    edgeList.Add(b);
+                }
+            }
+            localPoints = points.ToArray();
+            edges = edgeList.ToArray();
         }
 
         /// <summary>在 ground（地面高度）掀起一塊岩板：寬 width、高 height、厚 thickness，delay 秒後 rise 秒長好。</summary>
@@ -63,11 +111,11 @@ namespace BossFight.Boss
             this.delay = delay;
             riseTime = Mathf.Max(0.01f, rise);
             timer = 0f;
-            if (proxyHeight <= 0f) proxyHeight = height;
             if (body != null)
             {
-                body.center = new Vector3(0f, height * 0.5f, 0f);
-                body.size = new Vector3(width, height, thickness);
+                body.transform.localPosition = Vector3.zero;
+                body.transform.localRotation = Quaternion.identity;
+                body.transform.localScale = new Vector3(width, height, thickness);
                 body.enabled = false;
             }
             ApplyRise(0f);
@@ -78,10 +126,11 @@ namespace BossFight.Boss
         /// <summary>挪到 ground（還沒升好時用：避開站在原地的玩家）。</summary>
         public void MoveTo(Vector3 ground) => transform.position = ground;
 
-        /// <summary>投影子的方塊高度（刀月高度決定，見類別說明）。</summary>
-        public void SetShadowHeight(float value)
+        /// <summary>影子網格的高度換算（刀月高度決定，見類別說明）：世界高度 y → scale × y + offset。</summary>
+        public void SetShadowMapping(float scale, float offset)
         {
-            proxyHeight = Mathf.Max(0.01f, value);
+            shadowScale = Mathf.Max(0.01f, scale);
+            shadowOffset = offset;
             ApplyRise(RiseProgress);
         }
 
@@ -127,14 +176,34 @@ namespace BossFight.Boss
             return Mathf.Abs(local.x) <= Width * 0.5f + margin && Mathf.Abs(local.z) <= Thickness * 0.5f + margin;
         }
 
-        /// <summary>腳底的四個角（世界座標，地面高度）寫進 corners[0..3]。</summary>
-        public void FootprintCorners(Vector3[] corners)
+        /// <summary>
+        /// 胸口安全範圍的輪廓點（世界座標，地面高度）加進 output：岩石在胸口高度 chest 以上的頂點從刀月 moon 投到胸口平面、
+        /// 加上跨過胸口高度的邊與胸口平面的交點，再放回地面。取凸包就是描邊（升好的才有）。
+        /// </summary>
+        public void CollectChestShadowPoints(Vector3 moon, float chest, List<Vector3> output)
         {
-            float x = Width * 0.5f, z = Thickness * 0.5f;
-            corners[0] = transform.TransformPoint(-x, 0f, -z);
-            corners[1] = transform.TransformPoint(x, 0f, -z);
-            corners[2] = transform.TransformPoint(x, 0f, z);
-            corners[3] = transform.TransformPoint(-x, 0f, z);
+            if (!Standing || visual == null) return;
+            var tr = visual.transform;
+            float ground = transform.position.y;
+            float moonH = moon.y - ground;
+            if (moonH <= chest + 0.01f) return;
+            for (int i = 0; i < localPoints.Length; i++)
+            {
+                Vector3 w = tr.TransformPoint(localPoints[i]);
+                float y = w.y - ground;
+                if (y < chest || moonH - y <= 0.01f) continue;
+                float k = (moonH - chest) / (moonH - y);
+                output.Add(new Vector3(moon.x + (w.x - moon.x) * k, ground, moon.z + (w.z - moon.z) * k));
+            }
+            for (int e = 0; e + 1 < edges.Length; e += 2)
+            {
+                Vector3 a = tr.TransformPoint(localPoints[edges[e]]);
+                Vector3 b = tr.TransformPoint(localPoints[edges[e + 1]]);
+                float ya = a.y - ground - chest, yb = b.y - ground - chest;
+                if (ya * yb >= 0f) continue;
+                Vector3 p = Vector3.Lerp(a, b, ya / (ya - yb));
+                output.Add(new Vector3(p.x, ground, p.z));
+            }
         }
 
         /// <summary>影子邊緣的描邊（世界座標，已經是封閉的凸多邊形）。</summary>
@@ -183,19 +252,20 @@ namespace BossFight.Boss
 
         float RiseProgress => Current == State.Up ? 1f : Current == State.Rising ? Mathf.Clamp01(timer / riseTime) : 0f;
 
-        // 從地下長出來：外觀與影子方塊整塊往上推（高度不變，底部藏在地下）
+        // 從地下長出來：外觀與影子網格整塊往上推（高度不變，底部藏在地下）；升好時影子網格剛好是外觀的高度換算
         void ApplyRise(float t)
         {
             float s = t * t * (3f - 2f * t);
             if (visual != null)
             {
-                visual.localScale = new Vector3(Width, Height, Thickness);
-                visual.localPosition = new Vector3(0f, Height * (s - 0.5f), 0f);
+                visual.transform.localScale = new Vector3(Width, Height, Thickness);
+                visual.transform.localPosition = new Vector3(0f, Height * (s - 1f), 0f);
             }
             if (shadowProxy != null)
             {
-                shadowProxy.localScale = new Vector3(Width, proxyHeight, Thickness);
-                shadowProxy.localPosition = new Vector3(0f, proxyHeight * (s - 0.5f), 0f);
+                float h = Height * shadowScale;
+                shadowProxy.localScale = new Vector3(Width, h, Thickness);
+                shadowProxy.localPosition = new Vector3(0f, shadowOffset + h * (s - 1f), 0f);
             }
         }
 

@@ -284,7 +284,8 @@ namespace BossFight.Boss
             Vector3 toCenter = Flat(boss.ArenaCenter - center);
             Vector3 facing = toCenter.sqrMagnitude > 0.25f ? toCenter.normalized : Flat(boss.transform.forward).normalized;
             if (facing.sqrMagnitude < 1e-4f) facing = Vector3.forward;
-            slab.SetShadowHeight(moonfallMove.ShadowProxyHeight(d.slabHeight));
+            moonfallMove.ShadowMapping(out float shadowScale, out float shadowOffset);
+            slab.SetShadowMapping(shadowScale, shadowOffset);
             slab.Raise(center, Quaternion.LookRotation(facing), d.slabWidth, d.slabHeight, d.slabThickness, d.slabRiseDelay, d.slabRiseTime);
         }
 

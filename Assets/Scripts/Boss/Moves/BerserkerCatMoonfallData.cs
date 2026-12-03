@@ -30,8 +30,8 @@ namespace BossFight.Boss.Moves
         [Min(0f)] public float exhaustStunTime = 5f;
 
         [Header("岩板")]
-        [Tooltip("岩板高 (m)（企劃書：1.5 個 Boss 身高 ≈ 4.65 m）")]
-        [Min(0.1f)] public float slabHeight = 4.65f;
+        [Tooltip("岩板高 (m)（企劃書：1.5 個 Boss 身高 ≈ 4.65 m；試玩回饋 2 改成 × 0.75 ≈ 3.49 m，外觀換成不規則的岩石）")]
+        [Min(0.1f)] public float slabHeight = 3.4875f;
         [Tooltip("岩板寬 (m)（企劃書 3 身位 = 2.7 m）")]
         [Min(0.1f)] public float slabWidth = 2.7f;
         [Tooltip("岩板厚 (m)（企劃書沒寫，預設 1 身位）")]
@@ -52,8 +52,8 @@ namespace BossFight.Boss.Moves
         [Min(1f)] public float moonHeight = 21f;
         [Tooltip("刀月繞的半徑 (m)；0 = 場地半徑（企劃書：停在場地邊緣）")]
         [Min(0f)] public float moonRimRadius;
-        [Tooltip("月巡：刀月沿場地上空繞的時間（秒，企劃書 8 秒）")]
-        [Min(0.1f)] public float patrolTime = 8f;
+        [Tooltip("月巡：刀月沿場地上空繞的時間（秒，企劃書 8 秒；試玩回饋 2 改成 × 0.65 = 5.2 秒）")]
+        [Min(0.1f)] public float patrolTime = 5.2f;
         [Tooltip("月巡開頭從場地中央上空移到邊緣的時間（秒，算在月巡裡）")]
         [Min(0.01f)] public float patrolEnterTime = 1f;
         [Tooltip("月巡繞的角度（度，企劃書：半圈）")]

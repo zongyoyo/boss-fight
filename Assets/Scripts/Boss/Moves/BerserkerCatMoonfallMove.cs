@@ -94,9 +94,8 @@ namespace BossFight.Boss.Moves
         const float BonkRayHeight = 1f;
 
         readonly List<BerserkerCatSlab> slabs = new List<BerserkerCatSlab>();
-        readonly Vector3[] corners = new Vector3[4];
-        readonly Vector3[] hullInput = new Vector3[8];
-        readonly Vector3[] hull = new Vector3[9];
+        readonly List<Vector3> hullInput = new List<Vector3>();
+        Vector3[] hull = new Vector3[16], hullWork = new Vector3[32];
         readonly List<Vector3> safeCells = new List<Vector3>();
         readonly List<Vector3> openCells = new List<Vector3>();
         GroundTelegraph area;
@@ -163,12 +162,21 @@ namespace BossFight.Boss.Moves
             return Center + new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a)) * radius + Vector3.up * Moonfall.moonHeight;
         }
 
-        /// <summary>岩板的影子方塊要多高（刀月高 H、岩板高 h、胸口高 c：H(h − c)/(H − c)），地上的影子才剛好是胸口的安全範圍。</summary>
-        public float ShadowProxyHeight(float slabHeight)
+        /// <summary>
+        /// 岩板的影子網格的高度換算（刀月高 H、胸口高 c）：每一點的高度 y 換成 H(y − c)/(H − c) = scale × y + offset，
+        /// 地上的影子才剛好是胸口的安全範圍（不管岩石什麼形狀；舊的方塊就是頂端 H(h − c)/(H − c)）。
+        /// </summary>
+        public void ShadowMapping(out float scale, out float offset)
         {
             float h = Moonfall.moonHeight, c = Moonfall.chestHeight;
-            if (h <= c + 0.01f) return slabHeight;
-            return Mathf.Max(0.01f, h * (slabHeight - c) / (h - c));
+            if (h <= c + 0.01f)
+            {
+                scale = 1f;
+                offset = 0f;
+                return;
+            }
+            scale = h / (h - c);
+            offset = -h * c / (h - c);
         }
 
         Vector3 Chest(Vector3 feet) => OnGround(feet) + Vector3.up * Moonfall.chestHeight;
@@ -368,7 +376,7 @@ namespace BossFight.Boss.Moves
             foreach (var s in slabs)
             {
                 if (!s.Standing) continue;
-                var col = s.GetComponentInChildren<Collider>();
+                var col = s.Body;
                 if (col == null || !col.Raycast(new Ray(rayFrom, pounceDir), out var hit, reach)) continue;
                 float stop = Mathf.Max(0f, hit.distance - Boss.BodyRadius);
                 if (stop < pounceLength)
@@ -776,29 +784,27 @@ namespace BossFight.Boss.Moves
             }
         }
 
-        // 每塊岩板的胸口安全範圍（腳底四角 + 頂端四角投到胸口高度的凸包）畫成冷藍描邊
+        // 每塊岩板的胸口安全範圍（岩石胸口以上的部分從刀月投到胸口平面的凸包）畫成冷藍描邊
         void UpdateOutlines()
         {
             if (moon == null) return;
             var m = Moonfall;
-            float h = m.moonHeight, c = m.chestHeight;
             Vector3 mp = moon.Position;
             foreach (var s in slabs)
             {
-                if (!s.Standing || h <= s.Height + 0.01f)
+                hullInput.Clear();
+                if (s.Standing) s.CollectChestShadowPoints(mp, m.chestHeight, hullInput);
+                if (hullInput.Count < 3)
                 {
                     s.HideOutline();
                     continue;
                 }
-                s.FootprintCorners(corners);
-                float k = (h - c) / (h - s.Height);
-                for (int i = 0; i < 4; i++)
+                int n = ConvexHull(hullInput);
+                if (n < 3)
                 {
-                    hullInput[i] = corners[i];
-                    Vector3 top = corners[i];
-                    hullInput[i + 4] = new Vector3(mp.x + (top.x - mp.x) * k, top.y, mp.z + (top.z - mp.z) * k);
+                    s.HideOutline();
+                    continue;
                 }
-                int n = ConvexHull(hullInput, hull);
                 float limit = FieldRadius;
                 Vector3 center = Center;
                 for (int i = 0; i < n; i++)
@@ -812,25 +818,28 @@ namespace BossFight.Boss.Moves
             }
         }
 
-        // 水平面的凸包（Andrew's monotone chain），回傳點數（逆時針，不重複第一點）
-        static int ConvexHull(Vector3[] pts, Vector3[] result)
+        static readonly Comparison<Vector3> ByXZ = (a, b) => a.x != b.x ? a.x.CompareTo(b.x) : a.z.CompareTo(b.z);
+
+        // 水平面的凸包（Andrew's monotone chain）寫進 hull，回傳點數（逆時針，不重複第一點；hull[n] 留給封口）
+        int ConvexHull(List<Vector3> pts)
         {
-            var sorted = (Vector3[])pts.Clone();
-            Array.Sort(sorted, (a, b) => a.x != b.x ? a.x.CompareTo(b.x) : a.z.CompareTo(b.z));
+            pts.Sort(ByXZ);
+            if (hullWork.Length < pts.Count * 2) hullWork = new Vector3[pts.Count * 2];
+            var tmp = hullWork;
             int k = 0;
-            var tmp = new Vector3[sorted.Length * 2];
-            for (int i = 0; i < sorted.Length; i++)
+            for (int i = 0; i < pts.Count; i++)
             {
-                while (k >= 2 && Cross(tmp[k - 2], tmp[k - 1], sorted[i]) <= 0f) k--;
-                tmp[k++] = sorted[i];
+                while (k >= 2 && Cross(tmp[k - 2], tmp[k - 1], pts[i]) <= 0f) k--;
+                tmp[k++] = pts[i];
             }
-            for (int i = sorted.Length - 2, lower = k + 1; i >= 0; i--)
+            for (int i = pts.Count - 2, lower = k + 1; i >= 0; i--)
             {
-                while (k >= lower && Cross(tmp[k - 2], tmp[k - 1], sorted[i]) <= 0f) k--;
-                tmp[k++] = sorted[i];
+                while (k >= lower && Cross(tmp[k - 2], tmp[k - 1], pts[i]) <= 0f) k--;
+                tmp[k++] = pts[i];
             }
-            int n = Mathf.Min(k - 1, result.Length - 1);
-            for (int i = 0; i < n; i++) result[i] = tmp[i];
+            int n = Mathf.Max(0, k - 1);
+            if (hull.Length < n + 1) hull = new Vector3[n + 1];
+            for (int i = 0; i < n; i++) hull[i] = tmp[i];
             return n;
         }
 
