@@ -670,7 +670,7 @@ namespace BossFight.Boss.Moves
                 }
             }
             Impact(BossImpactKind.BerserkerMoonfall, moon != null ? moon.Position : Center);
-            foreach (var s in slabs) s.Crumble(m.slabCrumbleTime);
+            foreach (var s in slabs) s.Explode(); // Dec 3 使用者決定：劈下時岩板炸碎（原本是沉回地下）
             Impact(BossImpactKind.BerserkerSlabBreak, Center);
             if (crescent != null)
             {

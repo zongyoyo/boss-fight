@@ -231,6 +231,22 @@ namespace BossFight.EditorTools
             line.receiveShadows = false;
             line.enabled = false;
 
+            // 炸碎用的碎石（平常關著）與火花
+            var debrisRoot = DaoDunDogBuilder.Node(node, "Debris", Vector3.zero);
+            var debris = new List<Transform>();
+            for (int k = 0; k < DebrisPerSlab; k++)
+            {
+                var chunk = new GameObject($"Chunk{k + 1}");
+                chunk.transform.SetParent(debrisRoot, false);
+                chunk.AddComponent<MeshFilter>().sharedMesh = BuildChunkMesh(k % ChunkMeshCount);
+                var r = chunk.AddComponent<MeshRenderer>();
+                r.sharedMaterial = mat;
+                r.shadowCastingMode = ShadowCastingMode.Off;
+                chunk.SetActive(false);
+                debris.Add(chunk.transform);
+            }
+            var sparks = BuildBlastSparks(node, fx);
+
             var slab = node.gameObject.AddComponent<BerserkerCatSlab>();
             var so = new SerializedObject(slab);
             so.FindProperty("visual").objectReferenceValue = visual.GetComponent<MeshFilter>();
@@ -239,8 +255,104 @@ namespace BossFight.EditorTools
             so.FindProperty("outline").objectReferenceValue = line;
             so.FindProperty("dustPrefab").objectReferenceValue = fx.dust;
             so.FindProperty("glowPrefab").objectReferenceValue = fx.crackGlow;
+            IntroCutsceneBuilder.SetArray(so.FindProperty("debris"), debris);
+            so.FindProperty("blastPrefab").objectReferenceValue = fx.blast;
+            so.FindProperty("sparks").objectReferenceValue = sparks;
             so.ApplyModifiedPropertiesWithoutUndo();
             return slab;
+        }
+
+        const int DebrisPerSlab = 16;
+        const int ChunkMeshCount = 3;
+
+        // 炸碎時噴一次的火花（往外的細長亮點，受重力落下）
+        static ParticleSystem BuildBlastSparks(Transform parent, HazardBuilder.BerserkerFx fx)
+        {
+            var go = new GameObject("Sparks");
+            go.transform.SetParent(parent, false);
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main;
+            main.loop = false;
+            main.playOnAwake = false;
+            main.duration = 0.2f;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.5f, 1.3f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(6f, 16f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.06f, 0.16f);
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(4f, 1.6f, 0.4f), new Color(3f, 0.6f, 0.15f));
+            main.gravityModifier = 1.1f;
+            main.maxParticles = 120;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            var emission = ps.emission;
+            emission.rateOverTime = 0f;
+            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 90) });
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Sphere;
+            shape.radius = 0.8f;
+            var fade = ps.colorOverLifetime;
+            fade.enabled = true;
+            var gradient = new Gradient();
+            gradient.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(new Color(1f, 0.3f, 0.1f), 1f) },
+                new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 0.6f), new GradientAlphaKey(0f, 1f) });
+            fade.color = gradient;
+            var renderer = go.GetComponent<ParticleSystemRenderer>();
+            renderer.renderMode = ParticleSystemRenderMode.Stretch;
+            renderer.velocityScale = 0.06f;
+            renderer.lengthScale = 1.5f;
+            var ember = AssetDatabase.LoadAssetAtPath<Material>("Assets/Models/BerserkerCatArena/Materials/Ember.mat");
+            renderer.sharedMaterial = ember != null ? ember : fx.additive;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            return ps;
+        }
+
+        /// <summary>
+        /// 碎石的網格：約 1 m 的不規則小岩塊（兩圈 5 邊形加上下兩個尖，隨機起伏，平面著色），存成 Models/BerserkerCat/Meshes/SlabChunk{n}.asset（每次覆寫內容）。
+        /// </summary>
+        static Mesh BuildChunkMesh(int index)
+        {
+            var mesh = GetMeshAsset($"Assets/Models/BerserkerCat/Meshes/SlabChunk{index + 1}.asset", $"SlabChunk{index + 1}");
+            var rng = new System.Random(5531 + index * 17);
+            float R(float a, float b) => a + (float)rng.NextDouble() * (b - a);
+            const int sides = 5;
+            var lo = new Vector3[sides];
+            var hi = new Vector3[sides];
+            for (int j = 0; j < sides; j++)
+            {
+                float a = (j + R(-0.25f, 0.25f)) * Mathf.PI * 2f / sides;
+                lo[j] = new Vector3(Mathf.Cos(a) * R(0.38f, 0.52f), R(-0.22f, -0.1f), Mathf.Sin(a) * R(0.38f, 0.52f));
+                float b = a + Mathf.PI / sides;
+                hi[j] = new Vector3(Mathf.Cos(b) * R(0.28f, 0.45f), R(0.08f, 0.22f), Mathf.Sin(b) * R(0.28f, 0.45f));
+            }
+            var topPeak = new Vector3(R(-0.1f, 0.1f), R(0.38f, 0.5f), R(-0.1f, 0.1f));
+            var bottomPeak = new Vector3(R(-0.1f, 0.1f), R(-0.45f, -0.35f), R(-0.1f, 0.1f));
+            var verts = new List<Vector3>();
+            var tris = new List<int>();
+            void Tri(Vector3 a, Vector3 b, Vector3 c)
+            {
+                if (Vector3.Dot(Vector3.Cross(b - a, c - a), (a + b + c) / 3f) < 0f) (b, c) = (c, b);
+                int k = verts.Count;
+                verts.Add(a);
+                verts.Add(b);
+                verts.Add(c);
+                tris.Add(k);
+                tris.Add(k + 1);
+                tris.Add(k + 2);
+            }
+            for (int j = 0; j < sides; j++)
+            {
+                int n = (j + 1) % sides;
+                Tri(lo[j], hi[j], lo[n]);
+                Tri(hi[j], hi[n], lo[n]);
+                Tri(hi[j], topPeak, hi[n]);
+                Tri(lo[j], lo[n], bottomPeak);
+            }
+            mesh.SetVertices(verts);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            EditorUtility.SetDirty(mesh);
+            return mesh;
         }
 
         /// <summary>

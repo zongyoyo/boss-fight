@@ -7,7 +7,7 @@ using UnityEngine.Rendering.Universal;
 namespace BossFight.Cutscene
 {
     /// <summary>
-    /// 墜月（T44）的場地光線：只訂閱 BerserkerCatFinisher.OnCue。升月（MoonRise）那段秒數內全場轉為暗紅與黑：主光變暗變紅、環境光與霧壓暗、
+    /// 墜月（T44）的場地光線：只訂閱 BerserkerCatFinisher.OnCue。升月（MoonRise）那段秒數內全場轉為暗紅與黑：主光變暗變紅、熔岩發光熄掉（lava）、環境光與霧壓暗、
     /// 漸層天空換成暗紅（執行期的材質複本，不改資產）、一層全域 Volume（濾色、曝光、暗角，權重 = 進度）；月牙劈下（Strike）紅光掃過全場；
     /// 力竭（Exhausted）或中止（Aborted）時花 restoreTime 秒恢復。場景卸載時還原改過的全域設定。
     /// 主光的影子在墜月期間照舊；月光（刀月的聚光燈）由 Boss 那邊的 BerserkerCatMoon 管。這裡的數字都是純視覺參數。
@@ -20,18 +20,20 @@ namespace BossFight.Cutscene
         [SerializeField] Light sun;
         [Tooltip("場景的遠處閃電（熔岩山頂場景）：墜月期間照常打、亮度變低（使用者決定）；留空 = 沒有")]
         [SerializeField] StormLightning lightning;
+        [Tooltip("場地的熔岩發光（熔岩山頂場景）：轉暗時跟著熄掉、恢復時亮回來（使用者決定：大招時地面的熔岩痕跡消失）；留空 = 沒有")]
+        [SerializeField] GlowPulse[] lava = new GlowPulse[0];
 
         [Header("暗（視覺）")]
         [SerializeField] Color darkSunColor = new Color(0.55f, 0.12f, 0.12f);
-        [Min(0f)] [SerializeField] float darkSunIntensity = 0.08f;
-        [SerializeField] Color darkAmbient = new Color(0.05f, 0.02f, 0.03f);
-        [SerializeField] Color darkFog = new Color(0.08f, 0.02f, 0.03f);
+        [Min(0f)] [SerializeField] float darkSunIntensity = 0.04f;
+        [SerializeField] Color darkAmbient = new Color(0.03f, 0.012f, 0.018f);
+        [SerializeField] Color darkFog = new Color(0.05f, 0.012f, 0.018f);
         [SerializeField] Color darkSkyTop = new Color(0.02f, 0.0f, 0.01f);
         [SerializeField] Color darkSkyHorizon = new Color(0.22f, 0.03f, 0.03f);
         [SerializeField] Color darkSkyBottom = new Color(0.05f, 0.01f, 0.01f);
         [SerializeField] Color darkColorFilter = new Color(1f, 0.72f, 0.72f);
-        [SerializeField] float darkExposure = -0.6f;
-        [Range(0f, 1f)] [SerializeField] float darkVignette = 0.4f;
+        [SerializeField] float darkExposure = -0.9f;
+        [Range(0f, 1f)] [SerializeField] float darkVignette = 0.45f;
         [Tooltip("全域 Volume 的優先度（蓋在場景的後處理上面）")]
         [SerializeField] float volumePriority = 50f;
 
@@ -161,6 +163,7 @@ namespace BossFight.Cutscene
             RenderSettings.ambientEquatorColor = Color.Lerp(ambientEquator, darkAmbient, t);
             RenderSettings.ambientGroundColor = Color.Lerp(ambientGround, darkAmbient, t);
             RenderSettings.fogColor = Color.Lerp(fogColor, darkFog, t);
+            foreach (var g in lava) if (g != null) g.SetFade(t);
             if (skyCopy != null)
             {
                 skyCopy.SetColor(TopId, Color.Lerp(skyTop, darkSkyTop, t));

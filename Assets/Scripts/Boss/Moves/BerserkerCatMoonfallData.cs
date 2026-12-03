@@ -30,8 +30,8 @@ namespace BossFight.Boss.Moves
         [Min(0f)] public float exhaustStunTime = 5f;
 
         [Header("岩板")]
-        [Tooltip("岩板高 (m)（企劃書：1.5 個 Boss 身高 ≈ 4.65 m；試玩回饋 2 改成 × 0.75 ≈ 3.49 m，外觀換成不規則的岩石）")]
-        [Min(0.1f)] public float slabHeight = 3.4875f;
+        [Tooltip("岩板高 (m)（企劃書：1.5 個 Boss 身高 ≈ 4.65 m；試玩回饋 2 曾改成 × 0.75，Dec 3 使用者改回 4.65 m；外觀是不規則的岩石）")]
+        [Min(0.1f)] public float slabHeight = 4.65f;
         [Tooltip("岩板寬 (m)（企劃書 3 身位 = 2.7 m）")]
         [Min(0.1f)] public float slabWidth = 2.7f;
         [Tooltip("岩板厚 (m)（企劃書沒寫，預設 1 身位）")]
@@ -44,7 +44,7 @@ namespace BossFight.Boss.Moves
         [Min(0f)] public float slabRiseDelay = 0.3f;
         [Tooltip("破土長到全高的時間（秒）")]
         [Min(0.01f)] public float slabRiseTime = 0.5f;
-        [Tooltip("墜月判定之後崩解的時間（秒）")]
+        [Tooltip("Boss 倒下中止墜月時岩板沉回地下的時間（秒）；墜月劈下時岩板是炸碎（BerserkerCatSlab.Explode）")]
         [Min(0.01f)] public float slabCrumbleTime = 0.8f;
 
         [Header("刀月")]

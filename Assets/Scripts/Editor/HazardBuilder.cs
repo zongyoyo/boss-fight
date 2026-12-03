@@ -128,6 +128,8 @@ namespace BossFight.EditorTools
             public TimedFx claw;
             /// <summary>T42：怒吼往外擴散的環狀衝擊波（立起來的圓環，半徑 1、高 1，招式用 size 放大成推開半徑）。</summary>
             public TimedFx roar;
+            /// <summary>Dec 3：墜月劈下時岩板炸碎的火光（加算的球往外脹，帶點光源；半徑 1，岩板用 size 放大）。</summary>
+            public TimedFx blast;
             public Mesh disc;
             public Material additive;
             public Material alpha;
@@ -161,6 +163,8 @@ namespace BossFight.EditorTools
                                   new AnimationCurve(new Keyframe(0f, 1.3f), new Keyframe(0.3f, 1f), new Keyframe(1f, 0f)), 0f);
             result.roar = BuildFx("Fx_BerserkerRoar", BuildRingWallMesh(), fxMat, 0.45f, new Vector3(0.1f, 0.5f, 0.1f), new Vector3(1f, 0.15f, 1f),
                                   new AnimationCurve(new Keyframe(0f, 1.2f), new Keyframe(0.4f, 0.8f), new Keyframe(1f, 0f)), 0f);
+            result.blast = BuildFx("Fx_BerserkerBlast", GetBuiltinSphere(), fxMat, 0.65f, Vector3.one * 0.3f, Vector3.one,
+                                   new AnimationCurve(new Keyframe(0f, 1.2f), new Keyframe(0.15f, 0.9f), new Keyframe(0.5f, 0.3f), new Keyframe(1f, 0f)), 16f);
             result.additive = fxMat;
             result.alpha = alphaMat;
             return result;

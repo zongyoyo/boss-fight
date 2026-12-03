@@ -12,7 +12,9 @@ namespace BossFight.Boss
     /// 畫面上的影子由另一個只投影子的同一個網格（shadowProxy，ShadowsOnly，渲染層只有刀月的燈會投它）投出：每一點的高度 y 換成 H(y − c)/(H − c)
     /// （H 刀月高、c 胸口高；SetShadowMapping 的倍率與位移），任何形狀的地上影子都剛好是「胸口被擋住」的範圍；岩板外觀本身不投影子。
     /// 影子邊緣的冷藍描邊（outline）：CollectChestShadowPoints 給出胸口高度以上的部分投到胸口平面的點，招式取凸包後交給 SetOutline。
-    /// 升起：raiseDelay 後 riseTime 秒從地下長出來（碰撞在長好時才開），帶碎石煙塵；崩解：crumbleTime 秒沉回地下、碰撞立刻關掉。
+    /// 升起：raiseDelay 後 riseTime 秒從地下長出來（碰撞在長好時才開），帶碎石煙塵；崩解（Boss 倒下中止墜月）：crumbleTime 秒沉回地下、碰撞立刻關掉。
+    /// 炸碎（墜月劈下，Dec 3 使用者決定取代崩解）：岩板一瞬間消失、碰撞關掉，原地一團火光（blastPrefab，帶點光源）、火花（sparks）、煙塵，
+    /// 碎石（debris：建好的子物件，平常關著）往外往上飛、受重力落下，在地上彈一下（往下打射線找地面，懸崖外就一直掉），最後縮小消失。碎石沒有碰撞與判定。
     /// 這裡的數字（煙塵大小、顏色、描邊寬）是純視覺參數；尺寸與時間由 BerserkerCatFinisher 從招式資料傳進來。
     /// </summary>
     [DisallowMultipleComponent]
@@ -35,7 +37,37 @@ namespace BossFight.Boss
         [SerializeField] [ColorUsage(true, true)] Color glowColor = new Color(3f, 0.35f, 0.25f, 1f);
         [Min(0f)] [SerializeField] float glowSize = 2.2f;
 
-        public enum State { Hidden, Waiting, Rising, Up, Crumbling }
+        [Header("炸碎（墜月劈下，視覺）")]
+        [Tooltip("碎石（子物件，平常關著；網格是 1 m 左右的小岩塊）")]
+        [SerializeField] Transform[] debris = new Transform[0];
+        [Tooltip("火光（加算的球，帶點光源）")]
+        [SerializeField] TimedFx blastPrefab;
+        [SerializeField] [ColorUsage(true, true)] Color blastColor = new Color(2.2f, 0.55f, 0.12f, 1f);
+        [Tooltip("火光大小（× 岩板高）")]
+        [Min(0f)] [SerializeField] float blastSize = 0.55f;
+        [Tooltip("炸開的黑煙顏色（破土與崩解的煙塵用 dustColor）")]
+        [SerializeField] Color blastSmokeColor = new Color(0.1f, 0.07f, 0.06f, 0.75f);
+        [Tooltip("火花（子物件的粒子，炸的時候噴一次）")]
+        [SerializeField] ParticleSystem sparks;
+        [Tooltip("碎石水平速度 (m/s)")]
+        [SerializeField] Vector2 debrisSpeed = new Vector2(4f, 11f);
+        [Tooltip("碎石往上的速度 (m/s)")]
+        [SerializeField] Vector2 debrisLift = new Vector2(3f, 9f);
+        [Tooltip("碎石大小 (m)")]
+        [SerializeField] Vector2 debrisSize = new Vector2(0.3f, 0.85f);
+        [Tooltip("碎石轉速（度/秒）")]
+        [Min(0f)] [SerializeField] float debrisSpin = 540f;
+        [Tooltip("碎石存在的時間（秒）")]
+        [SerializeField] Vector2 debrisLife = new Vector2(1.6f, 2.4f);
+        [Tooltip("最後幾秒縮小消失")]
+        [Min(0.01f)] [SerializeField] float debrisShrinkTime = 0.5f;
+        [Min(0f)] [SerializeField] float debrisGravity = 20f;
+        [Tooltip("落地反彈（速度保留比例）")]
+        [Range(0f, 1f)] [SerializeField] float debrisBounce = 0.3f;
+        [Tooltip("碎石找地面的圖層")]
+        [SerializeField] LayerMask debrisGround = 1;
+
+        public enum State { Hidden, Waiting, Rising, Up, Crumbling, Exploding }
 
         public State Current { get; private set; } = State.Hidden;
         /// <summary>升好（或正在升）的岩板；崩解中與藏起來時為 false。</summary>
@@ -55,9 +87,18 @@ namespace BossFight.Boss
         Vector3[] localPoints = new Vector3[0];
         int[] edges = new int[0];
 
+        struct Chunk
+        {
+            public Vector3 velocity, spinAxis;
+            public float spin, size, life, age;
+            public bool alive;
+        }
+        Chunk[] chunks = new Chunk[0];
+
         void Awake()
         {
             transform.SetParent(null, true);
+            chunks = new Chunk[debris.Length];
             CacheOutlineGeometry();
             HideImmediate();
         }
@@ -120,6 +161,7 @@ namespace BossFight.Boss
             }
             ApplyRise(0f);
             SetVisible(false);
+            HideDebris();
             Current = State.Waiting;
         }
 
@@ -151,12 +193,86 @@ namespace BossFight.Boss
             SpawnDust();
         }
 
+        /// <summary>炸碎（墜月劈下）：岩板一瞬間消失，火光、火花、煙塵，碎石往外飛。</summary>
+        public void Explode()
+        {
+            if (!InUse) return;
+            if (Current == State.Waiting)
+            {
+                HideImmediate();
+                return;
+            }
+            float rise = RiseProgress;
+            float shown = Height * rise * rise * (3f - 2f * rise); // 還在長的話只有露出地面的部分
+            Current = State.Exploding;
+            timer = 0f;
+            if (body != null) body.enabled = false;
+            SetVisible(false);
+            HideOutline();
+
+            Vector3 ground = transform.position;
+            Vector3 core = ground + Vector3.up * (shown * 0.4f);
+            for (int i = 0; i < debris.Length; i++)
+            {
+                var d = debris[i];
+                if (d == null) continue;
+                // 從岩石裡隨機一點飛出去：越高的越往外、越往上
+                float h = Random.Range(0.05f, 0.95f);
+                float taper = Mathf.Lerp(1f, 0.45f, h);
+                Vector3 local = new Vector3(Random.Range(-0.45f, 0.45f) * Width * taper, h * shown, Random.Range(-0.45f, 0.45f) * Thickness * taper);
+                Vector3 p = ground + transform.rotation * local;
+                Vector3 outward = p - core;
+                outward.y = 0f;
+                if (outward.sqrMagnitude < 1e-4f) outward = Random.insideUnitSphere;
+                outward.y = 0f;
+                outward = outward.sqrMagnitude > 1e-4f ? outward.normalized : Vector3.forward;
+                float size = Random.Range(debrisSize.x, debrisSize.y);
+                chunks[i] = new Chunk
+                {
+                    velocity = outward * Random.Range(debrisSpeed.x, debrisSpeed.y) + Vector3.up * Mathf.Lerp(debrisLift.x, debrisLift.y, Random.value * 0.5f + h * 0.5f),
+                    spinAxis = Random.onUnitSphere,
+                    spin = Random.Range(0.4f, 1f) * debrisSpin,
+                    size = size,
+                    life = Random.Range(debrisLife.x, debrisLife.y),
+                    age = 0f,
+                    alive = true,
+                };
+                d.SetPositionAndRotation(p, Random.rotationUniform);
+                d.localScale = Vector3.one * size;
+                d.gameObject.SetActive(true);
+            }
+            if (blastPrefab != null) TimedFx.Spawn(blastPrefab, core + Vector3.up * (shown * 0.1f), Quaternion.identity, blastColor, Mathf.Max(1f, shown) * blastSize);
+            if (glowPrefab != null) TimedFx.Spawn(glowPrefab, ground + Vector3.up * 0.04f, transform.rotation, glowColor, glowSize * 1.4f);
+            if (sparks != null)
+            {
+                sparks.transform.position = core;
+                sparks.Play(true);
+            }
+            if (dustPrefab != null)
+            {
+                Vector3 right = transform.right * (Width * 0.35f);
+                TimedFx.Spawn(dustPrefab, ground + right + Vector3.up * 0.3f, Quaternion.identity, blastSmokeColor, dustSize);
+                TimedFx.Spawn(dustPrefab, ground - right + Vector3.up * 0.3f, Quaternion.identity, blastSmokeColor, dustSize);
+                TimedFx.Spawn(dustPrefab, core + Vector3.up * (shown * 0.3f), Quaternion.identity, blastSmokeColor, dustSize * 1.2f);
+            }
+        }
+
         public void HideImmediate()
         {
             Current = State.Hidden;
             if (body != null) body.enabled = false;
             SetVisible(false);
             HideOutline();
+            HideDebris();
+        }
+
+        void HideDebris()
+        {
+            for (int i = 0; i < debris.Length; i++)
+            {
+                if (debris[i] != null) debris[i].gameObject.SetActive(false);
+                if (i < chunks.Length) chunks[i].alive = false;
+            }
         }
 
         /// <summary>from → to 的線段被這塊岩板擋住（升好的才算）。</summary>
@@ -247,7 +363,45 @@ namespace BossFight.Boss
                     ApplyRise(1f - t);
                     if (t >= 1f) HideImmediate();
                     break;
+                case State.Exploding:
+                    bool any = false;
+                    for (int i = 0; i < debris.Length; i++)
+                    {
+                        if (!chunks[i].alive || debris[i] == null) continue;
+                        StepChunk(i, dt);
+                        any |= chunks[i].alive;
+                    }
+                    if (!any) HideImmediate();
+                    break;
             }
+        }
+
+        // 一塊碎石：重力、落地彈一下（底下沒有地面就一直掉）、轉、最後縮小
+        void StepChunk(int i, float dt)
+        {
+            ref var c = ref chunks[i];
+            var d = debris[i];
+            c.age += dt;
+            if (c.age >= c.life)
+            {
+                c.alive = false;
+                d.gameObject.SetActive(false);
+                return;
+            }
+            c.velocity.y -= debrisGravity * dt;
+            Vector3 p = d.position + c.velocity * dt;
+            float radius = c.size * 0.4f;
+            if (c.velocity.y < 0f && p.y < transform.position.y + radius + 0.5f
+                && Physics.Raycast(p + Vector3.up * 0.5f, Vector3.down, out var hit, 0.5f + radius, debrisGround, QueryTriggerInteraction.Ignore))
+            {
+                p.y = hit.point.y + radius;
+                c.velocity = new Vector3(c.velocity.x * 0.6f, -c.velocity.y * debrisBounce, c.velocity.z * 0.6f);
+                c.spin *= 0.6f;
+            }
+            d.position = p;
+            d.rotation = Quaternion.AngleAxis(c.spin * dt, c.spinAxis) * d.rotation;
+            float left = c.life - c.age;
+            d.localScale = Vector3.one * (c.size * Mathf.Clamp01(left / debrisShrinkTime));
         }
 
         float RiseProgress => Current == State.Up ? 1f : Current == State.Rising ? Mathf.Clamp01(timer / riseTime) : 0f;

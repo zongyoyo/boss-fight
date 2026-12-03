@@ -371,8 +371,8 @@ MonoBehaviour:
   berserkerSlabBreak:
     clips:
     - {fileID: 8300000, guid: a59ecbce99300a84397be0050485240d, type: 3}
-    volume: 0.85
-    shake: 0.15
+    volume: 1
+    shake: 0.45
     shakeDuration: 0
   berserkerPurr:
     clips:

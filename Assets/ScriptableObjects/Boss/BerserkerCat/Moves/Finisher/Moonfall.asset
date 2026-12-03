@@ -46,7 +46,7 @@ MonoBehaviour:
   crackGap: 0.4
   moonGap: 0.4
   exhaustStunTime: 5
-  slabHeight: 3.4875
+  slabHeight: 4.65
   slabWidth: 2.7
   slabThickness: 0.9
   slabEdgeMargin: 3.6

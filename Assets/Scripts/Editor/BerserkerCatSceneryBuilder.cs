@@ -102,7 +102,7 @@ namespace BossFight.EditorTools
 
         /// <summary>
         /// 接線（BerserkerCatBuilder.BuildInScene 結尾也會跑，重建墜月的轉暗、ESC 選單之後才接得回來）：
-        /// 墜月的轉暗 → 閃電；掉落 → 場地中心、鏡頭、黑幕、暫停；雨 → 主鏡頭；雨聲 → AudioManager；最後 PlayerSpawnerBuilder.Wire。
+        /// 墜月的轉暗 → 閃電與熔岩發光（大招時熄掉）；掉落 → 場地中心、鏡頭、黑幕、暫停；雨 → 主鏡頭；雨聲 → AudioManager；最後 PlayerSpawnerBuilder.Wire。
         /// 場景裡沒有熔岩山頂（還沒跑過 Build Scenery）時什麼都不做。
         /// </summary>
         public static void WireScene()
@@ -114,7 +114,15 @@ namespace BossFight.EditorTools
 
             var lightning = weather.GetComponentInChildren<StormLightning>(true);
             var stage = Object.FindAnyObjectByType<BerserkerCatFinisherStage>(FindObjectsInactive.Include);
-            if (stage != null) DaoDunDogBuilder.SetReference(stage, "lightning", lightning);
+            if (stage != null)
+            {
+                DaoDunDogBuilder.SetReference(stage, "lightning", lightning);
+                // 大招時熔岩跟著熄掉
+                var glows = level.GetComponentsInChildren<GlowPulse>(true);
+                var stageSo = new SerializedObject(stage);
+                SetArray(stageSo.FindProperty("lava"), glows.Length, (p, i) => p.objectReferenceValue = glows[i]);
+                stageSo.ApplyModifiedPropertiesWithoutUndo();
+            }
             var audioManager = Object.FindAnyObjectByType<AudioManager>(FindObjectsInactive.Include);
             if (lightning != null)
             {
@@ -410,15 +418,15 @@ namespace BossFight.EditorTools
                 r.shadowCastingMode = ShadowCastingMode.Off;
                 r.receiveShadows = false;
             }
+            var embers = BuildEmbers(data, lava, mats);
             var pulse = lava.gameObject.AddComponent<GlowPulse>();
             var so = new SerializedObject(pulse);
+            SetArray(so.FindProperty("particles"), 1, (p, i) => p.objectReferenceValue = embers);
             SetArray(so.FindProperty("renderers"), renderers.Count, (p, i) => p.objectReferenceValue = renderers[i]);
             SetArray(so.FindProperty("colors"), colors.Count, (p, i) => p.colorValue = colors[i]);
             so.FindProperty("rate").floatValue = data.lavaPulseRate;
             so.FindProperty("amount").floatValue = data.lavaPulseAmount;
             so.ApplyModifiedPropertiesWithoutUndo();
-
-            BuildEmbers(data, lava, mats);
         }
 
         // 懸崖上的點：j = 第幾個分段（可以有小數），k = 第幾圈（可以有小數）
@@ -473,7 +481,7 @@ namespace BossFight.EditorTools
         }
 
         // 從山頂冒出來、慢慢往上飄的火星
-        static void BuildEmbers(LavaSummitData data, Transform parent, Mats mats)
+        static ParticleSystem BuildEmbers(LavaSummitData data, Transform parent, Mats mats)
         {
             var go = new GameObject("Embers");
             go.transform.SetParent(parent, false);
@@ -514,6 +522,7 @@ namespace BossFight.EditorTools
             renderer.sharedMaterial = mats.ember;
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             renderer.receiveShadows = false;
+            return ps;
         }
 
         // ---------- 玄武岩柱、遠山、雲海 ----------

@@ -24,7 +24,7 @@ namespace BossFight.EditorTools
                                         ("Hiss", 0.6f), ("JumpLand", 0.9f), ("Throw", 0.4f), ("Stick", 0.45f), ("Vanish", 0.4f), ("Wave", 0.6f),
                                         ("Claw", 0.25f), ("Pounce", 0.4f), ("Slide", 0.9f), ("Kick", 0.4f), ("Roar", 1.1f),
                                         ("Catch", 0.35f), ("Whirl", 0.4f), ("Rage", 1.2f),
-                                        ("SlabRise", 0.9f), ("MoonRise", 1.6f), ("Heartbeat", 0.5f), ("Bonk", 0.4f), ("Moonfall", 1.6f), ("SlabBreak", 1f),
+                                        ("SlabRise", 0.9f), ("MoonRise", 1.6f), ("Heartbeat", 0.5f), ("Bonk", 0.4f), ("Moonfall", 1.6f), ("SlabBreak", 1.4f),
                                         ("Purr", 1.4f), ("Yawn", 1.3f) })
                 clips.Add(row.Item1, GetClip(row.Item1, row.Item2));
             return new Dictionary<string, AudioClip[]>
@@ -266,8 +266,10 @@ namespace BossFight.EditorTools
                     case "Moonfall": // 墜月劈下：重拍加長長的轟鳴
                         value = low * 2.6f * Mathf.Exp(-u * 3f) + Mathf.Sin(2f * Mathf.PI * 45f * t) * 0.6f * Mathf.Exp(-u * 2.5f) + noise * 0.45f * Mathf.Exp(-t * 6f);
                         break;
-                    case "SlabBreak": // 岩板崩解：碎石嘩啦
-                        value = noise * 0.55f * Mathf.Exp(-u * 2.2f) * (0.6f + 0.4f * Mathf.Sin(t * 2f * Mathf.PI * 31f)) + low * 1.2f * Mathf.Exp(-u * 4f);
+                    case "SlabBreak": // 岩板炸碎（Dec 3 起取代崩解）：一聲爆裂、低沉的轟、後面碎石落地的劈啪
+                        value = noise * 0.9f * Mathf.Exp(-t * 16f) + low * 2.6f * Mathf.Exp(-u * 2.6f) +
+                                Mathf.Sin(2f * Mathf.PI * (60f - 25f * u) * t) * 0.65f * Mathf.Exp(-u * 3.2f) +
+                                noise * 0.35f * Mathf.Exp(-u * 1.6f) * Mathf.Max(0f, Mathf.Sin(t * 2f * Mathf.PI * 23f) * Mathf.Sin(t * 2f * Mathf.PI * 7f));
                         break;
                     case "Bell": // 柄尾的小鈴：兩個高音、慢慢衰減
                         value = (Mathf.Sin(2f * Mathf.PI * 3520f * t) * 0.3f + Mathf.Sin(2f * Mathf.PI * 4410f * t) * 0.2f +
