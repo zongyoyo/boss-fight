@@ -530,7 +530,7 @@ ScriptableObject 的「類別」寫在 `Scripts/` 對應的系統資料夾，「
   - `Level/Ground`：y = 0 的平地（MeshCollider 就是這張網格，Default 層），邊緣半徑 17.4 ± 0.6 m（一定大於場地半徑 16.2），南側 180° 的岩台伸到 21 m。佈景只有地面有碰撞；懸崖、岩柱、遠山、雲海都沒有。
   - 懸崖往下一圈圈內縮（上寬下窄），下面是虛空與雲海（y −24，山腳下被映紅）。懸崖邊的玄武岩柱跟邊緣留至少 `columnEdgeGap` 1.8 m 的空隙：掉下去的玩家從這裡落下，目送的鏡頭才不會被岩柱擋住。
   - 熔岩裂痕與懸崖面的熔岩紋是 Unlit 的 HDR 顏色（Bloom 發光），`Core/GlowPulse` 用 MaterialPropertyBlock 慢慢脈動；純視覺，沒有傷害。火星粒子從山頂往上飄。
-  - 天色：主光（原地更新；墜月的 BerserkerCatFinisherStage 引用它，WireFinisherScene 讀 `RenderSettings.sun`）、漸層天空 `Sky_BerserkerStorm`、Trilight 環境光、指數平方霧、`StormVolume`（優先度 1：Bloom、對比、暗角）。
+  - 天色：主光（原地更新；墜月的 BerserkerCatFinisherStage 引用它，WireFinisherScene 讀 `RenderSettings.sun`）、漸層天空 `Sky_BerserkerStorm`、Trilight 環境光、指數平方霧、`StormVolume`（優先度 1：Bloom、對比、暗角、曝光補償 `LavaSummitData.postExposure`）。Dec 3 試看後整體調亮一點：主光 0.55 → 0.75、環境光約 ×1.2、曝光 +0.3 EV（太暗或太亮先調這三個，再跑 Build Scenery）。
 - 雷雨（`Weather`）：雨是世界空間的粒子，`Core/FollowPosition` 讓雨區跟著主鏡頭；雨聲是 AudioManager 底下的 `Ambient_Rain`（循環、2D），登記在 `AudioManager.ambientSources`，吃音效音量。遠處的閃電 `Core/StormLightning`（數值在 `Weather.asset` 的 `StormWeatherData`）：每 6–15 秒在 70–110 m 外的天空劈一道鋸齒閃電柱（三條 LineRenderer 輪流當主幹與分岔），閃光燈（不投影子的方向光，平常強度 0）亮一兩下，0.9–2.2 秒後打雷（2D，佔位音 `Thunder1..3`）。跟著遊戲時間，暫停時停住。墜月期間 `BerserkerCatFinisherStage` 呼叫 `SetDimmed`（升月變暗、力竭或中止恢復，亮度 × `finisherScale` 0.4）。
 - 掉進虛空（`Battle/VoidFallHandler`，IPlayerBinding，數值在 `VoidFall.asset`）：
   - 玩家腳底比山頂地面低 `fallDepth` 2 m 就算掉下去 → 鎖住玩家與鏡頭輸入，`CameraController.BeginWatch` 讓兩台鏡頭不再跟著玩家，0.35 秒內移到最後站著的地方往外 1 m、高 5 m 停住，只轉頭看著玩家（從邊緣外面往下看，才不會被山頂擋住）。

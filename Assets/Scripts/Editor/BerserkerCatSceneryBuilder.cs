@@ -729,6 +729,11 @@ namespace BossFight.EditorTools
                 storm.Add<Bloom>();
                 foreach (var component in storm.components) AssetDatabase.AddObjectToAsset(component, storm);
             }
+            if (storm.TryGet<ColorAdjustments>(out var adjust))
+            {
+                adjust.postExposure.Override(data.postExposure);
+                EditorUtility.SetDirty(adjust);
+            }
             if (storm.TryGet<Bloom>(out var bloom))
             {
                 bloom.intensity.Override(data.bloomIntensity);

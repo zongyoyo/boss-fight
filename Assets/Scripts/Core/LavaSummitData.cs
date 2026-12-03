@@ -110,7 +110,7 @@ namespace BossFight.Core
 
         [Header("天色")]
         public Color sunColor = new Color(0.78f, 0.6f, 0.58f);
-        [Min(0f)] public float sunIntensity = 0.55f;
+        [Min(0f)] public float sunIntensity = 0.75f;
         [Tooltip("主光的仰角與方位（度）")]
         public Vector2 sunAngles = new Vector2(52f, 205f);
         public Color skyTopColor = new Color(0.035f, 0.035f, 0.045f);
@@ -118,9 +118,11 @@ namespace BossFight.Core
         public Color fogColor = new Color(0.17f, 0.085f, 0.08f);
         public Color skyBottomColor = new Color(0.2f, 0.05f, 0.03f);
         [Min(0f)] public float fogDensity = 0.0105f;
-        public Color ambientSky = new Color(0.17f, 0.13f, 0.15f);
-        public Color ambientEquator = new Color(0.22f, 0.1f, 0.08f);
-        public Color ambientGround = new Color(0.36f, 0.11f, 0.05f);
+        public Color ambientSky = new Color(0.21f, 0.16f, 0.19f);
+        public Color ambientEquator = new Color(0.27f, 0.13f, 0.1f);
+        public Color ambientGround = new Color(0.42f, 0.13f, 0.06f);
+        [Tooltip("整體曝光補償（後處理 StormVolume 的 Post Exposure，EV；0 = 不補）")]
+        [Range(-2f, 2f)] public float postExposure = 0.3f;
         [Tooltip("後處理的 Bloom（熔岩發光）")]
         [Min(0f)] public float bloomIntensity = 0.85f;
         [Min(0f)] public float bloomThreshold = 0.95f;
