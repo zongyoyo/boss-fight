@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6a571500027bdf744bf8481b20ce52e5, type: 3}
+  m_Name: Weather
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.Core.StormWeatherData
+  firstDelay: 3
+  intervalMin: 6
+  intervalMax: 15
+  distanceMin: 70
+  distanceMax: 110
+  boltTop: 60
+  boltBottom: -18
+  boltSegments: 11
+  boltJitter: 5
+  maxBranches: 2
+  boltWidth: 1.4
+  boltColor: {r: 2.6, g: 2.4, b: 4, a: 1}
+  boltTime: 0.28
+  flashIntensity: 1.6
+  flashColor: {r: 0.78, g: 0.82, b: 1, a: 1}
+  flashTime: 0.16
+  doubleFlashChance: 0.5
+  doubleFlashDelay: 0.12
+  finisherScale: 0.4
+  thunderDelayMin: 0.9
+  thunderDelayMax: 2.2
+  thunderClips:
+  - {fileID: 8300000, guid: 9d41b040b9a2207419b8b59a54ead932, type: 3}
+  - {fileID: 8300000, guid: 5ee7b1297bab2ca4fb50e690b1fb687e, type: 3}
+  - {fileID: 8300000, guid: 79240d45a252d8b4d9116fe34b1280e4, type: 3}
+  thunderVolume: 0.85

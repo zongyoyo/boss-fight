@@ -198,6 +198,99 @@ namespace BossFight.Cameras
             if (lockCursor) SetCursorLocked(!released);
         }
 
+        // ---------- 目送（狂戰貓場景掉進虛空） ----------
+
+        struct WatchSaved
+        {
+            public Transform tracking, lookAt;
+            public bool customLookAt;
+        }
+
+        WatchSaved savedFree, savedLock;
+        Vector3 watchFrom, watchTo;
+        float watchMoveTime, watchElapsed;
+
+        /// <summary>正在目送（BeginWatch 之後、EndWatch 之前）。</summary>
+        public bool Watching { get; private set; }
+
+        /// <summary>
+        /// 目送：兩台鏡頭都不再跟著玩家，在 moveTime 秒內（先快後慢）移到 position 停住，只轉頭看著 target。視角輸入照 SetInputLocked 另外鎖。
+        /// 用 EndWatch 還原；HoldWatch 讓鏡頭連轉頭都停住。
+        /// </summary>
+        public void BeginWatch(Transform target, Vector3 position, float moveTime)
+        {
+            if (!Watching)
+            {
+                savedFree = Save(freeLookCamera);
+                savedLock = Save(lockOnCamera);
+                Watching = true;
+            }
+            var brain = Camera.main;
+            watchFrom = brain != null ? brain.transform.position : freeLookCamera.transform.position;
+            watchTo = position;
+            watchMoveTime = moveTime;
+            watchElapsed = 0f;
+            Watch(freeLookCamera, target);
+            Watch(lockOnCamera, target);
+            MoveWatch(0f);
+        }
+
+        // 目送的鏡頭位置（兩台一起擺，切換優先度也不會跳）
+        void MoveWatch(float dt)
+        {
+            watchElapsed += dt;
+            float t = watchMoveTime > 0f ? Mathf.Clamp01(watchElapsed / watchMoveTime) : 1f;
+            t = 1f - (1f - t) * (1f - t);
+            var p = Vector3.Lerp(watchFrom, watchTo, t);
+            freeLookCamera.transform.position = p;
+            lockOnCamera.transform.position = p;
+        }
+
+        void LateUpdate()
+        {
+            if (Watching && watchElapsed < watchMoveTime) MoveWatch(Time.deltaTime);
+        }
+
+        /// <summary>目送中把鏡頭整個停住（不再轉頭），例如摔死之後等戰敗畫面。</summary>
+        public void HoldWatch()
+        {
+            if (!Watching) return;
+            Watch(freeLookCamera, null);
+            Watch(lockOnCamera, null);
+        }
+
+        /// <summary>結束目送：兩台鏡頭照原本的設定跟著玩家（瞬間接上，不從目送的位置追過去）。</summary>
+        public void EndWatch()
+        {
+            if (!Watching) return;
+            Watching = false;
+            Restore(freeLookCamera, savedFree);
+            Restore(lockOnCamera, savedLock);
+            freeLookCamera.PreviousStateIsValid = false;
+            lockOnCamera.PreviousStateIsValid = false;
+        }
+
+        static WatchSaved Save(CinemachineCamera cam) => new WatchSaved
+        {
+            tracking = cam.Target.TrackingTarget,
+            lookAt = cam.Target.LookAtTarget,
+            customLookAt = cam.Target.CustomLookAtTarget,
+        };
+
+        static void Watch(CinemachineCamera cam, Transform target)
+        {
+            cam.Target.TrackingTarget = null; // 沒有跟隨目標：位置不動
+            cam.Target.CustomLookAtTarget = true;
+            cam.Target.LookAtTarget = target;
+        }
+
+        static void Restore(CinemachineCamera cam, WatchSaved saved)
+        {
+            cam.Target.TrackingTarget = saved.tracking;
+            cam.Target.CustomLookAtTarget = saved.customLookAt;
+            cam.Target.LookAtTarget = saved.lookAt;
+        }
+
         /// <summary>把自由視角轉到玩家背後、面向 lookAt（水平），俯仰回到預設。鎖定中要先解除（PlayerController.ClearLockTarget）。</summary>
         public void ResetBehind(Vector3 lookAt)
         {

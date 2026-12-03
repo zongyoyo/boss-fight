@@ -89,6 +89,15 @@ namespace BossFight.Progression
         public void TransferArrivalFade()
         { holdArrivalFade = true; fadeDuration = -1f; SetFade(0f); }
 
+        /// <summary>
+        /// 不換場景的黑幕（狂戰貓場景掉進虛空時：全黑後傳送、再淡入）：duration 秒（真實時間）淡到 alpha。換場景中不理。
+        /// </summary>
+        public void FadeTo(float alpha, float duration)
+        {
+            if (IsLoading) return;
+            BeginFade(Mathf.Clamp01(alpha), duration);
+        }
+
         public void RevealArrival()
         {
             holdArrivalFade = false;

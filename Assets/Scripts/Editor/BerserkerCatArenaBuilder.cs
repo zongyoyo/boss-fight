@@ -18,6 +18,7 @@ namespace BossFight.EditorTools
     /// 3. Boss 定義 `Progression/Bosses/BerserkerCat.asset`（id berserker_cat、developerOnly：傳送門只在開發者模式列出；首通獎勵 T46 起寫在資產裡：技能點 ×3），加進 GameDatabase.bosses。
     /// 4. 接著重建這個場景的戰鬥（BerserkerCatBuilder.BuildInScene，T36：狂戰貓、BattleManager、戰鬥 UI、BossArena 版 ESC 選單、開發者工具）、存檔，
     ///    把場景排進 Build Settings（Title、Hub、BossArena、Prologue 之後）。之後各任務在這個場景加的物件也由 BuildInScene 接著建。
+    /// 5. 最後把序章的佈景換成熔岩山頂（BerserkerCatSceneryBuilder：黑紅色山頂、熔岩裂痕、懸崖沒有空氣牆、雷雨、掉進虛空）。
     /// 開始前目前的場景要先存檔（不跳對話框，背景跑 CLI 時會卡住主執行緒）。
     /// </summary>
     public static class BerserkerCatArenaBuilder
@@ -51,6 +52,7 @@ namespace BossFight.EditorTools
             StripPrologue(scene);
             var definition = EnsureDefinition();
             BerserkerCatBuilder.BuildInScene(); // 狂戰貓與戰鬥流程；ESC 選單（BossArena 版）也會重接 SceneFlow（prologueSkippable 依場景路徑關掉）與 PlayerSpawner
+            BerserkerCatSceneryBuilder.Build(); // 熔岩山頂：換掉序章的佈景與天色，雷雨與掉進虛空
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
 

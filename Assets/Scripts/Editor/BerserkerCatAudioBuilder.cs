@@ -67,6 +67,90 @@ namespace BossFight.EditorTools
             return GetClip("Bell", 0.5f);
         }
 
+        /// <summary>熔岩山頂的遠雷（StormWeatherData.thunderClips）：三種長短與悶響不同的滾雷，只在檔案不存在時生成。</summary>
+        public static AudioClip[] BuildThunderClips()
+        {
+            DaoDunDogBuilder.EnsureFolder(DirectoryPath);
+            var clips = new AudioClip[3];
+            for (int i = 0; i < clips.Length; i++) clips[i] = GetCustomClip($"Thunder{i + 1}", () => DistantThunder(i));
+            return clips;
+        }
+
+        /// <summary>熔岩山頂的雨聲（循環播放，頭尾交叉淡化），只在檔案不存在時生成。</summary>
+        public static AudioClip BuildRainClip()
+        {
+            DaoDunDogBuilder.EnsureFolder(DirectoryPath);
+            return GetCustomClip("RainLoop", RainLoop);
+        }
+
+        static AudioClip GetCustomClip(string name, System.Func<float[]> synthesize)
+        {
+            string path = DirectoryPath + "/" + name + ".wav";
+            if (!File.Exists(path))
+            {
+                Write(path, synthesize());
+                AssetDatabase.ImportAsset(path);
+            }
+            else if (AssetDatabase.LoadAssetAtPath<AudioClip>(path) == null) AssetDatabase.ImportAsset(path);
+            return AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+        }
+
+        // 遠雷：沒有尖銳的炸裂，低通的轟隆聲忽大忽小地滾過去
+        static float[] DistantThunder(int variant)
+        {
+            float duration = 2.6f + variant * 0.7f;
+            var random = new System.Random(911 + variant * 17);
+            var samples = new float[Mathf.RoundToInt(duration * Rate)];
+            float lp = 0f, lp2 = 0f, lp3 = 0f;
+            float rollRate = 1.6f + variant * 0.9f;
+            for (int i = 0; i < samples.Length; i++)
+            {
+                float t = i / (float)Rate;
+                float noise = (float)random.NextDouble() * 2f - 1f;
+                lp += (noise - lp) * 0.03f;
+                lp2 += (lp - lp2) * 0.025f;
+                lp3 += (lp2 - lp3) * 0.04f;
+                float attack = Mathf.Clamp01(t / (0.18f + 0.1f * variant));
+                float roll = 0.55f + 0.45f * Mathf.Sin(2f * Mathf.PI * rollRate * t + variant) * Mathf.Sin(2f * Mathf.PI * 0.7f * t + 1.3f);
+                float body = lp3 * 26f * roll * Mathf.Exp(-t * (1.1f - variant * 0.15f)) * attack;
+                float crackle = (lp - lp2) * 2.2f * Mathf.Exp(-t * 5f) * attack;
+                float tail = Mathf.Clamp01((duration - t) / 0.4f);
+                samples[i] = Mathf.Clamp((body + crackle) * tail, -0.9f, 0.9f);
+            }
+            return samples;
+        }
+
+        // 雨：帶通的白雜訊加上零星的雨滴聲；最後 0.5 秒跟開頭交叉淡化，循環時接得起來
+        static float[] RainLoop()
+        {
+            const float duration = 6f, fade = 0.5f;
+            int total = Mathf.RoundToInt((duration + fade) * Rate);
+            var random = new System.Random(4242);
+            var raw = new float[total];
+            float lp = 0f, hp = 0f, drop = 0f;
+            for (int i = 0; i < total; i++)
+            {
+                float noise = (float)random.NextDouble() * 2f - 1f;
+                lp += (noise - lp) * 0.35f;
+                hp += (lp - hp) * 0.02f;
+                if (random.NextDouble() < 0.0016) drop = ((float)random.NextDouble() * 0.5f + 0.3f) * (random.NextDouble() < 0.5 ? 1f : -1f);
+                drop *= 0.985f;
+                float t = i / (float)Rate;
+                float swell = 0.85f + 0.15f * Mathf.Sin(2f * Mathf.PI * 0.21f * t);
+                raw[i] = (lp - hp) * 0.42f * swell + drop * noise * 0.5f;
+            }
+            int length = Mathf.RoundToInt(duration * Rate), overlap = total - length;
+            var samples = new float[length];
+            for (int i = 0; i < length; i++) samples[i] = raw[i];
+            for (int i = 0; i < overlap; i++)
+            {
+                float w = i / (float)overlap; // 開頭從尾巴（多出來的那段）淡進來
+                samples[i] = raw[length + i] * (1f - w) + raw[i] * w;
+            }
+            for (int i = 0; i < length; i++) samples[i] = Mathf.Clamp(samples[i], -0.85f, 0.85f);
+            return samples;
+        }
+
         static AudioClip GetClip(string name, float duration)
         {
             string path = DirectoryPath + "/" + name + ".wav";

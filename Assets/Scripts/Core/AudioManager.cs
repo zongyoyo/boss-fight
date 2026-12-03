@@ -23,6 +23,8 @@ namespace BossFight.Core
         [SerializeField] AudioSource uiSource;
         [Tooltip("開場、轉階段演出 Timeline 音軌用的 AudioSource：音量算在音效裡")]
         [SerializeField] AudioSource[] cutsceneSources = new AudioSource[0];
+        [Tooltip("環境聲的循環 AudioSource（狂戰貓場景的雨聲）：音量算在音效裡、暫停時停住")]
+        [SerializeField] AudioSource[] ambientSources = new AudioSource[0];
         [Tooltip("OIIA 戰鬥音樂。檔案放進 Assets/Audio/oiia_bgm 後在這裡指定；留空時沒有音樂，其他照常")]
         [SerializeField] AudioClip battleMusic;
         [Tooltip("音樂音量（玩家設定的音樂音量乘在這上面）")]
@@ -40,7 +42,7 @@ namespace BossFight.Core
         float fadeTime, fadeElapsed;
         float musicLevel = 1f, sfxLevel = 1f;
         float sfxBaseVolume = 1f, uiBaseVolume = 1f;
-        float[] cutsceneBaseVolumes;
+        float[] cutsceneBaseVolumes, ambientBaseVolumes;
         // 3D 音效池（PlaySfx3D）：用到時才建，最多 SpatialPoolSize 個（池子大小是音效系統的參數，不是玩法數值）
         const int SpatialPoolSize = 8;
         readonly System.Collections.Generic.List<AudioSource> spatialSources = new System.Collections.Generic.List<AudioSource>();
@@ -61,6 +63,9 @@ namespace BossFight.Core
             cutsceneBaseVolumes = new float[cutsceneSources.Length];
             for (int i = 0; i < cutsceneSources.Length; i++)
                 cutsceneBaseVolumes[i] = cutsceneSources[i] != null ? cutsceneSources[i].volume : 1f;
+            ambientBaseVolumes = new float[ambientSources.Length];
+            for (int i = 0; i < ambientSources.Length; i++)
+                ambientBaseVolumes[i] = ambientSources[i] != null ? ambientSources[i].volume : 1f;
         }
 
         void OnEnable()
@@ -103,6 +108,10 @@ namespace BossFight.Core
             for (int i = 0; i < cutsceneSources.Length; i++)
             {
                 if (cutsceneSources[i] != null) cutsceneSources[i].volume = cutsceneBaseVolumes[i] * sfxLevel;
+            }
+            for (int i = 0; i < ambientSources.Length; i++)
+            {
+                if (ambientSources[i] != null) ambientSources[i].volume = ambientBaseVolumes[i] * sfxLevel;
             }
         }
 

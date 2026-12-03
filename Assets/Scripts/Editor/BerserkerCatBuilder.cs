@@ -160,6 +160,7 @@ namespace BossFight.EditorTools
             DebugToolsBuilder.Wire(); // DebugTools：BossDebugTools、F12、玩家狀態、F8–F10 架式；DeveloperMode
             // 戰鬥 UI 與 ESC 選單（BossArena 版：場景裡有 BattleManager），也會重接 SceneFlow、暫停、難度、PlayerSpawner 與 F12
             if (BattleUIBuilder.Build(BattleSettingsPath, BattleUIDataPath) == null) Debug.LogError("[BerserkerCat] 戰鬥 UI 沒有建立（見上面的錯誤）。");
+            BerserkerCatSceneryBuilder.WireScene(); // 熔岩山頂：重建的墜月轉暗接回閃電、掉落接回鏡頭與黑幕（還沒有熔岩山頂時不做）
             AssetDatabase.SaveAssets();
             Debug.Log($"[BerserkerCat] 狂戰貓佔位已建立：{PrefabPath}（血量 {stats.maxHealth:0}、站立約 {data.bodyHeight:0.0} m），BattleManager、戰鬥 UI、ESC 選單與開發者工具已接上");
             return boss;

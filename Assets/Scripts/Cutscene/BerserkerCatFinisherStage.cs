@@ -1,4 +1,5 @@
 using BossFight.Boss;
+using BossFight.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -17,6 +18,8 @@ namespace BossFight.Cutscene
         [SerializeField] BerserkerCatFinisher finisher;
         [Tooltip("場景的主光（太陽）")]
         [SerializeField] Light sun;
+        [Tooltip("場景的遠處閃電（熔岩山頂場景）：墜月期間照常打、亮度變低（使用者決定）；留空 = 沒有")]
+        [SerializeField] StormLightning lightning;
 
         [Header("暗（視覺）")]
         [SerializeField] Color darkSunColor = new Color(0.55f, 0.12f, 0.12f);
@@ -107,10 +110,16 @@ namespace BossFight.Cutscene
         {
             switch (cue)
             {
-                case BerserkerCatFinisherCue.MoonRise: FadeTo(1f, seconds); break;
+                case BerserkerCatFinisherCue.MoonRise:
+                    FadeTo(1f, seconds);
+                    if (lightning != null) lightning.SetDimmed(true);
+                    break;
                 case BerserkerCatFinisherCue.Strike: flash = 1f; break;
                 case BerserkerCatFinisherCue.Exhausted:
-                case BerserkerCatFinisherCue.Aborted: FadeTo(0f, restoreTime); break;
+                case BerserkerCatFinisherCue.Aborted:
+                    FadeTo(0f, restoreTime);
+                    if (lightning != null) lightning.SetDimmed(false);
+                    break;
             }
         }
 

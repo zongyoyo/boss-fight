@@ -256,6 +256,25 @@ namespace BossFight.Player
             SetHealth(Current + amount);
         }
 
+        /// <summary>
+        /// 場地造成的傷害（掉進虛空）：不經過格擋、翻滾無敵與受擊後無敵，不推開、不播受擊回饋、不累積骨頭；
+        /// F2／強制無敵照樣擋住（Debug 方便）。扣到 0 就倒下。回傳實際扣掉的血量。
+        /// </summary>
+        public float TakeEnvironmentDamage(float amount)
+        {
+            if (IsDead || amount <= 0f || ForcedInvulnerable) return 0f;
+            float lost = -SetHealth(Current - amount);
+            if (IsDead) OnDied?.Invoke();
+            return lost;
+        }
+
+        /// <summary>給一段受擊後無敵（掉進虛空傳送回來時用），已經比較長就不縮短。</summary>
+        public void GrantInvulnerability(float seconds)
+        {
+            if (seconds <= 0f) return;
+            hitInvulnerableUntil = Mathf.Max(hitInvulnerableUntil, Time.time + seconds);
+        }
+
         // 刀打中有效果才算（Boss 無敵時是 Evaded）；處決那一刀只算處決的量
         void HandleAttackHit(HitReport report)
         {
