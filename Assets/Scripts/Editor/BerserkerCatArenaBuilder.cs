@@ -15,7 +15,7 @@ namespace BossFight.EditorTools
     /// 2. 拿掉序章專屬的物件：教學、菊花與小樹精、大樹守衛的戰鬥與 UI、序章演出、序章結局、Debug 工具、菊花的土包與守衛重複挑戰的出生點，
     ///    以及序章的輸入鎖仲裁（`Prologue` 物件；T36 起由 BattleManager 自己上鎖，跟 BossArena 一樣）。
     ///    保留佈景（Level：地面、森林、草叢、遠山、隱形牆）、天色與後處理、主光、鏡頭、PlayerSpawner、GameOptions、AudioManager、SceneFlow。
-    /// 3. Boss 定義 `Progression/Bosses/BerserkerCat.asset`（id berserker_cat、developerOnly：傳送門只在開發者模式列出；首通獎勵 T46 起寫在資產裡：技能點 ×3），加進 GameDatabase.bosses。
+    /// 3. Boss 定義 `Progression/Bosses/BerserkerCat.asset`（id berserker_cat；首通獎勵 T46 起寫在資產裡：技能點 ×3；Dec 4 起擊敗 OIIA 貓才解鎖、上鎖時只是變灰），加進 GameDatabase.bosses 排在 OIIA 貓後面。
     /// 4. 接著重建這個場景的戰鬥（BerserkerCatBuilder.BuildInScene，T36：狂戰貓、BattleManager、戰鬥 UI、BossArena 版 ESC 選單、開發者工具）、存檔，
     ///    把場景排進 Build Settings（Title、Hub、BossArena、Prologue 之後）。之後各任務在這個場景加的物件也由 BuildInScene 接著建。
     /// 5. 最後把序章的佈景換成熔岩山頂（BerserkerCatSceneryBuilder：黑紅色山頂、熔岩裂痕、懸崖沒有空氣牆、雷雨、掉進虛空）。
@@ -26,6 +26,7 @@ namespace BossFight.EditorTools
         public const string ScenePath = "Assets/Scenes/BerserkerCatArena.unity";
         public const string SceneName = "BerserkerCatArena";
         public const string DefinitionPath = "Assets/ScriptableObjects/Progression/Bosses/BerserkerCat.asset";
+        const string OiiaDefinitionPath = "Assets/ScriptableObjects/Progression/Bosses/OiiaCat.asset";
         const string DatabasePath = "Assets/ScriptableObjects/Progression/GameDatabase.asset";
 
         // 序章專屬、狂戰貓場景用不到的根物件
@@ -130,7 +131,9 @@ namespace BossFight.EditorTools
                 definition.displayName = "狂戰貓";
                 definition.portalDescription = "扛著一把缺口重刃刀的獨耳老貓。刀在哪裡，下一招就從哪裡來。";
                 definition.showInPortal = true;
-                definition.developerOnly = true; // 使用者決定：在前景試玩過之前只在開發者模式列出（T46 維持）；首通獎勵在資產調
+                // 使用者決定（Dec 4）：一般玩家也列出，擊敗 OIIA 貓才解鎖，上鎖時只是變灰（沒有鎖鏈）；首通獎勵在資產調
+                definition.unlockBoss = AssetDatabase.LoadAssetAtPath<BossDefinition>(OiiaDefinitionPath);
+                definition.portalLockChains = false;
                 AssetDatabase.CreateAsset(definition, DefinitionPath);
             }
             definition.sceneName = SceneName;
@@ -140,7 +143,10 @@ namespace BossFight.EditorTools
             if (database == null) database = ProgressionBuilder.EnsureAssets();
             if (!database.bosses.Contains(definition))
             {
-                database.bosses.Add(definition);
+                // 清單順序：OIIA 貓 → 狂戰貓 → 大樹守衛（使用者決定）
+                int oiia = database.bosses.FindIndex(b => b != null && AssetDatabase.GetAssetPath(b) == OiiaDefinitionPath);
+                if (oiia >= 0) database.bosses.Insert(oiia + 1, definition);
+                else database.bosses.Add(definition);
                 EditorUtility.SetDirty(database);
             }
             return definition;

@@ -219,7 +219,7 @@ ScriptableObject 的「類別」寫在 `Scripts/` 對應的系統資料夾，「
   - 開場劇情：存檔沒看過（`storyIntroSeen`）時，HubManager 在 Start 後 `HubStoryData.introDelay` 秒（期間已鎖輸入）呼叫 `VillageChief.BeginIntro`，再照一般站點打開村長；村長直線走到玩家面前（不避障，穿過東西），走的路上 `Interactable.ReadyToTalk` 是 false：HubManager 先不切站點鏡頭、自由視角擺到玩家背後看著村長、玩家站著面向他。走到後村長的站位點剛好在玩家腳下，他的站點鏡頭（子物件）就是雙人鏡頭；講完開場對白（關掉時才記看過）開放第一個任務，村長走回原位（路上也能找他講話，講話時停下）。從營火旁的 Start 出生時，村長會站在營火的圓木旁邊，身體跟圓木有一點重疊（佔位，之後要的話調走過來的方向）。
   - 對話框（DialogueUI，HubUIBuilder 建在畫面下方，大小、位置、逐字速度在 HubUIData 的「村長的對話框」）：前進讀 UI/Click、UI/Submit（Enter、手把 A）與 Player/Interact（E、手把 Y），字還在跑時先顯示全文；對話開始那一幀的按鍵不算。返回讀 UI/Cancel。
   - 背景驗收：刪掉 `save.json` 後進 Hub 的 Play 模式看開場；E、Enter 用 `InputSystem.QueueStateEvent` 模擬（`Teleport` 到村長或傳送門的 `StandPoint` 再按 E），傳送門確認框的「出發」用 `onClick.Invoke`，Boss 用 `BossHealth.DebugSetHealth(0)`（F6 的做法）、`BattleManager.Retry`／`ReturnToHub` 用反射。Input System 的 `editorInputBehaviorInPlayMode` 是 PointersAndKeyboardsRespectGameViewFocus：Game 視窗失去焦點後（換過幾次場景之後發生過）模擬的鍵盤事件就不再觸發任何 Action（`Keyboard.current` 的狀態有變），這時改用反射呼叫（例如 PauseMenuUI 的 `Open`／`Close`）。
-- 狂戰貓（T35–T46）還沒在前景玩過，全部只用背景腳本驗收：手感、預兆看不看得懂、鏡頭與聲音要照 `docs/playtest-checklist-berserker-cat.md` 在前景確認。模型、程序化姿勢、所有音效都是佔位；月光區的紅色微塵、全樂團重拍、Boss 躍上刀月的剪影沒做。傳送門只在開發者模式列出（使用者決定：前景試玩過再定解鎖條件）。T46 的模擬打鬥（熟練腳本）通關約 3:20–3:50，比目標 5:00–6:00 短，處決占 Boss 血量約 2/3；血量 2400 與失衡值先不改，等前景試玩。狂嵐旋斬一圈打中後下一圈仍落在受擊後無敵裡（使用者決定維持）。連段 10–12 照權重很少出現（第二階段每 120–800 次連段一次）。
+- 狂戰貓（T35–T46）還沒在前景玩過，全部只用背景腳本驗收：手感、預兆看不看得懂、鏡頭與聲音要照 `docs/playtest-checklist-berserker-cat.md` 在前景確認。模型、程序化姿勢、所有音效都是佔位；月光區的紅色微塵、全樂團重拍、Boss 躍上刀月的剪影沒做。傳送門 Dec 4 起照常列出，擊敗 OIIA 貓才解鎖（見下方「入口」）。T46 的模擬打鬥（熟練腳本）通關約 3:20–3:50，比目標 5:00–6:00 短，處決占 Boss 血量約 2/3；血量 2400 與失衡值先不改，等前景試玩。狂嵐旋斬一圈打中後下一圈仍落在受擊後無敵裡（使用者決定維持）。連段 10–12 照權重很少出現（第二階段每 120–800 次連段一次）。
 - 測試木樁 `TrainingDummy` 已經在 T3 從場景移除（程式與 `TrainingDummyData.asset` 還在 `Scripts/Debug`、`ScriptableObjects/Debug`）。要練格擋或盾反時用 Tools > Debug > Build Training Dummy 重建，它會自己加進 PlayerSpawner 的鎖定清單；正式 build 前要刪掉物件，否則會變成 Missing Script。
 
 ## 戰鬥預兆與互動回饋（T26 驗收補充，Oct 27）
@@ -361,7 +361,8 @@ ScriptableObject 的「類別」寫在 `Scripts/` 對應的系統資料夾，「
 - 企劃書的「已確認事項」是使用者確認過的決定（單位 1 身位 = 0.9 m、基準傷害 12、血量 2400、狂戰貓用企劃書自己的失衡規則、只有上斬開放畫面停頓、霸體刪除、墜月 25% 鎖血並從第二階段重試、鈴鐺 3D 音效、命名）；實作照那一份，數值換算成公尺寫進 SO。
 - 場景（T35，使用者決定：場地先沿用序章，之後再換；Dec 3 換成熔岩山頂，見下方「熔岩山頂場景」）：`BerserkerCatArenaBuilder`（Tools > Berserker Cat > Build Arena）每次都把 `Prologue.unity` 整份複製過來（已存在時覆寫內容、保留 .meta），再拿掉序章專屬的物件（教學、菊花、小樹精、守衛戰鬥與 UI、序章演出、Debug 工具、菊花的土包、重複挑戰出生點），連序章的輸入鎖仲裁（`Prologue` 物件）也拿掉（T36 起由 BattleManager 自己上鎖，跟 BossArena 一樣），接著跑 `BerserkerCatBuilder.BuildInScene`（T36），最後 `BerserkerCatSceneryBuilder.Build` 把序章的佈景換成熔岩山頂。序章的鏡頭、主光、出生點這類共用物件改了要重跑 Build Arena；之後各任務在這個場景加的物件也要由 Builder 建，加在 `BuildInScene` 裡（Build Arena 結尾會跑）。開始前目前的場景要先存檔（不跳對話框）。
 - 玩法的場地半徑照舊是 `Arena.asset` 的 16.2 m（Boss、墜月的刀月與取樣）；Dec 3 起四周沒有隱形牆，山頂邊緣約 16.8–18 m，外面是懸崖。玩家從南側 (0, −15) 的 `Spawns/Start` 出生。
-- 入口：`Progression/Bosses/BerserkerCat.asset`（id `berserker_cat`）在 GameDatabase.bosses 最後；`BossDefinition.developerOnly`（T35）的 Boss 只在開發者模式開著時列進傳送門清單（Portal 接 GameOptions，HubBuilder 會接；只重接傳送門用 Tools > Hub > Wire Portal），沒有 Debug 程式的正式 build 一律不列。T46 起首通獎勵技能點 ×3；解鎖條件仍是開發者模式（使用者決定：在前景試玩過再開放）。
+- 入口：`Progression/Bosses/BerserkerCat.asset`（id `berserker_cat`）；`BossDefinition.developerOnly`（T35）的 Boss 只在開發者模式開著時列進傳送門清單（Portal 接 GameOptions，HubBuilder 會接；只重接傳送門用 Tools > Hub > Wire Portal），沒有 Debug 程式的正式 build 一律不列。T46 起首通獎勵技能點 ×3。
+  Dec 4 起（使用者決定）：傳送門清單的順序是 OIIA 貓 → 狂戰貓 → 大樹守衛（GameDatabase.bosses 的順序；Build Arena 新建定義時插在 OIIA 貓後面），狂戰貓不再是 developerOnly，一開始是灰色、不能選，擊敗 OIIA 貓後就能選。解鎖條件是 `BossDefinition.unlockBoss`（擊敗過那隻 Boss，跟 `unlockQuest` 都設時兩個都要達成）；`portalLockChains` 關掉的列上鎖時只是變灰（底色乘 `HubUIData.lockedRowTint`、名稱 `lockedRowTextColor`），沒有鎖與鎖鏈、解鎖時也不播碎裂演出（大樹守衛照 T34 有鎖鏈）。開發者模式不會跳過這個鎖。清單固定三列，傳送門面板 T34 的 560 高放不下說明，HubUIBuilder 改成 760×640。
 - 背景驗收（T35）：開發者模式用 `GameOptions.SetDeveloperMode` 切換後呼叫 `Portal.Opened(null)` 看 `entries`；出發是 `Portal.Depart(BerserkerCat.asset)`；牆用從中心往 8 個方向的射線（約 16.2 m 打到 `Wall_*`）；移動是 `InputSystem.QueueStateEvent` 按住 W；ESC 選單用反射呼叫 PauseMenuUI 的 `Open`、`titleButton.onClick`、`Confirm`。測前備份存檔資料夾的 `save*.json`，測完還原。
 - 佔位模型與戰鬥流程（T36，選項是計畫確認過的預設）：
   - `Editor/BerserkerCatBuilder`（Tools > Berserker Cat > Build Boss；目前不是狂戰貓場景時先存好再打開它）建 `Assets/Prefabs/BerserkerCat.prefab`（每次覆寫，材質 `Models/BerserkerCat/Materials` 只在不存在時建立）：站立約 3.1 m 的膠囊貓，深灰毛、胸口白毛、右眼刀疤、左耳缺角（兩片錯開的菱形）、左肩肩甲、腰布、粗長尾巴（7 節關節蒙皮的一條連續網格 `Models/BerserkerCat/Meshes/Tail.asset`，炸毛是 blend shape「Puff」）；重刃刀約 3.4 m（刀背是另一塊較厚的方塊、刃口三個缺口、纏布刀柄、柄尾金色鈴鐺）。元件照 OIIA：實心碰撞、Hurtbox、BossHealth、BossController（還沒有招式，Boss 只會轉向玩家）、BossStagger、ExecutionTarget、LockOnTarget、BossTelegraphFlash、BossHitFeedback、BossDamageFeedback、BossStunVisual（不放星星）。BossImpactFeedback 等有招式（T39）再接。
@@ -502,7 +503,7 @@ ScriptableObject 的「類別」寫在 `Scripts/` 對應的系統資料夾，「
   - 玩家被擠出場地（T43 發現、T46 修）：Boss 的實心碰撞把靠牆的玩家壓住時，CharacterController 去穿透會把人從約 1 m 厚的隱形牆擠出去（重現：玩家在半徑 15.6、Boss 中心擺到 15.45 → 玩家到 17.2 m）。`ArenaData.bossWallClearance`（預設 0，OIIA 貓與大樹守衛照舊）加在身體半徑外面，`BossController.ClampToArena(pos)`（一個參數的版本，只用在 Boss 本體的位置）與 `WallMargin` 都扣它；狂戰貓的 `Boss/BerserkerCat/Arena.asset` 是 1（≥ 玩家身寬 0.9），Boss 中心最多到 14.45 m。飛撲壓制與月巡撲擊的路線終點也改用 `WallMargin`。兩個參數的 `ClampToArena(pos, margin)`（落點圈、刀插點這類「點」）不變。驗收：Boss 直接擺到上限壓在靠牆的玩家身上，一圈 144 個位置最遠 15.98 m（牆 16.2）；每招在場邊強制出一次，玩家都在 15.8 m 以內。玩家那邊沒有另外加「出了場地就拉回來」的保險。
   - 貓爪連擊三下都打得到（使用者決定）：`DamageInfo.ignoreHitInvulnerability`（`WithIgnoreHitInvulnerability`）讓那一下不理受擊後的 0.5 秒無敵（翻滾無敵、F2、強制無敵照常）；`BerserkerCatClawComboData.followUpsIgnoreHitInvulnerability`（`ClawCombo.asset` 開著，F12 招式頁可關）只套在第 2、3 下。狂嵐旋斬維持現狀（三圈加收尾全中是 48），收尾命中擊飛照上斬改理毛或收刀（使用者確認）。
   - 簡單模式的狂戰貓：通用修正照舊（翻滾無敵 +0.1、盾反 +0.05、失衡 ×1.15、衰減 ×0.85、每招開頭的預兆 +0.15），`DifficultyModifiers` 另加 `moonfallCountdownBonus`（墜月鈴聲倒數，加在「跑得到影子」拉長之後）與 `moonlightExposureBonus`（月巡被照到幾秒才撲），`Difficulty.asset` 的簡單都是 0.5、困難 0。
-  - 傳送門入口（使用者決定）：`BerserkerCat.asset` 維持 developerOnly（在前景試玩過再開放），首通獎勵技能點 ×3（跟 OIIA 貓一樣，沒有新裝備）。
+  - 傳送門入口（使用者決定）：`BerserkerCat.asset` 維持 developerOnly（在前景試玩過再開放；Dec 4 改成擊敗 OIIA 貓解鎖，見上方「入口」），首通獎勵技能點 ×3（跟 OIIA 貓一樣，沒有新裝備）。
   - F12 每場紀錄：`IBattleDebugTarget` 加 `DebugHasBerserk`（狂戰貓、序章 false）與 `DebugTargetTime`（`BattleSettings.balanceTargetTime`：OIIA 貓「4:00–5:00」、狂戰貓「5:00–6:00」，使用者定的目標）；`[Balance]` 那一行與「計時」頁用 `DebugUltimateName`（墜月）、沒有狂暴就不列；從第二階段重試的那場也會記（標「從第二階段重試」）。
   - 連段 10–12：權重照企劃書不改（使用者決定）。用 `Stances.asset` 的權重與選擇器的規則做蒙地卡羅（`第二階段、上斬被擋`），每次連段出現的機率約：10 = 0.7–0.9%、11 = 0.13–0.19%、12 = 0.14–0.21%（近、中距離），也就是第二階段每 120–150 次連段一次 10、每 500–800 次一次 11／12；一場的第二階段約 30–40 次連段，所以自然打鬥很少看得到。背景驗收是在執行期的權重表複本上每次換架式時只留下一個候選，讓選擇器自己走完三條連段（11 在第 6 招達上限後照規則拔刀 → 收刀）。
   - 試玩清單：`docs/playtest-checklist-berserker-cat.md`（格式照 `docs/playtest-checklist.md`），第 6 節是背景模擬的數據。
@@ -561,7 +562,7 @@ ScriptableObject 的「類別」寫在 `Scripts/` 對應的系統資料夾，「
 
 ## 任務驗收
 
-T0–T16 在 `BossArena` 場景進 Play 模式驗收；T17 起從 `Hub` 場景進 Play（要進 BossArena 時走傳送門）；T35 起的狂戰貓可以直接在 `BerserkerCatArena` 按 Play，或開發者模式下從傳送門進去。
+T0–T16 在 `BossArena` 場景進 Play 模式驗收；T17 起從 `Hub` 場景進 Play（要進 BossArena 時走傳送門）；T35 起的狂戰貓可以直接在 `BerserkerCatArena` 按 Play，或從傳送門進去（Dec 4 起擊敗 OIIA 貓才能選）。
 
 | # | 任務 | 驗收方式 |
 | --- | --- | --- |
@@ -615,6 +616,7 @@ T0–T16 在 `BossArena` 場景進 Play 模式驗收；T17 起從 `Hub` 場景�
 | 回饋 1 | 狂戰貓：第一次試玩回饋 | 在 `BerserkerCatArena`：開發者模式設定頁有「狂戰貓鈴聲音效（測試）」，預設關時刀柄鈴鐺不響、勾了才響；格擋與盾反是高頻的刀碰撞聲，盾前出現面向攻擊來源的雙圓（藍／金）稍微放大後淡出；砍狂戰貓輕 +3、重 +15，懲罰窗口內輕 +8、重 +30；揮刀判定結束後、翻滾無敵後、啃骨頭、中硬直、起身時按舉盾立刻舉盾，空中也能舉盾，揮刀前搖、擊飛、倒地躺著、被壓制不行；狂戰貓前搖 × 1.1、傷害 × 1.2、範圍 × 1.5（擲刃、回旋擲刃、墜月除外）；回旋擲刃被格擋時刀落地、Boss 進丟出，被盾反時刀飛回打中 Boss（24）並硬直 1 秒；OIIA 貓、序章、休息區照舊（但格擋回饋與舉盾規則一起變） |
 | 回饋 2 | 狂戰貓：第二次試玩回饋 | 在 `BerserkerCatArena` 用 F3 指定墜月：三裂掀起的是不規則的岩石（約 3.49 m 高，Dec 3 起改回 4.65 m；三塊形狀不同），地上的影子與冷藍描邊跟著岩石的形狀，影子裡照樣躲得過墜月、影子外照樣被劈死；月巡約 5.2 秒；跳斬派生照舊；OIIA 貓、序章、休息區照舊 |
 | 場景 | 狂戰貓：熔岩山頂（Dec 3） | Build Arena（或 Build Scenery）後在 `BerserkerCatArena` 按 Play：黑紅色的山頂、發光脈動的熔岩裂痕、四周是懸崖與雲海、邊上一叢叢的玄武岩柱、遠處的山（幾座山頂發紅光）；下雨、有雨聲，每 6–15 秒遠處天空劈一道閃電、場地閃一下、之後打雷；南側的岩台伸到 21 m；F3 指定墜月：升月時場地比以前更暗、地上與懸崖的熔岩痕跡熄掉、火星停噴，岩板約 4.65 m 高，劈下時三塊岩板炸碎（火光、火花、黑煙、碎石飛散落地），力竭後熔岩亮回來；走出邊緣掉下去：鏡頭移到懸崖上方停住、往下看著玩家消失，1.2 秒後扣 25% 最大血量，黑幕後出現在離邊緣 3 m 的地方、面向中心、1 秒無敵；血不夠就摔死，鏡頭停在懸崖上方、出現戰敗畫面；掉下去時 Boss 照常行動；墜月期間閃電變暗，力竭後恢復；OIIA 貓、序章、休息區照舊 |
+| 入口 | 狂戰貓：傳送門解鎖（Dec 4） | 在 `Hub` 打開傳送門：清單依序是 OIIA 貓、狂戰貓、大樹守衛（不用開發者模式）；沒擊敗過 OIIA 貓時狂戰貓那一列是灰色、名稱也是灰的、沒有鎖與鎖鏈、選不到；擊敗 OIIA 貓後再打開，狂戰貓變成一般的列、可以出發；大樹守衛照 T34（血紅、鎖鏈、完成任務後碎裂）；說明文字在第三列下面、不重疊 |
 
 
 ## Skill 使用規則

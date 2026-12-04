@@ -17,8 +17,10 @@ MonoBehaviour:
   sceneName: BerserkerCatArena
   portalDescription: "\u625B\u8457\u4E00\u628A\u7F3A\u53E3\u91CD\u5203\u5200\u7684\u7368\u8033\u8001\u8C93\u3002\u5200\u5728\u54EA\u88E1\uFF0C\u4E0B\u4E00\u62DB\u5C31\u5F9E\u54EA\u88E1\u4F86\u3002"
   showInPortal: 1
-  developerOnly: 1
+  developerOnly: 0
   unlockQuest: {fileID: 0}
+  unlockBoss: {fileID: 11400000, guid: c89acea2899c0314ab6a183ce6e68ef0, type: 2}
+  portalLockChains: 0
   portalRowColor: {r: 0, g: 0, b: 0, a: 0}
   portalArrival: 
   firstClearRewards:

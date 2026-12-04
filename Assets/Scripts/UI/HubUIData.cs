@@ -190,6 +190,8 @@ namespace BossFight.UI
         [Range(0f, 1f)] public float customRowHighlightBlend = 0.3f;
         [Tooltip("上鎖的列：底色乘上這個顏色（不能選）")]
         public Color lockedRowTint = new Color(0.6f, 0.6f, 0.6f, 1f);
+        [Tooltip("沒有鎖鏈的上鎖列（BossDefinition.portalLockChains 關）的名稱顏色")]
+        public Color lockedRowTextColor = new Color(0.55f, 0.55f, 0.55f, 1f);
 
         [Header("傳送門解鎖（T34）")]
         [Tooltip("鎖與鎖鏈的顏色")]

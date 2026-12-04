@@ -15,6 +15,7 @@ namespace BossFight.UI
     /// 返回讀 UI/Cancel（Esc、手把 B）：確認框開著時回到清單，否則呼叫 HubManager.CloseStation。面板下方的返回提示依 InputHintDevice 換鍵鼠或手把的字。
     /// T34：列的底色照 BossDefinition.portalRowColor（alpha 0 = 樣板的顏色）；上鎖的列（BossEntry.locked）不能選，列上的 PortalLockUI 顯示鎖與鎖鏈；
     /// BossEntry.playUnlock 的列在面板出現後播解鎖演出，播完才變成可以選（並選到它）。
+    /// Dec 4：沒有鎖鏈的上鎖列（BossDefinition.portalLockChains 關，狂戰貓）不顯示 PortalLockUI，底色變灰、名稱換成 HubUIData.lockedRowTextColor。
     /// 由 HubUIBuilder 建立與接線。
     /// </summary>
     [DisallowMultipleComponent]
@@ -49,6 +50,7 @@ namespace BossFight.UI
         readonly List<BossDefinition> rowBosses = new List<BossDefinition>();
         readonly List<int> pendingUnlocks = new List<int>();
         ColorBlock templateColors;
+        Color templateTextColor;
         InputAction cancelAction;
         BossDefinition chosen, described;
         bool visible, confirming, departing;
@@ -60,6 +62,8 @@ namespace BossFight.UI
             if (actions != null) cancelAction = actions.FindAction("UI/Cancel", false);
             rowTemplate.gameObject.SetActive(false);
             templateColors = rowTemplate.colors;
+            var templateText = rowTemplate.GetComponentInChildren<Text>(true);
+            templateTextColor = templateText != null ? templateText.color : Color.white;
             confirmYesButton.onClick.AddListener(Depart);
             confirmNoButton.onClick.AddListener(HideConfirm);
             SetVisible(false);
@@ -184,11 +188,15 @@ namespace BossFight.UI
                 ApplyRowColors(rows[i], boss, entries[i].locked || entries[i].playUnlock);
                 rows[i].interactable = !entries[i].locked && !entries[i].playUnlock;
                 var lockUi = LockOf(rows[i]);
-                if (lockUi != null) lockUi.SetLocked(entries[i].locked || entries[i].playUnlock);
+                if (lockUi != null) lockUi.SetLocked(entries[i].playUnlock || (entries[i].locked && boss.portalLockChains));
                 if (entries[i].playUnlock) pendingUnlocks.Add(i);
-                rows[i].GetComponentInChildren<Text>(true).text = entries[i].defeated && data != null
+                var label = rows[i].GetComponentInChildren<Text>(true);
+                label.text = entries[i].defeated && data != null
                     ? string.Format(data.defeatedBossFormat, boss.displayName)
                     : boss.displayName;
+                // 沒有鎖鏈的上鎖列：名稱也變灰（有鎖鏈的照 T34，名稱被鎖蓋住）
+                bool grayLocked = entries[i].locked && !boss.portalLockChains && data != null;
+                label.color = grayLocked ? data.lockedRowTextColor : templateTextColor;
             }
         }
 

@@ -101,6 +101,9 @@ namespace BossFight.EditorTools
                         continue;
                     }
                     if (string.IsNullOrWhiteSpace(boss.sceneName)) Error($"Boss「{boss.name}」沒有場景名稱。", boss);
+                    if (boss.unlockBoss == boss) Error($"Boss「{boss.name}」的解鎖 Boss 是它自己。", boss);
+                    else if (boss.unlockBoss != null && !database.bosses.Contains(boss.unlockBoss))
+                        Error($"Boss「{boss.name}」的解鎖 Boss「{boss.unlockBoss.name}」不在 GameDatabase.bosses 裡。", boss);
                     ValidateRewards(database, boss.firstClearRewards, $"Boss「{boss.name}」的首通獎勵", boss, Error);
                 }
             }

@@ -154,6 +154,7 @@ MonoBehaviour:
   departNo: "\u53D6\u6D88"
   customRowHighlightBlend: 0.3
   lockedRowTint: {r: 0.6, g: 0.6, b: 0.6, a: 1}
+  lockedRowTextColor: {r: 0.55, g: 0.55, b: 0.55, a: 1}
   lockColor: {r: 1, g: 0.8, b: 0.25, a: 1}
   chainColor: {r: 0.9, g: 0.68, b: 0.18, a: 1}
   lockSize: {x: 56, y: 66}

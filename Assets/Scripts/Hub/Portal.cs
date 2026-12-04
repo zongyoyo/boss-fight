@@ -14,6 +14,7 @@ namespace BossFight.Hub
     /// T34：BossDefinition.unlockQuest 還沒完成的那一列上鎖（不能出發）；解鎖後第一次打開時那一列帶 playUnlock（介面播鎖鏈碎裂），
     /// 同時就記進存檔（ProfileStore.MarkPortalUnlockSeen），中途關掉也只播這一次。出發時把 BossDefinition.portalArrival 交給 SceneFlow 當出生點。
     /// T35：BossDefinition.developerOnly 的那一列只在開發者模式開著（GameOptions）時列出。
+    /// Dec 4：解鎖條件也可以是擊敗某隻 Boss（BossDefinition.unlockBoss，狂戰貓 ← OIIA 貓）；沒有鎖鏈的（portalLockChains 關）上鎖時只是變灰。
     /// </summary>
     public class Portal : Interactable
     {

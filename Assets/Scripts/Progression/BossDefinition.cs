@@ -11,6 +11,7 @@ namespace BossFight.Progression
     /// T34：unlockQuest 完成前傳送門清單上鎖（第一次看到解鎖時播鎖鏈碎裂，ProfileStore 記看過）；portalRowColor 是清單那一列的底色；
     /// portalArrival 是出發時的出生點 id（大樹守衛：序章看到它就跳過教學、直接播登場演出開戰，結局不寫序章）。
     /// T35：developerOnly 的 Boss 只在開發者模式開著時列進傳送門清單（Portal 判斷）。
+    /// Dec 4（使用者決定）：unlockBoss 擊敗過才解鎖（狂戰貓：擊敗 OIIA 貓）；portalLockChains 關掉時上鎖的列只是變灰、沒有鎖與鎖鏈，解鎖也不播碎裂演出。
     /// </summary>
     [CreateAssetMenu(menuName = "BossFight/Progression/Boss Definition", fileName = "Boss")]
     public class BossDefinition : ScriptableObject
@@ -31,6 +32,10 @@ namespace BossFight.Progression
         [Header("傳送門（T34）")]
         [Tooltip("完成這個任務才解鎖挑戰（空 = 一開始就能挑戰）；解鎖前清單裡這一列上鎖、不能選，完成後第一次打開傳送門播鎖鏈碎裂")]
         public QuestData unlockQuest;
+        [Tooltip("擊敗這隻 Boss 才解鎖挑戰（空 = 不看；跟 unlockQuest 都設時兩個都要達成）")]
+        public BossDefinition unlockBoss;
+        [Tooltip("上鎖時列上顯示鎖與鎖鏈、解鎖後第一次打開播碎裂演出；關掉 = 上鎖時只是變灰，解鎖後直接可以選")]
+        public bool portalLockChains = true;
         [Tooltip("清單裡這一列的底色；alpha 0 = 用 HubUIData 的一般按鈕色")]
         public Color portalRowColor = new Color(0f, 0f, 0f, 0f);
         [Tooltip("從傳送門出發時新場景的出生點 id（PlayerSpawner 的 spawnPoints；空 = 場景預設位置）。序章用它認出「從傳送門來的重複挑戰」")]
@@ -43,10 +48,15 @@ namespace BossFight.Progression
         /// <summary>存檔裡擊敗過沒有。</summary>
         public bool IsDefeated => ProfileStore.HasDefeated(id);
 
-        /// <summary>傳送門可以挑戰了（沒有解鎖任務，或那個任務已完成）。</summary>
-        public bool IsPortalUnlocked => unlockQuest == null || ProfileStore.IsQuestCompleted(unlockQuest.id);
+        /// <summary>有解鎖條件（任務或擊敗 Boss）。</summary>
+        public bool HasPortalUnlockCondition => unlockQuest != null || (unlockBoss != null && unlockBoss != this);
 
-        /// <summary>有解鎖任務、已經解鎖，但還沒在傳送門清單播過解鎖演出（存檔記）。</summary>
-        public bool PortalUnlockPending => unlockQuest != null && IsPortalUnlocked && !ProfileStore.IsPortalUnlockSeen(id);
+        /// <summary>傳送門可以挑戰了（解鎖任務已完成、解鎖 Boss 擊敗過；沒設的條件不看）。</summary>
+        public bool IsPortalUnlocked =>
+            (unlockQuest == null || ProfileStore.IsQuestCompleted(unlockQuest.id))
+            && (unlockBoss == null || unlockBoss == this || unlockBoss.IsDefeated);
+
+        /// <summary>有解鎖條件、有鎖鏈、已經解鎖，但還沒在傳送門清單播過解鎖演出（存檔記）。</summary>
+        public bool PortalUnlockPending => HasPortalUnlockCondition && portalLockChains && IsPortalUnlocked && !ProfileStore.IsPortalUnlockSeen(id);
     }
 }

@@ -32,7 +32,7 @@ namespace BossFight.EditorTools
         const string ShardPath = UiArtDir + "/Ui_Shard.png";
 
         // 版面（Canvas 單位，參考解析度 1920×1080）
-        static readonly Vector2 PanelSize = new Vector2(760f, 560f);
+        static readonly Vector2 PanelSize = new Vector2(760f, 640f); // Dec 4：清單固定三列（OIIA 貓、狂戰貓、大樹守衛），說明放在第三列下面
         static readonly Vector2 PanelPosition = new Vector2(-80f, 0f);
         static readonly Vector2 ButtonSize = new Vector2(440f, 76f);
         static readonly Vector2 TabSize = new Vector2(220f, 64f);
@@ -133,7 +133,7 @@ namespace BossFight.EditorTools
             var list = Rect("PortalList", panel.transform);
             Place(list, new Vector2(0.5f, 0.5f), Vector2.zero, PanelSize);
             var bossRows = Rect("Rows", list, typeof(VerticalLayoutGroup));
-            Place(bossRows, new Vector2(0.5f, 1f), new Vector2(0f, -125f), new Vector2(ButtonSize.x, 250f));
+            Place(bossRows, new Vector2(0.5f, 1f), new Vector2(0f, -125f), new Vector2(ButtonSize.x, 330f));
             var bossLayout = bossRows.GetComponent<VerticalLayoutGroup>();
             bossLayout.spacing = data.bossRowSpacing;
             bossLayout.childAlignment = TextAnchor.UpperCenter;
