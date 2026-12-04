@@ -33,8 +33,14 @@ MonoBehaviour:
   dashSpeed: 7
   approachTimeout: 3
   sidestepGap: 0.9
-  sidestepDistance: 1.35
+  sidestepDistance: 2.7
   sidestepTime: 0.2
+  sidestepStandRatio: 0.5
+  backstepMinPhase: 2
+  backstepChance: 0.3
+  backstepDistance: 2.7
+  backstepTime: 0.25
+  backstepMove: {fileID: 11400000, guid: 16243156b786e0444a599915ffad3f34, type: 2}
   retrieveDistance: 2.7
   retrieveNear: {fileID: 11400000, guid: 48f66faf0ad5a6845a67f1b7ec00f453, type: 2}
   retrieveFar: {fileID: 11400000, guid: 744d16431fb84dd41831fb6789d7af5e, type: 2}

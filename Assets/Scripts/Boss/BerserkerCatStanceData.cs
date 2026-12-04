@@ -138,12 +138,26 @@ namespace BossFight.Boss
         [Min(0.1f)] public float approachTimeout = 3f;
 
         [Header("墊步（Dec 4，使用者決定）")]
-        [Tooltip("玩家幾乎貼近（身體表面到玩家中心小於這個距離，m）時不走路：踱步改成墊步，喘息改成站著等完再墊步（1 身位 = 0.9 m）")]
+        [Tooltip("玩家幾乎貼近（身體表面到玩家中心小於這個距離，m）時不走路：踱步改成墊步，喘息改成站著、墊步、再站著（1 身位 = 0.9 m）")]
         [Min(0f)] public float sidestepGap = 0.9f;
-        [Tooltip("墊一步繞著玩家往左或往右移動的距離 (m)，距離玩家不變（1.5 身位 = 1.35 m）")]
-        [Min(0f)] public float sidestepDistance = 1.35f;
+        [Tooltip("墊一步繞著玩家往左或往右移動的距離 (m，弧長)，距離玩家不變（3 身位 = 2.7 m）")]
+        [Min(0f)] public float sidestepDistance = 2.7f;
         [Tooltip("墊一步的時間（秒，先快後慢）；墊完下一次抽選一定出招（不踱步、不逼近、不收刀）")]
         [Min(0.01f)] public float sidestepTime = 0.2f;
+        [Tooltip("喘息中貼近時，先站著喘息時間的這個比例再墊步，剩下的時間變成墊步之後的後搖（站著面向玩家）；喘息總長不變")]
+        [Range(0f, 1f)] public float sidestepStandRatio = 0.5f;
+
+        [Header("後撤墊步（Dec 4，使用者決定）")]
+        [Tooltip("第幾階段起墊步有機率改成往後墊，墊完直接出後撤劍氣")]
+        [Min(1)] public int backstepMinPhase = 2;
+        [Tooltip("墊步改成往後墊的機率")]
+        [Range(0f, 1f)] public float backstepChance = 0.3f;
+        [Tooltip("往後墊的距離 (m，直線遠離玩家，不出場地；3 身位 = 2.7 m)")]
+        [Min(0f)] public float backstepDistance = 2.7f;
+        [Tooltip("往後墊的時間（秒，先快後慢）")]
+        [Min(0.01f)] public float backstepTime = 0.25f;
+        [Tooltip("往後墊之後出的招（後撤劍氣：拿著刀直接發的瞬刃劍氣）；留空就不會往後墊")]
+        public BerserkerCatMoveData backstepMove;
 
         [Header("取刀")]
         [Tooltip("玩家離刀插點這個距離 (m) 內用拔刃斬，以外用瞬刃劍氣（3 身位 = 2.7 m）")]

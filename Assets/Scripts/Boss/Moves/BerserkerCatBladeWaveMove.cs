@@ -11,6 +11,8 @@ namespace BossFight.Boss.Moves
     /// 地上寬 waveWidth、長 waveLength 的白色長方形從刀往外填滿，填滿那一刻出招。
     /// 出招：拔刀橫揮（WaveFollow），劍氣（月牙）waveTime 秒從刀推進到底，判定是前緣這一幀掃過的方塊（反應中）；地上留一道刀痕 scarTime 秒。
     /// End／Interrupt 一定解除隱藏、無敵與碰撞。
+    /// 後撤劍氣（Dec 4，資料的 fromHand）：第二階段墊步改成往後墊之後由選擇器直接出。手上拿著刀、不消失也不找場上的刀：
+    /// 預兆一開始就朝玩家當下的位置鎖定方向、擺握柄姿勢，劍氣從自己身前（身體表面）往外，其餘照瞬刃劍氣。
     /// </summary>
     [DisallowMultipleComponent]
     public class BerserkerCatBladeWaveMove : BerserkerCatMove
@@ -43,8 +45,8 @@ namespace BossFight.Boss.Moves
         [Min(0.01f)] [SerializeField] float emberInterval = 0.03f;
 
         BerserkerCatBladeWaveData Wave => Data as BerserkerCatBladeWaveData;
-        float VanishTime => Windup(Wave.vanishTime);
-        public override float TelegraphTime => SplitTelegraph(Wave.vanishTime);
+        float VanishTime => Wave.fromHand ? 0f : Windup(Wave.vanishTime);
+        public override float TelegraphTime => Wave.fromHand ? base.TelegraphTime : SplitTelegraph(Wave.vanishTime);
 
         GroundTelegraph area, scar;
         Renderer waveFx;
@@ -113,6 +115,11 @@ namespace BossFight.Boss.Moves
             timer = 0f;
             appeared = hitOpen = waving = false;
             front = 0f;
+            if (Wave.fromHand)
+            {
+                AppearInHand();
+                return;
+            }
             swordPoint = SwordPointOr(Boss.transform.position + Flat(Boss.transform.forward).normalized);
             if (afterimage != null) afterimage.Capture();
             if (Bell != null) Bell.Ring(Boss.transform.position + Vector3.up * 1.5f);
@@ -226,6 +233,25 @@ namespace BossFight.Boss.Moves
             if (FieldSword != null && FieldSword.OnField) FieldSword.Hide();
             Poser.SetSwordHeld(true);
             Poser.SetMovePoseImmediate(BerserkerCatMovePose.WaveGrip);
+            if (area != null)
+            {
+                area.ShowRect(swordPoint, dir, Wave.waveLength, Wave.waveWidth, Data.canBlock);
+                area.SetFill(0f);
+            }
+        }
+
+        // 後撤劍氣：拿著刀原地朝玩家鎖定方向，劍氣從身體表面往外
+        void AppearInHand()
+        {
+            appeared = true;
+            var target = Boss.Target;
+            Vector3 to = target != null ? Flat(target.position - Boss.transform.position) : Vector3.zero;
+            dir = to.sqrMagnitude > 1e-4f ? to.normalized : Flat(Boss.transform.forward).normalized;
+            Boss.transform.rotation = Quaternion.LookRotation(dir);
+            swordPoint = OnGround(Boss.transform.position + dir * Boss.BodyRadius);
+            if (Bell != null) Bell.Ring(Boss.transform.position + Vector3.up * 1.5f);
+            Poser.SetMovePose(BerserkerCatMovePose.WaveGrip);
+            TimedFx.Spawn(glowPrefab, swordPoint + Vector3.up * 0.03f, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), glowColor, glowSize);
             if (area != null)
             {
                 area.ShowRect(swordPoint, dir, Wave.waveLength, Wave.waveWidth, Data.canBlock);

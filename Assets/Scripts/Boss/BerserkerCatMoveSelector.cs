@@ -63,8 +63,10 @@ namespace BossFight.Boss
             Taunting,
             /// <summary>轉太多圈頭暈搖晃（狂嵐旋斬沒派生，T43）：懲罰窗口，結束回到無。</summary>
             Dizzy,
-            /// <summary>墊步（Dec 4）：玩家幾乎貼近時取代踱步，繞玩家往左或往右快速墊一步，墊完一定出招。</summary>
+            /// <summary>墊步（Dec 4）：玩家幾乎貼近時取代踱步，繞玩家往左或往右快速墊一步（第二階段有機率往後墊），墊完一定出招。</summary>
             Sidestepping,
+            /// <summary>墊步之後的後搖（喘息剩下的時間，站著面向玩家）。</summary>
+            SidestepPause,
         }
 
         /// <summary>這次抽選的一個候選（Debug 面板顯示）。</summary>
@@ -150,8 +152,9 @@ namespace BossFight.Boss
         bool followUpRequired; // 上一招是 mustFollowUp（架刀）：這個架式裡出下一招之前不收刀／不派生（Dec 4）
         bool attackRequired; // 剛墊完步：下一次抽選只出招（Dec 4）
         bool standing; // 喘息中玩家幾乎貼近：站著不走（Dec 4）
-        Vector3 sidestepCenter, sidestepFrom;
-        float sidestepRadius, sidestepFromAngle, sidestepAngle;
+        Vector3 sidestepCenter, sidestepFrom, backstepTo;
+        float sidestepRadius, sidestepFromAngle, sidestepAngle, sidestepPause;
+        bool backstepping, backstepPending; // 這次是往後墊；墊完（含後搖）直接出後撤劍氣
         float pendingBonusWeight, activeBonusWeight;
         string pendingBonusReason, activeBonusReason;
 
@@ -246,7 +249,7 @@ namespace BossFight.Boss
                     if (gap < data.sidestepGap)
                     {
                         // 玩家幾乎貼近：不再走路，直接墊步
-                        StartSidestep("踱步改墊步");
+                        StartSidestep("踱步改墊步", 0f);
                         return false;
                     }
                     Strafe(dt);
@@ -254,21 +257,36 @@ namespace BossFight.Boss
                     SetActivity(Activity.Choosing, 0f);
                     break;
                 case Activity.Breather:
-                    // 喘息照常等完；玩家幾乎貼近時站著不走（使用者決定），等完再墊步出招
+                    // 喘息總長不變；玩家幾乎貼近時站著不走（使用者決定），站到 sidestepStandRatio 就墊步，剩下的時間是墊步的後搖
                     SetStanding(gap < data.sidestepGap);
-                    if (standing) boss.FaceTarget(dt);
+                    if (standing)
+                    {
+                        boss.FaceTarget(dt);
+                        if (ActivityTime >= ActivityDuration * data.sidestepStandRatio)
+                        {
+                            StartSidestep("喘息中墊步", Mathf.Max(0f, ActivityDuration - ActivityTime));
+                            return false;
+                        }
+                    }
                     else Strafe(dt);
                     if (ActivityTime < ActivityDuration) return false;
-                    if (gap < data.sidestepGap)
-                    {
-                        StartSidestep("喘息後墊步");
-                        return false;
-                    }
                     SetActivity(Activity.Choosing, 0f);
                     break;
                 case Activity.Sidestepping:
                     Sidestep(dt);
                     if (ActivityTime < ActivityDuration) return false;
+                    if (sidestepPause > 0f)
+                    {
+                        SetActivity(Activity.SidestepPause, sidestepPause);
+                        return false;
+                    }
+                    if (backstepPending) return StartBackstepMove(out move, out candidateCount);
+                    SetActivity(Activity.Choosing, 0f);
+                    break;
+                case Activity.SidestepPause:
+                    boss.FaceTarget(dt);
+                    if (ActivityTime < ActivityDuration) return false;
+                    if (backstepPending) return StartBackstepMove(out move, out candidateCount);
                     SetActivity(Activity.Choosing, 0f);
                     break;
                 case Activity.Approaching:
@@ -486,7 +504,7 @@ namespace BossFight.Boss
                     return false;
                 case BerserkerCatChoiceKind.Pace:
                     LastChoice = "踱步";
-                    if (gap < data.sidestepGap) StartSidestep("踱步改墊步");
+                    if (gap < data.sidestepGap) StartSidestep("踱步改墊步", 0f);
                     else StartMoving(Activity.Pacing, RandomPaceTime(), range);
                     return false;
                 case BerserkerCatChoiceKind.Approach:
@@ -705,6 +723,7 @@ namespace BossFight.Boss
             launchFollowUp = false;
             followUpRequired = false;
             attackRequired = false;
+            backstepPending = false;
             hasEndOverride = false;
             pendingDizzy = activeDizzy = 0f;
             pendingBonusMove = activeBonusMove = null;
@@ -717,6 +736,7 @@ namespace BossFight.Boss
             HoldTime = 0f;
             followUpRequired = false; // 換了架式就不算（HandleMoveFinished 在進入招式的 endStance 之後再設）
             attackRequired = false;
+            backstepPending = false;
             SetActivity(Activity.Choosing, 0f);
             if (next != BerserkerCatStance.Thrown) BareHandUsed = false;
             if (poser != null) poser.SetStance(next);
@@ -776,12 +796,14 @@ namespace BossFight.Boss
             if (poser != null && boss.State != BossState.Stunned) poser.SetAction(value ? BerserkerCatAction.None : BerserkerCatAction.Pace);
         }
 
-        // 墊步（Dec 4）：繞著玩家往左或往右快速墊一步（距離玩家不變），出不了場地那一邊就換另一邊
-        void StartSidestep(string reason)
+        // 墊步（Dec 4）：繞著玩家往左或往右快速墊一步（距離玩家不變），出不了場地那一邊就換另一邊；
+        // 第二階段起有 backstepChance 改成直線往後墊，墊完（含後搖）直接出後撤劍氣。pause：墊完站著的後搖（喘息剩下的時間）
+        void StartSidestep(string reason, float pause)
         {
             var target = boss.Target;
             LastChoice = reason;
             attackRequired = true;
+            sidestepPause = pause;
             if (target == null)
             {
                 SetActivity(Activity.Choosing, 0f);
@@ -789,14 +811,27 @@ namespace BossFight.Boss
             }
             sidestepCenter = Flat(target.position);
             Vector3 offset = Flat(transform.position) - sidestepCenter;
-            sidestepRadius = Mathf.Max(offset.magnitude, boss.BodyRadius + boss.TargetBodyRadius);
-            sidestepFromAngle = Mathf.Atan2(offset.x, offset.z);
             sidestepFrom = transform.position;
-            float sweep = data.sidestepDistance / sidestepRadius;
-            float sign = UnityEngine.Random.value < 0.5f ? -1f : 1f;
-            if (!SidestepFits(sign * sweep)) sign = -sign;
-            sidestepAngle = sign * sweep;
-            SetActivity(Activity.Sidestepping, data.sidestepTime);
+            backstepping = boss.PhaseIndex + 1 >= data.backstepMinPhase && data.backstepMove != null && FindMove(data.backstepMove) != null &&
+                           UnityEngine.Random.value < data.backstepChance;
+            backstepPending = backstepping;
+            if (backstepping)
+            {
+                Vector3 away = offset.sqrMagnitude > 1e-6f ? offset.normalized : -Flat(transform.forward).normalized;
+                backstepTo = boss.ClampToArena(sidestepFrom + away * data.backstepDistance);
+                LastChoice = reason + "（往後）";
+                SetActivity(Activity.Sidestepping, data.backstepTime);
+            }
+            else
+            {
+                sidestepRadius = Mathf.Max(offset.magnitude, boss.BodyRadius + boss.TargetBodyRadius);
+                sidestepFromAngle = Mathf.Atan2(offset.x, offset.z);
+                float sweep = data.sidestepDistance / sidestepRadius;
+                float sign = UnityEngine.Random.value < 0.5f ? -1f : 1f;
+                if (!SidestepFits(sign * sweep)) sign = -sign;
+                sidestepAngle = sign * sweep;
+                SetActivity(Activity.Sidestepping, data.sidestepTime);
+            }
             if (poser != null && boss.State != BossState.Stunned) poser.SetAction(BerserkerCatAction.None);
             if (sidestepDust != null)
                 TimedFx.Spawn(sidestepDust, transform.position + Vector3.up * 0.2f, Quaternion.Euler(0f, UnityEngine.Random.Range(0f, 360f), 0f), sidestepDustColor, sidestepDustSize);
@@ -819,8 +854,25 @@ namespace BossFight.Boss
         {
             float t = ActivityDuration > 0f ? Mathf.Clamp01(ActivityTime / ActivityDuration) : 1f;
             float eased = 1f - (1f - t) * (1f - t); // 先快後慢
-            transform.position = boss.ClampToArena(SidestepPoint(sidestepAngle * eased));
+            transform.position = backstepping ? Vector3.Lerp(sidestepFrom, backstepTo, eased) : boss.ClampToArena(SidestepPoint(sidestepAngle * eased));
             boss.FaceTarget(dt);
+        }
+
+        // 往後墊完：直接出後撤劍氣（不經權重表；連段照常計數）
+        bool StartBackstepMove(out BossMove move, out int candidateCount)
+        {
+            backstepPending = false;
+            attackRequired = false;
+            move = FindMove(data.backstepMove);
+            candidateCount = move != null ? 1 : 0;
+            if (move == null)
+            {
+                SetActivity(Activity.Choosing, 0f);
+                return false;
+            }
+            LastChoice = data.backstepMove.displayName;
+            SetActivity(Activity.Attacking, 0f);
+            return true;
         }
 
         float RandomPaceTime() => UnityEngine.Random.Range(data.paceTimeMin, Mathf.Max(data.paceTimeMin, data.paceTimeMax));

@@ -396,6 +396,8 @@ namespace BossFight.EditorTools
             // T43：第二階段新招（只在不存在時建立）；跳斬第二階段也能從落地啟動（連續跳斬），不套階段倍率（鎖定時間不變）
             list.Add(GetOrCreate<BerserkerCatBoomerangData>($"{Move2Dir}/BoomerangThrow.asset", InitBoomerang));
             list.Add(GetOrCreate<BerserkerCatWhirlwindData>($"{Move2Dir}/Whirlwind.asset", InitWhirlwind));
+            // 後撤劍氣（Dec 4）：第二階段墊步改成往後墊之後由選擇器直接出，不在權重表上
+            list.Add(GetOrCreate<BerserkerCatBladeWaveData>($"{Move2Dir}/BackstepWave.asset", InitBackstepWave));
             var jumpSlash = list.Find(d => d.name == "JumpSlash");
             if (jumpSlash != null && !jumpSlash.StartsFrom(BerserkerCatStance.Landed))
             {
@@ -554,6 +556,25 @@ namespace BossFight.EditorTools
             d.vanishTime = 0.25f;
             d.waveWidth = 1.8f;
             d.waveLength = 10.8f;
+            d.waveTime = 0.5f;
+            d.hitHeight = 2.5f;
+            d.swingTime = 0.12f;
+            d.scarTime = 2f;
+            d.reaction = HitReaction.Medium;
+        }
+
+        // 後撤劍氣（Dec 4，使用者決定）：第二階段墊步改成往後墊 2.7 m 之後接；拿著刀直接發，不消失、不找場上的刀。
+        // 握柄瞄準 0.25 → 劍氣 0.5 秒推到底；範圍、傷害、失衡照瞬刃劍氣（試玩回饋 1 之後的寬 2.7、長 16.2）；結束架式右後；不套階段倍率（數值本來就是第二階段的）
+        static void InitBackstepWave(BerserkerCatBladeWaveData d)
+        {
+            var sp = Spec("BackstepWave", "後撤劍氣", S(BerserkerCatStance.None), BerserkerCatStance.RightBack, 0.25f, 0.5f, 0.4f);
+            InitCommon(d, sp, 0.25f, 0.4f, 1.3f, 15f);
+            d.phase = 2;
+            d.phaseScaling = false;
+            d.fromHand = true;
+            d.vanishTime = 0f;
+            d.waveWidth = 2.7f;
+            d.waveLength = 16.2f;
             d.waveTime = 0.5f;
             d.hitHeight = 2.5f;
             d.swingTime = 0.12f;
@@ -765,6 +786,12 @@ namespace BossFight.EditorTools
             if (stances.healPunishMove == null)
             {
                 stances.healPunishMove = m["Slash"];
+                EditorUtility.SetDirty(stances);
+            }
+            // Dec 4：往後墊之後出的後撤劍氣
+            if (stances.backstepMove == null && m.TryGetValue("BackstepWave", out var backstepWave))
+            {
+                stances.backstepMove = backstepWave;
                 EditorUtility.SetDirty(stances);
             }
             UpgradeStancesPhase2(stances, m);

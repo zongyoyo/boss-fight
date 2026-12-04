@@ -13,6 +13,8 @@ namespace BossFight.Boss.Moves
     public class BerserkerCatBladeWaveData : BerserkerCatMoveData
     {
         [Header("消失與現身")]
+        [Tooltip("手上拿著刀直接發（Dec 4 的後撤劍氣：第二階段墊步改成往後墊之後接）：不消失、不找場上的刀，從自己身前朝玩家發；vanishTime 不用")]
+        public bool fromHand;
         [Tooltip("化為殘影消失到在刀旁現身的時間（秒，含在 telegraphTime 裡；這段無敵）")]
         [Min(0f)] public float vanishTime = 0.25f;
 

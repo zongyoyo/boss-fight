@@ -64,7 +64,7 @@ namespace BossFight.DebugTools
         const float PanelTop = 350f; // 左上 PlayerDebugOverlay（10–340）的下面
         const float PanelWidth = 620f;
         const float SelectorHeight = 400f;
-        static readonly string[] ActivityNames = { "抽選", "出招", "不派生（等維持上限）", "收刀", "拔刀", "踱步", "喘息（踱步）", "逼近", "四足衝刺逼近", "緩步逼近", "暈眩", "理毛嘲諷", "頭暈搖晃（懲罰窗口）", "墊步" };
+        static readonly string[] ActivityNames = { "抽選", "出招", "不派生（等維持上限）", "收刀", "拔刀", "踱步", "喘息（踱步）", "逼近", "四足衝刺逼近", "緩步逼近", "暈眩", "理毛嘲諷", "頭暈搖晃（懲罰窗口）", "墊步", "墊步後搖" };
         readonly System.Text.StringBuilder sb = new System.Text.StringBuilder();
 
         int cue;
