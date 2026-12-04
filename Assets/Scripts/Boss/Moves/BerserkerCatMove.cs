@@ -45,7 +45,7 @@ namespace BossFight.Boss.Moves
 
         /// <summary>
         /// 一段前搖（秒）套上目前階段的倍率（第二階段 × 0.8，不低於 0.2；資料關掉 phaseScaling 時不套），
-        /// 再乘狂戰貓整體的預兆倍率 BerserkerCatData.telegraphScale（試玩回饋 1：1.1；墜月流程出的招不乘）。
+        /// 再乘狂戰貓整體的預兆倍率 BerserkerCatData.telegraphScale（試玩回饋 1：1.1，1.1.1 起改回 1.0；墜月流程出的招不乘）。
         /// </summary>
         protected float Windup(float seconds) => (PhaseScaled ? Boss.Phase.ScaleWindup(seconds) : seconds) * TelegraphScale;
 

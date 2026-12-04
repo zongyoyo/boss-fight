@@ -43,6 +43,8 @@ namespace BossFight.Boss
         [Min(0f)] public float punishLightImbalance = 5f;
         [Tooltip("懲罰窗口內被玩家的重擊打中：加這麼多失衡值")]
         [Min(0f)] public float punishHeavyImbalance = 15f;
+        [Tooltip("普通格擋（藍）：招式的被格擋失衡值 × 這個倍率（1.1.1 試玩回饋：0.3；盾反不乘這個）")]
+        [Min(0f)] public float blockImbalanceMultiplier = 0.3f;
         [Tooltip("盾反（完美格擋）：招式的被格擋失衡值 × 這個倍率")]
         [Min(0f)] public float parryImbalanceMultiplier = 1.75f;
         [Tooltip("刀不在手上時（擲刃的刀插地後到取刀技握柄前），所有累積 × 這個倍率（擲刃本身被格擋不算）")]

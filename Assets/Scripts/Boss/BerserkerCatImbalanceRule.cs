@@ -5,7 +5,7 @@ namespace BossFight.Boss
 {
     /// <summary>
     /// 狂戰貓的失衡規則（T42，`docs/boss-berserker-cat.md`「失衡與暈眩」、已確認事項）：掛在 Boss 根物件，BossStagger 用 GetComponent 拿到後改問這裡。
-    /// 招式被格擋：加招式的 blockImbalance；被盾反：× parryImbalanceMultiplier；破防、直接命中、閃過：0（不可格擋招的 blockImbalance 本來就是 0）。
+    /// 招式被格擋：加招式的 blockImbalance × blockImbalanceMultiplier（1.1.1 起 0.3）；被盾反：blockImbalance × parryImbalanceMultiplier（不乘格擋倍率）；破防、直接命中、閃過：0（不可格擋招的 blockImbalance 本來就是 0）。
     /// 玩家打中狂戰貓：試玩回饋 1 起先加玩家攻擊自帶的 DamageInfo.imbalance（跟 OIIA 貓、大樹守衛相同），懲罰窗口內再加輕攻擊 +punishLightImbalance、重擊 +punishHeavyImbalance；
     /// 盾反的 counterImbalance 不用（盾反照招式的 blockImbalance × parryImbalanceMultiplier）。
     /// 懲罰窗口：選擇器的收刀、拔刀（BerserkerCatMoveSelector.InPunishWindow），或目前招式自己宣告的後搖（BossMove.InPunishWindow）。
@@ -76,7 +76,7 @@ namespace BossFight.Boss
             switch (report.result)
             {
                 case DamageResult.Blocked:
-                    amount = perHit;
+                    amount = perHit * data.blockImbalanceMultiplier;
                     label = $"{d.displayName}被格擋";
                     break;
                 case DamageResult.Parried:

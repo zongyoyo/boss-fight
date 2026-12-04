@@ -514,7 +514,7 @@ ScriptableObject 的「類別」寫在 `Scripts/` 對應的系統資料夾，「
   - 格擋與盾反（所有 Boss）：佔位音改成刀碰撞的高頻聲（PlaceholderAudioBuilder 的 Block／Parry，沒有低頻悶響），`CombatFeedback.asset` 的格擋音量 1、震動 0.25，盾反震動 0.4。PlayerFeedback 在格擋（藍）、盾反（金，大 1.3 倍）時在盾前 `guardRingForward` 0.6 m、胸口高度放 `Fx_GuardRing`（HazardBuilder.BuildExtraFx：立在 XY 平面、面向攻擊來源 `DamageInfo.sourcePosition`；實心圓半徑 0.4、圓環 0.5–0.9；0.4 秒，前一半放大到 1.25 倍、後一半淡出），CombatFeedbackBuilder 接到角色 prefab。這是使用者要的回饋，不是新的畫面停頓。
   - 狂戰貓的失衡規則：玩家打中狂戰貓時先加玩家攻擊自帶的 `DamageInfo.imbalance`（跟 OIIA 貓、大樹守衛一樣：輕 3、重擊 15），懲罰窗口內再加 +5／+15；盾反照舊是招式的 blockImbalance × 1.75（parryImbalance 不用）。
   - 舉盾（所有 Boss）：按下舉盾的那一幀（`WasPressedThisFrame`）`PlayerController.CanBlockCancel` 為真就 `CancelForBlock`：揮刀判定結束（`hitEnd`）後的後搖、翻滾無敵段之後、啃骨頭（已回的血留著、骨頭照樣用掉）、中硬直、倒地後的起身；揮刀前搖與判定中、處決、擊飛、倒地躺著、被壓制、破防不行，蓄力照舊在 HandleActionInput 取消。舉盾不再要求站在地上（空中也能擋）。
-  - 狂戰貓的攻擊：`BerserkerCatData.telegraphScale`（1.1）乘在 `BerserkerCatMove.Windup` 上（跟階段倍率相乘，跳斬、第二階段新招這些不套階段倍率的也乘）；`BossController.CurrentMoveSource` 是 Finisher（墜月流程出的歸位、三裂、升月）時不乘。基準傷害 12 → 14.4。擲刃、回旋擲刃、墜月（`Moves/Finisher/`）以外每招的水平範圍 × 1.5（reach、areaRadius、waveWidth／waveLength、swipeReach／pounceReach、pathWidth、pushRadius、spinRadius／finisherReach；判定高度不變）。`Stances.asset` 每一格跳斬 +5。F12「Boss」頁有「預兆倍率」。
+  - 狂戰貓的攻擊：`BerserkerCatData.telegraphScale`（1.1；1.1.1 起改回 1.0，見下方「試玩回饋 3」）乘在 `BerserkerCatMove.Windup` 上（跟階段倍率相乘，跳斬、第二階段新招這些不套階段倍率的也乘）；`BossController.CurrentMoveSource` 是 Finisher（墜月流程出的歸位、三裂、升月）時不乘。基準傷害 12 → 14.4。擲刃、回旋擲刃、墜月（`Moves/Finisher/`）以外每招的水平範圍 × 1.5（reach、areaRadius、waveWidth／waveLength、swipeReach／pounceReach、pathWidth、pushRadius、spinRadius／finisherReach；判定高度不變）。`Stances.asset` 每一格跳斬 +5。F12「Boss」頁有「預兆倍率」。
   - 回旋擲刃被格擋：刀飛行中（去程或回程）被普通格擋 → `BerserkerCatFieldSword.Deflect` 落在格擋的位置（離場地邊緣 `dropWallMargin`），插地時出招結束、`BerserkerCatMoveSelector.OverrideNextEndStance(Thrown, 刀落地)` 讓 Boss 進入丟出（刀不在手上 × 1.2、照丟出接空手招或取刀技）；被盾反 → `BerserkerCatFieldSword.Reflect`（狀態 Reflected：刀直立旋轉、轉軸平行地面，`reflectTime` 0.5 秒沿弧高 `reflectArcHeight` 1.5 m 的拋物線飛到 Boss 胸口；判定只打 Boss 自己，攻擊方是刀）打中 Boss `reflectDamage` 24 後回到手上（`OnReflectHit`），出招結束、頭暈搖晃 `reflectStagger` 1.0 秒（選擇器的 Dizzy，懲罰窗口）再回到無。這兩種情況沒有接刀的後搖。招式先回報命中（失衡照回旋擲刃本身算：格擋 +10、盾反 +17.5，不乘空手倍率），回報裡盾反讓失衡滿而暈眩時刀直接收回、不再落地或飛回。F12 招式頁能調飛回的時間、弧高、傷害、硬直。
   - 背景驗收（試玩回饋 1）：驅動照 T44／T45 用 `unity command run_script`（**同一個檔案改過再跑可能還是舊的編譯結果**，改了就換檔名與類別名稱），找玩家要排除 EditorOnly 的預覽模型（`FindObjectsInactive.Exclude`）。舉盾照 T39 在 PlayerLoop 的 PreLateUpdate 開頭壓住 `IsBlocking`／`blockStartTime` 並面向來源（回旋擲刃面向場上的刀）；中斷舉盾是反射呼叫 `CanBlockCancel`／`CancelForBlock`，另外用 `InputSystem.QueueStateEvent` 按滑鼠右鍵試過揮刀後搖中與空中都能舉盾；雙圓用 `GameObject.Find("Fx_GuardRing(Clone)")` 讀位置、朝向與縮放；鈴聲數場景裡正在播鈴聲 clip 的 AudioSource。開發者模式與鈴聲偏好是真的 PlayerPrefs，測完設回。
 
@@ -523,6 +523,11 @@ ScriptableObject 的「類別」寫在 `Scripts/` 對應的系統資料夾，「
   - 墜月的岩板改成不規則的岩石、高度 × 0.75（`Moonfall.asset` 的 `slabHeight` 4.65 → 3.4875）：BerserkerCatFinisherBuilder 每塊產生一個不規則岩石網格（`Models/BerserkerCat/Meshes/SlabRock1..3.asset`，腳底 y = 0、頂 y = 1、水平收在 ±0.5 的單位網格，一圈圈不規則多邊形往上收、頂端參差加一個尖，每次覆寫內容），`BerserkerCatSlab` 的外觀（`visual` 是 MeshFilter）、實心碰撞（子物件 `Body` 的非凸 MeshCollider）與只投影子的網格都是同一個網格，照寬、高、厚縮放。影子網格不再是改高度的方塊：每一點的高度 y 換成 H(y − c)/(H − c)（`BerserkerCatMoonfallMove.ShadowMapping` → `BerserkerCatSlab.SetShadowMapping` 的倍率與位移），任何形狀的地上影子都剛好是「胸口被擋住」的範圍；冷藍描邊是岩石胸口高度以上的部分從刀月投到胸口平面的凸包（`CollectChestShadowPoints`）。岩板矮了，胸口的安全範圍變短（岩板在場地中心時約 2.3 m 長），倒數照舊在跑不到影子時拉長。Dec 3 使用者把高度改回 4.65 m（形狀維持不規則的岩石）。
   - 墜月的月巡 8 → 5.2 秒（× 0.65，`patrolTime`；使用者選的「只縮月巡」，升月、定位、倒數不變）。
   - 背景驗收（試玩回饋 2）：F3 墜月照 T44 用 `BerserkerCatFinisher.DebugTrigger`，記每一段的時間；倒數開始時在每塊岩板的影子網格上暫時加 MeshCollider，8000 個地面點比「刀月 → 胸口被岩板擋住」與「刀月 → 地面點被影子網格擋住」（0 個不一致），描邊多邊形與判定 1 個不一致（凸包近似）。
+- 試玩回饋 3（Dec 4，1.1.1；使用者決定）：
+  - 出招預告改回 100%：`BerserkerCat.asset` 的 `telegraphScale` 1.1 → 1（欄位留著，F12「Boss」頁「預兆倍率」照樣能調）。
+  - 普通格擋（藍）累積的失衡值降為 30%：`BerserkerCatData.blockImbalanceMultiplier`（0.3）乘在招式的 blockImbalance（或那一下帶的 `DamageInfo.imbalance`）上，例如格擋斜砍 10 → 3、上斬 20 → 6；盾反照舊是 blockImbalance × 1.75（不乘 0.3）。F12「Boss」頁「失衡規則（狂戰貓）」多一個「格擋倍率」。
+  - 不要讓狂戰貓一直卡在斜砍與反手斬（斜砍 → 右後 → 反手斬 → 左上 → 斜砍 → …，原本左上只有斜砍一個候選）：`Stances.asset` 的無架式斜砍 × 0.5（近 50 → 25、中 40 → 20）、右後的反手斬 × 0.5（近 25 → 12.5、中 20 → 10），左上的近、中各加一個收刀／不派生（權重 25，斜砍 100 不變；連段第 2 招起照規則 +10）。使用者沒指定降多少，這是 Claude 選的：照權重表與選擇器的規則模擬（玩家一直在近或中距離），一次連段裡斜砍、反手斬連續 3 招以上的比例從 13–23% 降到 4–8%，每次連段平均招數從 2.5–3.2 降到 2.0–2.7；左上不加收刀時只降到 7–13%，加 50 時連段縮到 1.5–2.1 招。
+  - 背景驗收（試玩回饋 3）：編輯模式直接對 Boss prefab 的失衡規則呼叫 `FromMoveHit`（格擋斜砍 3、盾反 17.5，上斬 6／35）；權重表的模擬是 `run_script` 跑的蒙地卡羅（每格 20000 次連段）；Play 模式自然打鬥 75 秒沒有錯誤、看得到「左上 —收刀→ 無」。
 
 ## 熔岩山頂場景（Dec 3，使用者決定）
 
@@ -617,6 +622,7 @@ T0–T16 在 `BossArena` 場景進 Play 模式驗收；T17 起從 `Hub` 場景�
 | 回饋 2 | 狂戰貓：第二次試玩回饋 | 在 `BerserkerCatArena` 用 F3 指定墜月：三裂掀起的是不規則的岩石（約 3.49 m 高，Dec 3 起改回 4.65 m；三塊形狀不同），地上的影子與冷藍描邊跟著岩石的形狀，影子裡照樣躲得過墜月、影子外照樣被劈死；月巡約 5.2 秒；跳斬派生照舊；OIIA 貓、序章、休息區照舊 |
 | 場景 | 狂戰貓：熔岩山頂（Dec 3） | Build Arena（或 Build Scenery）後在 `BerserkerCatArena` 按 Play：黑紅色的山頂、發光脈動的熔岩裂痕、四周是懸崖與雲海、邊上一叢叢的玄武岩柱、遠處的山（幾座山頂發紅光）；下雨、有雨聲，每 6–15 秒遠處天空劈一道閃電、場地閃一下、之後打雷；南側的岩台伸到 21 m；F3 指定墜月：升月時場地比以前更暗、地上與懸崖的熔岩痕跡熄掉、火星停噴，岩板約 4.65 m 高，劈下時三塊岩板炸碎（火光、火花、黑煙、碎石飛散落地），力竭後熔岩亮回來；走出邊緣掉下去：鏡頭移到懸崖上方停住、往下看著玩家消失，1.2 秒後扣 25% 最大血量，黑幕後出現在離邊緣 3 m 的地方、面向中心、1 秒無敵；血不夠就摔死，鏡頭停在懸崖上方、出現戰敗畫面；掉下去時 Boss 照常行動；墜月期間閃電變暗，力竭後恢復；OIIA 貓、序章、休息區照舊 |
 | 入口 | 狂戰貓：傳送門解鎖（Dec 4） | 在 `Hub` 打開傳送門：清單依序是 OIIA 貓、狂戰貓、大樹守衛（不用開發者模式）；沒擊敗過 OIIA 貓時狂戰貓那一列是灰色、名稱也是灰的、沒有鎖與鎖鏈、選不到；擊敗 OIIA 貓後再打開，狂戰貓變成一般的列、可以出發；大樹守衛照 T34（血紅、鎖鏈、完成任務後碎裂）；說明文字在第三列下面、不重疊 |
+| 回饋 3 | 狂戰貓：1.1.1 試玩回饋 | 在 `BerserkerCatArena`：出招預兆回到試玩回饋 1 之前的長度（× 1.0）；普通格擋斜砍失衡 +3、上斬 +6（盾反照舊 +17.5、+35）；自然打鬥很少出現斜砍 → 反手斬 → 斜砍 → 反手斬的循環，扛在左上時有時直接收刀；F12「Boss」頁有「格擋倍率」；OIIA 貓、序章、休息區照舊 |
 
 
 ## Skill 使用規則

@@ -21,7 +21,17 @@ MonoBehaviour:
   lockOnPitch: 15
   lockOnDistance: 0
   baseDamage: 14.4
-  telegraphScale: 1.1
+  telegraphScale: 1
+  punishLightImbalance: 5
+  punishHeavyImbalance: 15
+  blockImbalanceMultiplier: 0.3
+  parryImbalanceMultiplier: 1.75
+  unarmedImbalanceMultiplier: 1.2
+  transitionPushRadius: 3.6
+  transitionPushHeight: 3
+  transitionPushTime: 0.1
+  transitionPushReaction: 3
+  enragedFromPhase: 2
   damageNumberHeight: 3.5
   hitSparkHeight: 1.6
   bellClip: {fileID: 8300000, guid: a49b89921f74ea04cb83d0ed3d53dc90, type: 3}
@@ -33,3 +43,4 @@ MonoBehaviour:
   bellMinInterval: 0.22
   bellRattleInterval: 0.08
   bellFlightInterval: 0.12
+  purrInterval: 2.5

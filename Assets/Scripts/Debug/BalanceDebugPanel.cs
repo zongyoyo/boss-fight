@@ -535,6 +535,7 @@ namespace BossFight.DebugTools
                     sections[1].Add(im);
                     AddKnob(im, "懲罰窗口 輕攻擊 +", catData, nameof(BerserkerCatData.punishLightImbalance), 0f, 50f, 0.5f);
                     AddKnob(im, "懲罰窗口 重擊 +", catData, nameof(BerserkerCatData.punishHeavyImbalance), 0f, 80f, 0.5f);
+                    AddKnob(im, "格擋倍率（× 被格擋失衡值）", catData, nameof(BerserkerCatData.blockImbalanceMultiplier), 0f, 2f, 0.05f);
                     AddKnob(im, "盾反倍率（× 被格擋失衡值）", catData, nameof(BerserkerCatData.parryImbalanceMultiplier), 0f, 4f, 0.05f);
                     AddKnob(im, "刀不在手上倍率", catData, nameof(BerserkerCatData.unarmedImbalanceMultiplier), 0f, 3f, 0.05f);
                     var tr = new Section { title = "轉階段（狂戰貓，T43）" };
