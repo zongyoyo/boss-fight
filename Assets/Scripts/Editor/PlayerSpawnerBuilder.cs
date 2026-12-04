@@ -123,6 +123,7 @@ namespace BossFight.EditorTools
         {
             var spawner = Find();
             if (spawner == null) return null;
+            ThrowableHudBuilder.Ensure(); // 投擲物 HUD（Dec 4）：有玩家的場景都要有
 
             var preview = Preview();
             bool InPreview(Component c) => preview != null && c.transform.IsChildOf(preview.transform);

@@ -33,11 +33,7 @@ MonoBehaviour:
     boss: {fileID: 11400000, guid: c89acea2899c0314ab6a183ce6e68ef0, type: 2}
   rewards:
   - kind: 0
-    amount: 2
-    equipment: {fileID: 0}
-    character: {fileID: 0}
-  - kind: 1
     amount: 1
-    equipment: {fileID: 11400000, guid: d22272f0bd9f7a24caa65629d3bd34c2, type: 2}
+    equipment: {fileID: 0}
     character: {fileID: 0}
   prerequisites: []

@@ -22,6 +22,8 @@ namespace BossFight.Player
         [SerializeField] PlayerFeedback feedback;
         [SerializeField] FeedbackEmitter feedbackEmitter;
         [SerializeField] DaoDunDogAnimator animator;
+        [Tooltip("投擲物（Dec 4）；留空時用同物件上的 PlayerThrow")]
+        [SerializeField] PlayerThrow throwing;
         [Tooltip("鏡頭跟隨與鎖定鏡頭群組裡的玩家節點")]
         [SerializeField] Transform cameraTarget;
         [Tooltip("演出特寫的臉部錨點（頭）")]
@@ -36,6 +38,8 @@ namespace BossFight.Player
         public PlayerAttack Attack => attack;
         public PlayerFeedback Feedback => feedback;
         public DaoDunDogAnimator Animator => animator;
+        /// <summary>投擲物（裝備的 ThrowableEffect 在這裡裝上）。</summary>
+        public PlayerThrow Throw => throwing != null ? throwing : throwing = GetComponent<PlayerThrow>();
         public Transform CameraTarget => cameraTarget != null ? cameraTarget : transform;
         public Transform FaceAnchor => faceAnchor;
         /// <summary>目前套用的數值（還沒 ApplyStats 時是 prefab 上接的資產）。</summary>

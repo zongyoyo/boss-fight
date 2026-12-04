@@ -79,6 +79,12 @@ MonoBehaviour:
     keyboard: 1
     gamepad: 1
     checkConflict: 1
+  - action: Player/Throw
+    compositePart: 
+    label: "\u6295\u64F2"
+    keyboard: 1
+    gamepad: 1
+    checkConflict: 1
   - action: Player/Interact
     compositePart: 
     label: "\u4E92\u52D5"

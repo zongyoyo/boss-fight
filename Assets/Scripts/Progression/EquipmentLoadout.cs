@@ -13,24 +13,64 @@ namespace BossFight.Progression
         /// <summary>PlayerLoadout 裡裝備來源的 key。</summary>
         public const string SourceKey = "equipment";
 
-        /// <summary>這件裝備能不能放進這個角色的第 slot 格（解鎖、欄位種類、可裝備角色）。</summary>
+        /// <summary>這個角色的技能樹裡學會後才有這種欄位的節點（SkillNode.unlocksSlots）；沒有（一開始就有的欄位）時 null。</summary>
+        public static SkillNode SlotUnlockNode(CharacterDefinition character, EquipmentSlotType type)
+        {
+            var tree = character != null ? character.skillTree : null;
+            if (tree == null || tree.nodes == null || type == null) return null;
+            foreach (var node in tree.nodes)
+            {
+                if (node != null && node.unlocksSlots != null && node.unlocksSlots.Contains(type)) return node;
+            }
+            return null;
+        }
+
+        /// <summary>這個角色的第 slot 格現在有沒有（Dec 4：要學技能才有的欄位，沒學時不能穿、鐵匠鋪不顯示）。</summary>
+        public static bool IsSlotAvailable(CharacterDefinition character, int slot)
+        {
+            if (character == null || character.equipmentSlots == null || slot < 0 || slot >= character.equipmentSlots.Length) return false;
+            var type = character.equipmentSlots[slot];
+            if (type == null) return false;
+            var node = SlotUnlockNode(character, type);
+            return node == null || SkillTreeLoadout.IsLearned(character, node);
+        }
+
+        /// <summary>這件裝備能不能放進這個角色的第 slot 格（解鎖、欄位種類、欄位有沒有、可裝備角色）。</summary>
         public static bool Fits(EquipmentData item, CharacterDefinition character, int slot)
         {
             if (item == null || character == null || character.equipmentSlots == null) return false;
             if (slot < 0 || slot >= character.equipmentSlots.Length) return false;
             var type = character.equipmentSlots[slot];
-            return type != null && item.slotType == type && item.IsUnlocked && item.AllowedFor(character);
+            return type != null && item.slotType == type && item.IsUnlocked && item.AllowedFor(character) && IsSlotAvailable(character, slot);
         }
 
-        /// <summary>這個角色有沒有放得下這件裝備的欄位（不看解鎖）。</summary>
+        /// <summary>這個角色有沒有放得下這件裝備、而且現在有的欄位（不看裝備解鎖）。</summary>
         public static bool HasSlotFor(EquipmentData item, CharacterDefinition character)
         {
             if (item == null || character == null || character.equipmentSlots == null || !item.AllowedFor(character)) return false;
-            foreach (var type in character.equipmentSlots)
+            for (int slot = 0; slot < character.equipmentSlots.Length; slot++)
             {
-                if (type != null && type == item.slotType) return true;
+                var type = character.equipmentSlots[slot];
+                if (type != null && type == item.slotType && IsSlotAvailable(character, slot)) return true;
             }
             return false;
+        }
+
+        /// <summary>
+        /// 放得下這件裝備、但還要學技能才有的欄位：回傳那個技能節點（鐵匠鋪提示「學會○○後才有××欄」）；
+        /// 沒有這種欄位、或欄位已經有了時 null。
+        /// </summary>
+        public static SkillNode LockedSlotNodeFor(EquipmentData item, CharacterDefinition character)
+        {
+            if (item == null || character == null || character.equipmentSlots == null || !item.AllowedFor(character)) return null;
+            if (HasSlotFor(item, character)) return null;
+            foreach (var type in character.equipmentSlots)
+            {
+                if (type == null || type != item.slotType) continue;
+                var node = SlotUnlockNode(character, type);
+                if (node != null) return node;
+            }
+            return null;
         }
 
         /// <summary>這個角色第 slot 格實際有效的裝備；沒穿或存檔的那件現在不能穿時 null。</summary>

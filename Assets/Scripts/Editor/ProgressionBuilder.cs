@@ -123,6 +123,7 @@ namespace BossFight.EditorTools
             EnsureSkillTrees(dog, testDog);
             EnsureBossesAndQuests(database, thickCollar, counterAmulet);
             EditorUtility.SetDirty(database);
+            ThrowableBuilder.Ensure(database, dog); // Dec 4：投擲物、獎勵與技能樹的改版
 
             AssetDatabase.SaveAssets();
             return database;

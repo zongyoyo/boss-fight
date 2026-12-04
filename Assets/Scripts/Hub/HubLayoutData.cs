@@ -170,6 +170,38 @@ namespace BossFight.Hub
             new PropPlacement("SM_Fence", new Vector2(2.6f, -12f), -20f),
         };
 
+        [Header("靶場（Dec 4，傳送門與鐵匠鋪中間的空地）")]
+        [Tooltip("可以被攻擊的稻草人與箭靶（SM_Scarecrow、SM_Target）：HubSceneryBuilder 加實心碰撞、受擊範圍與 RangeTarget。正面朝 yaw")]
+        public PropPlacement[] rangeTargets =
+        {
+            new PropPlacement("SM_Scarecrow", new Vector2(12.6f, -2.6f), 270f),
+            new PropPlacement("SM_Target", new Vector2(12.2f, -5.2f), 272f),
+            new PropPlacement("SM_Scarecrow", new Vector2(11.2f, -7.6f), 290f),
+            new PropPlacement("SM_Target", new Vector2(14.2f, -0.6f), 255f),
+        };
+        [Tooltip("靶場的裝飾（稻草捆、柵欄、燈籠柱），跟 props 一樣加包住模型的碰撞")]
+        public PropPlacement[] rangeProps =
+        {
+            new PropPlacement("SM_HayBale_A", new Vector2(14.3f, -3.4f), 80f),
+            new PropPlacement("SM_HayBale_B", new Vector2(13.3f, -6.4f), 100f),
+            new PropPlacement("SM_HayBale_A", new Vector2(9.2f, -8.9f), 20f, 0.9f),
+            new PropPlacement("SM_Fence", new Vector2(7.4f, 0.9f), 0f),
+            new PropPlacement("SM_Fence", new Vector2(9.9f, 1.0f), 4f),
+            new PropPlacement("SM_Lantern", new Vector2(5.0f, 0.4f), 45f),
+            new PropPlacement("SM_Lantern", new Vector2(10.6f, -9.3f), 225f),
+            new PropPlacement("SM_Lantern", new Vector2(14.8f, 1.2f), 135f),
+        };
+        [Tooltip("靶可以被鎖定（Dec 4）：鎖定鏡頭的俯視角度（度），純視覺；鏡頭看的點與標記在模型包圍盒的中心")]
+        [Range(-10f, 60f)] public float rangeLockPitch = 18f;
+        [Tooltip("鎖定靶時鏡頭框住目標用的半徑 (m)，純視覺")]
+        [Min(0f)] public float rangeLockFramingRadius = 0.8f;
+        [Tooltip("燈籠柱的燈籠中心（模型本地座標，跟 SM_HubRange.py 的 LANTERN_CENTER 一樣）")]
+        public Vector3 lanternCenter = new Vector3(0.45f, 1.8f, 0f);
+        [Tooltip("燈籠的點光源顏色（不投影子）")]
+        public Color lanternLightColor = new Color(1f, 0.76f, 0.42f);
+        [Min(0f)] public float lanternLightIntensity = 2f;
+        [Min(0f)] public float lanternLightRange = 5f;
+
         [Header("出生點")]
         [Tooltip("啟動遊戲時的出生點（營火旁）(x, z)")]
         public Vector2 startSpawn = new Vector2(-7f, -6.5f);

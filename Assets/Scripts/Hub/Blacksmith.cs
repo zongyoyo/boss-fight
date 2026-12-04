@@ -23,11 +23,14 @@ namespace BossFight.Hub
             public readonly EquipmentSlotType type;
             /// <summary>穿著的裝備；空著時 null。</summary>
             public readonly EquipmentData item;
+            /// <summary>角色的第幾格（CharacterDefinition.equipmentSlots 的索引；要學技能才有的欄位沒學時不列，所以不一定等於清單位置）。</summary>
+            public readonly int slotIndex;
 
-            public SlotEntry(EquipmentSlotType type, EquipmentData item)
+            public SlotEntry(EquipmentSlotType type, EquipmentData item, int slotIndex)
             {
                 this.type = type;
                 this.item = item;
+                this.slotIndex = slotIndex;
             }
         }
 
@@ -40,16 +43,19 @@ namespace BossFight.Hub
             public readonly bool isNew;
             /// <summary>目前角色穿在第幾格；沒穿時 −1。</summary>
             public readonly int equippedSlot;
-            /// <summary>目前角色有沒有放得下它的欄位（也看可裝備角色）。</summary>
+            /// <summary>目前角色有沒有放得下它、而且現在有的欄位（也看可裝備角色）。</summary>
             public readonly bool hasSlot;
+            /// <summary>放得下它的欄位要學這個技能才有；沒有這種情況時 null。</summary>
+            public readonly SkillNode slotSkill;
 
-            public ItemEntry(EquipmentData item, bool unlocked, bool isNew, int equippedSlot, bool hasSlot)
+            public ItemEntry(EquipmentData item, bool unlocked, bool isNew, int equippedSlot, bool hasSlot, SkillNode slotSkill)
             {
                 this.item = item;
                 this.unlocked = unlocked;
                 this.isNew = isNew;
                 this.equippedSlot = equippedSlot;
                 this.hasSlot = hasSlot;
+                this.slotSkill = slotSkill;
             }
         }
 
@@ -186,7 +192,10 @@ namespace BossFight.Hub
             if (character != null && character.equipmentSlots != null)
             {
                 for (int slot = 0; slot < character.equipmentSlots.Length; slot++)
-                    view.slots.Add(new SlotEntry(character.equipmentSlots[slot], EquipmentLoadout.GetEquipped(database, character, slot)));
+                {
+                    if (!EquipmentLoadout.IsSlotAvailable(character, slot)) continue; // 要學技能才有的欄位（投擲物欄）
+                    view.slots.Add(new SlotEntry(character.equipmentSlots[slot], EquipmentLoadout.GetEquipped(database, character, slot), slot));
+                }
             }
             if (database != null)
             {
@@ -194,7 +203,7 @@ namespace BossFight.Hub
                 {
                     if (item == null) continue;
                     view.items.Add(new ItemEntry(item, item.IsUnlocked, ProfileStore.IsEquipmentNew(item.id), WornSlot(item),
-                                                 EquipmentLoadout.HasSlotFor(item, character)));
+                                                 EquipmentLoadout.HasSlotFor(item, character), EquipmentLoadout.LockedSlotNodeFor(item, character)));
                 }
             }
             OnViewChanged?.Invoke(view);

@@ -29,6 +29,8 @@ namespace BossFight.EditorTools
     public static class HubSceneryBuilder
     {
         const string SceneryName = "Scenery";
+        const string DamageNumberPath = "Assets/Prefabs/Hazards/Fx_DamageNumber.prefab"; // 靶場的傷害數字
+        const int HurtboxLayer = 9;
         const string GroundMeshPath = "Assets/Models/Hub/Meshes/Hub_Ground.asset"; // 每次重建覆寫（保留 GUID）
         public const string SkyMaterialPath = "Assets/Art/Materials/Sky_HubDusk.mat";
         const string SkyShader = "BossFight/Sky Gradient";
@@ -118,7 +120,8 @@ namespace BossFight.EditorTools
             // HubBuilder 建在根層，場景裡可能另外被收進分組物件（例如 HubContent），所以整個場景找
             var all = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<Transform>(true)).ToList();
             var level = all.FirstOrDefault(t => t.name == "Level" && t.Find("Trees") != null);
-            var stations = all.FirstOrDefault(t => t.name == "Stations" && t.Find("Hut") != null);
+            // 佈景底下也有一個放站點模型的 Stations（裡面也有 Hut），要排除，不然會拿到等一下就被刪掉的那個
+            var stations = all.FirstOrDefault(t => t.name == "Stations" && t.Find("Hut") != null && !UnderScenery(t));
             if (level == null || stations == null)
             {
                 Debug.LogWarning("[Hub] 找不到 Level 或 Stations，先跑 Tools > Hub > Build Hub。");
@@ -131,6 +134,15 @@ namespace BossFight.EditorTools
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             TitleBuilder.RebuildIfExists(); // 標題畫面的背景是這份佈景的複本（T32）
+        }
+
+        static bool UnderScenery(Transform t)
+        {
+            for (var p = t.parent; p != null; p = p.parent)
+            {
+                if (p.name == SceneryName) return true;
+            }
+            return false;
         }
 
         [MenuItem("Tools/Hub/Apply Atmosphere")]
@@ -210,11 +222,12 @@ namespace BossFight.EditorTools
             BuildStations(root, stations, atmosphere);
             var keepOut = KeepOut(layout);
             int village = BuildVillageProps(root, layout, terrain, library, keepOut);
+            int range = BuildRange(root, layout, terrain, library);
             int clumps = BuildGrass(root, layout, terrain, library, random, trunks, keepOut, paths);
             int props = BuildForestProps(root, layout, terrain, library, random, trunks);
             SetLegacyVisible(level, stations, false);
             AssetDatabase.SaveAssets();
-            return $"[Hub] 佈景：{trees} 棵樹、{village} 個村子小道具、{clumps} 叢草、{props} 個林地道具。";
+            return $"[Hub] 佈景：{trees} 棵樹、{village} 個村子小道具、{range} 個靶、{clumps} 叢草、{props} 個林地道具。";
         }
 
         // ---------------------------------------------------------------- 佔位外觀
@@ -637,8 +650,10 @@ namespace BossFight.EditorTools
             var portal = layout.Get(HubStationKind.Portal);
             if (portal != null)
                 list.Add((portal.position + (Vector2)Flat(HubLayoutData.Direction(portal.facing)) * layout.portalSpawnDistance, layout.sceneryClearance));
-            if (layout.props != null)
-                list.AddRange(layout.props.Select(p => (p.position, 0.9f * Mathf.Max(p.scale, 0.1f))));
+            foreach (var group in new[] { layout.props, layout.rangeProps, layout.rangeTargets })
+            {
+                if (group != null) list.AddRange(group.Select(p => (p.position, 0.9f * Mathf.Max(p.scale, 0.1f))));
+            }
             return list;
         }
 
@@ -650,14 +665,85 @@ namespace BossFight.EditorTools
             var group = new GameObject("Village").transform;
             group.SetParent(root, false);
             int count = 0;
-            if (layout.props == null) return 0;
-            foreach (var prop in layout.props)
+            var all = (layout.props ?? new HubLayoutData.PropPlacement[0]).Concat(layout.rangeProps ?? new HubLayoutData.PropPlacement[0]);
+            foreach (var prop in all)
             {
                 if (string.IsNullOrEmpty(prop.id) || library.Get(prop.id) == null) continue;
                 var holder = PrologueSceneryBuilder.Holder(group, $"{prop.id}_{count:00}", terrain.At(prop.position), prop.yaw, Mathf.Max(prop.scale, 0.1f));
                 ArtLibrary.Spawn(prop.id, holder);
                 AddPropCollider(holder.gameObject, prop.id);
+                if (prop.id == "SM_Lantern") AddLanternLight(holder, layout);
                 PrologueSceneryBuilder.MarkStatic(holder);
+                count++;
+            }
+            return count;
+        }
+
+        // 燈籠柱的燈（靶場，Dec 4）：燈籠中心一盞不投影子的點光源（點光源陰影會擠爆陰影圖集）
+        static void AddLanternLight(Transform holder, HubLayoutData layout)
+        {
+            var go = new GameObject("LanternLight");
+            go.transform.SetParent(holder, false);
+            go.transform.localPosition = layout.lanternCenter;
+            var light = go.AddComponent<Light>();
+            light.type = LightType.Point;
+            light.color = layout.lanternLightColor;
+            light.intensity = layout.lanternLightIntensity;
+            light.range = layout.lanternLightRange;
+            light.shadows = LightShadows.None;
+        }
+
+        /// <summary>
+        /// 靶場的稻草人與箭靶（Dec 4）：模型 + 包住模型的實心碰撞（同村子小道具）+ 子物件 Hurtbox（Hurtbox 層的觸發膠囊）+ RangeTarget（晃動、傷害數字）。
+        /// 會晃，所以不標 Static。
+        /// </summary>
+        static int BuildRange(Transform root, HubLayoutData layout, Terrain terrain, ArtLibrary library)
+        {
+            var group = new GameObject("Range").transform;
+            group.SetParent(root, false);
+            if (layout.rangeTargets == null) return 0;
+            var numberPrefab = AssetDatabase.LoadAssetAtPath<BossFight.Hazards.DamageNumber>(DamageNumberPath);
+            var view = Camera.main != null ? Camera.main.transform : null;
+            int count = 0;
+            foreach (var prop in layout.rangeTargets)
+            {
+                if (string.IsNullOrEmpty(prop.id) || library.Get(prop.id) == null) continue;
+                var holder = PrologueSceneryBuilder.Holder(group, $"{prop.id}_{count:00}", terrain.At(prop.position), prop.yaw, Mathf.Max(prop.scale, 0.1f));
+                var model = ArtLibrary.Spawn(prop.id, holder);
+                AddPropCollider(holder.gameObject, prop.id);
+                var bounds = MeshBounds(holder.gameObject);
+
+                var hurt = new GameObject("Hurtbox");
+                hurt.layer = HurtboxLayer;
+                hurt.transform.SetParent(holder, false);
+                var capsule = hurt.AddComponent<CapsuleCollider>();
+                capsule.isTrigger = true;
+                capsule.center = bounds.center;
+                capsule.radius = Mathf.Max(bounds.extents.x, bounds.extents.z);
+                capsule.height = Mathf.Max(bounds.size.y, capsule.radius * 2f);
+
+                var target = holder.gameObject.AddComponent<RangeTarget>();
+                var so = new SerializedObject(target);
+                so.FindProperty("wobbleRoot").objectReferenceValue = model != null ? model.transform : null;
+                so.FindProperty("damageNumberPrefab").objectReferenceValue = numberPrefab;
+                so.FindProperty("view").objectReferenceValue = view;
+                so.FindProperty("numberHeight").floatValue = bounds.max.y + 0.3f;
+                so.ApplyModifiedPropertiesWithoutUndo();
+                var hurtbox = hurt.AddComponent<Hurtbox>();
+                var hso = new SerializedObject(hurtbox);
+                hso.FindProperty("owner").objectReferenceValue = target;
+                hso.ApplyModifiedPropertiesWithoutUndo();
+
+                // 可以被鎖定（Dec 4）：鏡頭看的點與標記在模型中心，掛在模型底下跟著晃；PlayerSpawnerBuilder.Wire 收進鎖定清單
+                var aim = new GameObject("LockAim").transform;
+                aim.SetParent(model != null ? model.transform : holder, false);
+                aim.position = holder.TransformPoint(bounds.center);
+                var lockOn = holder.gameObject.AddComponent<LockOnTarget>();
+                var lso = new SerializedObject(lockOn);
+                lso.FindProperty("aimPoint").objectReferenceValue = aim;
+                lso.FindProperty("framingRadius").floatValue = layout.rangeLockFramingRadius;
+                lso.FindProperty("lockOnPitch").floatValue = layout.rangeLockPitch;
+                lso.ApplyModifiedPropertiesWithoutUndo();
                 count++;
             }
             return count;

@@ -27,6 +27,8 @@ namespace BossFight.Boss
         Transition,
         /// <summary>血量歸零。</summary>
         Defeated,
+        /// <summary>硬直（被帶 DamageInfo.flinchTime 的攻擊打中，例如被捕捉的 OIIA）：目前的招被打斷，站著不出招 TimedStateDuration 秒後回到 Idle。不能處決、受傷不加倍。</summary>
+        Flinched,
     }
 
     /// <summary>這一招是怎麼選出來的。</summary>
@@ -373,12 +375,14 @@ namespace BossFight.Boss
         {
             health.OnBossHealthChanged += HandleHealthChanged;
             health.OnDefeated += HandleDefeated;
+            health.OnDamaged += HandleDamagedForFlinch;
         }
 
         void OnDisable()
         {
             health.OnBossHealthChanged -= HandleHealthChanged;
             health.OnDefeated -= HandleDefeated;
+            health.OnDamaged -= HandleDamagedForFlinch;
         }
 
         void Start()
@@ -454,6 +458,9 @@ namespace BossFight.Boss
                     break;
                 case BossState.Stunned:
                     if (StateTime >= TimedStateDuration && !HoldStun) EnterIdle();
+                    break;
+                case BossState.Flinched:
+                    if (StateTime >= TimedStateDuration) EnterIdle();
                     break;
                 case BossState.Transition:
                     if (AutoCompleteTransition && StateTime >= TimedStateDuration) CompleteTransition();
@@ -685,6 +692,33 @@ namespace BossFight.Boss
             InterruptMove();
             TimedStateDuration = duration;
             SetState(BossState.Stunned);
+        }
+
+        /// <summary>
+        /// 硬直 duration 秒（被捕捉的 OIIA 這類投擲物打中）：打斷目前的招式，站著不出招，時間到回到 Idle。已經在硬直中就延長到比較晚的那個。
+        /// 還沒開打、戰鬥暫停（墜月各段之間）、頭暈、轉階段、倒下、進場招式（大迴旋）與終結技（墜月）期間、等著套用新階段時無效；回傳有沒有硬直。
+        /// </summary>
+        public bool Flinch(float duration)
+        {
+            if (duration <= 0f || !HasStarted || CombatSuspended || pendingPhase >= 0) return false;
+            if (State == BossState.Stunned || State == BossState.Transition || State == BossState.Defeated) return false;
+            if (CurrentMove != null && (CurrentMoveSource == MoveChoiceSource.PhaseEntry || CurrentMoveSource == MoveChoiceSource.Finisher)) return false;
+            if (State == BossState.Flinched)
+            {
+                TimedStateDuration = Mathf.Max(TimedStateDuration - StateTime, duration);
+                StateTime = 0f;
+                return true;
+            }
+            InterruptMove();
+            TimedStateDuration = duration;
+            SetState(BossState.Flinched);
+            return true;
+        }
+
+        // 帶硬直的攻擊直接命中才算（無敵時是 Evaded）
+        void HandleDamagedForFlinch(BossDamageReport report)
+        {
+            if (report.result == DamageResult.Hit && report.info.flinchTime > 0f && !health.IsDefeated) Flinch(report.info.flinchTime);
         }
 
         /// <summary>提早結束頭暈（被處決）：回到 Idle，照階段的出招間隔再選招。不在頭暈中時無效。</summary>

@@ -17,12 +17,14 @@ MonoBehaviour:
   sceneName: BossArena
   portalDescription: "\u68EE\u6797\u6DF1\u8655\u4E00\u908A\u5531\u6B4C\u4E00\u908A\u8F49\u5708\u7684\u602A\u8C93\u3002\u8F49\u5F97\u8D8A\u5FEB\uFF0C\u96F7\u96E8\u8D8A\u5927\u3002"
   showInPortal: 1
+  developerOnly: 0
+  unlockQuest: {fileID: 0}
+  unlockBoss: {fileID: 0}
+  portalLockChains: 1
+  portalRowColor: {r: 0, g: 0, b: 0, a: 0}
+  portalArrival: 
   firstClearRewards:
-  - kind: 0
-    amount: 3
-    equipment: {fileID: 0}
-    character: {fileID: 0}
   - kind: 1
     amount: 1
-    equipment: {fileID: 11400000, guid: 6238a795b664e644eb38157ac4a01a5c, type: 2}
+    equipment: {fileID: 11400000, guid: 3cef603a468f88d438d3a9cea9243a15, type: 2}
     character: {fileID: 0}

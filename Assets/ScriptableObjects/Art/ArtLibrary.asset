@@ -65,8 +65,14 @@ MonoBehaviour:
     model: {fileID: 919132149155446097, guid: 40312c93aae143b499983b36095c2608, type: 3}
   - id: SM_Grass_Clump_D
     model: {fileID: 919132149155446097, guid: 6d26a1b8f88482b498ad7455d3abda59, type: 3}
+  - id: SM_HayBale_A
+    model: {fileID: 919132149155446097, guid: c268b3e38211bf74fbc82382e13349bf, type: 3}
+  - id: SM_HayBale_B
+    model: {fileID: 919132149155446097, guid: 247d3588163d6db44a62828fc973bae5, type: 3}
   - id: SM_Hut
     model: {fileID: 919132149155446097, guid: c8c1758d15f077245b70d87f0e4f44db, type: 3}
+  - id: SM_Lantern
+    model: {fileID: 919132149155446097, guid: 122d471b35dd4614c92f8881448ddebd, type: 3}
   - id: SM_Log_A
     model: {fileID: 919132149155446097, guid: ceecc752a57acc741ba2a3563d73c6ec, type: 3}
   - id: SM_Log_B
@@ -105,12 +111,16 @@ MonoBehaviour:
     model: {fileID: 919132149155446097, guid: 3e52e252d5507c248ae7f8cb157da698, type: 3}
   - id: SM_Rock_F
     model: {fileID: 919132149155446097, guid: 0523b989d7e6e4a48af6f6dbdaa9380c, type: 3}
+  - id: SM_Scarecrow
+    model: {fileID: 919132149155446097, guid: 78ec8a568deb2cf4a93ef5d456d1203d, type: 3}
   - id: SM_SeatLog
     model: {fileID: 919132149155446097, guid: 028488fc479ff2a42a5942dc1e2b5420, type: 3}
   - id: SM_Stump_A
     model: {fileID: 919132149155446097, guid: ab03044d2b804a24183dd0b2984f06e4, type: 3}
   - id: SM_Stump_B
     model: {fileID: 919132149155446097, guid: 0387f542fdc2d75459dfae356bbaaf66, type: 3}
+  - id: SM_Target
+    model: {fileID: 919132149155446097, guid: 3e9c5fd7855c3c24da520ea28387510c, type: 3}
   - id: SM_Test_AxisCube
     model: {fileID: 919132149155446097, guid: 9b215ee2f8a885f478d1634a2100bee7, type: 3}
   - id: SM_Tree_Broad_A

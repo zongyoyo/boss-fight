@@ -555,6 +555,19 @@ namespace BossFight.Boss
                     RecallSword();
                     EnterStance(BerserkerCatStance.None, "轉階段");
                     break;
+                case BossState.Flinched:
+                    // 被投擲物打到硬直（招式已被打斷）：連段結束、刀回到手上，硬直結束後從「無」重新選
+                    EndCombo();
+                    breatherPending = false;
+                    ClearDerivation();
+                    RecallSword();
+                    if (poser != null)
+                    {
+                        poser.ClearMovePose();
+                        poser.SetAction(BerserkerCatAction.None);
+                    }
+                    EnterStance(BerserkerCatStance.None, "硬直");
+                    break;
                 case BossState.Defeated:
                     SetActivity(Activity.Choosing, 0f);
                     if (poser != null) poser.SetAction(BerserkerCatAction.None);

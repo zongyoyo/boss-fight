@@ -10,7 +10,7 @@ namespace BossFight.Progression
     /// </summary>
     public abstract class PlayerEffect : ScriptableObject
     {
-        [Tooltip("顯示名稱（裝備、技能說明用）")]
+        [Tooltip("顯示名稱（裝備、技能的數值差異裡列成「＋ 名稱」）；留空 = 不列（例如投擲物）")]
         public string displayName;
 
         /// <summary>在角色上掛這個效果的元件。</summary>

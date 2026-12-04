@@ -30,12 +30,15 @@ namespace BossFight.Player
         KnockedDown,
         /// <summary>被壓制（T38，飛撲壓制）：躺在地上不能操作，由攻擊方接著打；換成別的等級的攻擊、攻擊方放手或 pinMaxTime 沒再被打才結束。</summary>
         Pinned,
+        /// <summary>丟投擲物（Dec 4，PlayerThrow）：站著不動，到 releaseTime 放手，throwDuration 結束；放手後可以舉盾取消，放手前被打斷就退回這次。</summary>
+        Throw,
     }
 
     /// <summary>
     /// 刀盾狗的移動、跳躍、翻滾、舉盾、攻擊、啃骨頭與處決。數值全部讀 PlayerStats；輸入讀 Project-wide Actions（Assets/InputSystem_Actions）的 Player map：
     /// Move 移動（相對鏡頭）、Jump 跳躍、Roll 翻滾、Block 舉盾、Attack 攻擊（點擊輕攻擊、長按重擊）、Heal 啃骨頭、Execute 處決、LockOn 鎖定。
-    /// 鎖定由這裡決定（玩法的一部分）：LockOn 在 Inspector 列出的 LockOnTarget 裡選 lockOnRange 內最近的一個，再按一次解除，目標不能鎖定時自動解除；
+    /// 鎖定由這裡決定（玩法的一部分）：LockOn 在 Inspector 列出的 LockOnTarget 裡，選 lockOnRange 內離鏡頭中心最近（鏡頭正前方與目標 AimPoint 的夾角最小）的一個
+    /// （Dec 4 起；沒有鏡頭時選距離最近的），再按一次解除，目標不能鎖定時自動解除；
     /// 結果用 OnLockTargetChanged 送出，CameraController 訂閱它切換鎖定鏡頭。鎖定時角色面向目標，前後是靠近／遠離，左右是繞著目標走。
     /// 處決：Inspector 列出的 ExecutionTarget 裡，executeRange 內最近、可以處決的一個（Boss 頭暈中）；站在地上、沒有動作、蓄力中都可以按，
     /// 揮刀中按會先記下來，到可取消的時間才接。轉向目標劈出 executeAttack，整段不能取消，executeInvulnerable 時無敵。
@@ -57,7 +60,7 @@ namespace BossFight.Player
 
         // 場景物件，由 PlayerSpawner 生成角色後經 PlayerRig.SetSceneReferences 填入（T18）
         Transform cameraTransform; // 移動方向以這個鏡頭為準（Main Camera）
-        readonly List<LockOnTarget> lockTargets = new List<LockOnTarget>(); // 按鎖定時選 lockOnRange 內最近的一個
+        readonly List<LockOnTarget> lockTargets = new List<LockOnTarget>(); // 按鎖定時選 lockOnRange 內離鏡頭中心最近的一個
         readonly List<ExecutionTarget> executionTargets = new List<ExecutionTarget>(); // 按處決時選 executeRange 內最近、現在可以處決的一個
 
         /// <summary>翻滾開始；參數是翻滾方向（水平單位向量）。</summary>
@@ -74,6 +77,8 @@ namespace BossFight.Player
         public event Action<LockOnTarget> OnLockTargetChanged;
         /// <summary>動作改變；參數是新的動作。連擊接下一段不算改變（看 PlayerAttack.OnAttackStarted）。</summary>
         public event Action<PlayerAction> OnActionChanged;
+        /// <summary>輸入鎖住或解除（SetInputLocked，有變化才送）；投擲物 HUD 鎖住時藏起來。</summary>
+        public event Action<bool> OnInputLockChanged;
 
         public PlayerAction Action { get; private set; }
         public bool IsGrounded { get; private set; } = true;
@@ -97,6 +102,10 @@ namespace BossFight.Player
         public float ChargeProgress => Action == PlayerAction.Charge ? Mathf.Clamp01(actionTime / stats.heavyChargeTime) : 0f;
         /// <summary>啃骨頭進度 0..1。</summary>
         public float HealProgress => Action == PlayerAction.Heal ? Mathf.Clamp01(actionTime / stats.boneDuration) : 0f;
+        /// <summary>投擲動作開始後的秒數（DaoDunDogAnimator 的丟出姿勢）；不在投擲時 0。</summary>
+        public float ThrowElapsed => Action == PlayerAction.Throw ? actionTime : 0f;
+        /// <summary>投擲物（沒有 PlayerThrow 時 null）。</summary>
+        public PlayerThrow Throwing => throwing;
         public bool IsLaunched => Action == PlayerAction.Launched;
         /// <summary>擊飛的空翻進度 0..1（這次擊飛的時間走完為 1，之後等落地）。</summary>
         public float LaunchProgress => IsLaunched ? Mathf.Clamp01(actionTime / Mathf.Max(0.01f, launchDuration)) : 0f;
@@ -130,7 +139,8 @@ namespace BossFight.Player
         PlayerStamina stamina;
         PlayerHealth health;
         PlayerAttack attack;
-        InputAction moveAction, jumpAction, rollAction, blockAction, attackAction, healAction, executeAction, lockOnAction;
+        PlayerThrow throwing;
+        InputAction moveAction, jumpAction, rollAction, blockAction, attackAction, healAction, executeAction, lockOnAction, throwAction;
         Vector3 planarVelocity;
         float verticalVelocity;
         float rollTime, rollTravelled;
@@ -182,6 +192,7 @@ namespace BossFight.Player
             stamina = GetComponent<PlayerStamina>();
             health = GetComponent<PlayerHealth>();
             attack = GetComponent<PlayerAttack>();
+            throwing = GetComponent<PlayerThrow>();
 
             var actions = InputSystem.actions;
             if (actions == null)
@@ -198,6 +209,7 @@ namespace BossFight.Player
             healAction = actions.FindAction("Player/Heal", true);
             executeAction = actions.FindAction("Player/Execute", true);
             lockOnAction = actions.FindAction("Player/LockOn", true);
+            throwAction = actions.FindAction("Player/Throw", false);
         }
 
         void OnEnable()
@@ -211,7 +223,7 @@ namespace BossFight.Player
         {
             damagePushDistance = 0f;
             hitStunTime = 0f;
-            if (IsLaunched || IsStaggered || IsKnockedDown || IsPinned) SetAction(PlayerAction.None);
+            if (IsLaunched || IsStaggered || IsKnockedDown || IsPinned || Action == PlayerAction.Throw) SetAction(PlayerAction.None);
             health.OnDamageTaken -= HandleDamageTaken;
             health.OnDied -= HandleDied;
             ReleaseExecutionTarget();
@@ -226,6 +238,7 @@ namespace BossFight.Player
         /// </summary>
         public void SetInputLocked(bool locked)
         {
+            bool changed = InputLocked != locked;
             InputLocked = locked;
             jumpRequested = bufferedAttack = bufferedRoll = bufferedExecute = false;
             if (locked && Action == PlayerAction.Charge) SetAction(PlayerAction.None);
@@ -234,6 +247,7 @@ namespace BossFight.Player
                 hasScriptedTarget = false;
                 planarVelocity = Vector3.zero;
             }
+            if (changed) OnInputLockChanged?.Invoke(locked);
         }
 
         /// <summary>輸入鎖住時，這一幀往 position（只看水平）走過去，面向前進方向；由 Timeline 每幀給。</summary>
@@ -372,6 +386,7 @@ namespace BossFight.Player
                     if (rollPressed) TryStartRoll(wishDir);
                     else if (jumpAction.WasPressedThisFrame()) TryJump();
                     else if (healAction.WasPressedThisFrame()) TryStartHeal();
+                    else if (throwAction != null && throwAction.WasPressedThisFrame() && throwing != null && throwing.CanBegin) StartThrow(wishDir);
                     else if (attackPressed && !blockAction.IsPressed()) StartCharge(wishDir);
                     break;
 
@@ -426,6 +441,8 @@ namespace BossFight.Player
                     return true;
                 case PlayerAction.KnockedDown:
                     return gettingUp;
+                case PlayerAction.Throw:
+                    return throwing != null && throwing.Released;
                 default:
                     return false;
             }
@@ -475,6 +492,11 @@ namespace BossFight.Player
                     actionTime += dt;
                     if (actionTime >= stats.guardBreakDuration) SetAction(PlayerAction.None);
                     break;
+                case PlayerAction.Throw:
+                    actionTime += dt;
+                    if (throwing != null) throwing.Tick(actionTime);
+                    if (throwing == null || actionTime >= throwing.Duration) SetAction(PlayerAction.None);
+                    break;
                 case PlayerAction.Launched:
                     actionTime += dt;
                     if (actionTime < launchDuration || !IsGrounded) break;
@@ -516,6 +538,7 @@ namespace BossFight.Player
             if (next != PlayerAction.None) IsBlocking = false;
             if (prev == PlayerAction.Roll) OnRollEnded?.Invoke();
             if (prev == PlayerAction.Execute) ReleaseExecutionTarget(executionCompleted);
+            if (prev == PlayerAction.Throw && throwing != null) throwing.End(); // 放手前被打斷就退回這次
             OnActionChanged?.Invoke(next);
         }
 
@@ -646,6 +669,16 @@ namespace BossFight.Player
         {
             Vector3 face = LockTarget != null ? Flat(LockTarget.transform.position - transform.position) : Flat(wishDir);
             if (face.sqrMagnitude > 1e-4f) transform.rotation = Quaternion.LookRotation(face);
+        }
+
+        // 丟投擲物：出手瞬間轉向（鎖定時對準目標，否則轉向輸入方向、沒輸入就維持面向），之後朝面向丟
+        void StartThrow(Vector3 wishDir)
+        {
+            if (throwing == null || !throwing.CanBegin) return;
+            FaceForAttack(wishDir);
+            planarVelocity = Vector3.zero;
+            SetAction(PlayerAction.Throw);
+            throwing.Begin();
         }
 
         void TryStartHeal()
@@ -902,21 +935,32 @@ namespace BossFight.Player
         void UpdateLockOn()
         {
             if (LockTarget != null && !LockTarget.IsLockable) SetLockTarget(null);
-            if (!InputLocked && lockOnAction.WasPressedThisFrame()) SetLockTarget(LockTarget != null ? null : FindNearestLockTarget());
+            if (!InputLocked && lockOnAction.WasPressedThisFrame()) SetLockTarget(LockTarget != null ? null : FindLockTarget());
         }
 
-        /// <summary>水平距離 lockOnRange 內最近的可鎖定目標；沒有則為 null。</summary>
-        LockOnTarget FindNearestLockTarget()
+        /// <summary>
+        /// 水平距離 lockOnRange 內、離鏡頭中心最近的可鎖定目標（鏡頭正前方與「鏡頭 → 目標的 AimPoint」夾角最小；休息區靶場有好幾個靶，Dec 4）；
+        /// 沒有鏡頭時選距離最近的。沒有則為 null。只有一個目標的 Boss 戰結果跟以前一樣。
+        /// </summary>
+        LockOnTarget FindLockTarget()
         {
             LockOnTarget best = null;
-            float bestSqr = stats.lockOnRange * stats.lockOnRange;
+            float rangeSqr = stats.lockOnRange * stats.lockOnRange;
+            float bestScore = float.MaxValue;
             foreach (var t in lockTargets)
             {
                 if (t == null || !t.IsLockable) continue;
                 float sqr = Flat(t.transform.position - transform.position).sqrMagnitude;
-                if (sqr > bestSqr) continue;
+                if (sqr > rangeSqr) continue;
+                float score = sqr;
+                if (cameraTransform != null)
+                {
+                    Vector3 toTarget = t.AimPoint.position - cameraTransform.position;
+                    score = toTarget.sqrMagnitude > 1e-6f ? Vector3.Angle(cameraTransform.forward, toTarget) : 0f;
+                }
+                if (score >= bestScore) continue;
                 best = t;
-                bestSqr = sqr;
+                bestScore = score;
             }
             return best;
         }

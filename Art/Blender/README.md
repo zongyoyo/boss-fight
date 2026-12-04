@@ -8,7 +8,7 @@
 | `palette/palette.json` | 色格名稱 → 座標與顏色；`build_palette.py` 依它產生 `Assets/Art/Textures/T_Palette*.png` |
 | `assets/<類別>/<名稱>.py` | 一個資產一支腳本，跑完回傳檢查結果，並寫出合成圖、FBX、.blend |
 | `assets/env/` | 共用環境套件（針葉樹、闊葉樹、枯樹與枯枝、草叢、灌木、石頭、樹樁、倒木、遠山、地裂；競技場暗林的扭曲巨樹 `SM_Tree_Gnarled`、撞牆圈 `SM_Rim`、入口 `SM_Gate_Thorns`、地板小件 `SM_ArenaFloor`；變體寫在各腳本的 `VARIANTS`，一支腳本跑完所有變體） |
-| `assets/hub/` | 休息區（Phase 6）：小屋 `SM_Hut`、鐵匠鋪 `SM_Blacksmith` 與鐵砧 `SM_Anvil`、營火 `SM_Campfire` 與座椅圓木 `SM_SeatLog`、傳送門 `SM_Portal`、小道具 `SM_HubProps.py`（告示板、木桶、木箱、柴堆、柵欄）；`hub_common.py` 的 `U`／`box` 讓尺寸照 Unity 站點的本地座標寫（Unity (x, y, z) = Blender (−x, −z, y)），模型才對得準 HubBuilder 的碰撞 |
+| `assets/hub/` | 休息區（Phase 6）：小屋 `SM_Hut`、鐵匠鋪 `SM_Blacksmith` 與鐵砧 `SM_Anvil`、營火 `SM_Campfire` 與座椅圓木 `SM_SeatLog`、傳送門 `SM_Portal`、小道具 `SM_HubProps.py`（告示板、木桶、木箱、柴堆、柵欄）、靶場 `SM_HubRange.py`（稻草人、箭靶、稻草捆兩種、燈籠柱，Dec 4）；`hub_common.py` 的 `U`／`box` 讓尺寸照 Unity 站點的本地座標寫（Unity (x, y, z) = Blender (−x, −z, y)），模型才對得準 HubBuilder 的碰撞 |
 | `preview/<名稱>.png` | 四視角合成圖：左上正面、右上側面（從 +X 看）、左下背面、右下 3/4；紅柱是 2 m 比例尺，藍框是舊佔位物的包圍盒 |
 | `preview/StyleSlice_*.png` | Phase 1 風格切片的遊戲鏡頭截圖（before／after × game〔遊戲視角〕／wide〔低視角〕） |
 | `preview/Arena_P7_*.png` | Phase 7 競技場暗林的截圖（before／after_game 同一個遊戲鏡頭、gate 從場地裡看入口、overview 俯瞰、intro／intro_end 開場第 1 鏡的開頭與結尾、rim 撞牆圈與巨樹在 Blender 的並排圖） |

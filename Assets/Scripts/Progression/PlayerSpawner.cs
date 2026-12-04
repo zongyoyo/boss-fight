@@ -41,6 +41,8 @@ namespace BossFight.Progression
         [SerializeField] GameObject previewCharacter;
         [Tooltip("換場景進來時依 id 找出生點；沒有對應的（直接進 Play、重試）生成在這個物件的位置")]
         [SerializeField] SceneSpawnPoint[] spawnPoints = new SceneSpawnPoint[0];
+        [Tooltip("投擲物丟完後過一段時間（ThrowableData.refillDelay）補滿：休息區開著，戰鬥場景關著（一場戰鬥只有那幾次）")]
+        [SerializeField] bool refillThrowables;
 
         [Header("填進角色的場景物件")]
         [Tooltip("移動方向以這個鏡頭為準（Main Camera）")]
@@ -119,11 +121,15 @@ namespace BossFight.Progression
             ReapplyStats(true);
         }
 
-        /// <summary>重新讀存檔裡目前角色學過的技能、登記成技能來源，再重新套用並補滿血量、耐力與骨頭（營火學習或重置技能後呼叫）。</summary>
+        /// <summary>
+        /// 重新讀存檔裡目前角色學過的技能、登記成技能來源，再重新套用並補滿血量、耐力與骨頭（營火學習或重置技能後呼叫）。
+        /// 裝備也重新登記：技能決定有沒有某些欄位（投擲物欄），重置後那一格的裝備就不生效。
+        /// </summary>
         public void ReapplySkills()
         {
             if (Current == null) return;
             SkillTreeLoadout.Register(Loadout, Loadout.Character);
+            EquipmentLoadout.Register(Loadout, database, Loadout.Character);
             ReapplyStats(true);
         }
 
@@ -148,6 +154,7 @@ namespace BossFight.Progression
             var rig = Instantiate(character.prefab, position, rotation);
             rig.name = character.prefab.name;
             rig.SetSceneReferences(cameraTransform, lockTargets, executionTargets, audioManager);
+            if (rig.Throw != null) rig.Throw.SetRefillWhenEmpty(refillThrowables);
             foreach (var boss in bosses)
             {
                 if (boss != null) boss.SetTarget(rig.transform);

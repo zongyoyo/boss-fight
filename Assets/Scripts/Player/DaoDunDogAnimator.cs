@@ -151,6 +151,16 @@ namespace BossFight.Player
         public float chewRoll = 14f;
         [Tooltip("咀嚼時身體上下抖動的高度 (m)")]
         public float chewBob = 0.05f;
+        [Header("丟投擲物（Dec 4）")]
+        [Tooltip("舉到頭後方（出手前）")]
+        public SwingKey throwWindup = new SwingKey(new Vector3(-170f, 0f, 10f), new Vector3(-20f, 0f, 0f), 20f);
+        [Tooltip("放手的那一刻（往前甩）")]
+        public SwingKey throwRelease = new SwingKey(new Vector3(-70f, -10f, 0f), new Vector3(20f, 0f, 0f), -10f);
+        [Tooltip("甩完（之後回到靜止）")]
+        public SwingKey throwFollow = new SwingKey(new Vector3(15f, -15f, -5f), new Vector3(30f, 0f, 0f), -25f);
+        [Tooltip("出手前身體後仰、甩出時前傾（度）")]
+        public float throwLean = 12f;
+
         [Tooltip("啃骨頭時右臂姿勢（相對靜止姿勢的 Euler）：舉到骨頭那一端")]
         public Vector3 healArmRPose = new Vector3(-145f, 0f, 50f);
         [Tooltip("啃骨頭時左臂姿勢（相對靜止姿勢的 Euler）：舉到骨頭另一端")]
@@ -417,6 +427,8 @@ namespace BossFight.Player
                     lean = t < spec.hitStart ? -executionLean * 0.5f * lift : executionLean * (1f - Mathf.SmoothStep(0f, 1f, settle));
                 }
             }
+            else if (c != null && c.Action == PlayerAction.Throw && c.Throwing != null)
+                ThrowPose(c.ThrowElapsed, c.Throwing.ReleaseTime, c.Throwing.Duration, out arm, out wrist, out twist, out lean);
             else if (c != null && c.Action == PlayerAction.Charge && heavy != null && heavy.Length > 0)
             {
                 // 等速舉高：先快後慢的曲線會提早舉到頂、停在那裡等蓄滿，感覺卡手
@@ -430,6 +442,46 @@ namespace BossFight.Player
             lastArm = arm;
             lastWrist = wrist;
             lastTwist = twist;
+        }
+
+        // 丟投擲物：靜止 → 舉到頭後方（放手前 70%）→ 往前甩到放手 → 甩完 → 收回靜止
+        void ThrowPose(float t, float release, float duration, out Quaternion arm, out Quaternion wrist, out float twist, out float lean)
+        {
+            release = Mathf.Max(1e-3f, release);
+            float windupEnd = release * 0.7f;
+            float followEnd = Mathf.Lerp(release, duration, 0.45f);
+            SwingKey from, to;
+            float u;
+            if (t < windupEnd)
+            {
+                from = default;
+                to = throwWindup;
+                u = t / windupEnd;
+                u = 1f - (1f - u) * (1f - u);
+            }
+            else if (t < release)
+            {
+                from = throwWindup;
+                to = throwRelease;
+                u = (t - windupEnd) / Mathf.Max(1e-4f, release - windupEnd);
+                u *= u;
+            }
+            else if (t < followEnd)
+            {
+                from = throwRelease;
+                to = throwFollow;
+                u = (t - release) / Mathf.Max(1e-4f, followEnd - release);
+            }
+            else
+            {
+                from = throwFollow;
+                to = default;
+                u = Mathf.SmoothStep(0f, 1f, (t - followEnd) / Mathf.Max(1e-4f, duration - followEnd));
+            }
+            arm = Quaternion.Slerp(Quaternion.Euler(from.arm), Quaternion.Euler(to.arm), u);
+            wrist = Quaternion.Slerp(Quaternion.Euler(from.wrist), Quaternion.Euler(to.wrist), u);
+            twist = Mathf.Lerp(from.twist, to.twist, u);
+            lean = t < release ? -throwLean * Mathf.Clamp01(t / release) : throwLean * (1f - Mathf.Clamp01((t - release) / Mathf.Max(1e-4f, duration - release)));
         }
 
         SwingKey[] KeysFor(PlayerAttack a)

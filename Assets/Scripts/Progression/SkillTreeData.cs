@@ -13,7 +13,7 @@ namespace BossFight.Progression
         public string id;
         [Tooltip("顯示名稱")]
         public string displayName;
-        [Tooltip("說明（營火技能樹頁下方）")]
+        [Tooltip("說明（營火技能樹頁下方）；{Throw} 這類大括號裡的 Player 動作名稱會換成目前裝置的按鍵")]
         [TextArea(2, 4)] public string description;
         [Tooltip("圖示；留空時節點只顯示名稱")]
         public Sprite icon;
@@ -29,6 +29,8 @@ namespace BossFight.Progression
         public List<StatModifier> modifiers = new List<StatModifier>();
         [Tooltip("數值以外的效果")]
         public List<PlayerEffect> effects = new List<PlayerEffect>();
+        [Tooltip("學會後才有的裝備欄種類（Dec 4：投擲物欄）。角色 equipmentSlots 裡這種欄位在沒學會時不能穿、鐵匠鋪不顯示")]
+        public List<EquipmentSlotType> unlocksSlots = new List<EquipmentSlotType>();
 
         [Header("介面")]
         [Tooltip("技能樹頁上的格子座標：x = 欄（往右）、y = 列（0 在最上面）")]

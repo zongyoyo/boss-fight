@@ -56,7 +56,8 @@ namespace BossFight.Boss
             float amount = Mathf.Max(0f, report.info.imbalance);
             string kind = heavy ? "重擊" : "輕攻擊";
             if (!InPunishWindow) return amount > 0f ? Note(kind, amount, true) : NoteZero($"{kind} +0");
-            amount += heavy ? data.punishHeavyImbalance : data.punishLightImbalance;
+            // 一下算好幾次普攻的（投擲物 strikes = 2）懲罰加值也照次數加
+            amount += (heavy ? data.punishHeavyImbalance : data.punishLightImbalance) * report.info.strikes;
             return Note($"懲罰窗口{kind}", amount, true);
         }
 

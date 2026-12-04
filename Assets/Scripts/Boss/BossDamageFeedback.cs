@@ -63,6 +63,8 @@ namespace BossFight.Boss
         [Min(0f)] [SerializeField] float numberJitter = 0.35f;
         [Tooltip("全身閃光的時間（秒）")]
         [Min(0.01f)] [SerializeField] float flashTime = 0.15f;
+        [Tooltip("帶硬直的攻擊（被捕捉的 OIIA 等投擲物）的後仰倍率")]
+        [Min(0f)] [SerializeField] float flinchHitScale = 2.2f;
 
         [Header("外觀")]
         [SerializeField] Look normal = new Look(new Color(3f, 2.6f, 2f, 1f), 0.8f, new Color(1.2f, 1.2f, 1.2f, 1f), 1f,
@@ -120,7 +122,7 @@ namespace BossFight.Boss
             Vector3 sparkPos = root + Vector3.up * sparkHeight + toAttacker * sparkOffset;
             TimedFx.Spawn(sparkPrefab, sparkPos, Quaternion.identity, look.spark, look.sparkSize);
             if (flash != null && look.flash.maxColorComponent > 0f) flash.FlashHit(look.flash, flashTime);
-            if (Poser != null && look.flinch > 0f) Poser.Flinch(-toAttacker, look.flinch);
+            if (Poser != null && look.flinch > 0f) Poser.Flinch(-toAttacker, look.flinch * (report.info.flinchTime > 0f ? flinchHitScale : 1f));
 
             if (!showNumbers || look.numberSize <= 0f || report.healthLost <= 0f) return;
             Vector3 side = Vector3.Cross(Vector3.up, toAttacker);

@@ -128,7 +128,8 @@ namespace BossFight.EditorTools
             // 設定、音效、玩家、鏡頭
             var options = PauseMenuBuilder.EnsureOptions(AssetDatabase.LoadAssetAtPath<GameOptionsData>(OptionsDataPath), out var pause);
             IntroCutsceneBuilder.BuildAudioManager(null);
-            PlayerSpawnerBuilder.Build(start.position, start.rotation, (flowData.startArrival, start), (flowData.portalArrival, portalSpawn), (flowData.wakeArrival, wake));
+            var spawner = PlayerSpawnerBuilder.Build(start.position, start.rotation, (flowData.startArrival, start), (flowData.portalArrival, portalSpawn), (flowData.wakeArrival, wake));
+            SetRefillThrowables(spawner);
             var cameraController = CameraRigBuilder.Build(PlayerSpawnerBuilder.Preview().Controller); // 也會接打擊回饋（CombatFeedbackBuilder.Wire）
             WireCampfire(interactables, options);
             WireBlacksmith(interactables, options);
@@ -463,6 +464,19 @@ namespace BossFight.EditorTools
         }
 
         // 鐵匠鋪（T22）換裝要的 spawner、Debug「解鎖全部裝備」看的開發者模式（GameOptions）
+        /// <summary>休息區的投擲物丟完之後冷卻補滿（Dec 4，使用者決定）；Tools > Hub > Wire Throwable Refill 可單獨跑。</summary>
+        [MenuItem("Tools/Hub/Wire Throwable Refill")]
+        public static void WireRefillFromMenu() => SetRefillThrowables(PlayerSpawnerBuilder.Find());
+
+        static void SetRefillThrowables(PlayerSpawner spawner)
+        {
+            if (spawner == null) return;
+            var so = new SerializedObject(spawner);
+            so.FindProperty("refillThrowables").boolValue = true;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorSceneManager.MarkSceneDirty(spawner.gameObject.scene);
+        }
+
         static void WireBlacksmith(List<Interactable> interactables, GameOptions options)
         {
             var blacksmith = interactables.Find(i => i is Blacksmith) as Blacksmith;

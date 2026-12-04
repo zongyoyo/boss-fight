@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d612e793dde970c489feeb8cd0b7cbf7, type: 3}
+  m_Name: CapturedOiia
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.Player.ThrowableData
+  displayName: "\u88AB\u6355\u6349\u7684 OIIA"
+  icon: {fileID: -8099212821365683488, guid: 7b8172b09e6c67f4c94658aa2d11a8b1, type: 3}
+  throwDuration: 0.45
+  releaseTime: 0.2
+  releaseHeight: 1.1
+  releaseForward: 0.7
+  charges: 3
+  cooldown: 5
+  refillDelay: 10
+  speed: 18
+  maxDistance: 22
+  hitRadius: 0.9
+  wallRadius: 0.35
+  wallMask:
+    serializedVersion: 2
+    m_Bits: 257
+  damage: 40
+  imbalanceStrikes: 2
+  flinchTime: 1
+  projectilePrefab: {fileID: 2327668756144796082, guid: d0936f964fe897b4598f5f540c7ac888, type: 3}
+  spinSpeed: 900
+  explosionFx: {fileID: 6905486522326855027, guid: 19a67f7d94e72b844afc2462e52442f0, type: 3}
+  explosionColor: {r: 4, g: 1.8, b: 0.5, a: 1}
+  explosionSize: 1.4
+  throwCue:
+    clips:
+    - {fileID: 8300000, guid: 07cf99f0a2c527343915634b66dddee0, type: 3}
+    volume: 0.7
+    shake: 0
+    shakeDuration: 0
+  explodeCue:
+    clips:
+    - {fileID: 8300000, guid: a59ecbce99300a84397be0050485240d, type: 3}
+    volume: 0.9
+    shake: 0.35
+    shakeDuration: 0

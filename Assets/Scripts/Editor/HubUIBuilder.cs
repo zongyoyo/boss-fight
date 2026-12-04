@@ -40,7 +40,9 @@ namespace BossFight.EditorTools
         // 鐵匠鋪（T22）：面板比較大，仍在畫面右邊
         static readonly Vector2 SmithPanelSize = new Vector2(980f, 760f);
         static readonly Vector2 SmithPanelPosition = new Vector2(-60f, 0f);
-        static readonly Vector2 SlotCellSize = new Vector2(300f, 100f);
+        static readonly Vector2 SlotCellSize = new Vector2(300f, 84f); // Dec 4：刀盾狗有三格（項圈、護符、投擲物），三格要放在說明框上面
+        const float SlotSpacing = 10f;
+        const int SlotRows = 3;
         static readonly Vector2 ItemCellSize = new Vector2(132f, 150f);
         // 營火（T23 起跟鐵匠鋪一樣大：技能樹頁要放節點、說明與按鈕）
         static readonly Vector2 CampfirePanelSize = SmithPanelSize;
@@ -114,6 +116,12 @@ namespace BossFight.EditorTools
             promptSo.FindProperty("label").objectReferenceValue = prompt;
             promptSo.FindProperty("chief").objectReferenceValue = Object.FindAnyObjectByType<VillageChief>();
             promptSo.ApplyModifiedPropertiesWithoutUndo();
+
+            // ---------- 鎖定標記（Dec 4：靶場的靶可以被鎖定）----------
+            // 跟 Boss 戰同一個 LockOnMarkerUI 與外觀（BattleUIData）；放在站點面板前面，介面打開時蓋在上面（打開站點時也會解除鎖定）
+            var battleData = AssetDatabase.LoadAssetAtPath<BattleUIData>(BattleUIBuilder.DataPath);
+            if (battleData != null) BattleUIBuilder.BuildLockMarker(root.GetComponent<RectTransform>(), battleData, Camera.main);
+            else Debug.LogWarning("[HubUI] 找不到 BattleUIData，沒有建鎖定標記。");
 
             // ---------- 站點面板 ----------
             var panel = Img("StationPanel", root.transform, roundSprite, data.panelColor);
@@ -392,6 +400,7 @@ namespace BossFight.EditorTools
             so.FindProperty("campfire").objectReferenceValue = campfire;
             so.FindProperty("eventSystem").objectReferenceValue = eventSystem;
             so.FindProperty("hintDevice").objectReferenceValue = hintDevice;
+            so.FindProperty("inputNames").objectReferenceValue = AssetDatabase.LoadAssetAtPath<InputNameData>(InputNamesPath); // 技能說明裡的 {Throw}
             so.FindProperty("group").objectReferenceValue = group;
             so.FindProperty("closeHint").objectReferenceValue = hint;
             so.FindProperty("charactersTab").objectReferenceValue = charactersTab;
@@ -499,9 +508,9 @@ namespace BossFight.EditorTools
             var characterLabel = Label("Character", panel.transform, "", 28, FontStyle.Bold, data.titleColor, TextAnchor.MiddleLeft);
             Place(characterLabel.rectTransform, new Vector2(0f, 1f), new Vector2(40f, -115f), new Vector2(SlotCellSize.x, 40f));
             var slots = Rect("Slots", panel.transform, typeof(VerticalLayoutGroup));
-            Place(slots, new Vector2(0f, 1f), new Vector2(40f, -165f), new Vector2(SlotCellSize.x, 2f * SlotCellSize.y + 12f));
+            Place(slots, new Vector2(0f, 1f), new Vector2(40f, -160f), new Vector2(SlotCellSize.x, SlotRows * SlotCellSize.y + (SlotRows - 1) * SlotSpacing));
             var slotLayout = slots.GetComponent<VerticalLayoutGroup>();
-            slotLayout.spacing = 12f;
+            slotLayout.spacing = SlotSpacing;
             slotLayout.childAlignment = TextAnchor.UpperLeft;
             slotLayout.childControlWidth = slotLayout.childControlHeight = false;
             slotLayout.childForceExpandWidth = slotLayout.childForceExpandHeight = false;
@@ -596,9 +605,9 @@ namespace BossFight.EditorTools
             }
             else
             {
-                Place(icon.rectTransform, new Vector2(0f, 0.5f), new Vector2(14f, 0f), new Vector2(72f, 72f));
+                Place(icon.rectTransform, new Vector2(0f, 0.5f), new Vector2(14f, 0f), new Vector2(64f, 64f));
                 label = Label("Label", image.transform, "", 26, FontStyle.Normal, data.textColor, TextAnchor.MiddleLeft);
-                Place(label.rectTransform, new Vector2(0f, 0.5f), new Vector2(100f, 0f), new Vector2(size.x - 110f, size.y - 10f));
+                Place(label.rectTransform, new Vector2(0f, 0.5f), new Vector2(90f, 0f), new Vector2(size.x - 100f, size.y - 6f));
             }
 
             var cell = image.gameObject.AddComponent<EquipmentCellUI>();

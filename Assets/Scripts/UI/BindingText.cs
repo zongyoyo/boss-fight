@@ -55,6 +55,35 @@ namespace BossFight.UI
             return action.GetBindingDisplayString(bindingIndex, InputBinding.DisplayStringOptions.DontIncludeInteractions);
         }
 
+        /// <summary>
+        /// 把文字裡的 {動作名稱}（Player map 的動作，例如 {Throw}）換成 group 裡第一個綁定的按鍵名稱（技能說明這類資產裡的文字用）；
+        /// 大括號裡不是 Player 的動作時原樣留著。
+        /// </summary>
+        public static string ReplaceActionTokens(string text, string group, InputNameData names)
+        {
+            if (string.IsNullOrEmpty(text) || text.IndexOf('{') < 0) return text;
+            var builder = new System.Text.StringBuilder(text.Length + 8);
+            int i = 0;
+            while (i < text.Length)
+            {
+                int open = text.IndexOf('{', i);
+                int close = open >= 0 ? text.IndexOf('}', open + 1) : -1;
+                if (open < 0 || close < 0)
+                {
+                    builder.Append(text, i, text.Length - i);
+                    break;
+                }
+                builder.Append(text, i, open - i);
+                string name = text.Substring(open + 1, close - open - 1);
+                string path = "Player/" + name;
+                var action = InputSystem.actions != null && name.Length > 0 ? InputSystem.actions.FindAction(path, false) : null;
+                if (action != null) builder.Append(FirstDisplay(path, group, names));
+                else builder.Append(text, open, close - open + 1);
+                i = close + 1;
+            }
+            return builder.ToString();
+        }
+
         /// <summary>動作在 group 裡第一個有綁定的按鍵名稱（按鍵提示用）；actionPath 找不到或都沒有綁定時是 names.emptyLabel。</summary>
         public static string FirstDisplay(string actionPath, string group, InputNameData names)
         {

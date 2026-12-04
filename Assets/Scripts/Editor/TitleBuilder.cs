@@ -202,7 +202,10 @@ namespace BossFight.EditorTools
                     }
                 }
             }
-            // 碰撞全部拿掉（標題畫面沒有玩法）
+            // 碰撞全部拿掉（標題畫面沒有玩法）；靶場的靶先拿掉受擊範圍、RangeTarget 與鎖定目標（Hurtbox 依賴 Collider）
+            foreach (var hurtbox in sceneryCopy.GetComponentsInChildren<Hurtbox>(true)) Object.DestroyImmediate(hurtbox.gameObject);
+            foreach (var target in sceneryCopy.GetComponentsInChildren<BossFight.Hub.RangeTarget>(true)) Object.DestroyImmediate(target);
+            foreach (var lockOn in sceneryCopy.GetComponentsInChildren<LockOnTarget>(true)) Object.DestroyImmediate(lockOn);
             foreach (var collider in sceneryCopy.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(collider);
             return cam;
         }

@@ -6282,6 +6282,7 @@ GameObject:
   - component: {fileID: 8061201531475321938}
   - component: {fileID: 7832369611120795671}
   - component: {fileID: 8215145176359124069}
+  - component: {fileID: 5245348859341528668}
   m_Layer: 0
   m_Name: DaoDunDog
   m_TagString: Player
@@ -6488,6 +6489,19 @@ MonoBehaviour:
   chewHeadPitch: -25
   chewRoll: 14
   chewBob: 0.05
+  throwWindup:
+    arm: {x: -170, y: 0, z: 10}
+    wrist: {x: -20, y: 0, z: 0}
+    twist: 20
+  throwRelease:
+    arm: {x: -70, y: -10, z: 0}
+    wrist: {x: 20, y: 0, z: 0}
+    twist: -10
+  throwFollow:
+    arm: {x: 15, y: -15, z: -5}
+    wrist: {x: 30, y: 0, z: 0}
+    twist: -25
+  throwLean: 12
   healArmRPose: {x: -145, y: 0, z: 50}
   healArmLPose: {x: -145, y: 0, z: -50}
   boneWiggle: 12
@@ -6534,6 +6548,7 @@ MonoBehaviour:
   feedback: {fileID: 8215145176359124069}
   feedbackEmitter: {fileID: 7832369611120795671}
   animator: {fileID: 2374111745452930232}
+  throwing: {fileID: 5245348859341528668}
   cameraTarget: {fileID: 1707876016704411161}
   faceAnchor: {fileID: 2483787841414278874}
 --- !u!114 &8061201531475321938
@@ -6640,6 +6655,20 @@ MonoBehaviour:
   parryRingColor: {r: 3, g: 2.1, b: 0.5, a: 1}
   blockRingSize: 1
   parryRingSize: 1.3
+--- !u!114 &5245348859341528668
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8166751425164872580}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d00f084f82ab3914ea2c51836dc085ec, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.Player.PlayerThrow
+  controller: {fileID: 1902438348746653522}
+  emitter: {fileID: 7832369611120795671}
 --- !u!1 &8198196101880076762
 GameObject:
   m_ObjectHideFlags: 0

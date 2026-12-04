@@ -312,6 +312,7 @@ namespace BossFight.DebugTools
                 case BossState.Stunned: return "頭暈";
                 case BossState.Transition: return "轉階段";
                 case BossState.Defeated: return "倒下";
+                case BossState.Flinched: return "硬直";
                 default: return s.ToString();
             }
         }
@@ -338,6 +339,7 @@ namespace BossFight.DebugTools
                     break;
                 case BossState.Stunned:
                 case BossState.Transition:
+                case BossState.Flinched:
                     s += $" / {boss.TimedStateDuration:0.0} s";
                     break;
                 case BossState.ChooseMove:

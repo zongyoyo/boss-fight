@@ -17,7 +17,7 @@ MonoBehaviour:
   description: "\u539A\u5BE6\u7684\u76AE\u9769\u9805\u5708\uFF0C\u6328\u6253\u4E5F\u4E0D\u6015\u3002\u6700\u5927\u8840\u91CF
     +20\u3002"
   icon: {fileID: -1488640616556056721, guid: 09eb1f7cf43994046b0d3e5126b58df4, type: 3}
-  sourceHint: "\u64CA\u6557 OIIA \u8C93"
+  sourceHint: "\u76EE\u524D\u6C92\u6709\u53D6\u5F97\u65B9\u5F0F"
   slotType: {fileID: 11400000, guid: 3d2d0a2b297eb1444acceab9a0a502a5, type: 2}
   allowedCharacters: []
   modifiers:

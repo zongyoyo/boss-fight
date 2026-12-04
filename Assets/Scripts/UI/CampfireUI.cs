@@ -27,8 +27,10 @@ namespace BossFight.UI
         [SerializeField] HubManager hub;
         [SerializeField] Campfire campfire;
         [SerializeField] EventSystem eventSystem;
-        [Tooltip("目前用鍵鼠還是手把（返回提示）；留空時一律鍵鼠")]
+        [Tooltip("目前用鍵鼠還是手把（返回提示、技能說明裡的按鍵）；留空時一律鍵鼠")]
         [SerializeField] InputHintDevice hintDevice;
+        [Tooltip("按鍵顯示名稱（技能說明裡的 {Throw} 這類按鍵）")]
+        [SerializeField] InputNameData inputNames;
         [Tooltip("整個面板")]
         [SerializeField] CanvasGroup group;
         [SerializeField] Text closeHint;
@@ -184,8 +186,12 @@ namespace BossFight.UI
 
         void HandleDeviceChanged(bool gamepad)
         {
+            usingGamepad = gamepad;
             if (closeHint != null && data != null) closeHint.text = gamepad ? data.closeHintGamepad : data.closeHintKeyboard;
+            if (visible) ShowDetail(); // 技能說明裡的按鍵跟著換
         }
+
+        bool usingGamepad;
 
         // ---------- 角色清單 ----------
 
@@ -372,7 +378,7 @@ namespace BossFight.UI
             var entry = skillEntries[index];
             var node = entry.node;
             detailName.text = node.displayName;
-            detailBody.text = node.description;
+            detailBody.text = BindingText.ReplaceActionTokens(node.description, BindingText.Group(usingGamepad), inputNames);
             learnButton.interactable = entry.state == SkillNodeState.Available;
             switch (entry.state)
             {
@@ -404,12 +410,17 @@ namespace BossFight.UI
         {
             if (preview == null) return string.Empty;
             builder.Clear();
-            builder.Append(data.learnPreviewHeader);
-            if (preview.stats.Count + preview.addedEffects.Count == 0)
+            // 沒有顯示名稱的效果不列（跟鐵匠鋪一樣）；變動只有這種效果時整段不顯示
+            int shownEffects = 0;
+            foreach (var effect in preview.addedEffects) if (effect != null && !string.IsNullOrEmpty(effect.displayName)) shownEffects++;
+            if (preview.stats.Count + shownEffects == 0)
             {
+                if (preview.addedEffects.Count > 0) return string.Empty;
+                builder.Append(data.learnPreviewHeader);
                 builder.Append(data.noStatChangeText);
                 return builder.ToString();
             }
+            builder.Append(data.learnPreviewHeader);
             foreach (var change in preview.stats)
             {
                 var label = data.GetStat(change.stat);
@@ -420,7 +431,8 @@ namespace BossFight.UI
                 builder.Append('\n').Append(Colored(line, better ? data.betterColor : data.worseColor));
             }
             foreach (var effect in preview.addedEffects)
-                builder.Append('\n').Append(Colored(string.Format(data.effectAddedFormat, effect.displayName), data.betterColor));
+                if (effect != null && !string.IsNullOrEmpty(effect.displayName))
+                    builder.Append('\n').Append(Colored(string.Format(data.effectAddedFormat, effect.displayName), data.betterColor));
             return builder.ToString();
         }
 

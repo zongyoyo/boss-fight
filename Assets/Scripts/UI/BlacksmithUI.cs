@@ -213,7 +213,7 @@ namespace BossFight.UI
 
         void HandleSlotClicked(int index)
         {
-            if (blacksmith != null && index < slots.Count) blacksmith.Unequip(index);
+            if (blacksmith != null && index < slots.Count) blacksmith.Unequip(slots[index].slotIndex);
         }
 
         void HandleItemClicked(int index)
@@ -248,7 +248,7 @@ namespace BossFight.UI
                 }
                 detailName.text = entry.item.displayName;
                 detailBody.text = entry.item.description;
-                detailDiff.text = DiffText(blacksmith.PreviewUnequip(slot));
+                detailDiff.text = DiffText(blacksmith.PreviewUnequip(entry.slotIndex));
                 return;
             }
             int index = itemCells.IndexOf(focused);
@@ -266,7 +266,9 @@ namespace BossFight.UI
             if (!itemEntry.hasSlot)
             {
                 string type = item.slotType != null ? item.slotType.displayName : string.Empty;
-                detailDiff.text = Colored(string.Format(data.noSlotFormat, character != null ? character.displayName : string.Empty, type), data.hintColor);
+                detailDiff.text = itemEntry.slotSkill != null
+                    ? Colored(string.Format(data.slotLockedFormat, itemEntry.slotSkill.displayName, type), data.hintColor)
+                    : Colored(string.Format(data.noSlotFormat, character != null ? character.displayName : string.Empty, type), data.hintColor);
                 return;
             }
             detailDiff.text = DiffText(blacksmith.PreviewItem(item));
@@ -276,12 +278,16 @@ namespace BossFight.UI
         {
             if (preview == null) return string.Empty;
             builder.Clear();
-            builder.Append(preview.unequip ? data.unequipPreviewHeader : data.equipPreviewHeader);
-            if (preview.stats.Count + preview.addedEffects.Count + preview.removedEffects.Count == 0)
+            // 沒有顯示名稱的效果不列（例如投擲物：裝上就多一格 HUD，不用再寫一行）；變動只有這種效果時整段不顯示
+            int shownEffects = Shown(preview.addedEffects) + Shown(preview.removedEffects);
+            if (preview.stats.Count + shownEffects == 0)
             {
+                if (preview.addedEffects.Count + preview.removedEffects.Count > 0) return string.Empty;
+                builder.Append(preview.unequip ? data.unequipPreviewHeader : data.equipPreviewHeader);
                 builder.Append(data.noStatChangeText);
                 return builder.ToString();
             }
+            builder.Append(preview.unequip ? data.unequipPreviewHeader : data.equipPreviewHeader);
             foreach (var change in preview.stats)
             {
                 var label = data.GetStat(change.stat);
@@ -292,10 +298,19 @@ namespace BossFight.UI
                 builder.Append('\n').Append(Colored(line, better ? data.betterColor : data.worseColor));
             }
             foreach (var effect in preview.addedEffects)
-                builder.Append('\n').Append(Colored(string.Format(data.effectAddedFormat, effect.displayName), data.betterColor));
+                if (!string.IsNullOrEmpty(effect.displayName))
+                    builder.Append('\n').Append(Colored(string.Format(data.effectAddedFormat, effect.displayName), data.betterColor));
             foreach (var effect in preview.removedEffects)
-                builder.Append('\n').Append(Colored(string.Format(data.effectRemovedFormat, effect.displayName), data.worseColor));
+                if (!string.IsNullOrEmpty(effect.displayName))
+                    builder.Append('\n').Append(Colored(string.Format(data.effectRemovedFormat, effect.displayName), data.worseColor));
             return builder.ToString();
+        }
+
+        static int Shown(List<PlayerEffect> effects)
+        {
+            int count = 0;
+            foreach (var effect in effects) if (effect != null && !string.IsNullOrEmpty(effect.displayName)) count++;
+            return count;
         }
 
         static string Colored(string text, Color color) => $"<color=#{ColorUtility.ToHtmlStringRGBA(color)}>{text}</color>";

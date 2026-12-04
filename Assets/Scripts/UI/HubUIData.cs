@@ -136,6 +136,8 @@ namespace BossFight.UI
         public string equipmentSourceFormat = "來源：{0}";
         [Tooltip("目前角色沒有放得下的欄位：{0} = 角色名稱，{1} = 欄位種類")]
         public string noSlotFormat = "{0}沒有{1}欄，不能裝備。";
+        [Tooltip("放得下的欄位要學技能才有（Dec 4：投擲物欄）：{0} = 技能名稱，{1} = 欄位種類")]
+        public string slotLockedFormat = "在營火學會技能「{0}」後才有{1}欄。";
         public string newBadgeText = "新";
         public string equippedTagText = "裝備中";
         [Tooltip("差異預覽的開頭")]

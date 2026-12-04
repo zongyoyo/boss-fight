@@ -64,6 +64,7 @@ namespace BossFight.UI
             new BindingEntry("Player/LockOn", "", "鎖定", true, true, true),
             new BindingEntry("Player/Heal", "", "啃骨頭", true, true, true),
             new BindingEntry("Player/Execute", "", "處決", true, true, true),
+            new BindingEntry("Player/Throw", "", "投擲", true, true, true),
             new BindingEntry("Player/Interact", "", "互動", true, true, false),
             new BindingEntry("Player/SkipCutscene", "", "長按跳過開場", true, true, false),
         };

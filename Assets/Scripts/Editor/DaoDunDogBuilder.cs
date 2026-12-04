@@ -258,14 +258,19 @@ namespace BossFight.EditorTools
         }
 
         /// <summary>
-        /// 根物件的 PlayerRig：接好身上的玩家元件、鏡頭跟隨點（根物件）與臉部錨點（頭）。可以重複執行；
+        /// 根物件的 PlayerRig：接好身上的玩家元件（Dec 4 起含投擲物 PlayerThrow）、鏡頭跟隨點（根物件）與臉部錨點（頭）。可以重複執行；
         /// CombatFeedbackBuilder 加上 PlayerFeedback／FeedbackEmitter 後也會再呼叫一次。
         /// </summary>
         internal static void WireRig(GameObject root)
         {
             var rig = GetOrAdd<PlayerRig>(root);
             var anim = root.GetComponent<DaoDunDogAnimator>();
+            // 投擲物（Dec 4）：裝備的 ThrowableEffect 穿上時裝到這裡
+            var throwing = GetOrAdd<PlayerThrow>(root);
+            SetReference(throwing, "controller", root.GetComponent<PlayerController>());
+            SetReference(throwing, "emitter", root.GetComponent<FeedbackEmitter>());
             var so = new SerializedObject(rig);
+            so.FindProperty("throwing").objectReferenceValue = throwing;
             so.FindProperty("controller").objectReferenceValue = root.GetComponent<PlayerController>();
             so.FindProperty("health").objectReferenceValue = root.GetComponent<PlayerHealth>();
             so.FindProperty("stamina").objectReferenceValue = root.GetComponent<PlayerStamina>();

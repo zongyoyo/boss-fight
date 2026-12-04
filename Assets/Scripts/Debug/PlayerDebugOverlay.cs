@@ -228,6 +228,9 @@ namespace BossFight.DebugTools
                 case PlayerAction.Pinned:
                     s = "<color=#ff4040>被壓制</color>";
                     break;
+                case PlayerAction.Throw:
+                    s = player.Throwing != null && player.Throwing.Released ? "投擲（已出手）" : "投擲";
+                    break;
                 case PlayerAction.Dead:
                     s = "<color=#ff4040>倒地（F5 或勝敗畫面的重試）</color>";
                     break;
