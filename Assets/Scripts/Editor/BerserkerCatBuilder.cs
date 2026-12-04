@@ -919,6 +919,7 @@ namespace BossFight.EditorTools
             DaoDunDogBuilder.SetReference(selector, "data", stances);
             DaoDunDogBuilder.SetReference(selector, "poser", poser);
             DaoDunDogBuilder.SetReference(selector, "fieldSword", fieldSword);
+            DaoDunDogBuilder.SetReference(selector, "sidestepDust", fx.dust); // 墊步的塵土（Dec 4）
             // 失衡規則（T42）：BossStagger 用 GetComponent 拿到後改照企劃書的規則累積
             var imbalanceRule = root.AddComponent<BerserkerCatImbalanceRule>();
             DaoDunDogBuilder.SetReference(imbalanceRule, "data", data);

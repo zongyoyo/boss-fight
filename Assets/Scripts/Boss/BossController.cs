@@ -173,6 +173,8 @@ namespace BossFight.Boss
         BerserkerPurr,
         /// <summary>狂戰貓：登場打哈欠（T45）。</summary>
         BerserkerYawn,
+        /// <summary>狂戰貓：玩家幾乎貼近時往左或往右墊一步（Dec 4）。</summary>
+        BerserkerSidestep,
     }
 
     /// <summary>一次招式的衝擊，OnMoveImpact 送出。</summary>

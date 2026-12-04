@@ -25,7 +25,7 @@ namespace BossFight.EditorTools
                                         ("Claw", 0.25f), ("Pounce", 0.4f), ("Slide", 0.9f), ("Kick", 0.4f), ("Roar", 1.1f),
                                         ("Catch", 0.35f), ("Whirl", 0.4f), ("Rage", 1.2f),
                                         ("SlabRise", 0.9f), ("MoonRise", 1.6f), ("Heartbeat", 0.5f), ("Bonk", 0.4f), ("Moonfall", 1.6f), ("SlabBreak", 1.4f),
-                                        ("Purr", 1.4f), ("Yawn", 1.3f) })
+                                        ("Purr", 1.4f), ("Yawn", 1.3f), ("Sidestep", 0.3f) })
                 clips.Add(row.Item1, GetClip(row.Item1, row.Item2));
             return new Dictionary<string, AudioClip[]>
             {
@@ -57,6 +57,7 @@ namespace BossFight.EditorTools
                 { "berserkerSlabBreak", new[] { clips["SlabBreak"] } },
                 { "berserkerPurr", new[] { clips["Purr"] } },
                 { "berserkerYawn", new[] { clips["Yawn"] } },
+                { "berserkerSidestep", new[] { clips["Sidestep"] } },
             };
         }
 
@@ -256,6 +257,10 @@ namespace BossFight.EditorTools
                     case "Yawn": // 打哈欠：音高往上再往下滑的長氣音，尾巴帶一點吱聲
                         value = (Mathf.Sin(2f * Mathf.PI * (180f + 220f * Mathf.Sin(u * Mathf.PI)) * t) * 0.3f + (noise - low) * 0.25f + low * 0.8f) *
                                 Mathf.Sin(u * Mathf.PI) + Mathf.Sin(2f * Mathf.PI * 900f * t) * 0.12f * Mathf.Max(0f, u - 0.75f) * 4f * (1f - u) * 4f;
+                        break;
+                    case "Sidestep": // 墊步：腳掌擦地的短促沙沙聲加一下輕輕的落地悶響
+                        value = (noise - low) * 0.5f * Mathf.Exp(-t * 22f) * Mathf.Sin(Mathf.Min(1f, t * 60f) * Mathf.PI * 0.5f) +
+                                Mathf.Sin(2f * Mathf.PI * 95f * t) * 0.6f * Mathf.Exp(-Mathf.Max(0f, t - 0.12f) * 30f) * (t > 0.12f ? 1f : 0f);
                         break;
                     case "Heartbeat": // 心跳：兩下低沉的「咚咚」
                         value = Mathf.Sin(2f * Mathf.PI * 55f * t) * (Mathf.Exp(-t * 18f) + 0.7f * Mathf.Exp(-Mathf.Max(0f, t - 0.18f) * 18f) * (t > 0.18f ? 1f : 0f));

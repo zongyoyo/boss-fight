@@ -386,6 +386,12 @@ MonoBehaviour:
     volume: 0.7
     shake: 0
     shakeDuration: 0
+  berserkerSidestep:
+    clips:
+    - {fileID: 8300000, guid: e4284482ba8f5874390f1dc84f9e1611, type: 3}
+    volume: 0.6
+    shake: 0
+    shakeDuration: 0
   saplingHurt:
     clips:
     - {fileID: 8300000, guid: 7fe9c5f063fe8354390f2ec28350155a, type: 3}

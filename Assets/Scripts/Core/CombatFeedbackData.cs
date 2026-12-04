@@ -174,6 +174,8 @@ namespace BossFight.Core
         public FeedbackCue berserkerPurr = new FeedbackCue(0.45f, 0f);
         [Tooltip("登場打哈欠（T45）")]
         public FeedbackCue berserkerYawn = new FeedbackCue(0.7f, 0f);
+        [Tooltip("墊步（Dec 4）：玩家幾乎貼近時往左或往右快速墊一步的腳步聲；不震")]
+        public FeedbackCue berserkerSidestep = new FeedbackCue(0.6f, 0f);
 
         [Header("序章角色")]
         [Tooltip("小樹精被砍中（木頭聲）")]

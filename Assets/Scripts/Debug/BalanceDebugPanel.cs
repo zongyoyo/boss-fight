@@ -534,6 +534,9 @@ namespace BossFight.DebugTools
                 AddKnob(c, "踱步速度 (m/s)", stances, nameof(BerserkerCatStanceData.paceSpeed), 0f, 6f, 0.1f);
                 AddKnob(c, "逼近速度 (m/s)", stances, nameof(BerserkerCatStanceData.approachSpeed), 0f, 10f, 0.1f);
                 AddKnob(c, "四足衝刺速度 (m/s)", stances, nameof(BerserkerCatStanceData.dashSpeed), 0f, 15f, 0.1f);
+                AddKnob(c, "墊步：貼近距離 (m)", stances, nameof(BerserkerCatStanceData.sidestepGap), 0f, 3f, 0.05f);
+                AddKnob(c, "墊步距離 (m)", stances, nameof(BerserkerCatStanceData.sidestepDistance), 0f, 4f, 0.05f);
+                AddKnob(c, "墊步時間 (s)", stances, nameof(BerserkerCatStanceData.sidestepTime), 0.05f, 1f, 0.01f);
                 AddKnob(c, "命中擊飛後理毛機率", stances, nameof(BerserkerCatStanceData.tauntChance), 0f, 1f, 0.05f);
                 AddKnob(c, "理毛嘲諷 (s)", stances, nameof(BerserkerCatStanceData.tauntTime), 0f, 5f, 0.1f);
                 AddKnob(c, "補血時斜砍 +", stances, nameof(BerserkerCatStanceData.healPunishBonus), 0f, 100f, 1f);

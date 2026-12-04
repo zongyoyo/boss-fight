@@ -137,6 +137,14 @@ namespace BossFight.Boss
         [Tooltip("逼近、衝刺最多走幾秒（還沒走近就重新抽）")]
         [Min(0.1f)] public float approachTimeout = 3f;
 
+        [Header("墊步（Dec 4，使用者決定）")]
+        [Tooltip("玩家幾乎貼近（身體表面到玩家中心小於這個距離，m）時不走路：踱步改成墊步，喘息改成站著等完再墊步（1 身位 = 0.9 m）")]
+        [Min(0f)] public float sidestepGap = 0.9f;
+        [Tooltip("墊一步繞著玩家往左或往右移動的距離 (m)，距離玩家不變（1.5 身位 = 1.35 m）")]
+        [Min(0f)] public float sidestepDistance = 1.35f;
+        [Tooltip("墊一步的時間（秒，先快後慢）；墊完下一次抽選一定出招（不踱步、不逼近、不收刀）")]
+        [Min(0.01f)] public float sidestepTime = 0.2f;
+
         [Header("取刀")]
         [Tooltip("玩家離刀插點這個距離 (m) 內用拔刃斬，以外用瞬刃劍氣（3 身位 = 2.7 m）")]
         [Min(0f)] public float retrieveDistance = 2.7f;

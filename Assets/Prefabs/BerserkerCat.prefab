@@ -26375,6 +26375,9 @@ MonoBehaviour:
   data: {fileID: 11400000, guid: d286cb4794f7ed34ab83aff96d3f1ef2, type: 2}
   poser: {fileID: 4728986821559175487}
   fieldSword: {fileID: 139002673399591999}
+  sidestepDust: {fileID: 2592619607597265139, guid: f3f6cd5d9b5795448a185c16455981d7, type: 3}
+  sidestepDustColor: {r: 0.55, g: 0.47, b: 0.38, a: 0.6}
+  sidestepDustSize: 1.2
   logTransitions: 1
   historySize: 8
 --- !u!114 &9105204140836042861
