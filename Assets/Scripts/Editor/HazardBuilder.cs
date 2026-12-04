@@ -49,6 +49,8 @@ namespace BossFight.EditorTools
             public TimedFx seedBlast;
             /// <summary>試玩回饋 1：格擋、盾反成功時立在玩家與攻擊來源之間的雙圓（實心圓＋圓環），稍微放大後淡出。</summary>
             public TimedFx guardRing;
+            /// <summary>墜月的灰飛煙滅：玩家被打死時從身上往上飄散的灰燼（粒子，播完自己銷毀）。</summary>
+            public ParticleSystem ash;
         }
 
         /// <summary>只建 ExtraFx 那幾個（CombatFeedbackBuilder、GuardianBuilder 用），不重建其他 Hazard。網格與 prefab 每次覆寫。</summary>
@@ -70,7 +72,73 @@ namespace BossFight.EditorTools
             result.guardRing = BuildFx("Fx_GuardRing", BuildGuardRingMesh("Fx_GuardRing"), fxMat, 0.4f, Vector3.one, Vector3.one * 1.25f,
                                        new AnimationCurve(new Keyframe(0f, 1.2f), new Keyframe(0.5f, 1f), new Keyframe(1f, 0f)), 0f);
             SetScaleCurve(result.guardRing, new AnimationCurve(new Keyframe(0f, 0f, 3f, 3f), new Keyframe(0.5f, 1f, 0f, 0f), new Keyframe(1f, 1f)));
+            result.ash = BuildAsh();
             return result;
+        }
+
+        // 灰燼：一次噴出一團黑灰與少量餘燼，往上飄、慢慢散開縮小（腳底為原點，大小約一隻刀盾狗）
+        static ParticleSystem BuildAsh()
+        {
+            var alphaMat = GetAlphaMaterial();
+            if (alphaMat == null) return null;
+            var go = new GameObject("Fx_Ash");
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main;
+            main.loop = false;
+            main.playOnAwake = true;
+            main.duration = 0.6f;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(1.2f, 2.4f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.2f, 1.2f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.05f, 0.16f);
+            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            var colors = new Gradient();
+            colors.mode = GradientMode.Fixed;
+            colors.SetKeys(new[]
+            {
+                new GradientColorKey(new Color(0.08f, 0.07f, 0.07f), 0.45f),
+                new GradientColorKey(new Color(0.32f, 0.3f, 0.29f), 0.85f),
+                new GradientColorKey(new Color(3f, 0.9f, 0.25f), 1f),
+            }, new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) });
+            main.startColor = new ParticleSystem.MinMaxGradient(colors) { mode = ParticleSystemGradientMode.RandomColor };
+            main.gravityModifier = -0.08f;
+            main.maxParticles = 400;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.stopAction = ParticleSystemStopAction.Destroy;
+            var emission = ps.emission;
+            emission.rateOverTime = 0f;
+            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 220), new ParticleSystem.Burst(0.25f, 120) });
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Box;
+            shape.position = new Vector3(0f, 0.6f, 0f);
+            shape.scale = new Vector3(0.7f, 1.1f, 0.9f);
+            var velocity = ps.velocityOverLifetime;
+            velocity.enabled = true;
+            velocity.space = ParticleSystemSimulationSpace.World;
+            velocity.x = new ParticleSystem.MinMaxCurve(-0.5f, 0.5f);
+            velocity.y = new ParticleSystem.MinMaxCurve(0.6f, 1.8f);
+            velocity.z = new ParticleSystem.MinMaxCurve(-0.5f, 0.5f);
+            var noise = ps.noise;
+            noise.enabled = true;
+            noise.strength = 0.6f;
+            noise.frequency = 0.8f;
+            var fade = ps.colorOverLifetime;
+            fade.enabled = true;
+            var gradient = new Gradient();
+            gradient.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0.85f, 0.6f), new GradientAlphaKey(0f, 1f) });
+            fade.color = gradient;
+            var shrink = ps.sizeOverLifetime;
+            shrink.enabled = true;
+            shrink.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(1f, 0.3f)));
+            var rotate = ps.rotationOverLifetime;
+            rotate.enabled = true;
+            rotate.z = new ParticleSystem.MinMaxCurve(-3f, 3f);
+            var renderer = go.GetComponent<ParticleSystemRenderer>();
+            renderer.sharedMaterial = alphaMat;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            return SavePrefab(go, "Fx_Ash").GetComponent<ParticleSystem>();
         }
 
         static void SetScaleCurve(TimedFx fx, AnimationCurve curve)

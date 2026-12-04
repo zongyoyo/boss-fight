@@ -187,6 +187,7 @@ namespace BossFight.EditorTools
             var campfire = Object.FindAnyObjectByType<Campfire>();
             if (campfire != null) BuildCampfirePanel(root.transform, hub, campfire, eventSystem, hintDevice);
             else Debug.LogWarning("[HubUI] 場景裡沒有 Campfire，沒有建營火面板（Tools > Hub > Build Hub）。");
+            BuildPhotoMode(root.transform, hintDevice, inputNames);
             var blacksmith = Object.FindAnyObjectByType<Blacksmith>();
             if (blacksmith != null) BuildBlacksmithPanel(root.transform, hub, blacksmith, eventSystem, hintDevice);
             else Debug.LogWarning("[HubUI] 場景裡沒有 Blacksmith，沒有建鐵匠鋪面板（Tools > Hub > Build Hub）。");
@@ -756,6 +757,97 @@ namespace BossFight.EditorTools
             var e = (b - a).normalized;
             var n = new Vector2(e.y, -e.x);
             return Vector2.Dot(p - a, n);
+        }
+
+        // ---------- 營火的拍照模式（Dec 4）----------
+
+        /// <summary>只重建 HubUI 裡的拍照模式（Tools > Hub > Build Photo Mode 用），不動其他介面。</summary>
+        public static void BuildPhotoModeInScene()
+        {
+            var canvas = GameObject.Find(CanvasName);
+            if (canvas == null)
+            {
+                Debug.LogError("[HubUI] 場景裡沒有 HubUI（Tools > UI > Build Hub UI）。");
+                return;
+            }
+            data = AssetDatabase.LoadAssetAtPath<HubUIData>(DataPath);
+            font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            roundSprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
+            var options = Object.FindAnyObjectByType<GameOptions>();
+            var hintDevice = options != null ? options.GetComponent<InputHintDevice>() : null;
+            BuildPhotoMode(canvas.transform, hintDevice, AssetDatabase.LoadAssetAtPath<InputNameData>(InputNamesPath));
+            EditorSceneManager.MarkSceneDirty(canvas.scene);
+        }
+
+        // 右下角的「拍照模式」按鈕（左邊是按鍵圖示）與左上角的按鍵說明；營火面板接上 PhotoMode（開著時藏起來）
+        static void BuildPhotoMode(Transform root, InputHintDevice hintDevice, InputNameData inputNames)
+        {
+            var old = root.Find("PhotoMode");
+            if (old != null) Object.DestroyImmediate(old.gameObject);
+            var photoMode = Object.FindAnyObjectByType<PhotoMode>();
+            if (photoMode == null)
+            {
+                Debug.LogWarning("[HubUI] 場景裡沒有 PhotoMode，沒有建拍照模式的介面（Tools > Hub > Build Photo Mode）。");
+                return;
+            }
+            var group = Rect("PhotoMode", root);
+            Stretch(group);
+
+            // 按鈕：滑鼠點也能進入；不參與鍵盤、手把的導覽（手把按 View）
+            var buttonRoot = Rect("Button", group, typeof(CanvasGroup));
+            Place(buttonRoot, new Vector2(1f, 0f), new Vector2(-data.photoButtonMargin.x, data.photoButtonMargin.y), data.photoButtonSize);
+            var button = MenuButton("Button", buttonRoot, data.photoButtonLabel, Vector2.zero, data.photoButtonSize);
+            var nav = button.navigation;
+            nav.mode = Navigation.Mode.None;
+            button.navigation = nav;
+            float keySize = data.photoButtonSize.y - 20f;
+            var labelRt = button.transform.Find("Label").GetComponent<RectTransform>();
+            labelRt.offsetMin = new Vector2(keySize * 1.6f + 16f, 0f);
+            var key = Img("Key", button.transform, roundSprite, data.photoKeyColor);
+            key.type = Image.Type.Sliced;
+            Place(key.rectTransform, new Vector2(0f, 0.5f), new Vector2(12f, 0f), new Vector2(keySize * 1.6f, keySize)); // 「View」放得下
+            var keyText = Label("Text", key.transform, "T", 28, FontStyle.Bold, data.photoKeyTextColor, TextAnchor.MiddleCenter);
+            Stretch(keyText.rectTransform);
+
+            // 按鍵說明
+            var hints = data.photoHints ?? new HubUIData.PhotoHint[0];
+            float lineHeight = data.photoHintLineHeight, labelWidth = 330f, pad = 24f;
+            var panelSize = new Vector2(pad * 2f + data.photoHintKeyWidth + labelWidth, pad * 2f + lineHeight * (hints.Length + 1) + 8f);
+            var panel = Img("Hints", group, roundSprite, data.photoHintPanelColor);
+            panel.type = Image.Type.Sliced;
+            panel.gameObject.AddComponent<CanvasGroup>();
+            Place(panel.rectTransform, new Vector2(0f, 1f), new Vector2(data.photoHintMargin.x, -data.photoHintMargin.y), panelSize);
+            var title = Label("Title", panel.transform, data.photoHintTitle, data.photoHintFontSize + 6, FontStyle.Bold, data.titleColor, TextAnchor.MiddleLeft);
+            Place(title.rectTransform, new Vector2(0f, 1f), new Vector2(pad, -pad), new Vector2(panelSize.x - pad * 2f, lineHeight));
+            var keyTexts = new List<Text>();
+            var labelTexts = new List<Text>();
+            for (int i = 0; i < hints.Length; i++)
+            {
+                float y = -pad - lineHeight * (i + 1) - 8f;
+                var k = Label($"Key{i}", panel.transform, hints[i].keyboard, data.photoHintFontSize, FontStyle.Bold, data.photoKeyColor, TextAnchor.MiddleLeft);
+                Place(k.rectTransform, new Vector2(0f, 1f), new Vector2(pad, y), new Vector2(data.photoHintKeyWidth, lineHeight));
+                var l = Label($"Label{i}", panel.transform, hints[i].label, data.photoHintFontSize, FontStyle.Normal, data.textColor, TextAnchor.MiddleLeft);
+                Place(l.rectTransform, new Vector2(0f, 1f), new Vector2(pad + data.photoHintKeyWidth, y), new Vector2(labelWidth, lineHeight));
+                keyTexts.Add(k);
+                labelTexts.Add(l);
+            }
+
+            var ui = group.gameObject.AddComponent<PhotoModeUI>();
+            var so = new SerializedObject(ui);
+            so.FindProperty("data").objectReferenceValue = data;
+            so.FindProperty("photoMode").objectReferenceValue = photoMode;
+            so.FindProperty("hintDevice").objectReferenceValue = hintDevice;
+            so.FindProperty("inputNames").objectReferenceValue = inputNames;
+            so.FindProperty("buttonGroup").objectReferenceValue = buttonRoot.GetComponent<CanvasGroup>();
+            so.FindProperty("enterButton").objectReferenceValue = button;
+            so.FindProperty("enterKeyText").objectReferenceValue = keyText;
+            so.FindProperty("hintsGroup").objectReferenceValue = panel.GetComponent<CanvasGroup>();
+            IntroCutsceneBuilder.SetArray(so.FindProperty("hintKeyTexts"), keyTexts);
+            IntroCutsceneBuilder.SetArray(so.FindProperty("hintLabelTexts"), labelTexts);
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            var campfireUi = root.GetComponentInChildren<CampfireUI>(true);
+            if (campfireUi != null) DaoDunDogBuilder.SetReference(campfireUi, "photoMode", photoMode);
         }
 
         // ---------- 工具 ----------

@@ -140,6 +140,7 @@ namespace BossFight.Boss
         bool moveBlocked, moveLaunched, launchFollowUp;
         BerserkerCatMoveData pendingBonusMove, activeBonusMove;
         float pendingDizzy, activeDizzy; // 上一招沒派生時要頭暈搖晃幾秒（狂嵐旋斬，T43）
+        bool followUpRequired; // 上一招是 mustFollowUp（架刀）：這個架式裡出下一招之前不收刀／不派生（Dec 4）
         float pendingBonusWeight, activeBonusWeight;
         string pendingBonusReason, activeBonusReason;
 
@@ -404,6 +405,11 @@ namespace BossFight.Boss
                 }
                 case BerserkerCatChoiceKind.Hold:
                 {
+                    if (followUpRequired)
+                    {
+                        note = "上一招之後必接下一刀";
+                        return 0f;
+                    }
                     float bonus = data.holdBonusPerMove * Mathf.Max(0, ComboCount - 1);
                     float baseWeight = c.weight;
                     float scale = entry != null && entry.holdWeightScaled && boss.Phase != null ? boss.Phase.holdWeightScale : 1f;
@@ -429,6 +435,7 @@ namespace BossFight.Boss
             {
                 case BerserkerCatChoiceKind.Move:
                     move = FindMove(pick.move);
+                    followUpRequired = false;
                     LastChoice = pick.move.displayName;
                     SetActivity(Activity.Attacking, 0f);
                     return move != null;
@@ -613,6 +620,7 @@ namespace BossFight.Boss
                 return;
             }
             EnterStance(d.endStance, d.displayName);
+            followUpRequired = d.mustFollowUp;
 
             // 派生：被格擋 → 下一次抽選加權；命中擊飛 → 理毛或收刀（取代下一次抽選）
             LastMoveBlocked = moveBlocked;
@@ -654,6 +662,7 @@ namespace BossFight.Boss
         void ClearDerivation()
         {
             launchFollowUp = false;
+            followUpRequired = false;
             hasEndOverride = false;
             pendingDizzy = activeDizzy = 0f;
             pendingBonusMove = activeBonusMove = null;
@@ -664,6 +673,7 @@ namespace BossFight.Boss
             var from = Stance;
             Stance = next;
             HoldTime = 0f;
+            followUpRequired = false; // 換了架式就不算（HandleMoveFinished 在進入招式的 endStance 之後再設）
             SetActivity(Activity.Choosing, 0f);
             if (next != BerserkerCatStance.Thrown) BareHandUsed = false;
             if (poser != null) poser.SetStance(next);

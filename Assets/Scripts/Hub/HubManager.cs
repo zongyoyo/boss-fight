@@ -32,6 +32,8 @@ namespace BossFight.Hub
         [SerializeField] InputLockArbiter inputLock;
         [Tooltip("村長：存檔沒看過開場劇情時，進休息區後自動走過來講話（T24）；留空時沒有開場劇情")]
         [SerializeField] VillageChief chief;
+        [Tooltip("營火的拍照模式（Dec 4）：相機移動啟用時不放開游標（滑鼠轉視角）；留空時照舊")]
+        [SerializeField] PhotoMode photoMode;
         [Tooltip("介面開著時站點鏡頭的優先度（要比自由視角、鎖定鏡頭高）")]
         [SerializeField] int stationCameraPriority = 20;
 
@@ -116,7 +118,7 @@ namespace BossFight.Hub
                 locked = shouldLock;
                 inputLock.SetInputLocked(this, locked);
             }
-            inputLock.SetCursorReleased(this, Current != null);
+            inputLock.SetCursorReleased(this, Current != null && (photoMode == null || !photoMode.Active || !photoMode.CameraEnabled));
         }
 
         void Open(Interactable target)

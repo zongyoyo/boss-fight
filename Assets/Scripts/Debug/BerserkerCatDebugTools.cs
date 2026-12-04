@@ -212,7 +212,7 @@ namespace BossFight.DebugTools
         }
 
         static readonly string[] FinisherSteps = { "待命", "等目前的招打完", "歸位", "三裂間隔", "三裂", "升月前", "墜月", "結束" };
-        static readonly string[] MoonStages = { "—", "升月", "月巡", "定位", "倒數", "劈下", "落回中央" };
+        static readonly string[] MoonStages = { "—", "升月", "膨脹", "躍起", "墜落", "亮點", "爆炸", "落回中央" };
         static readonly string[] PounceStages = { "潛伏", "搖臀", "停頓", "飛撲", "撞岩板愣住", "後搖" };
 
         string FinisherText(BerserkerCatFinisher f)
@@ -225,8 +225,9 @@ namespace BossFight.DebugTools
             int st = (int)m.CurrentStage, ps = (int)m.CurrentPounce;
             text += $"　{MoonStages[st]} {m.StageTime:0.0} s　{(m.TargetShadowed ? "<color=#7dbaff>在影子裡</color>" : "<color=#ff7d7d>月光下</color>")}" +
                     $"　被照到 {m.Exposure:0.0} s　撲擊 {m.Pounces}（撞岩板 {m.Bonks}）　{PounceStages[ps]}";
-            if (m.CurrentStage >= BossFight.Boss.Moves.BerserkerCatMoonfallMove.Stage.Countdown)
-                text += $"\n　倒數 {m.CountdownTime:0.0} s（最遠跑到影子 {(float.IsInfinity(m.WorstRunTime) ? "沒有影子" : $"{m.WorstRunTime:0.00} s")}）　鈴 {m.Bells}/3" +
+            if (m.CurrentStage >= BossFight.Boss.Moves.BerserkerCatMoonfallMove.Stage.Grow)
+                text += $"\n　膨脹 {m.GrowDuration:0.0} s（最遠跑到影子 {(float.IsInfinity(m.WorstRunTime) ? "沒有影子" : $"{m.WorstRunTime:0.00} s")}）　鈴 {m.Bells}/3" +
+                        (m.CurrentStage == BossFight.Boss.Moves.BerserkerCatMoonfallMove.Stage.Blast ? $"　衝擊波 {m.RingRadius:0.0} m" : "") +
                         (m.JudgedSafe.HasValue ? $"　判定 <b>{(m.JudgedSafe.Value ? "安全" : "即死")}</b>" : "") + (m.LethalWindow ? "　<color=#ff5050>即死判定中</color>" : "");
             return text;
         }

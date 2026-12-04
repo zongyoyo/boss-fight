@@ -436,6 +436,17 @@ namespace BossFight.DebugTools
             AddKnob(s, "墜月升月 拉遠 (m)", cam, nameof(BerserkerCatCameraData.moonRiseDistance), -5f, 15f, 0.1f);
             AddKnob(s, "墜月升月 淡入 (s)", cam, nameof(BerserkerCatCameraData.moonRiseIn), 0f, 3f, 0.05f);
             AddKnob(s, "墜月升月 淡出 (s)", cam, nameof(BerserkerCatCameraData.moonRiseOut), 0f, 3f, 0.05f);
+            AddKnob(s, "墜月躍起 俯仰（負 = 仰拍）", cam, nameof(BerserkerCatCameraData.leapPitch), -60f, 30f, 1f);
+            AddKnob(s, "墜月躍起 看的點往上 (m)", cam, nameof(BerserkerCatCameraData.leapLookHeight), -3f, 20f, 0.1f);
+            AddKnob(s, "墜月躍起 拉遠 (m)", cam, nameof(BerserkerCatCameraData.leapDistance), -5f, 15f, 0.1f);
+            AddKnob(s, "墜月躍起 淡入 (s)", cam, nameof(BerserkerCatCameraData.leapIn), 0f, 3f, 0.05f);
+            AddKnob(s, "墜月躍起 淡出 (s)", cam, nameof(BerserkerCatCameraData.leapOut), 0f, 3f, 0.05f);
+            AddKnob(s, "墜月全程 拉遠 (m)", cam, nameof(BerserkerCatCameraData.finisherDistance), -5f, 20f, 0.1f);
+            AddKnob(s, "墜月全程 鏡頭升高 (m)", cam, nameof(BerserkerCatCameraData.finisherRise), -2f, 15f, 0.1f);
+            AddKnob(s, "墜月全程 俯仰（負 = 往上看）", cam, nameof(BerserkerCatCameraData.finisherPitch), -60f, 30f, 1f);
+            AddKnob(s, "墜月全程 看的點往上 (m)", cam, nameof(BerserkerCatCameraData.finisherLookHeight), -3f, 20f, 0.1f);
+            AddKnob(s, "墜月全程 淡入 (s)", cam, nameof(BerserkerCatCameraData.finisherIn), 0f, 3f, 0.05f);
+            AddKnob(s, "墜月全程 淡出 (s)", cam, nameof(BerserkerCatCameraData.finisherOut), 0f, 3f, 0.05f);
         }
 
         Knob AddKnob(Section section, string text, ScriptableObject clone, string fieldName, float min, float max, float step)
@@ -811,16 +822,24 @@ namespace BossFight.DebugTools
             AddKnob(m, "岩板兩兩至少 (m)", d, nameof(BerserkerCatMoonfallData.slabSeparation), 0f, 15f, 0.1f);
             AddKnob(m, "破土延遲 (s)", d, nameof(BerserkerCatMoonfallData.slabRiseDelay), 0f, 2f, 0.05f);
             AddKnob(m, "破土時間 (s)", d, nameof(BerserkerCatMoonfallData.slabRiseTime), 0.01f, 2f, 0.05f);
-            AddKnob(m, "刀月高度 (m)", d, nameof(BerserkerCatMoonfallData.moonHeight), 6f, 40f, 0.5f);
-            AddKnob(m, "刀月半徑 (m，0 = 場地)", d, nameof(BerserkerCatMoonfallData.moonRimRadius), 0f, 30f, 0.5f);
-            AddKnob(m, "月巡 (s)", d, nameof(BerserkerCatMoonfallData.patrolTime), 0.5f, 20f, 0.5f);
-            AddKnob(m, "月巡角度", d, nameof(BerserkerCatMoonfallData.patrolSweep), 0f, 360f, 5f);
-            AddKnob(m, "定位 (s)", d, nameof(BerserkerCatMoonfallData.settleTime), 0.01f, 3f, 0.05f);
-            AddKnob(m, "胸口高度 (m)", d, nameof(BerserkerCatMoonfallData.chestHeight), 0f, 2f, 0.05f);
-            AddKnob(m, "墜月倒數 (s)", d, nameof(BerserkerCatMoonfallData.countdownTime), 0.5f, 10f, 0.1f);
+            AddKnob(m, "月亮高度 (m)", d, nameof(BerserkerCatMoonfallData.moonHeight), 6f, 40f, 0.5f);
+            AddKnob(m, "月光（影子）高度 (m)", d, nameof(BerserkerCatMoonfallData.lightHeight), 6f, 40f, 0.5f);
+            AddKnob(m, "膨脹到場地直徑的", d, nameof(BerserkerCatMoonfallData.growDiameterRatio), 0.05f, 1f, 0.05f);
+            AddKnob(m, "膨脹 (s)", d, nameof(BerserkerCatMoonfallData.growTime), 0.5f, 20f, 0.5f);
+            AddKnob(m, "膨脹最長 (s)", d, nameof(BerserkerCatMoonfallData.maxGrowTime), 0.5f, 25f, 0.5f);
             AddKnob(m, "反應時間 (s)", d, nameof(BerserkerCatMoonfallData.reactionTime), 0f, 2f, 0.05f);
-            AddKnob(m, "倒數最長 (s)", d, nameof(BerserkerCatMoonfallData.maxCountdownTime), 0.5f, 15f, 0.1f);
-            AddKnob(m, "第三聲到劈下 (s)", d, nameof(BerserkerCatMoonfallData.strikeDelay), 0f, 1f, 0.01f);
+            AddKnob(m, "躍起 (s)", d, nameof(BerserkerCatMoonfallData.leapTime), 0.05f, 2f, 0.05f);
+            AddKnob(m, "砍下前停頓 (s)", d, nameof(BerserkerCatMoonfallData.slashDelay), 0f, 1f, 0.01f);
+            AddKnob(m, "墜落 (s)", d, nameof(BerserkerCatMoonfallData.dropTime), 0.05f, 2f, 0.05f);
+            AddKnob(m, "墜落後直徑 (m)", d, nameof(BerserkerCatMoonfallData.dropDiameter), 0.1f, 5f, 0.05f);
+            AddKnob(m, "縮成亮點 (s)", d, nameof(BerserkerCatMoonfallData.collapseTime), 0.01f, 1f, 0.01f);
+            AddKnob(m, "亮點停留 (s)", d, nameof(BerserkerCatMoonfallData.pointHoldTime), 0f, 1f, 0.01f);
+            AddKnob(m, "衝擊波到邊緣 (s)", d, nameof(BerserkerCatMoonfallData.ringTime), 0.05f, 3f, 0.05f);
+            AddKnob(m, "爆炸後才落地 (s)", d, nameof(BerserkerCatMoonfallData.blastHoldTime), 0f, 3f, 0.05f);
+            AddKnob(m, "胸口高度 (m)", d, nameof(BerserkerCatMoonfallData.chestHeight), 0f, 2f, 0.05f);
+            AddKnob(m, "爆炸點高度 (m)", d, nameof(BerserkerCatMoonfallData.blastHeight), 0.1f, 4f, 0.05f);
+            AddKnob(m, "倖存者推到離邊緣 (m)", d, nameof(BerserkerCatMoonfallData.survivorEdgeMargin), 0f, 5f, 0.1f);
+            AddKnob(m, "倖存者推開時間 (s)", d, nameof(BerserkerCatMoonfallData.survivorPushTime), 0.05f, 2f, 0.05f);
             AddKnob(m, "被照到幾秒撲出 (s)", d, nameof(BerserkerCatMoonfallData.exposureTime), 0f, 5f, 0.05f);
             AddKnob(m, "潛伏距離 (m)", d, nameof(BerserkerCatMoonfallData.lurkRadius), 0f, 15f, 0.1f);
             AddKnob(m, "潛伏速度 (m/s)", d, nameof(BerserkerCatMoonfallData.lurkSpeed), 0f, 10f, 0.1f);

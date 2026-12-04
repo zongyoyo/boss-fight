@@ -16,19 +16,22 @@ namespace BossFight.Cameras
         public float pitch;
         [Tooltip("鏡頭看的點往上移多少 (m)：正 = 畫面往上帶")]
         public float lookHeight;
+        [Tooltip("整個軌道（跟隨點與看的點一起）往上移多少 (m)：鏡頭跟著升高、視線角度不變（Dec 4：墜月拉遠時用；被岩板擠近時也不會變成往上看）")]
+        public float riseHeight;
 
-        public CameraFraming(float distance, float pitch, float lookHeight)
+        public CameraFraming(float distance, float pitch, float lookHeight, float riseHeight = 0f)
         {
             this.distance = distance;
             this.pitch = pitch;
             this.lookHeight = lookHeight;
+            this.riseHeight = riseHeight;
         }
 
         public static CameraFraming operator +(CameraFraming a, CameraFraming b) =>
-            new CameraFraming(a.distance + b.distance, a.pitch + b.pitch, a.lookHeight + b.lookHeight);
+            new CameraFraming(a.distance + b.distance, a.pitch + b.pitch, a.lookHeight + b.lookHeight, a.riseHeight + b.riseHeight);
 
-        public static CameraFraming operator *(CameraFraming a, float k) => new CameraFraming(a.distance * k, a.pitch * k, a.lookHeight * k);
+        public static CameraFraming operator *(CameraFraming a, float k) => new CameraFraming(a.distance * k, a.pitch * k, a.lookHeight * k, a.riseHeight * k);
 
-        public bool IsZero => Mathf.Approximately(distance, 0f) && Mathf.Approximately(pitch, 0f) && Mathf.Approximately(lookHeight, 0f);
+        public bool IsZero => Mathf.Approximately(distance, 0f) && Mathf.Approximately(pitch, 0f) && Mathf.Approximately(lookHeight, 0f) && Mathf.Approximately(riseHeight, 0f);
     }
 }

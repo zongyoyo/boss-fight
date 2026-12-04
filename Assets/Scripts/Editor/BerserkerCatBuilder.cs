@@ -460,6 +460,7 @@ namespace BossFight.EditorTools
             d.holdTimeMax = 1.5f;
             d.glintLead = 0.15f;
             d.approachWhileHolding = true;
+            d.mustFollowUp = true; // 放刀前的反光之後一定接快速斜砍（Dec 4）
         }
 
         // 斜砍：無架式（快）抬手 0.25 ＋（小）停頓 0.25；左上（快速版）0.25 只有反光；（快）揮刀 0.2；扇形 3.6 m、120°；小；突進 1.8 m

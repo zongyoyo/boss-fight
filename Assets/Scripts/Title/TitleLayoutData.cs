@@ -24,5 +24,13 @@ namespace BossFight.Title
         [Min(0f)] public float cullMargin = 4f;
         [Tooltip("視野的最遠距離：更遠的佈景不複製（霧裡看不到）")]
         [Min(10f)] public float cullDistance = 70f;
+
+        [Header("調暗的發光（Dec 4，使用者決定）")]
+        [Tooltip("佈景裡這些模型（物件名稱）的發光材質換成調暗的複本：小屋的窗戶跟遊戲名同色，壓暗才不會跟標題黏在一起。只影響標題畫面，休息區不變")]
+        public string[] dimmedGlowModels = { "SM_Hut" };
+        [Tooltip("調暗後的底色倍率（乘在色票上）")]
+        public Color dimmedGlowTint = new Color(0.3f, 0.24f, 0.22f, 1f);
+        [Tooltip("調暗後的自發光倍率（0 = 不發光）")]
+        [Range(0f, 1f)] public float dimmedGlowEmission = 0.06f;
     }
 }

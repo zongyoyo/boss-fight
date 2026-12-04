@@ -43,9 +43,9 @@ namespace BossFight.Core
         public float shockwaveIntervalBonus;
 
         [Header("狂戰貓：終結技墜月（T46）")]
-        [Tooltip("墜月的鈴聲倒數加多少秒（加在「跑得到影子」拉長之後，BerserkerCatMoonfallData.countdownTime）")]
+        [Tooltip("墜月的膨脹（躲進影子的時間）加多少秒（加在「跑得到影子」拉長之後，BerserkerCatMoonfallData.growTime）")]
         public float moonfallCountdownBonus;
-        [Tooltip("月巡時被月光照到連續幾秒才撲出，加多少秒（BerserkerCatMoonfallData.exposureTime）")]
+        [Tooltip("墜月膨脹時被月光照到連續幾秒才撲出，加多少秒（BerserkerCatMoonfallData.exposureTime）")]
         public float moonlightExposureBonus;
     }
 

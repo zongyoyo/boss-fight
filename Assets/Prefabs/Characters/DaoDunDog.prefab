@@ -6655,6 +6655,8 @@ MonoBehaviour:
   parryRingColor: {r: 3, g: 2.1, b: 0.5, a: 1}
   blockRingSize: 1
   parryRingSize: 1.3
+  ashPrefab: {fileID: 9117862876516365321, guid: d20f982374836e24c8b0e0c0ec7555ad, type: 3}
+  vanishDelay: 0.12
 --- !u!114 &5245348859341528668
 MonoBehaviour:
   m_ObjectHideFlags: 0

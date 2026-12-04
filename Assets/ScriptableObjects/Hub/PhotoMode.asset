@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 87774ab564337344aa3335512c4191e5, type: 3}
+  m_Name: PhotoMode
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.Hub.PhotoModeData
+  cameraPriority: 30
+  moveSpeed: 1.5
+  heightSpeed: 1.2
+  mouseSensitivity: 0.08
+  stickLookSpeed: 100
+  minPitch: -70
+  maxPitch: 80
+  minFov: 15
+  maxFov: 80
+  scrollFovStep: 4
+  holdZoomSpeed: 30
+  maxDistance: 8
+  minHeight: 0.25
+  maxHeight: 5
+  angle2LocalOffset: {x: -1.4, y: 0.15, z: -0.3}
+  angle2Yaw: -15
+  angle2Pitch: 0
+  angle2Fov: 0

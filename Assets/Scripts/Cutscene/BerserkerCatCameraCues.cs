@@ -35,7 +35,9 @@ namespace BossFight.Cutscene
         public const string StunKey = "berserker.stun";
         public const string ReturnKey = "berserker.return";
         public const string MoonRiseKey = "berserker.moonRise";
-        static readonly string[] AllKeys = { UpswingBlockKey, LaunchKey, JumpKey, WhirlwindKey, StunKey, ReturnKey, MoonRiseKey };
+        public const string LeapKey = "berserker.moonLeap";
+        public const string FinisherKey = "berserker.finisher";
+        static readonly string[] AllKeys = { UpswingBlockKey, LaunchKey, JumpKey, WhirlwindKey, StunKey, ReturnKey, MoonRiseKey, LeapKey, FinisherKey };
 
         PlayerController player;
         float blockTimer = -1f;
@@ -203,14 +205,24 @@ namespace BossFight.Cutscene
                     break;
                 case BerserkerCatFinisherCue.MoonRise:
                     Set(MoonRiseKey, data.MoonRise, data.moonRiseIn, "墜月升月：仰拍");
+                    Set(FinisherKey, data.Finisher, data.finisherIn, "墜月全程：拉遠、看得到月亮");
                     break;
                 case BerserkerCatFinisherCue.Patrol:
                     Clear(MoonRiseKey, data.moonRiseOut);
+                    break;
+                case BerserkerCatFinisherCue.Leap:
+                    Set(LeapKey, data.Leap, data.leapIn, "墜月躍起：仰拍月亮");
+                    break;
+                case BerserkerCatFinisherCue.Judged:
+                case BerserkerCatFinisherCue.Strike:
+                    Clear(LeapKey, data.leapOut);
                     break;
                 case BerserkerCatFinisherCue.Exhausted:
                 case BerserkerCatFinisherCue.Aborted:
                     Clear(ReturnKey, data.returnOut);
                     Clear(MoonRiseKey, data.moonRiseOut);
+                    Clear(LeapKey, data.leapOut);
+                    Clear(FinisherKey, data.finisherOut);
                     break;
             }
         }

@@ -214,6 +214,7 @@ namespace BossFight.EditorTools
             so.FindProperty("heavySlashPrefab").objectReferenceValue = fx.dogSlashHeavy;
             so.FindProperty("evadeSparkPrefab").objectReferenceValue = spark != null ? spark.GetComponent<BossFight.Hazards.TimedFx>() : null;
             so.FindProperty("guardRingPrefab").objectReferenceValue = fx.guardRing; // 格擋、盾反的雙圓（試玩回饋 1）
+            so.FindProperty("ashPrefab").objectReferenceValue = fx.ash; // 墜月的灰飛煙滅
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 

@@ -26,6 +26,8 @@ namespace BossFight.UI
         [SerializeField] HubUIData data;
         [SerializeField] HubManager hub;
         [SerializeField] Campfire campfire;
+        [Tooltip("營火的拍照模式（Dec 4）：開著時面板藏起來，離開的那一幀不把同一顆返回鍵當成關營火；留空時照舊")]
+        [SerializeField] PhotoMode photoMode;
         [SerializeField] EventSystem eventSystem;
         [Tooltip("目前用鍵鼠還是手把（返回提示、技能說明裡的按鍵）；留空時一律鍵鼠")]
         [SerializeField] InputHintDevice hintDevice;
@@ -133,6 +135,7 @@ namespace BossFight.UI
                 campfire.OnCharactersChanged += HandleCharactersChanged;
                 campfire.OnSkillTreeChanged += HandleSkillTreeChanged;
             }
+            if (photoMode != null) photoMode.OnActiveChanged += HandlePhotoModeChanged;
             if (hintDevice != null) hintDevice.OnDeviceChanged += HandleDeviceChanged;
         }
 
@@ -148,6 +151,7 @@ namespace BossFight.UI
                 campfire.OnCharactersChanged -= HandleCharactersChanged;
                 campfire.OnSkillTreeChanged -= HandleSkillTreeChanged;
             }
+            if (photoMode != null) photoMode.OnActiveChanged -= HandlePhotoModeChanged;
             if (hintDevice != null) hintDevice.OnDeviceChanged -= HandleDeviceChanged;
         }
 
@@ -159,6 +163,7 @@ namespace BossFight.UI
         void Update()
         {
             if (!visible) return;
+            if (photoMode != null && photoMode.ExitFrame == Time.frameCount) return; // 離開拍照模式的 Esc／B
             if (cancelAction != null && cancelAction.WasPressedThisFrame())
             {
                 if (confirming) CloseResetConfirm();
@@ -182,6 +187,22 @@ namespace BossFight.UI
             SetConfirming(false);
             SetVisible(false);
             if (eventSystem != null) eventSystem.SetSelectedGameObject(null);
+        }
+
+        // 拍照模式：開著時藏起面板、取消選取（手把 A 不會按到看不見的按鈕），離開時照原本的頁面顯示回來
+        void HandlePhotoModeChanged(bool active)
+        {
+            if (active)
+            {
+                SetConfirming(false);
+                SetVisible(false);
+                if (eventSystem != null) eventSystem.SetSelectedGameObject(null);
+            }
+            else if (hub != null && hub.Current == campfire)
+            {
+                SetVisible(true);
+                Select(DefaultSelectable());
+            }
         }
 
         void HandleDeviceChanged(bool gamepad)

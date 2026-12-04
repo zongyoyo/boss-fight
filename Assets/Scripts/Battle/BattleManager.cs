@@ -87,7 +87,7 @@ namespace BossFight.Battle
     /// ESC 選單的秘技（UnlockDeveloperOptions）記在 BattleSession，重試後 Start 時再送一次 OnDeveloperOptionsUnlocked，選單繼續顯示開發者模式開關。
     /// 暫停（ESC 選單，GamePause）：暫停時鎖住玩家與鏡頭的輸入、放開游標；解除時還原（演出中交給演出解鎖、勝敗畫面維持鎖定）。
     /// 終結技（T44，狂戰貓的墜月，finisher 有接時）：BerserkerCatFinisher 觸發時切到 Ultimate、力竭時切回 Phase2；升月時音樂淡出、力竭時重新播放；
-    /// 第三聲鈴放慢動作（BattleSettings.finisherSlowMotion*）。在即死的判定開著時倒下 = 「月落」：畫面定格 moonfallFreezeTime 秒後顯示戰敗畫面（BattleResult.moonfall），
+    /// 月球縮成亮點時放慢動作（BattleSettings.finisherSlowMotion*）。在即死的判定開著時倒下 = 「月落」：玩家灰飛煙滅，定格 moonfallFreezeTime、再等 moonfallResultDelay 秒後顯示戰敗畫面（BattleResult.moonfall），
     /// 並記下重試從第二階段開始（BattleSession.SetRetryPhase）：之後每次重試（Retry）都直接從那個階段開打（Boss 血量 = 那個階段的門檻、不播開場與轉階段），
     /// 直到勝利或不是經由重試進場（從休息區、標題畫面進來）。
     /// UI 與演出訂閱 OnBattleStateChanged、OnBattleResult。
@@ -488,7 +488,8 @@ namespace BossFight.Battle
             float time = State == BattleState.None || State == BattleState.Intro ? 0f : Time.time - battleStartTime;
             pendingResult = new BattleResult(victory, time, attempt, bossHealthRatio, Difficulty, victory ? firstClearRewards : null, moonfall);
             if (victory && audioManager != null) audioManager.FadeOutMusic(settings != null ? settings.resultMusicFadeTime : 0f); // 失敗時照播（嘲諷）
-            float delay = settings == null ? 0f : victory ? settings.victoryResultDelay : moonfall ? settings.moonfallFreezeTime : settings.defeatResultDelay;
+            float delay = settings == null ? 0f : victory ? settings.victoryResultDelay
+                        : moonfall ? settings.moonfallFreezeTime + settings.moonfallResultDelay : settings.defeatResultDelay;
             resultAt = Time.unscaledTime + delay;
             SetState(victory ? BattleState.Victory : BattleState.Defeat);
         }

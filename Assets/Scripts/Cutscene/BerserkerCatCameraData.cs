@@ -53,12 +53,31 @@ namespace BossFight.Cutscene
         [Min(0f)] public float returnIn = 0.5f;
         [Min(0f)] public float returnOut = 0.8f;
 
-        [Header("墜月・升月：鏡頭仰拍刀月（升月到月巡開始）")]
+        [Header("墜月・升月：鏡頭仰拍刀月（升月到膨脹開始）")]
         public float moonRisePitch = -25f;
         public float moonRiseLookHeight = 6f;
         public float moonRiseDistance = 0f;
         [Min(0f)] public float moonRiseIn = 0.6f;
         [Min(0f)] public float moonRiseOut = 0.8f;
+
+        [Header("墜月・躍起：狂戰貓跳向月亮、砍下、月亮墜落（躍起到爆炸，Dec 4）")]
+        public float leapPitch = -22f;
+        public float leapLookHeight = 5f;
+        public float leapDistance = 2f;
+        [Min(0f)] public float leapIn = 0.4f;
+        [Min(0f)] public float leapOut = 0.35f;
+
+        [Header("墜月・全程拉遠：升月到力竭（Dec 4 使用者：正常視角不抬頭也看得到月亮）")]
+        [Tooltip("拉遠 (m)")]
+        public float finisherDistance = 7f;
+        [Tooltip("整個鏡頭軌道往上升 (m)：鏡頭跟看的點一起升高，從高處平視才看得到天上的月亮，被岩板擠近時也不會變成往上看")]
+        public float finisherRise = 4f;
+        [Tooltip("俯仰（負 = 往上看；鏡頭預設往下 15°，-8.5 = 往下約 6.5°）")]
+        public float finisherPitch = -8.5f;
+        [Tooltip("看的點往上 (m)")]
+        public float finisherLookHeight = 0f;
+        [Min(0f)] public float finisherIn = 1f;
+        [Min(0f)] public float finisherOut = 1f;
 
         [Header("其他")]
         [Tooltip("轉階段、Boss 倒下時收掉所有偏移的秒數")]
@@ -70,5 +89,7 @@ namespace BossFight.Cutscene
         public CameraFraming Stun => new CameraFraming(stunDistance, 0f, 0f);
         public CameraFraming Return => new CameraFraming(returnDistance, returnPitch, 0f);
         public CameraFraming MoonRise => new CameraFraming(moonRiseDistance, moonRisePitch, moonRiseLookHeight);
+        public CameraFraming Leap => new CameraFraming(leapDistance, leapPitch, leapLookHeight);
+        public CameraFraming Finisher => new CameraFraming(finisherDistance, finisherPitch, finisherLookHeight, finisherRise);
     }
 }

@@ -766,7 +766,11 @@ namespace BossFight.Player
                         LaunchByReaction(info, stats.groundLaunchHeight, stats.groundLaunchDistance);
                         return;
                     case HitReaction.Heavy:
-                        EnterKnockdown(info, stats.heavyReactionDistance, stats.heavyReactionTime);
+                        // 攻擊自己帶擊退距離時用攻擊的（墜月的衝擊波：推到場地邊緣）
+                        if (info.pushDistance > 0f)
+                            EnterKnockdown(info, info.pushDistance, info.pushDuration > 0f ? info.pushDuration : stats.heavyReactionTime);
+                        else
+                            EnterKnockdown(info, stats.heavyReactionDistance, stats.heavyReactionTime);
                         return;
                 }
             }

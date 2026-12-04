@@ -260,6 +260,57 @@ namespace BossFight.UI
         [Min(0f)] public float markerBob = 10f;
         [Min(0f)] public float markerBobRate = 1.2f;
 
+        [Serializable]
+        public class PhotoHint
+        {
+            [Tooltip("鍵鼠的按鍵（拍照模式的鍵固定、不能改，所以寫成文字）")]
+            public string keyboard;
+            [Tooltip("手把的按鍵")]
+            public string gamepad;
+            [Tooltip("做什麼")]
+            public string label;
+            [Tooltip("相機移動啟用時改顯示這段字；空的 = 一直用 label")]
+            public string cameraOnLabel;
+            [Tooltip("要先啟用相機移動才有作用（停止時這一列變淡）")]
+            public bool needsCamera;
+            public PhotoHint(string keyboard, string gamepad, string label, bool needsCamera = false, string cameraOnLabel = null)
+            {
+                this.keyboard = keyboard; this.gamepad = gamepad; this.label = label; this.needsCamera = needsCamera; this.cameraOnLabel = cameraOnLabel;
+            }
+        }
+
+        [Header("拍照模式（Dec 4）")]
+        [Tooltip("坐在營火時右下角的按鈕")]
+        public string photoButtonLabel = "拍照模式";
+        [Tooltip("按鈕的大小與離右下角的距離（Canvas 單位）")]
+        public Vector2 photoButtonSize = new Vector2(300f, 72f);
+        public Vector2 photoButtonMargin = new Vector2(48f, 48f);
+        [Tooltip("按鈕左邊的按鍵圖示底色與字色")]
+        public Color photoKeyColor = new Color(1f, 0.85f, 0.6f, 1f);
+        public Color photoKeyTextColor = new Color(0.1f, 0.08f, 0.06f, 1f);
+        [Tooltip("拍照模式的按鍵說明（左上角），E／Y 切換")]
+        public string photoHintTitle = "拍照模式";
+        public PhotoHint[] photoHints =
+        {
+            new PhotoHint("Esc", "B／Start", "離開拍照模式"),
+            new PhotoHint("R", "A", "啟用相機移動", false, "停止相機移動"),
+            new PhotoHint("E", "Y", "顯示／隱藏 UI"),
+            new PhotoHint("F", "X", "顯示／隱藏村長"),
+            new PhotoHint("1／2", "LB／RB", "預設角度 1／2"),
+            new PhotoHint("WASD", "左搖桿", "移動鏡頭", true),
+            new PhotoHint("Ctrl／Space", "LT／RT", "鏡頭下降／上升", true),
+            new PhotoHint("滑鼠移動", "右搖桿", "轉動視角", true),
+            new PhotoHint("滑鼠滾輪", "十字鍵 ↑↓", "放大／縮小", true),
+        };
+        [Range(10, 60)] public int photoHintFontSize = 26;
+        [Tooltip("說明的行高（Canvas 單位）與按鍵欄的寬度")]
+        [Min(10f)] public float photoHintLineHeight = 38f;
+        [Min(10f)] public float photoHintKeyWidth = 190f;
+        public Vector2 photoHintMargin = new Vector2(40f, 40f);
+        public Color photoHintPanelColor = new Color(0.08f, 0.07f, 0.06f, 0.7f);
+        [Tooltip("相機移動停止時，要先啟用才有作用的那幾列的不透明度")]
+        [Range(0f, 1f)] public float photoHintDisabledAlpha = 0.35f;
+
         /// <summary>這項數值的顯示設定；沒列時 null。</summary>
         public StatLabel GetStat(PlayerStatId stat)
         {

@@ -70,6 +70,33 @@ namespace BossFight.Hub
         /// <summary>只記引用（轉身面向玩家用）。</summary>
         public void BindPlayer(PlayerRig rig) => player = rig;
 
+        readonly System.Collections.Generic.List<Renderer> hiddenRenderers = new System.Collections.Generic.List<Renderer>();
+
+        /// <summary>
+        /// 只藏外觀（Dec 4，營火的拍照模式）：關掉底下開著的 Renderer，碰撞、對話與頭上的標記都不動；false 時把關掉的那些開回來。
+        /// </summary>
+        public void SetModelHidden(bool hidden)
+        {
+            if (hidden)
+            {
+                if (hiddenRenderers.Count > 0) return;
+                foreach (var r in GetComponentsInChildren<Renderer>())
+                {
+                    if (!r.enabled) continue;
+                    r.enabled = false;
+                    hiddenRenderers.Add(r);
+                }
+            }
+            else
+            {
+                foreach (var r in hiddenRenderers)
+                {
+                    if (r != null) r.enabled = true;
+                }
+                hiddenRenderers.Clear();
+            }
+        }
+
         void Awake()
         {
             homePosition = transform.position;

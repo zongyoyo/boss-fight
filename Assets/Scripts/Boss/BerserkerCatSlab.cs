@@ -8,12 +8,13 @@ namespace BossFight.Boss
     /// 墜月三裂掀起的岩板（T44，`docs/boss-berserker-cat.md`「終結技「墜月」」）：Boss prefab 的子物件，Awake 時脫離 Boss（三塊一組，BerserkerCatFinisher 輪流用）。
     /// 外觀（visual）是不規則的岩石網格（試玩回饋 2：取代原本的方塊；腳底在 y = 0、頂在 y = 1、水平收在 ±0.5 的單位網格），
     /// 實心碰撞（body，Default 層：擋玩家、擋鏡頭）是同一個網格的 MeshCollider；兩者都照 Raise 給的寬、高、厚縮放。本地 +Z 是厚度方向（朝場地中心），X 是寬度。
-    /// 影子判定：刀月中心到玩家胸口的線段被 body 擋住就安全（Blocks，用 Collider.Raycast，只看這塊的碰撞）。
-    /// 畫面上的影子由另一個只投影子的同一個網格（shadowProxy，ShadowsOnly，渲染層只有刀月的燈會投它）投出：每一點的高度 y 換成 H(y − c)/(H − c)
-    /// （H 刀月高、c 胸口高；SetShadowMapping 的倍率與位移），任何形狀的地上影子都剛好是「胸口被擋住」的範圍；岩板外觀本身不投影子。
-    /// 影子邊緣的冷藍描邊（outline）：CollectChestShadowPoints 給出胸口高度以上的部分投到胸口平面的點，招式取凸包後交給 SetOutline。
+    /// 影子判定：爆炸點（Dec 4 起在場地中央、約玩家跳起的高度）到玩家胸口的線段被 body 擋住就安全（Blocks，用 Collider.Raycast，只看這塊的碰撞）。
+    /// 畫面上的影子由另一個只投影子的同一個網格（shadowProxy，ShadowsOnly，渲染層只有刀月的燈會投它）投出：執行時複製一份網格，
+    /// 每一點的高度 y 換成 scale × y + offset、最高 maxHeight（SetShadowMapping，由招式的 ShadowMapping 算），刀月的燈從上面照下來時
+    /// 任何形狀的地上影子都剛好是「爆炸點 → 胸口被擋住」的範圍（岩板高過爆炸點，影子一路拉到場地邊緣）；岩板外觀本身不投影子。
+    /// 影子邊緣的冷藍描邊（outline）：CollectChestShadowPoints 給出胸口高度以上的部分從爆炸點投到胸口平面的點，招式取凸包、壓回場地邊緣後交給 SetOutline。
     /// 升起：raiseDelay 後 riseTime 秒從地下長出來（碰撞在長好時才開），帶碎石煙塵；崩解（Boss 倒下中止墜月）：crumbleTime 秒沉回地下、碰撞立刻關掉。
-    /// 炸碎（墜月劈下，Dec 3 使用者決定取代崩解）：岩板一瞬間消失、碰撞關掉，原地一團火光（blastPrefab，帶點光源）、火花（sparks）、煙塵，
+    /// 炸碎（墜月的衝擊波碰到時，Dec 3 使用者決定取代崩解）：岩板一瞬間消失、碰撞關掉，原地一團火光（blastPrefab，帶點光源）、火花（sparks）、煙塵，
     /// 碎石（debris：建好的子物件，平常關著）往外往上飛、受重力落下，在地上彈一下（往下打射線找地面，懸崖外就一直掉），最後縮小消失。碎石沒有碰撞與判定。
     /// 這裡的數字（煙塵大小、顏色、描邊寬）是純視覺參數；尺寸與時間由 BerserkerCatFinisher 從招式資料傳進來。
     /// </summary>
@@ -37,7 +38,7 @@ namespace BossFight.Boss
         [SerializeField] [ColorUsage(true, true)] Color glowColor = new Color(3f, 0.35f, 0.25f, 1f);
         [Min(0f)] [SerializeField] float glowSize = 2.2f;
 
-        [Header("炸碎（墜月劈下，視覺）")]
+        [Header("炸碎（墜月的衝擊波，視覺）")]
         [Tooltip("碎石（子物件，平常關著；網格是 1 m 左右的小岩塊）")]
         [SerializeField] Transform[] debris = new Transform[0];
         [Tooltip("火光（加算的球，帶點光源）")]
@@ -83,7 +84,9 @@ namespace BossFight.Boss
         public Collider Body => body;
 
         float timer, delay, riseTime, crumbleTime;
-        float shadowScale = 1f, shadowOffset;
+        float shadowScale = 1f, shadowOffset, shadowMax = float.MaxValue;
+        Mesh proxyMesh;
+        Vector3[] proxyUnit = new Vector3[0], proxyVerts = new Vector3[0];
         Vector3[] localPoints = new Vector3[0];
         int[] edges = new int[0];
 
@@ -100,7 +103,27 @@ namespace BossFight.Boss
             transform.SetParent(null, true);
             chunks = new Chunk[debris.Length];
             CacheOutlineGeometry();
+            CacheShadowProxy();
             HideImmediate();
+        }
+
+        // 影子網格：複製一份可以改頂點的網格（高度換算有上限，不能只靠縮放）
+        void CacheShadowProxy()
+        {
+            var filter = shadowProxy != null ? shadowProxy.GetComponent<MeshFilter>() : null;
+            var source = filter != null ? filter.sharedMesh : null;
+            if (source == null || !source.isReadable) return;
+            proxyMesh = Instantiate(source);
+            proxyMesh.name = $"{source.name}_Shadow";
+            proxyMesh.MarkDynamic();
+            proxyUnit = source.vertices;
+            proxyVerts = new Vector3[proxyUnit.Length];
+            filter.sharedMesh = proxyMesh;
+        }
+
+        void OnDestroy()
+        {
+            if (proxyMesh != null) Destroy(proxyMesh);
         }
 
         // 描邊用：網格的頂點（同位置合併）與邊
@@ -168,11 +191,12 @@ namespace BossFight.Boss
         /// <summary>挪到 ground（還沒升好時用：避開站在原地的玩家）。</summary>
         public void MoveTo(Vector3 ground) => transform.position = ground;
 
-        /// <summary>影子網格的高度換算（刀月高度決定，見類別說明）：世界高度 y → scale × y + offset。</summary>
-        public void SetShadowMapping(float scale, float offset)
+        /// <summary>影子網格的高度換算（見類別說明）：離地高度 y → min(scale × y + offset, maxHeight)。</summary>
+        public void SetShadowMapping(float scale, float offset, float maxHeight)
         {
             shadowScale = Mathf.Max(0.01f, scale);
             shadowOffset = offset;
+            shadowMax = maxHeight;
             ApplyRise(RiseProgress);
         }
 
@@ -193,7 +217,7 @@ namespace BossFight.Boss
             SpawnDust();
         }
 
-        /// <summary>炸碎（墜月劈下）：岩板一瞬間消失，火光、火花、煙塵，碎石往外飛。</summary>
+        /// <summary>炸碎（墜月的衝擊波碰到）：岩板一瞬間消失，火光、火花、煙塵，碎石往外飛。</summary>
         public void Explode()
         {
             if (!InUse) return;
@@ -293,7 +317,7 @@ namespace BossFight.Boss
         }
 
         /// <summary>
-        /// 胸口安全範圍的輪廓點（世界座標，地面高度）加進 output：岩石在胸口高度 chest 以上的頂點從刀月 moon 投到胸口平面、
+        /// 胸口安全範圍的輪廓點（世界座標，地面高度）加進 output：岩石在胸口高度 chest 以上的頂點從光源 moon（爆炸點）投到胸口平面、
         /// 加上跨過胸口高度的邊與胸口平面的交點，再放回地面。取凸包就是描邊（升好的才有）。
         /// </summary>
         public void CollectChestShadowPoints(Vector3 moon, float chest, List<Vector3> output)
@@ -307,7 +331,8 @@ namespace BossFight.Boss
             {
                 Vector3 w = tr.TransformPoint(localPoints[i]);
                 float y = w.y - ground;
-                if (y < chest || moonH - y <= 0.01f) continue;
+                if (y < chest) continue;
+                y = Mathf.Min(y, moonH - 0.01f); // 高過光源的部分：影子投到很遠（招式再壓回場地邊緣）
                 float k = (moonH - chest) / (moonH - y);
                 output.Add(new Vector3(moon.x + (w.x - moon.x) * k, ground, moon.z + (w.z - moon.z) * k));
             }
@@ -415,11 +440,19 @@ namespace BossFight.Boss
                 visual.transform.localScale = new Vector3(Width, Height, Thickness);
                 visual.transform.localPosition = new Vector3(0f, Height * (s - 1f), 0f);
             }
-            if (shadowProxy != null)
+            if (shadowProxy != null && proxyMesh != null)
             {
-                float h = Height * shadowScale;
-                shadowProxy.localScale = new Vector3(Width, h, Thickness);
-                shadowProxy.localPosition = new Vector3(0f, shadowOffset + h * (s - 1f), 0f);
+                // 跟外觀一樣往上推，再把每一點的離地高度換算（有上限）
+                shadowProxy.localScale = new Vector3(Width, 1f, Thickness);
+                shadowProxy.localPosition = Vector3.zero;
+                for (int i = 0; i < proxyUnit.Length; i++)
+                {
+                    Vector3 u = proxyUnit[i];
+                    float h = Height * (u.y + s - 1f);
+                    proxyVerts[i] = new Vector3(u.x, Mathf.Min(shadowScale * h + shadowOffset, shadowMax), u.z);
+                }
+                proxyMesh.vertices = proxyVerts;
+                proxyMesh.RecalculateBounds();
             }
         }
 

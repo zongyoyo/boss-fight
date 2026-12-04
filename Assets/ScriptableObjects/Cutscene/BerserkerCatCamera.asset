@@ -43,4 +43,15 @@ MonoBehaviour:
   moonRiseDistance: 0
   moonRiseIn: 0.6
   moonRiseOut: 0.8
+  leapPitch: -22
+  leapLookHeight: 5
+  leapDistance: 2
+  leapIn: 0.4
+  leapOut: 0.35
+  finisherDistance: 7
+  finisherRise: 4
+  finisherPitch: -8.5
+  finisherLookHeight: 0
+  finisherIn: 1
+  finisherOut: 1
   clearAllOut: 0.3

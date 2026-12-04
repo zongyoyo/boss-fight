@@ -33,9 +33,13 @@ MonoBehaviour:
   swordUse: 0
   damageMultiplier: 0
   blockImbalance: 0
+  phaseScaling: 1
+  recoveryIsPunishWindow: 0
   bonusMoveIfBlocked: {fileID: 0}
   bonusWeightIfBlocked: 0
   tauntIfLaunched: 0
+  dizzyIfNoFollowUp: 0
+  mustFollowUp: 1
   holdTimeMin: 0.3
   holdTimeMax: 1.5
   glintLead: 0.15

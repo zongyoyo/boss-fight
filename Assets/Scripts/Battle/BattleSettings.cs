@@ -28,12 +28,14 @@ namespace BossFight.Battle
         [Min(0f)] public float resultMusicFadeTime = 2f;
 
         [Header("終結技（T44 狂戰貓的墜月；OIIA 貓不用）")]
-        [Tooltip("第三聲鈴、Boss 躍上刀月時的慢動作倍率（Time.timeScale）")]
+        [Tooltip("月球縮成亮點、大爆炸那一刻的慢動作倍率（Time.timeScale）")]
         [Range(0.05f, 1f)] public float finisherSlowMotionScale = 0.3f;
         [Tooltip("慢動作持續秒數（真實時間，企劃書 0.5 秒）")]
         [Min(0f)] public float finisherSlowMotionTime = 0.5f;
-        [Tooltip("被墜月劈死時畫面定格幾秒（真實時間，企劃書 0.5 秒），接著轉黑顯示「月落」")]
-        [Min(0f)] public float moonfallFreezeTime = 0.5f;
+        [Tooltip("被墜月打死時畫面定格幾秒（真實時間；Dec 4 起玩家灰飛煙滅，預設 0 不定格）")]
+        [Min(0f)] public float moonfallFreezeTime;
+        [Tooltip("被墜月打死後（定格之後）再等幾秒顯示「月落」（真實時間，讓灰燼飄完）")]
+        [Min(0f)] public float moonfallResultDelay = 2f;
 
         [Header("平衡面板（Debug）")]
         [Tooltip("F12「計時」頁顯示的通關時間目標（只是文字）。OIIA 貓 4:00–5:00；狂戰貓 T46 使用者定 5:00–6:00")]

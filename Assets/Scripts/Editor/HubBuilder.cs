@@ -158,6 +158,7 @@ namespace BossFight.EditorTools
             hubSo.ApplyModifiedPropertiesWithoutUndo();
 
             PauseMenuBuilder.Build(); // 休息區版 ESC 選單；Wire 最後建 SceneFlow（接傳送門）並接 spawner
+            PhotoModeBuilder.Build(); // 營火的拍照模式（Dec 4）：介面要接它，所以在 HubUIBuilder 之前
             HubUIBuilder.Build(hub, scanner);
             if (AssetDatabase.LoadAssetAtPath<BossFight.Cutscene.PrologueCutsceneData>(PrologueCutsceneBuilder.DataPath) != null) PrologueCutsceneBuilder.BuildHub();
             SceneFlowBuilder.Build();

@@ -67,6 +67,7 @@ namespace BossFight.Cameras
         float freeRadius = -1f;         // 自由視角原本的距離
         CinemachineRotationComposer freeComposer, lockOnComposer;
         float freeLookHeight, lockOnLookHeight; // 兩台鏡頭看的點原本的高度
+        float freeOrbitHeight, lockOnOrbitHeight; // 兩台鏡頭軌道中心原本的高度（riseHeight 加在上面）
 
         /// <summary>目前疊在鏡頭上的構圖偏移（各來源淡入淡出後相加；Debug 與驗收讀）。</summary>
         public CameraFraming Framing => framing;
@@ -144,6 +145,8 @@ namespace BossFight.Cameras
             lockOnComposer = lockOnCamera.GetComponent<CinemachineRotationComposer>();
             if (freeComposer != null) freeLookHeight = freeComposer.TargetOffset.y;
             if (lockOnComposer != null) lockOnLookHeight = lockOnComposer.TargetOffset.y;
+            freeOrbitHeight = freeLookOrbit.TargetOffset.y;
+            lockOnOrbitHeight = lockOnOrbit.TargetOffset.y;
             SetLockOnCameraLive(false);
         }
 
@@ -359,8 +362,24 @@ namespace BossFight.Cameras
             p.Value = p.ClampValue(p.Value + framing.pitch - appliedFreePitch);
             appliedFreePitch += p.Value - before;
             if (framings.Count == 0) appliedFreePitch = 0f; // 全部收掉：被範圍夾掉的部分不再追回
-            if (freeComposer != null) freeComposer.TargetOffset = new Vector3(freeComposer.TargetOffset.x, freeLookHeight + framing.lookHeight, freeComposer.TargetOffset.z);
-            if (lockOnComposer != null) lockOnComposer.TargetOffset = new Vector3(lockOnComposer.TargetOffset.x, lockOnLookHeight + framing.lookHeight, lockOnComposer.TargetOffset.z);
+            // riseHeight：軌道與看的點一起往上（鏡頭升高、視線角度不變）
+            freeLookOrbit.TargetOffset = new Vector3(freeLookOrbit.TargetOffset.x, freeOrbitHeight + framing.riseHeight, freeLookOrbit.TargetOffset.z);
+            lockOnOrbit.TargetOffset = new Vector3(lockOnOrbit.TargetOffset.x, lockOnOrbitHeight + framing.riseHeight, lockOnOrbit.TargetOffset.z);
+            if (freeComposer != null) freeComposer.TargetOffset = new Vector3(freeComposer.TargetOffset.x, freeLookHeight + framing.lookHeight + framing.riseHeight * FreeRiseAimScale(), freeComposer.TargetOffset.z);
+            if (lockOnComposer != null) lockOnComposer.TargetOffset = new Vector3(lockOnComposer.TargetOffset.x, lockOnLookHeight + framing.lookHeight + framing.riseHeight, lockOnComposer.TargetOffset.z);
+        }
+
+        // 鏡頭被擋住、被拉近跟隨點時（岩板就在玩家背後），升高的看的點照比例降回來，不然近距離看著頭上 riseHeight 的點會變成往上看
+        float FreeRiseAimScale()
+        {
+            if (framing.riseHeight <= 0.01f || freeLookOrbit.Radius <= 0.01f || freeLookCamera.Follow == null) return 1f;
+            var state = freeLookCamera.State;
+            Vector3 toCam = state.RawPosition + state.PositionCorrection - freeLookCamera.Follow.position;
+            float pitchRad = freeLookOrbit.VerticalAxis.Value * Mathf.Deg2Rad;
+            float desired = freeLookOrbit.Radius * Mathf.Cos(pitchRad);
+            if (desired <= 0.01f) return 1f;
+            // 水平距離的比例：被擠到玩家身後很近時，看的點幾乎回到原本的高度
+            return Mathf.Clamp01(new Vector2(toCam.x, toCam.z).magnitude / desired);
         }
 
         void SetTarget(LockOnTarget target)

@@ -22,6 +22,7 @@ namespace BossFight.EditorTools
     /// 1. 背景：開新場景，把休息區（Hub.unity，附加開啟、不存檔）的主光（HubAtmosphere）、BaseVolume、Main Camera、正式佈景 Level/Scenery、
     ///    營火的火光（FireFlicker）複製過來，拿掉所有碰撞；佈景只留包圍盒跟標題鏡頭視野相交的（TitleLayoutData.cullMargin、cullDistance），場景檔不會整份翻倍。
     ///    不複製站點（村長、傳送門等的佔位與互動）與玩法物件（地面方塊、隱形牆、樹幹碰撞）；村長不放（使用者決定：會被選單擋到）。
+    ///    TitleLayoutData.dimmedGlowModels 列的模型（小屋）的發光材質換成調暗的複本（DimMaterialPath，每次照 M_Palette_Emissive 重做）：窗戶跟遊戲名同色（Dec 4）。
     /// 2. 鏡頭：營火站點鏡頭的位置與朝向，再照 TitleLayoutData 移動、轉向，讓刀盾狗與火堆落在畫面右側；Main Camera 拿掉 CinemachineBrain，固定不動。
     /// 3. 刀盾狗：角色 prefab 的複本、完全拆開，只留外觀與 DaoDunDogAnimator（其他玩家元件、受擊範圍、刀的判定都刪掉），放在營火站位點；TitleBackdrop 在 Start 讓它坐好。
     /// 4. 系統：GameOptions（GameOptions＋GamePause＋InputHintDevice）、SceneFlow（黑幕）、EventSystem、TitleManager（接 GameDatabase）、
@@ -40,6 +41,8 @@ namespace BossFight.EditorTools
         const string OptionsDataPath = "Assets/ScriptableObjects/Options/GameOptionsData.asset";
         const string PauseMenuDataPath = "Assets/ScriptableObjects/UI/PauseMenuData.asset";
         const string CanvasName = "TitleUI";
+        const string GlowMaterialPath = "Assets/Art/Materials/M_Palette_Emissive.mat";
+        const string DimMaterialPath = "Assets/Models/Title/Materials/M_Palette_Emissive_TitleDim.mat";
         const float ReferenceAspect = 16f / 9f;
 
         static Font font;
@@ -207,7 +210,51 @@ namespace BossFight.EditorTools
             foreach (var target in sceneryCopy.GetComponentsInChildren<BossFight.Hub.RangeTarget>(true)) Object.DestroyImmediate(target);
             foreach (var lockOn in sceneryCopy.GetComponentsInChildren<LockOnTarget>(true)) Object.DestroyImmediate(lockOn);
             foreach (var collider in sceneryCopy.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(collider);
+            DimGlow(sceneryCopy, layout);
             return cam;
+        }
+
+        // 小屋的窗戶跟遊戲名同色：把列出的模型的發光材質換成調暗的複本（只在標題場景，休息區的材質不動）
+        static void DimGlow(Transform scenery, TitleLayoutData layout)
+        {
+            var names = layout.dimmedGlowModels;
+            if (names == null || names.Length == 0) return;
+            var glow = AssetDatabase.LoadAssetAtPath<Material>(GlowMaterialPath);
+            if (glow == null)
+            {
+                Debug.LogWarning($"[Title] 找不到 {GlowMaterialPath}，窗戶沒有調暗。");
+                return;
+            }
+            var dim = AssetDatabase.LoadAssetAtPath<Material>(DimMaterialPath);
+            if (dim == null)
+            {
+                DaoDunDogBuilder.EnsureFolder(DimMaterialPath.Substring(0, DimMaterialPath.LastIndexOf('/')));
+                dim = new Material(glow) { name = "M_Palette_Emissive_TitleDim" };
+                AssetDatabase.CreateAsset(dim, DimMaterialPath);
+            }
+            dim.shader = glow.shader;
+            dim.CopyPropertiesFromMaterial(glow);
+            if (dim.HasProperty("_BaseColor")) dim.SetColor("_BaseColor", glow.GetColor("_BaseColor") * layout.dimmedGlowTint);
+            if (dim.HasProperty("_EmissionColor")) dim.SetColor("_EmissionColor", glow.GetColor("_EmissionColor") * layout.dimmedGlowEmission);
+            EditorUtility.SetDirty(dim);
+
+            int swapped = 0;
+            foreach (var renderer in scenery.GetComponentsInChildren<Renderer>(true))
+            {
+                if (Array.IndexOf(names, renderer.gameObject.name) < 0) continue;
+                var mats = renderer.sharedMaterials;
+                bool changed = false;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    if (mats[i] != glow) continue;
+                    mats[i] = dim;
+                    changed = true;
+                }
+                if (!changed) continue;
+                renderer.sharedMaterials = mats;
+                swapped++;
+            }
+            if (swapped == 0) Debug.LogWarning("[Title] dimmedGlowModels 列的模型都不在標題鏡頭的佈景裡，沒有調暗任何發光。");
         }
 
         static GameObject Copy(GameObject source, Scene scene, Transform parent)

@@ -55,6 +55,8 @@ namespace BossFight.Boss
         public bool tauntIfLaunched;
         [Tooltip("這招之後沒派生（選了收刀／不派生或連段達上限）時，改成頭暈搖晃這麼多秒（懲罰窗口）再回到無，取代「維持 → 收刀」（T43：狂嵐旋斬 1.2）；0 = 沒有")]
         [Min(0f)] public float dizzyIfNoFollowUp;
+        [Tooltip("這招之後一定接下一刀：結束後在 endStance 抽選時不收刀／不派生（架刀：放刀前的反光預告了快速斜砍，1.1.1 起左上有收刀，抽到時會舉刀反光卻不砍；Dec 4 修）。玩家在遠距離時照表先逼近")]
+        public bool mustFollowUp;
 
         /// <summary>可以從這個架式啟動。</summary>
         public bool StartsFrom(BerserkerCatStance stance)

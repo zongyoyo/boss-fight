@@ -544,9 +544,23 @@ namespace BossFight.Player
             twist = Mathf.Lerp(a.twist, b.twist, k);
         }
 
+        /// <summary>整隻狗藏起來（墜月的灰飛煙滅；重新載入場景才會回來）。</summary>
+        public void SetVanished(bool on)
+        {
+            vanished = on;
+            blinkHidden = on;
+            foreach (var r in renderers)
+            {
+                if (r != null) r.enabled = !on;
+            }
+        }
+
+        bool vanished;
+
         // 受擊後的無敵時間內整隻狗閃爍；倒地後不閃
         void UpdateBlink()
         {
+            if (vanished) return;
             bool hide = health != null && health.IsHitInvulnerable && !health.IsDead &&
                         Mathf.Repeat(Time.time * invulnerableBlinkRate, 1f) > 0.5f;
             if (hide == blinkHidden) return;

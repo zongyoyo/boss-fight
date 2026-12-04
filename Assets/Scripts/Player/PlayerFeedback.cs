@@ -51,6 +51,12 @@ namespace BossFight.Player
         [Min(0f)] [SerializeField] float blockRingSize = 1f;
         [Min(0f)] [SerializeField] float parryRingSize = 1.3f;
 
+        [Header("灰飛煙滅（狂戰貓的墜月）")]
+        [Tooltip("被帶 disintegrate 的攻擊打死時，從身上散出的灰燼（粒子，播完自己銷毀）")]
+        [SerializeField] ParticleSystem ashPrefab;
+        [Tooltip("灰燼冒出後幾秒把模型藏起來")]
+        [Min(0f)] [SerializeField] float vanishDelay = 0.12f;
+
         FeedbackEmitter emitter;
         PlayerController controller;
         PlayerAttack attack;
@@ -144,6 +150,7 @@ namespace BossFight.Player
 
         void HandleDamageTaken(PlayerDamageReport report)
         {
+            if (report.info.disintegrate && health != null && health.IsDead) Disintegrate();
             if (report.result == DamageResult.Blocked) SpawnGuardRing(report.info, blockRingColor, blockRingSize);
             else if (report.result == DamageResult.Parried) SpawnGuardRing(report.info, parryRingColor, parryRingSize);
             if (Data == null) return;
@@ -154,6 +161,26 @@ namespace BossFight.Player
                 case DamageResult.GuardBroken: emitter.Play(Data.guardBreak, Body); break;
                 case DamageResult.Parried: emitter.Play(Data.parry, Body); break;
             }
+        }
+
+        // 化成灰：灰燼往上飄散，模型稍後藏起來
+        void Disintegrate()
+        {
+            if (ashPrefab != null)
+            {
+                var ash = Instantiate(ashPrefab, transform.position, Quaternion.identity);
+                ash.Play(true);
+            }
+            var animator = GetComponent<DaoDunDogAnimator>();
+            if (animator == null) return;
+            if (vanishDelay <= 0f) animator.SetVanished(true);
+            else StartCoroutine(VanishLater(animator));
+        }
+
+        System.Collections.IEnumerator VanishLater(DaoDunDogAnimator animator)
+        {
+            yield return new WaitForSeconds(vanishDelay);
+            if (animator != null) animator.SetVanished(true);
         }
 
         // 雙圓立在玩家與攻擊來源之間的垂直平分面方向上（面朝攻擊來源），放在盾牌前方；來源跟玩家重疊時用角色的前方

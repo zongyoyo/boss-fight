@@ -149,6 +149,7 @@ namespace BossFight.EditorTools
             var hitNode = DaoDunDogBuilder.Node(node, "StrikeHitbox", Vector3.zero);
             var hitbox = HazardBuilder.AddHitbox(hitNode.gameObject, hurtLayer);
             DaoDunDogBuilder.SetReference(hitbox, "attacker", root);
+            var wind = BuildMoonWind(node, fx);
 
             var moon = node.gameObject.AddComponent<BerserkerCatMoon>();
             var so = new SerializedObject(moon);
@@ -157,8 +158,55 @@ namespace BossFight.EditorTools
             so.FindProperty("halo").objectReferenceValue = halo;
             so.FindProperty("moonLight").objectReferenceValue = light;
             so.FindProperty("strikeHitbox").objectReferenceValue = hitbox;
+            so.FindProperty("wind").objectReferenceValue = wind;
             so.ApplyModifiedPropertiesWithoutUndo();
             return moon;
+        }
+
+        // 月亮膨脹時往球心吹的紅、白、黑三色風（細長的粒子；球殼半徑、壽命、初速由 BerserkerCatMoon 照月亮大小設定）
+        static ParticleSystem BuildMoonWind(Transform parent, HazardBuilder.BerserkerFx fx)
+        {
+            var go = new GameObject("Wind");
+            go.transform.SetParent(parent, false);
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main;
+            main.loop = true;
+            main.playOnAwake = false;
+            main.duration = 1f;
+            main.startLifetime = 0.5f;
+            main.startSpeed = -14f;
+            main.startSize = new ParticleSystem.MinMaxCurve(0.12f, 0.32f);
+            var colors = new Gradient { mode = GradientMode.Fixed };
+            colors.SetKeys(new[]
+            {
+                new GradientColorKey(new Color(3.5f, 0.12f, 0.08f), 0.4f),
+                new GradientColorKey(new Color(3f, 3f, 3f), 0.7f),
+                new GradientColorKey(new Color(0.02f, 0.01f, 0.01f), 1f),
+            }, new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) });
+            main.startColor = new ParticleSystem.MinMaxGradient(colors) { mode = ParticleSystemGradientMode.RandomColor };
+            main.maxParticles = 1500;
+            main.simulationSpace = ParticleSystemSimulationSpace.Local;
+            var emission = ps.emission;
+            emission.rateOverTime = 0f;
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Sphere;
+            shape.radius = 4f;
+            shape.radiusThickness = 0f;
+            var fade = ps.colorOverLifetime;
+            fade.enabled = true;
+            var gradient = new Gradient();
+            gradient.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.9f, 0.25f), new GradientAlphaKey(0.9f, 0.8f), new GradientAlphaKey(0f, 1f) });
+            fade.color = gradient;
+            var renderer = go.GetComponent<ParticleSystemRenderer>();
+            renderer.renderMode = ParticleSystemRenderMode.Stretch;
+            renderer.velocityScale = 0.12f;
+            renderer.lengthScale = 2f;
+            renderer.sharedMaterial = fx.alpha != null ? fx.alpha : fx.additive;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            return ps;
         }
 
         // 黑暗中的兩點金色貓眼：在 Boss 根物件底下（不在 Model 底下，藏起模型時照樣看得到），招式每幀擺到頭上
@@ -451,7 +499,8 @@ namespace BossFight.EditorTools
             so.FindProperty("telegraphPrefab").objectReferenceValue = LoadFx<GroundTelegraph>(TelegraphPath);
             so.FindProperty("afterimage").objectReferenceValue = parts.afterimage;
             IntroCutsceneBuilder.SetArray(so.FindProperty("eyes"), new List<Transform>(parts.finisher.eyes));
-            so.FindProperty("crescentPrefab").objectReferenceValue = parts.fx.wave;
+            so.FindProperty("blastPrefab").objectReferenceValue = parts.fx.blast;
+            so.FindProperty("ringPrefab").objectReferenceValue = parts.fx.roar;
             so.FindProperty("dustPrefab").objectReferenceValue = parts.fx.dust;
         }
 

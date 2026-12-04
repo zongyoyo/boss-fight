@@ -117,9 +117,13 @@ namespace BossFight.Hub
             if (spawner != null) spawner.OnPlayerSpawned -= HandlePlayerSpawned;
         }
 
+        /// <summary>刀盾狗已經走到站位點坐好（Dec 4：拍照模式只在這時能進入）。</summary>
+        public bool Seated { get; private set; }
+
         public override void Opened(PlayerRig rig)
         {
             open = true;
+            Seated = false;
             Refresh();
         }
 
@@ -127,11 +131,13 @@ namespace BossFight.Hub
         public override void Tick(PlayerRig rig, bool arrived)
         {
             if (rig != null && rig.Animator != null) rig.Animator.SetSitting(arrived);
+            Seated = arrived;
         }
 
         public override void Closed(PlayerRig rig)
         {
             open = false;
+            Seated = false;
             if (rig != null && rig.Animator != null) rig.Animator.SetSitting(false);
         }
 

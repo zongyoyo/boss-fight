@@ -13,7 +13,7 @@ namespace BossFight.Boss
     /// 1. 歸位（returnMove：怒吼的另一份資料，先後躍到場地中央再咆哮推開）→ crackGap 秒
     /// 2. 三裂：跳斬 crackCount 次（一般傷害），每次 crackGap 秒；落點交給 LandingFilter（離場地邊緣至少 slabEdgeMargin、岩板兩兩至少 slabSeparation，
     ///    玩家站著不動時往外偏），落地（OnLanded）後在圈心掀起一塊岩板（BerserkerCatSlab，寬面朝場地中心；還沒長出來時玩家站在腳底就挪開）→ moonGap 秒
-    /// 3. 升月、月巡、墜月、落回中央（moonfallMove）
+    /// 3. 升月、膨脹（潛伏撲擊）、躍起砍下、墜落爆炸、落回中央（moonfallMove）
     /// 4. 力竭：解除鎖血與無敵、失衡值填滿、暈眩 exhaustStunTime 秒（之後照選擇器的規則回整 → 怒吼 → 無）。
     /// Boss 倒下（含 F6）時中止：岩板收掉、狀態還原。演出提示點用 OnCue 送給 BattleManager（流程狀態、音樂、慢動作、「月落」）與 Cutscene 層的 BerserkerCatFinisherStage（轉暗、紅光）。
     /// </summary>
@@ -25,7 +25,7 @@ namespace BossFight.Boss
         [SerializeField] BerserkerCatRoarMove returnMove;
         [Tooltip("三裂：跳斬（跟平常的跳斬同一招）")]
         [SerializeField] BerserkerCatJumpSlashMove crackMove;
-        [Tooltip("升月、月巡、墜月、落回中央；數值也讀它的資料")]
+        [Tooltip("升月、膨脹、躍起砍下、墜落爆炸、落回中央；數值也讀它的資料")]
         [SerializeField] BerserkerCatMoonfallMove moonfallMove;
         [Tooltip("三塊岩板（Awake 時脫離 Boss）")]
         [SerializeField] BerserkerCatSlab[] slabs = new BerserkerCatSlab[0];
@@ -284,8 +284,8 @@ namespace BossFight.Boss
             Vector3 toCenter = Flat(boss.ArenaCenter - center);
             Vector3 facing = toCenter.sqrMagnitude > 0.25f ? toCenter.normalized : Flat(boss.transform.forward).normalized;
             if (facing.sqrMagnitude < 1e-4f) facing = Vector3.forward;
-            moonfallMove.ShadowMapping(out float shadowScale, out float shadowOffset);
-            slab.SetShadowMapping(shadowScale, shadowOffset);
+            moonfallMove.ShadowMapping(out float shadowScale, out float shadowOffset, out float shadowMax);
+            slab.SetShadowMapping(shadowScale, shadowOffset, shadowMax);
             slab.Raise(center, Quaternion.LookRotation(facing), d.slabWidth, d.slabHeight, d.slabThickness, d.slabRiseDelay, d.slabRiseTime);
         }
 

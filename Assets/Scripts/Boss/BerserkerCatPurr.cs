@@ -6,7 +6,7 @@ namespace BossFight.Boss
     /// <summary>
     /// 狂戰貓的低沉呼嚕（T45，`docs/boss-berserker-cat.md`「音效提示規範」：閒置、踱步、理毛）：Boss 根物件上。
     /// 這些時候每 BerserkerCatData.purrInterval 秒送一次 BossImpactKind.BerserkerPurr（BossImpactFeedback 照 CombatFeedbackData 播 2D 音效，不震）：
-    /// 選招器在踱步、喘息、理毛嘲諷（Boss 不在出招也沒暈眩）；登場睡覺（BerserkerCatIntro 呼叫 SetExternal）；墜月的月巡（企劃書「心跳＋低沉呼嚕」）。
+    /// 選招器在踱步、喘息、理毛嘲諷（Boss 不在出招也沒暈眩）；登場睡覺（BerserkerCatIntro 呼叫 SetExternal）；墜月的膨脹（企劃書「心跳＋低沉呼嚕」）。
     /// 一進入呼嚕的狀態就先響一次。
     /// </summary>
     [RequireComponent(typeof(BossController))]
@@ -57,7 +57,7 @@ namespace BossFight.Boss
         {
             if (!boss.HasStarted || boss.State == BossState.Defeated || boss.State == BossState.Stunned) return false;
             if (boss.CurrentMove is BerserkerCatMoonfallMove moon && boss.State != BossState.Idle && boss.State != BossState.ChooseMove)
-                return moon.CurrentStage == BerserkerCatMoonfallMove.Stage.Patrol;
+                return moon.CurrentStage == BerserkerCatMoonfallMove.Stage.Grow;
             if (selector == null || (boss.State != BossState.Idle && boss.State != BossState.ChooseMove)) return false;
             var a = selector.CurrentActivity;
             return a == BerserkerCatMoveSelector.Activity.Pacing || a == BerserkerCatMoveSelector.Activity.Breather ||

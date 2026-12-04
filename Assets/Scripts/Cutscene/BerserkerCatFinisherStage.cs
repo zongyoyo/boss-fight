@@ -8,7 +8,7 @@ namespace BossFight.Cutscene
 {
     /// <summary>
     /// 墜月（T44）的場地光線：只訂閱 BerserkerCatFinisher.OnCue。升月（MoonRise）那段秒數內全場轉為暗紅與黑：主光變暗變紅、熔岩發光熄掉（lava）、環境光與霧壓暗、
-    /// 漸層天空換成暗紅（執行期的材質複本，不改資產）、一層全域 Volume（濾色、曝光、暗角，權重 = 進度）；月牙劈下（Strike）紅光掃過全場；
+    /// 漸層天空換成暗紅（執行期的材質複本，不改資產）、一層全域 Volume（濾色、曝光、暗角，權重 = 進度）；月亮爆炸（Strike）白光閃過全場；
     /// 力竭（Exhausted）或中止（Aborted）時花 restoreTime 秒恢復。場景卸載時還原改過的全域設定。
     /// 主光的影子在墜月期間照舊；月光（刀月的聚光燈）由 Boss 那邊的 BerserkerCatMoon 管。這裡的數字都是純視覺參數。
     /// </summary>
@@ -37,8 +37,9 @@ namespace BossFight.Cutscene
         [Tooltip("全域 Volume 的優先度（蓋在場景的後處理上面）")]
         [SerializeField] float volumePriority = 50f;
 
-        [Header("紅光與恢復（視覺）")]
-        [SerializeField] Color strikeColorFilter = new Color(1f, 0.25f, 0.2f);
+        [Header("爆炸的白光與恢復（視覺）")]
+        [Tooltip("墜月爆炸（Strike）那一刻的濾色（Dec 4 起是刺眼的白光，原本是紅光）")]
+        [SerializeField] [ColorUsage(false, true)] Color strikeColorFilter = new Color(1.5f, 1.45f, 1.4f);
         [Min(0.01f)] [SerializeField] float strikeFlashTime = 0.6f;
         [Min(0.01f)] [SerializeField] float restoreTime = 1.2f;
 
