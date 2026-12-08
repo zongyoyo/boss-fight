@@ -362,6 +362,7 @@ GameObject:
   - component: {fileID: 46146986}
   - component: {fileID: 46146988}
   - component: {fileID: 46146987}
+  - component: {fileID: 46146989}
   m_Layer: 0
   m_Name: Label
   m_TagString: Untagged
@@ -430,6 +431,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 46146985}
   m_CullTransparentMesh: 1
+--- !u!114 &46146989
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 46146985}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6da73de2ab82d4640b4f2432a14b8141, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.UI.LocalizedText
+  text:
+    key: ui_pause.retry_label
+  authored: "\u91CD\u65B0\u6311\u6230"
 --- !u!1 &50722448
 GameObject:
   m_ObjectHideFlags: 0
@@ -441,6 +457,7 @@ GameObject:
   - component: {fileID: 50722449}
   - component: {fileID: 50722451}
   - component: {fileID: 50722450}
+  - component: {fileID: 50722452}
   m_Layer: 0
   m_Name: Title
   m_TagString: Untagged
@@ -509,6 +526,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 50722448}
   m_CullTransparentMesh: 1
+--- !u!114 &50722452
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 50722448}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6da73de2ab82d4640b4f2432a14b8141, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.UI.LocalizedText
+  text:
+    key: ui_pause.pause_title
+  authored: "\u66AB\u505C"
 --- !u!1 &53636105
 GameObject:
   m_ObjectHideFlags: 0
@@ -654,6 +686,7 @@ GameObject:
   - component: {fileID: 63842580}
   - component: {fileID: 63842582}
   - component: {fileID: 63842581}
+  - component: {fileID: 63842583}
   m_Layer: 0
   m_Name: Label
   m_TagString: Untagged
@@ -722,6 +755,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 63842579}
   m_CullTransparentMesh: 1
+--- !u!114 &63842583
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 63842579}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6da73de2ab82d4640b4f2432a14b8141, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.UI.LocalizedText
+  text:
+    key: ui_pause.back_label
+  authored: "\u8FD4\u56DE"
 --- !u!1 &72862132
 GameObject:
   m_ObjectHideFlags: 0
@@ -1269,6 +1317,7 @@ GameObject:
   - component: {fileID: 114232676}
   - component: {fileID: 114232678}
   - component: {fileID: 114232677}
+  - component: {fileID: 114232679}
   m_Layer: 0
   m_Name: FixedNote
   m_TagString: Untagged
@@ -1337,6 +1386,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 114232675}
   m_CullTransparentMesh: 1
+--- !u!114 &114232679
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 114232675}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6da73de2ab82d4640b4f2432a14b8141, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.UI.LocalizedText
+  text:
+    key: ui_pause.keyboard_fixed_note
+  authored: "\u8996\u89D2\uFF1A\u6ED1\u9F20\u3000\u3000\u9078\u55AE\uFF1AEsc"
 --- !u!1 &116498967
 GameObject:
   m_ObjectHideFlags: 0
@@ -1989,6 +2053,7 @@ GameObject:
   - component: {fileID: 153219329}
   - component: {fileID: 153219331}
   - component: {fileID: 153219330}
+  - component: {fileID: 153219332}
   m_Layer: 0
   m_Name: Title
   m_TagString: Untagged
@@ -2057,6 +2122,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 153219328}
   m_CullTransparentMesh: 1
+--- !u!114 &153219332
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 153219328}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6da73de2ab82d4640b4f2432a14b8141, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.UI.LocalizedText
+  text:
+    key: ui_pause.difficulty_label
+  authored: "\u96E3\u5EA6"
 --- !u!1 &153441306
 GameObject:
   m_ObjectHideFlags: 0
@@ -2157,6 +2237,7 @@ GameObject:
   - component: {fileID: 160456505}
   - component: {fileID: 160456507}
   - component: {fileID: 160456506}
+  - component: {fileID: 160456508}
   m_Layer: 0
   m_Name: Label
   m_TagString: Untagged
@@ -2225,6 +2306,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 160456504}
   m_CullTransparentMesh: 1
+--- !u!114 &160456508
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 160456504}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6da73de2ab82d4640b4f2432a14b8141, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.UI.LocalizedText
+  text:
+    key: ui_pause.difficulty_label
+  authored: "\u96E3\u5EA6"
 --- !u!1 &166191641
 GameObject:
   m_ObjectHideFlags: 0
@@ -3279,6 +3375,7 @@ GameObject:
   - component: {fileID: 244713153}
   - component: {fileID: 244713155}
   - component: {fileID: 244713154}
+  - component: {fileID: 244713156}
   m_Layer: 0
   m_Name: Title
   m_TagString: Untagged
@@ -3347,6 +3444,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 244713152}
   m_CullTransparentMesh: 1
+--- !u!114 &244713156
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 244713152}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6da73de2ab82d4640b4f2432a14b8141, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.UI.LocalizedText
+  text:
+    key: ui_pause.settings_label
+  authored: "\u8A2D\u5B9A"
 --- !u!1 &245167142
 GameObject:
   m_ObjectHideFlags: 0
@@ -3398,6 +3510,7 @@ GameObject:
   - component: {fileID: 290911744}
   - component: {fileID: 290911746}
   - component: {fileID: 290911745}
+  - component: {fileID: 290911747}
   m_Layer: 0
   m_Name: Label
   m_TagString: Untagged
@@ -3466,6 +3579,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 290911743}
   m_CullTransparentMesh: 1
+--- !u!114 &290911747
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 290911743}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6da73de2ab82d4640b4f2432a14b8141, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.UI.LocalizedText
+  text:
+    key: ui_pause.controls_label
+  authored: "\u6309\u9375\u8A2D\u5B9A"
 --- !u!1 &296711823
 GameObject:
   m_ObjectHideFlags: 0
@@ -3718,6 +3846,7 @@ GameObject:
   - component: {fileID: 305186972}
   - component: {fileID: 305186974}
   - component: {fileID: 305186973}
+  - component: {fileID: 305186975}
   m_Layer: 0
   m_Name: Title
   m_TagString: Untagged
@@ -3786,6 +3915,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 305186971}
   m_CullTransparentMesh: 1
+--- !u!114 &305186975
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 305186971}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6da73de2ab82d4640b4f2432a14b8141, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.UI.LocalizedText
+  text:
+    key: ui_pause.controls_label
+  authored: "\u6309\u9375\u8A2D\u5B9A"
 --- !u!1 &306460319
 GameObject:
   m_ObjectHideFlags: 0
@@ -3887,6 +4031,7 @@ GameObject:
   - component: {fileID: 308260352}
   - component: {fileID: 308260354}
   - component: {fileID: 308260353}
+  - component: {fileID: 308260355}
   m_Layer: 0
   m_Name: Title
   m_TagString: Untagged
@@ -3955,6 +4100,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 308260351}
   m_CullTransparentMesh: 1
+--- !u!114 &308260355
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 308260351}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6da73de2ab82d4640b4f2432a14b8141, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.UI.LocalizedText
+  text:
+    key: ui_pause.keyboard_label
+  authored: "\u9375\u9F20\u6309\u9375\u8A2D\u5B9A"
 --- !u!1 &312914250
 GameObject:
   m_ObjectHideFlags: 0
@@ -4166,6 +4326,7 @@ GameObject:
   - component: {fileID: 336121736}
   - component: {fileID: 336121738}
   - component: {fileID: 336121737}
+  - component: {fileID: 336121739}
   m_Layer: 0
   m_Name: MusicLabel
   m_TagString: Untagged
@@ -4234,6 +4395,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 336121735}
   m_CullTransparentMesh: 1
+--- !u!114 &336121739
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 336121735}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6da73de2ab82d4640b4f2432a14b8141, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.UI.LocalizedText
+  text:
+    key: ui_pause.music_label
+  authored: "\u97F3\u6A02"
 --- !u!1 &341103152
 GameObject:
   m_ObjectHideFlags: 0
@@ -5694,6 +5870,7 @@ GameObject:
   - component: {fileID: 481955643}
   - component: {fileID: 481955645}
   - component: {fileID: 481955644}
+  - component: {fileID: 481955646}
   m_Layer: 0
   m_Name: Label
   m_TagString: Untagged
@@ -5762,6 +5939,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 481955642}
   m_CullTransparentMesh: 1
+--- !u!114 &481955646
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 481955642}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6da73de2ab82d4640b4f2432a14b8141, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.UI.LocalizedText
+  text:
+    key: ui_pause.reset_save_label
+  authored: "\u91CD\u7F6E\u5B58\u6A94"
 --- !u!1 &483699661
 GameObject:
   m_ObjectHideFlags: 0
@@ -7037,6 +7229,7 @@ GameObject:
   - component: {fileID: 615489840}
   - component: {fileID: 615489842}
   - component: {fileID: 615489841}
+  - component: {fileID: 615489843}
   m_Layer: 0
   m_Name: Label
   m_TagString: Untagged
@@ -7105,6 +7298,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 615489839}
   m_CullTransparentMesh: 1
+--- !u!114 &615489843
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 615489839}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6da73de2ab82d4640b4f2432a14b8141, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.UI.LocalizedText
+  text:
+    key: ui_pause.back_label
+  authored: "\u8FD4\u56DE"
 --- !u!1 &618723999
 GameObject:
   m_ObjectHideFlags: 0
@@ -7747,6 +7955,7 @@ GameObject:
   - component: {fileID: 675935201}
   - component: {fileID: 675935203}
   - component: {fileID: 675935202}
+  - component: {fileID: 675935204}
   m_Layer: 0
   m_Name: Label
   m_TagString: Untagged
@@ -7815,6 +8024,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 675935200}
   m_CullTransparentMesh: 1
+--- !u!114 &675935204
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 675935200}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6da73de2ab82d4640b4f2432a14b8141, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.UI.LocalizedText
+  text:
+    key: ui_pause.berserker_bell_label
+  authored: "\u72C2\u6230\u8C93\u9234\u8072\u97F3\u6548\uFF08\u6E2C\u8A66\uFF09"
 --- !u!1 &676494359
 GameObject:
   m_ObjectHideFlags: 0
@@ -9797,6 +10021,7 @@ GameObject:
   - component: {fileID: 792398643}
   - component: {fileID: 792398645}
   - component: {fileID: 792398644}
+  - component: {fileID: 792398646}
   m_Layer: 0
   m_Name: Label
   m_TagString: Untagged
@@ -9865,6 +10090,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 792398642}
   m_CullTransparentMesh: 1
+--- !u!114 &792398646
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 792398642}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6da73de2ab82d4640b4f2432a14b8141, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.UI.LocalizedText
+  text:
+    key: ui_pause.back_label
+  authored: "\u8FD4\u56DE"
 --- !u!1 &804067615
 GameObject:
   m_ObjectHideFlags: 0
@@ -9876,6 +10116,7 @@ GameObject:
   - component: {fileID: 804067616}
   - component: {fileID: 804067618}
   - component: {fileID: 804067617}
+  - component: {fileID: 804067619}
   m_Layer: 0
   m_Name: Label
   m_TagString: Untagged
@@ -9944,6 +10185,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 804067615}
   m_CullTransparentMesh: 1
+--- !u!114 &804067619
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 804067615}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6da73de2ab82d4640b4f2432a14b8141, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.UI.LocalizedText
+  text:
+    key: ui_pause.resume_label
+  authored: "\u7E7C\u7E8C"
 --- !u!1 &804686012
 GameObject:
   m_ObjectHideFlags: 0
@@ -10629,6 +10885,7 @@ GameObject:
   - component: {fileID: 840803514}
   - component: {fileID: 840803516}
   - component: {fileID: 840803515}
+  - component: {fileID: 840803517}
   m_Layer: 0
   m_Name: Label
   m_TagString: Untagged
@@ -10697,6 +10954,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 840803513}
   m_CullTransparentMesh: 1
+--- !u!114 &840803517
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 840803513}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6da73de2ab82d4640b4f2432a14b8141, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.UI.LocalizedText
+  text:
+    key: ui_pause.back_label
+  authored: "\u8FD4\u56DE"
 --- !u!1 &851380241
 GameObject:
   m_ObjectHideFlags: 0
@@ -11240,6 +11512,7 @@ GameObject:
   - component: {fileID: 868527265}
   - component: {fileID: 868527267}
   - component: {fileID: 868527266}
+  - component: {fileID: 868527268}
   m_Layer: 0
   m_Name: Label
   m_TagString: Untagged
@@ -11308,6 +11581,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 868527264}
   m_CullTransparentMesh: 1
+--- !u!114 &868527268
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 868527264}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6da73de2ab82d4640b4f2432a14b8141, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.UI.LocalizedText
+  text:
+    key: ui_pause.volume_label
+  authored: "\u97F3\u91CF\u8A2D\u5B9A"
 --- !u!1 &876442335
 GameObject:
   m_ObjectHideFlags: 0
@@ -18779,6 +19067,7 @@ GameObject:
   - component: {fileID: 1063680682}
   - component: {fileID: 1063680684}
   - component: {fileID: 1063680683}
+  - component: {fileID: 1063680685}
   m_Layer: 0
   m_Name: Label
   m_TagString: Untagged
@@ -18847,6 +19136,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1063680681}
   m_CullTransparentMesh: 1
+--- !u!114 &1063680685
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1063680681}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6da73de2ab82d4640b4f2432a14b8141, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.UI.LocalizedText
+  text:
+    key: ui_pause.return_to_title_label
+  authored: "\u8FD4\u56DE\u6A19\u984C\u756B\u9762"
 --- !u!1 &1083052009
 GameObject:
   m_ObjectHideFlags: 0
@@ -19234,6 +19538,7 @@ GameObject:
   - component: {fileID: 1136698344}
   - component: {fileID: 1136698346}
   - component: {fileID: 1136698345}
+  - component: {fileID: 1136698347}
   m_Layer: 0
   m_Name: Label
   m_TagString: Untagged
@@ -19302,6 +19607,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1136698343}
   m_CullTransparentMesh: 1
+--- !u!114 &1136698347
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1136698343}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6da73de2ab82d4640b4f2432a14b8141, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.UI.LocalizedText
+  text:
+    key: ui_pause.back_label
+  authored: "\u8FD4\u56DE"
 --- !u!114 &1137550904
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -19327,6 +19647,7 @@ GameObject:
   - component: {fileID: 1145523027}
   - component: {fileID: 1145523029}
   - component: {fileID: 1145523028}
+  - component: {fileID: 1145523030}
   m_Layer: 0
   m_Name: Label
   m_TagString: Untagged
@@ -19395,6 +19716,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1145523026}
   m_CullTransparentMesh: 1
+--- !u!114 &1145523030
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1145523026}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6da73de2ab82d4640b4f2432a14b8141, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.UI.LocalizedText
+  text:
+    key: ui_pause.gamepad_label
+  authored: "\u63A7\u5236\u5668\u6309\u9375\u8A2D\u5B9A"
 --- !u!1 &1154534505
 GameObject:
   m_ObjectHideFlags: 0
@@ -19460,6 +19796,7 @@ GameObject:
   - component: {fileID: 1156002319}
   - component: {fileID: 1156002321}
   - component: {fileID: 1156002320}
+  - component: {fileID: 1156002322}
   m_Layer: 0
   m_Name: Label
   m_TagString: Untagged
@@ -19528,6 +19865,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1156002318}
   m_CullTransparentMesh: 1
+--- !u!114 &1156002322
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1156002318}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6da73de2ab82d4640b4f2432a14b8141, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.UI.LocalizedText
+  text:
+    key: ui_pause.quit_label
+  authored: "\u9000\u51FA\u904A\u6232"
 --- !u!1 &1162987317
 GameObject:
   m_ObjectHideFlags: 0
@@ -19756,6 +20108,7 @@ GameObject:
   - component: {fileID: 1183646557}
   - component: {fileID: 1183646559}
   - component: {fileID: 1183646558}
+  - component: {fileID: 1183646560}
   m_Layer: 0
   m_Name: "\u6B21\u8981"
   m_TagString: Untagged
@@ -19824,6 +20177,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1183646556}
   m_CullTransparentMesh: 1
+--- !u!114 &1183646560
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1183646556}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6da73de2ab82d4640b4f2432a14b8141, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.UI.LocalizedText
+  text:
+    key: ui_pause.secondary_header
+  authored: "\u6B21\u8981"
 --- !u!1 &1188605810
 GameObject:
   m_ObjectHideFlags: 0
@@ -20749,6 +21117,7 @@ GameObject:
   - component: {fileID: 1287486059}
   - component: {fileID: 1287486061}
   - component: {fileID: 1287486060}
+  - component: {fileID: 1287486062}
   m_Layer: 0
   m_Name: Label
   m_TagString: Untagged
@@ -20817,6 +21186,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1287486058}
   m_CullTransparentMesh: 1
+--- !u!114 &1287486062
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1287486058}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6da73de2ab82d4640b4f2432a14b8141, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.UI.LocalizedText
+  text:
+    key: ui_hub.depart_no
+  authored: "\u53D6\u6D88"
 --- !u!1 &1291768704
 GameObject:
   m_ObjectHideFlags: 0
@@ -20828,6 +21212,7 @@ GameObject:
   - component: {fileID: 1291768705}
   - component: {fileID: 1291768707}
   - component: {fileID: 1291768706}
+  - component: {fileID: 1291768708}
   m_Layer: 0
   m_Name: Label
   m_TagString: Untagged
@@ -20896,6 +21281,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1291768704}
   m_CullTransparentMesh: 1
+--- !u!114 &1291768708
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1291768704}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6da73de2ab82d4640b4f2432a14b8141, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.UI.LocalizedText
+  text:
+    key: ui_pause.reset_label
+  authored: "\u6062\u5FA9\u9810\u8A2D"
 --- !u!1 &1293458572
 GameObject:
   m_ObjectHideFlags: 0
@@ -21180,6 +21580,7 @@ GameObject:
   - component: {fileID: 1314380719}
   - component: {fileID: 1314380721}
   - component: {fileID: 1314380720}
+  - component: {fileID: 1314380722}
   m_Layer: 0
   m_Name: Label
   m_TagString: Untagged
@@ -21248,6 +21649,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1314380718}
   m_CullTransparentMesh: 1
+--- !u!114 &1314380722
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1314380718}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6da73de2ab82d4640b4f2432a14b8141, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.UI.LocalizedText
+  text:
+    key: ui_pause.back_label
+  authored: "\u8FD4\u56DE"
 --- !u!1 &1318431577
 GameObject:
   m_ObjectHideFlags: 0
@@ -22068,6 +22484,7 @@ GameObject:
   - component: {fileID: 1406263467}
   - component: {fileID: 1406263469}
   - component: {fileID: 1406263468}
+  - component: {fileID: 1406263470}
   m_Layer: 0
   m_Name: "\u52D5\u4F5C"
   m_TagString: Untagged
@@ -22136,6 +22553,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1406263466}
   m_CullTransparentMesh: 1
+--- !u!114 &1406263470
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1406263466}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6da73de2ab82d4640b4f2432a14b8141, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.UI.LocalizedText
+  text:
+    key: ui_pause.action_header
+  authored: "\u52D5\u4F5C"
 --- !u!1 &1414115497
 GameObject:
   m_ObjectHideFlags: 0
@@ -22147,6 +22579,7 @@ GameObject:
   - component: {fileID: 1414115498}
   - component: {fileID: 1414115500}
   - component: {fileID: 1414115499}
+  - component: {fileID: 1414115501}
   m_Layer: 0
   m_Name: MasterLabel
   m_TagString: Untagged
@@ -22215,6 +22648,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1414115497}
   m_CullTransparentMesh: 1
+--- !u!114 &1414115501
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1414115497}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6da73de2ab82d4640b4f2432a14b8141, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.UI.LocalizedText
+  text:
+    key: ui_pause.master_label
+  authored: "\u4E3B\u97F3\u91CF"
 --- !u!1 &1420318617
 GameObject:
   m_ObjectHideFlags: 0
@@ -22623,6 +23071,7 @@ GameObject:
   - component: {fileID: 1450020260}
   - component: {fileID: 1450020262}
   - component: {fileID: 1450020261}
+  - component: {fileID: 1450020263}
   m_Layer: 0
   m_Name: "\u52D5\u4F5C"
   m_TagString: Untagged
@@ -22691,6 +23140,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1450020259}
   m_CullTransparentMesh: 1
+--- !u!114 &1450020263
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1450020259}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6da73de2ab82d4640b4f2432a14b8141, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.UI.LocalizedText
+  text:
+    key: ui_pause.action_header
+  authored: "\u52D5\u4F5C"
 --- !u!1 &1457432475
 GameObject:
   m_ObjectHideFlags: 0
@@ -23271,6 +23735,7 @@ GameObject:
   - component: {fileID: 1493769411}
   - component: {fileID: 1493769413}
   - component: {fileID: 1493769412}
+  - component: {fileID: 1493769414}
   m_Layer: 0
   m_Name: Label
   m_TagString: Untagged
@@ -23339,6 +23804,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1493769410}
   m_CullTransparentMesh: 1
+--- !u!114 &1493769414
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1493769410}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6da73de2ab82d4640b4f2432a14b8141, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.UI.LocalizedText
+  text:
+    key: ui_pause.keyboard_label
+  authored: "\u9375\u9F20\u6309\u9375\u8A2D\u5B9A"
 --- !u!1 &1506138572
 GameObject:
   m_ObjectHideFlags: 0
@@ -24096,6 +24576,7 @@ GameObject:
   - component: {fileID: 1578796567}
   - component: {fileID: 1578796569}
   - component: {fileID: 1578796568}
+  - component: {fileID: 1578796570}
   m_Layer: 0
   m_Name: "\u4E3B\u8981"
   m_TagString: Untagged
@@ -24164,6 +24645,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1578796566}
   m_CullTransparentMesh: 1
+--- !u!114 &1578796570
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1578796566}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6da73de2ab82d4640b4f2432a14b8141, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.UI.LocalizedText
+  text:
+    key: ui_pause.primary_header
+  authored: "\u4E3B\u8981"
 --- !u!1 &1604625483
 GameObject:
   m_ObjectHideFlags: 0
@@ -24635,6 +25131,7 @@ GameObject:
   - component: {fileID: 1637418669}
   - component: {fileID: 1637418671}
   - component: {fileID: 1637418670}
+  - component: {fileID: 1637418672}
   m_Layer: 0
   m_Name: SfxLabel
   m_TagString: Untagged
@@ -24703,6 +25200,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1637418668}
   m_CullTransparentMesh: 1
+--- !u!114 &1637418672
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1637418668}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6da73de2ab82d4640b4f2432a14b8141, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.UI.LocalizedText
+  text:
+    key: ui_pause.sfx_label
+  authored: "\u97F3\u6548"
 --- !u!1 &1650412057
 GameObject:
   m_ObjectHideFlags: 0
@@ -31118,6 +31630,7 @@ GameObject:
   - component: {fileID: 1830644127}
   - component: {fileID: 1830644129}
   - component: {fileID: 1830644128}
+  - component: {fileID: 1830644130}
   m_Layer: 0
   m_Name: FixedNote
   m_TagString: Untagged
@@ -31186,6 +31699,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1830644126}
   m_CullTransparentMesh: 1
+--- !u!114 &1830644130
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1830644126}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6da73de2ab82d4640b4f2432a14b8141, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.UI.LocalizedText
+  text:
+    key: ui_pause.gamepad_fixed_note
+  authored: "\u79FB\u52D5\uFF1A\u5DE6\u6416\u687F\u3000\u3000\u8996\u89D2\uFF1A\u53F3\u6416\u687F\u3000\u3000\u9078\u55AE\uFF1AStart"
 --- !u!1 &1834829808
 GameObject:
   m_ObjectHideFlags: 0
@@ -31716,6 +32244,7 @@ GameObject:
   - component: {fileID: 1922224347}
   - component: {fileID: 1922224349}
   - component: {fileID: 1922224348}
+  - component: {fileID: 1922224350}
   m_Layer: 0
   m_Name: Label
   m_TagString: Untagged
@@ -31784,6 +32313,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1922224346}
   m_CullTransparentMesh: 1
+--- !u!114 &1922224350
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1922224346}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6da73de2ab82d4640b4f2432a14b8141, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.UI.LocalizedText
+  text:
+    key: ui_pause.confirm_yes
+  authored: "\u78BA\u5B9A"
 --- !u!114 &1924560097
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -31930,6 +32474,7 @@ GameObject:
   - component: {fileID: 1946403275}
   - component: {fileID: 1946403277}
   - component: {fileID: 1946403276}
+  - component: {fileID: 1946403278}
   m_Layer: 0
   m_Name: Label
   m_TagString: Untagged
@@ -31998,6 +32543,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1946403274}
   m_CullTransparentMesh: 1
+--- !u!114 &1946403278
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1946403274}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6da73de2ab82d4640b4f2432a14b8141, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.UI.LocalizedText
+  text:
+    key: ui_pause.return_to_hub_label
+  authored: "\u8FD4\u56DE\u4F11\u606F\u5340"
 --- !u!114 &1948726294
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -32236,6 +32796,7 @@ GameObject:
   - component: {fileID: 1975755706}
   - component: {fileID: 1975755708}
   - component: {fileID: 1975755707}
+  - component: {fileID: 1975755709}
   m_Layer: 0
   m_Name: "\u6309\u9375"
   m_TagString: Untagged
@@ -32304,6 +32865,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1975755705}
   m_CullTransparentMesh: 1
+--- !u!114 &1975755709
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1975755705}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6da73de2ab82d4640b4f2432a14b8141, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.UI.LocalizedText
+  text:
+    key: ui_pause.gamepad_header
+  authored: "\u6309\u9375"
 --- !u!1 &1979464943
 GameObject:
   m_ObjectHideFlags: 0
@@ -32621,6 +33197,7 @@ GameObject:
   - component: {fileID: 1999281266}
   - component: {fileID: 1999281268}
   - component: {fileID: 1999281267}
+  - component: {fileID: 1999281269}
   m_Layer: 0
   m_Name: Label
   m_TagString: Untagged
@@ -32689,6 +33266,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1999281265}
   m_CullTransparentMesh: 1
+--- !u!114 &1999281269
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1999281265}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6da73de2ab82d4640b4f2432a14b8141, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.UI.LocalizedText
+  text:
+    key: ui_pause.skip_prologue_label
+  authored: "\u7565\u904E\u5E8F\u7AE0"
 --- !u!1 &2032748620
 GameObject:
   m_ObjectHideFlags: 0
@@ -32789,6 +33381,7 @@ GameObject:
   - component: {fileID: 2036161577}
   - component: {fileID: 2036161579}
   - component: {fileID: 2036161578}
+  - component: {fileID: 2036161580}
   m_Layer: 0
   m_Name: Label
   m_TagString: Untagged
@@ -32857,6 +33450,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2036161576}
   m_CullTransparentMesh: 1
+--- !u!114 &2036161580
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2036161576}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6da73de2ab82d4640b4f2432a14b8141, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.UI.LocalizedText
+  text:
+    key: ui_pause.settings_label
+  authored: "\u8A2D\u5B9A"
 --- !u!1 &2038049278
 GameObject:
   m_ObjectHideFlags: 0
@@ -32868,6 +33476,7 @@ GameObject:
   - component: {fileID: 2038049279}
   - component: {fileID: 2038049281}
   - component: {fileID: 2038049280}
+  - component: {fileID: 2038049282}
   m_Layer: 0
   m_Name: Title
   m_TagString: Untagged
@@ -32936,6 +33545,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2038049278}
   m_CullTransparentMesh: 1
+--- !u!114 &2038049282
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2038049278}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6da73de2ab82d4640b4f2432a14b8141, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.UI.LocalizedText
+  text:
+    key: ui_pause.gamepad_label
+  authored: "\u63A7\u5236\u5668\u6309\u9375\u8A2D\u5B9A"
 --- !u!1 &2040035646
 GameObject:
   m_ObjectHideFlags: 0
@@ -33068,6 +33692,7 @@ GameObject:
   - component: {fileID: 2043936517}
   - component: {fileID: 2043936519}
   - component: {fileID: 2043936518}
+  - component: {fileID: 2043936520}
   m_Layer: 0
   m_Name: Label
   m_TagString: Untagged
@@ -33136,6 +33761,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2043936516}
   m_CullTransparentMesh: 1
+--- !u!114 &2043936520
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2043936516}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6da73de2ab82d4640b4f2432a14b8141, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.UI.LocalizedText
+  text:
+    key: ui_pause.reset_label
+  authored: "\u6062\u5FA9\u9810\u8A2D"
 --- !u!1 &2047079075
 GameObject:
   m_ObjectHideFlags: 0
@@ -34313,6 +34953,7 @@ GameObject:
   - component: {fileID: 2120468819}
   - component: {fileID: 2120468821}
   - component: {fileID: 2120468820}
+  - component: {fileID: 2120468822}
   m_Layer: 0
   m_Name: Title
   m_TagString: Untagged
@@ -34381,6 +35022,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2120468818}
   m_CullTransparentMesh: 1
+--- !u!114 &2120468822
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2120468818}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6da73de2ab82d4640b4f2432a14b8141, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.UI.LocalizedText
+  text:
+    key: ui_pause.volume_label
+  authored: "\u97F3\u91CF\u8A2D\u5B9A"
 --- !u!114 &2121800425
 MonoBehaviour:
   m_ObjectHideFlags: 0
