@@ -356,14 +356,14 @@ namespace BossFight.Battle
         string IBattleDebugTarget.DebugBossName => Battle.guardianName;
         BattleState IBattleDebugTarget.DebugState => debugState;
         bool IBattleDebugTarget.DebugUltimateBeforeTransition => true;
-        string IBattleDebugTarget.DebugUltimateName => guardian.Barrage != null ? guardian.Barrage.DisplayName : "萬根齊發";
+        string IBattleDebugTarget.DebugUltimateName => guardian.Barrage != null ? guardian.Barrage.DisplayName : GameText.Get("debug.prologue_flow.ultimate_name.0");
         bool IBattleDebugTarget.DebugHasBerserk => false;
         string IBattleDebugTarget.DebugTargetTime => null;
         Difficulty IBattleDebugTarget.DebugDifficulty => Difficulty.Hard;
         int IBattleDebugTarget.DebugAttempt => outcome.IsChallenge ? outcome.Attempt : 1;
         bool IBattleDebugTarget.DebugIsOver => outcome.HasOutcome;
         BossMove IBattleDebugTarget.DebugPendingMove => guardian.RootBarrageRequested ? guardian.Barrage : null;
-        string IBattleDebugTarget.DebugNextPhaseHint => "下一階段（開戰→萬根→二階段）";
+        string IBattleDebugTarget.DebugNextPhaseHint => GameText.Get("debug.prologue_flow.next_phase_hint.0");
 
         // F1：還沒開戰 → 略過登場開戰；一階段 → 萬根齊發；萬根中 → 直接進轉階段演出
         string IBattleDebugTarget.DebugNextPhase()
@@ -371,14 +371,14 @@ namespace BossFight.Battle
             switch (guardian.Stage)
             {
                 case GuardianStage.Dormant:
-                    return DebugSkipEntrance() ? "F1：略過登場，直接開戰" : "F1：現在不能開戰（玩家倒下或還沒生成）";
+                    return DebugSkipEntrance() ? GameText.Get("debug.prologue_flow.next_phase.0") : GameText.Get("debug.prologue_flow.next_phase.1");
                 case GuardianStage.Phase1:
                     guardian.RequestRootBarrage();
-                    return $"F1：放{guardian.Barrage.DisplayName}（頭暈或處決中會等結束；先站 {Battle.guidanceRadius:0.#} m 內）";
+                    return GameText.Format("debug.prologue_flow.next_phase.2", guardian.Barrage.DisplayName, Battle.guidanceRadius);
                 case GuardianStage.RootBarrage:
-                    return phaseTwo.DebugEnterPhase2() ? "F1：中止萬根齊發，進二階段演出" : "F1：現在不能進二階段";
+                    return phaseTwo.DebugEnterPhase2() ? GameText.Get("debug.prologue_flow.next_phase.3") : GameText.Get("debug.prologue_flow.next_phase.4");
                 default:
-                    return "F1：已經是最後一個階段";
+                    return GameText.Get("debug.prologue_flow.next_phase.5");
             }
         }
 
@@ -386,11 +386,11 @@ namespace BossFight.Battle
         string IBattleDebugTarget.DebugDefeatBoss()
         {
             var health = guardian.Health;
-            if (guardian.Stage == GuardianStage.Dormant) return "F6：還沒開戰（先按 F1）";
+            if (guardian.Stage == GuardianStage.Dormant) return GameText.Get("debug.prologue_flow.defeat_boss.0");
             if (health.IsDefeated || outcome.HasOutcome) return null;
             health.HealthFloor = 0f;
             health.DebugSetHealth(0f);
-            return "F6：守衛血量歸零（越過血量鎖），播勝利演出";
+            return GameText.Get("debug.prologue_flow.defeat_boss.1");
         }
 
         // F5：重新載入序章（從教學開頭）；重複挑戰（T34）時照挑戰的重試，經 SceneFlow 重新進挑戰
@@ -417,23 +417,23 @@ namespace BossFight.Battle
         {
             var health = guardian.Health;
             string stageName = StageName(guardian.Stage);
-            string limit = guardian.Stage == GuardianStage.Phase1 ? $" / {Battle.phaseDuration:0} s（{Battle.guidanceAt:0} s 提示）" : " s";
-            string floor = health.HealthFloor > 0f ? $"血量鎖 {health.HealthFloor:0}（{Battle.healthFloorRatio:P0}）" : "血量鎖 解除";
-            string request = guardian.RootBarrageRequested ? $"　<color=#ffd84d>{guardian.Barrage.DisplayName}已要求，等頭暈／處決結束</color>" : "";
-            string cost = $"自損（每招 {Battle.selfCostRatio:P0} 當前血量）{selfCostCount} 次　共 −{selfCostTotal:0}　上次 −{selfCostLast:0}";
-            return $"流程  {stageName}　戰鬥時間 {guardian.Elapsed:0.0}{limit}\n{floor}{request}\n{cost}";
+            string limit = guardian.Stage == GuardianStage.Phase1 ? GameText.Format("debug.prologue_flow.panel_lines.0", Battle.phaseDuration, Battle.guidanceAt) : " s";
+            string floor = health.HealthFloor > 0f ? GameText.Format("debug.prologue_flow.panel_lines.1", health.HealthFloor, Battle.healthFloorRatio) : GameText.Get("debug.prologue_flow.panel_lines.2");
+            string request = guardian.RootBarrageRequested ? GameText.Format("debug.prologue_flow.panel_lines.3", guardian.Barrage.DisplayName) : "";
+            string cost = GameText.Format("debug.prologue_flow.panel_lines.4", Battle.selfCostRatio, selfCostCount, selfCostTotal, selfCostLast);
+            return GameText.Format("debug.prologue_flow.panel_lines.5", stageName, guardian.Elapsed, limit, floor, request, cost);
         }
 
         static string StageName(GuardianStage s)
         {
             switch (s)
             {
-                case GuardianStage.Dormant: return "還沒開戰（教學／登場）";
-                case GuardianStage.Phase1: return "一階段";
-                case GuardianStage.RootBarrage: return "萬根齊發";
-                case GuardianStage.AwaitingPhase2: return "轉階段";
-                case GuardianStage.Phase2: return "二階段（全力）";
-                case GuardianStage.Stopped: return "分出勝負";
+                case GuardianStage.Dormant: return GameText.Get("debug.prologue_flow.stage_name.0");
+                case GuardianStage.Phase1: return GameText.Get("debug.prologue_flow.stage_name.1");
+                case GuardianStage.RootBarrage: return GameText.Get("debug.prologue_flow.ultimate_name.0");
+                case GuardianStage.AwaitingPhase2: return GameText.Get("debug.prologue_flow.stage_name.2");
+                case GuardianStage.Phase2: return GameText.Get("debug.prologue_flow.stage_name.3");
+                case GuardianStage.Stopped: return GameText.Get("debug.prologue_flow.stage_name.4");
                 default: return s.ToString();
             }
         }

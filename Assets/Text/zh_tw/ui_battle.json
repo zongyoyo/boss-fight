@@ -18,5 +18,7 @@
   "ui_battle.berserker_cat_battle_ui.fallback_boss_name": "狂戰貓",
   "ui_battle.guardian_battle_ui.fallback_boss_name": "大樹守衛",
   "ui_battle.guardian_victory_ui.fallback_boss_name": "大樹守衛",
-  "ui_battle.guardian_victory_ui.victory_title": "擊敗大樹守衛"
+  "ui_battle.guardian_victory_ui.victory_title": "擊敗大樹守衛",
+  "ui_battle.victory_stats_format": "通關時間　{0}\n第 {1} 次挑戰",
+  "ui_battle.defeat_stats_format": "{0} 剩餘血量 {1}%{4}戰鬥時間 {2}{4}第 {3} 次挑戰"
 }

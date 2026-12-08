@@ -1,4 +1,5 @@
 #if UNITY_EDITOR || DEVELOPMENT_BUILD || BOSSFIGHT_DEV_TOOLS
+using BossFight.Core;
 using BossFight.Battle;
 using BossFight.Boss;
 using UnityEngine;
@@ -57,8 +58,8 @@ namespace BossFight.DebugTools
             if (kb.f4Key.wasPressedThisFrame) panelVisible = !panelVisible;
             if (Time.deltaTime <= 0f) return; // 暫停（F12 面板）時不動角色
             if (kb.f8Key.wasPressedThisFrame) CycleSaplingMode();
-            if (kb.f9Key.wasPressedThisFrame) Notify(binding.WhipPlayer() ? "F9：菊花抽打玩家" : "F9：菊花現在不能抽打（不在待機）");
-            if (kb.f10Key.wasPressedThisFrame) Notify(mentor.Slap(sapling) ? "F10：菊花甩小樹精巴掌" : "F10：現在不能甩巴掌（菊花不在待機或小樹精不在）");
+            if (kb.f9Key.wasPressedThisFrame) Notify(binding.WhipPlayer() ? GameText.Get("debug.prologue_tools.update.0") : GameText.Get("debug.prologue_tools.update.1"));
+            if (kb.f10Key.wasPressedThisFrame) Notify(mentor.Slap(sapling) ? GameText.Get("debug.prologue_tools.update.2") : GameText.Get("debug.prologue_tools.update.3"));
             if (kb.f11Key.wasPressedThisFrame) ToggleSaplingInvulnerable();
         }
 
@@ -79,7 +80,7 @@ namespace BossFight.DebugTools
             sapling.SetMode(next);
             sapling.SetInvulnerable(next != SaplingMode.Target);
             sapling.SetStaggerAccumulation(false);
-            Notify($"F8：小樹精模式 {ModeLabel(next)}（無敵 {(sapling.Invulnerable ? "開" : "關")}）");
+            Notify(GameText.Format("debug.prologue_tools.cycle_sapling_mode.2", ModeLabel(next), (sapling.Invulnerable ? GameText.Get("debug.prologue_tools.cycle_sapling_mode.0") : GameText.Get("debug.prologue_tools.cycle_sapling_mode.1"))));
         }
 
         void ToggleSaplingInvulnerable()
@@ -90,29 +91,29 @@ namespace BossFight.DebugTools
                 invulnerableBefore = sapling.Invulnerable;
             }
             sapling.SetInvulnerable(!sapling.Invulnerable);
-            Notify($"F11：小樹精無敵 {(sapling.Invulnerable ? "開" : "關")}");
+            Notify(GameText.Format("debug.prologue_tools.toggle_sapling_invulnerable.0", (sapling.Invulnerable ? GameText.Get("debug.prologue_tools.cycle_sapling_mode.0") : GameText.Get("debug.prologue_tools.cycle_sapling_mode.1"))));
         }
 
         void JumpToStep(int index)
         {
             var step = tutorial.Data.steps[index];
-            Notify(tutorial.DebugJumpToStep(index) ? $"跳到教學第 {index + 1} 步（{step.id}）" : "教學已經結束，不能跳步（按 F5 重新載入）");
+            Notify(tutorial.DebugJumpToStep(index) ? GameText.Format("debug.prologue_tools.jump_to_step.0", index + 1, step.id) : GameText.Get("debug.prologue_tools.jump_to_step.1"));
         }
 
         void CompleteTutorial()
         {
-            Notify(tutorial.DebugComplete() ? "直接完成教學，接登場演出" : "教學已經結束");
+            Notify(tutorial.DebugComplete() ? GameText.Get("debug.prologue_tools.complete_tutorial.0") : GameText.Get("debug.prologue_tools.complete_tutorial.1"));
         }
 
         void SkipToBattle()
         {
-            Notify(flow.DebugSkipEntrance() ? "略過教學與登場，直接開戰" : "守衛戰已經開始（或玩家倒下）");
+            Notify(flow.DebugSkipEntrance() ? GameText.Get("debug.prologue_tools.skip_to_battle.0") : GameText.Get("debug.prologue_tools.skip_to_battle.1"));
         }
 
         void RestartAtBattle()
         {
             restartAtBattle = true;
-            Notify("重新載入序章，從守衛戰開始");
+            Notify(GameText.Get("debug.prologue_tools.restart_at_battle.0"));
             ((IBattleDebugTarget)flow).DebugRetry();
         }
 
@@ -124,9 +125,9 @@ namespace BossFight.DebugTools
         }
 
         static string ModeLabel(SaplingMode value) =>
-            value == SaplingMode.Attack ? "白色攻擊（格擋訓練）" :
-            value == SaplingMode.DodgeAttack ? "紅色攻擊（閃避訓練）" :
-            value == SaplingMode.Target ? "標靶" : "待機";
+            value == SaplingMode.Attack ? GameText.Get("debug.prologue_tools.mode_label.0") :
+            value == SaplingMode.DodgeAttack ? GameText.Get("debug.prologue_tools.mode_label.1") :
+            value == SaplingMode.Target ? GameText.Get("debug.prologue_tools.mode_label.2") : GameText.Get("debug.prologue_tools.mode_label.3");
 
         void OnGUI()
         {
@@ -145,38 +146,38 @@ namespace BossFight.DebugTools
             }
 
             string status = sapling != null
-                ? $"小樹精 {ModeLabel(sapling.Mode)}　HP {sapling.Health:0}　軀幹 {sapling.Stagger:0}　無敵 {(sapling.Invulnerable ? "開" : "關")}{(sapling.IsAlive ? "" : "　（不在場上）")}"
+                ? GameText.Format("debug.prologue_tools.on_gui.1", ModeLabel(sapling.Mode), sapling.Health, sapling.Stagger, (sapling.Invulnerable ? GameText.Get("debug.prologue_tools.cycle_sapling_mode.0") : GameText.Get("debug.prologue_tools.cycle_sapling_mode.1")), (sapling.IsAlive ? "" : GameText.Get("debug.prologue_tools.on_gui.0")))
                 : "";
             if (!panelVisible)
             {
-                GUI.Label(new Rect(10f, PanelTop, PanelWidth, 44f), $"<b>序章</b>　F4 序章面板　F8 切模式　F9 抽打　F10 巴掌　F11 樹精無敵\n{status}", style);
+                GUI.Label(new Rect(10f, PanelTop, PanelWidth, 44f), GameText.Format("debug.prologue_tools.on_gui.2", status), style);
                 return;
             }
 
             GUILayout.BeginArea(new Rect(10f, PanelTop, PanelWidth, Mathf.Min(320f, Screen.height - PanelTop - 10f)), GUI.skin.box);
-            GUILayout.Label("<b>序章面板（F4）</b>　F8 切模式　F9 抽打　F10 巴掌　F11 樹精無敵", style);
+            GUILayout.Label(GameText.Get("debug.prologue_tools.on_gui.3"), style);
             GUILayout.Label(status, style);
             int steps = tutorial.StepCount;
-            string stepText = !tutorial.IsRunning ? "教學已結束" : tutorial.StepIndex < 0 ? "還沒開始（開場前）" :
-                tutorial.StepIndex >= steps ? "結尾" : $"第 {tutorial.StepIndex + 1} / {steps} 步";
-            GUILayout.Label($"教學  {stepText}", style);
+            string stepText = !tutorial.IsRunning ? GameText.Get("debug.prologue_tools.on_gui.4") : tutorial.StepIndex < 0 ? GameText.Get("debug.prologue_tools.on_gui.5") :
+                tutorial.StepIndex >= steps ? GameText.Get("debug.prologue_tools.on_gui.6") : GameText.Format("debug.prologue_tools.on_gui.7", tutorial.StepIndex + 1, steps);
+            GUILayout.Label(GameText.Format("debug.prologue_tools.on_gui.8", stepText), style);
 
             GUI.enabled = tutorial.IsRunning;
             GUILayout.BeginHorizontal();
-            GUILayout.Label("跳到", style, GUILayout.Width(36f));
+            GUILayout.Label(GameText.Get("debug.prologue_tools.on_gui.9"), style, GUILayout.Width(36f));
             for (int i = 0; i < steps; i++)
             {
                 var step = tutorial.Data.steps[i];
                 if (GUILayout.Button($"{i + 1} {StepName(step)}")) JumpToStep(i);
             }
             GUILayout.EndHorizontal();
-            if (GUILayout.Button("直接完成教學（接登場演出）")) CompleteTutorial();
+            if (GUILayout.Button(GameText.Get("debug.prologue_tools.on_gui.10"))) CompleteTutorial();
             GUI.enabled = true;
 
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button("略過登場直接開戰（F1）")) SkipToBattle();
-            if (GUILayout.Button("從守衛戰開始重來")) RestartAtBattle();
-            if (GUILayout.Button("重新載入序章（F5）")) ((IBattleDebugTarget)flow).DebugRetry();
+            if (GUILayout.Button(GameText.Get("debug.prologue_tools.on_gui.11"))) SkipToBattle();
+            if (GUILayout.Button(GameText.Get("debug.prologue_tools.on_gui.12"))) RestartAtBattle();
+            if (GUILayout.Button(GameText.Get("debug.prologue_tools.on_gui.13"))) ((IBattleDebugTarget)flow).DebugRetry();
             GUILayout.EndHorizontal();
             GUILayout.EndArea();
         }
@@ -185,12 +186,12 @@ namespace BossFight.DebugTools
         {
             switch (step.condition)
             {
-                case TutorialCondition.Move: return "移動";
-                case TutorialCondition.Heal: return "啃骨頭";
-                case TutorialCondition.Dodge: return "閃避";
-                case TutorialCondition.Block: return "格擋";
-                case TutorialCondition.Hit: return "攻擊";
-                case TutorialCondition.Execute: return "處決";
+                case TutorialCondition.Move: return GameText.Get("debug.prologue_tools.step_name.0");
+                case TutorialCondition.Heal: return GameText.Get("debug.prologue_tools.step_name.1");
+                case TutorialCondition.Dodge: return GameText.Get("debug.prologue_tools.step_name.2");
+                case TutorialCondition.Block: return GameText.Get("debug.prologue_tools.step_name.3");
+                case TutorialCondition.Hit: return GameText.Get("debug.prologue_tools.step_name.4");
+                case TutorialCondition.Execute: return GameText.Get("debug.prologue_tools.step_name.5");
                 default: return step.id;
             }
         }

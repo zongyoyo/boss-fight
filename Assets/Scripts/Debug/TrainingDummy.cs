@@ -152,7 +152,7 @@ namespace BossFight.DebugTools
         void EndAttack()
         {
             attackHitbox.Deactivate();
-            if (!hitSomething) AddPopup("落空", new Color(0.7f, 0.7f, 0.7f));
+            if (!hitSomething) AddPopup(GameText.Get("debug.training_dummy.end_attack.0"), new Color(0.7f, 0.7f, 0.7f));
             SetFlash(Color.black);
             ShowRings(false);
             attackIndex = (attackIndex + 1) % data.attacks.Length;
@@ -170,7 +170,7 @@ namespace BossFight.DebugTools
             totalDamage += info.damage;
             hitCount++;
 
-            string text = info.imbalance > 0f ? $"{info.damage:0}  失衡 +{info.imbalance:0}" : $"{info.damage:0}";
+            string text = info.imbalance > 0f ? GameText.Format("debug.training_dummy.take_damage.0", info.damage, info.imbalance) : $"{info.damage:0}";
             AddPopup(text, new Color(1f, 0.85f, 0.3f));
             wobbleLeft = wobbleTime;
             OnDamaged?.Invoke(info);
@@ -183,19 +183,19 @@ namespace BossFight.DebugTools
             switch (report.result)
             {
                 case DamageResult.Hit:
-                    AddPopup($"打中玩家 −{report.info.damage:0}", new Color(1f, 0.4f, 0.35f));
+                    AddPopup(GameText.Format("debug.training_dummy.handle_attack_hit.0", report.info.damage), new Color(1f, 0.4f, 0.35f));
                     break;
                 case DamageResult.Blocked:
-                    AddPopup("被格擋", new Color(0.6f, 0.85f, 1f));
+                    AddPopup(GameText.Get("debug.training_dummy.handle_attack_hit.1"), new Color(0.6f, 0.85f, 1f));
                     break;
                 case DamageResult.GuardBroken:
-                    AddPopup("破防！", new Color(1f, 0.55f, 0.2f));
+                    AddPopup(GameText.Get("debug.training_dummy.handle_attack_hit.2"), new Color(1f, 0.55f, 0.2f));
                     break;
                 case DamageResult.Parried:
-                    AddPopup("被盾反！", new Color(1f, 0.9f, 0.2f));
+                    AddPopup(GameText.Get("debug.training_dummy.handle_attack_hit.3"), new Color(1f, 0.9f, 0.2f));
                     break;
                 case DamageResult.Evaded:
-                    AddPopup("被閃過（無敵中）", new Color(0.7f, 1f, 0.7f));
+                    AddPopup(GameText.Get("debug.training_dummy.handle_attack_hit.4"), new Color(0.7f, 1f, 0.7f));
                     break;
             }
         }
@@ -272,9 +272,9 @@ namespace BossFight.DebugTools
             }
 
             Vector3 anchor = labelAnchor.position;
-            string header = $"木樁　上一下 {lastDamage:0}　連擊 {comboDamage:0}　累計 {totalDamage:0}（{hitCount} 下）";
-            if (phase == Phase.Telegraph) header += $"\n{current.label}　{TimeToImpact:0.00} s";
-            else if (!attacksEnabled) header += "\n（出招已關閉）";
+            string header = GameText.Format("debug.training_dummy.on_gui.0", lastDamage, comboDamage, totalDamage, hitCount);
+            if (phase == Phase.Telegraph) header += GameText.Format("debug.training_dummy.on_gui.1", current.label, TimeToImpact);
+            else if (!attacksEnabled) header += GameText.Get("debug.training_dummy.on_gui.2");
             DrawLabel(anchor, 0f, header, Color.white, headerStyle, 1f);
 
             for (int i = popups.Count - 1; i >= 0; i--)

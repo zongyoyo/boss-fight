@@ -298,7 +298,7 @@ namespace BossFight.Battle
 
         // ---------- 開發者工具（IBattleDebugTarget，只給 Debug 的 F 鍵與平衡面板） ----------
 
-        string IBattleDebugTarget.DebugBossName => settings != null && settings.boss != null ? settings.boss.displayName : "OIIA 貓";
+        string IBattleDebugTarget.DebugBossName => settings != null && settings.boss != null ? settings.boss.displayName : GameText.Get("debug.battle_manager.boss_name.0");
         BattleState IBattleDebugTarget.DebugState => State;
         event Action<BattleState> IBattleDebugTarget.OnDebugStateChanged
         {
@@ -306,7 +306,7 @@ namespace BossFight.Battle
             remove => OnBattleStateChanged -= value;
         }
         bool IBattleDebugTarget.DebugUltimateBeforeTransition => false;
-        string IBattleDebugTarget.DebugUltimateName => finisher != null ? "墜月" : "大迴旋";
+        string IBattleDebugTarget.DebugUltimateName => finisher != null ? GameText.Get("debug.battle_manager.ultimate_name.0") : GameText.Get("debug.battle_manager.ultimate_name.1");
         bool IBattleDebugTarget.DebugHasBerserk => finisher == null;
         string IBattleDebugTarget.DebugTargetTime => settings != null ? settings.balanceTargetTime : null;
         Difficulty IBattleDebugTarget.DebugDifficulty => Difficulty;
@@ -315,23 +315,23 @@ namespace BossFight.Battle
         BossMove IBattleDebugTarget.DebugPendingMove => null;
         /// <summary>這次是從第幾個階段開打的（0 起算；墜月即死後重試是 1）。</summary>
         public int StartPhaseIndex => startPhase;
-        string IBattleDebugTarget.DebugNextPhaseHint => "Boss 血量→下一門檻+1";
+        string IBattleDebugTarget.DebugNextPhaseHint => GameText.Get("debug.battle_manager.next_phase_hint.0");
 
         // F1：血量設為「下一個階段的門檻 + 1」（第一階段時是 1001，再打一下就轉階段）
         string IBattleDebugTarget.DebugNextPhase()
         {
-            if (boss == null || bossHealth == null) return "F1：沒有接 Boss";
+            if (boss == null || bossHealth == null) return GameText.Get("debug.battle_manager.next_phase.0");
             var next = boss.NextPhase;
             if (next == null && finisher != null && finisher.Current == BerserkerCatFinisher.Step.Armed)
             {
                 float lockHealth = finisher.LockHealth + 1f;
                 bossHealth.DebugSetHealth(lockHealth);
-                return $"F1：Boss 血量設為 {lockHealth:0}（墜月門檻 + 1）";
+                return GameText.Format("debug.battle_manager.next_phase.1", lockHealth);
             }
-            if (next == null) return "F1：已經是最後一個階段，沒有下一個門檻";
+            if (next == null) return GameText.Get("debug.battle_manager.next_phase.2");
             float value = next.healthThreshold + 1f;
             bossHealth.DebugSetHealth(value);
-            return $"F1：Boss 血量設為 {value:0}（{next.displayName}門檻 {next.healthThreshold:0} + 1）";
+            return GameText.Format("debug.battle_manager.next_phase.3", value, next.displayName, next.healthThreshold);
         }
 
         string IBattleDebugTarget.DebugDefeatBoss()
@@ -339,7 +339,7 @@ namespace BossFight.Battle
             if (bossHealth == null || bossHealth.IsDefeated) return null;
             if (finisher != null) finisher.DebugDisarm(); // 墜月的鎖血也解除
             bossHealth.DebugSetHealth(0f);
-            return "F6：Boss 血量歸零";
+            return GameText.Get("debug.battle_manager.defeat_boss.0");
         }
 
         void IBattleDebugTarget.DebugRetry() => Retry();

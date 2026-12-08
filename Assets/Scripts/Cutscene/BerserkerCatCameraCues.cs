@@ -136,8 +136,8 @@ namespace BossFight.Cutscene
         void HandleMoveChosen(BossMoveChoice choice)
         {
             if (data == null) return;
-            if (choice.move is BerserkerCatJumpSlashMove) Set(JumpKey, data.Jump, data.jumpIn, "跳斬起跳：上仰");
-            else if (choice.move is BerserkerCatWhirlwindMove) Set(WhirlwindKey, data.Whirlwind, data.whirlwindIn, "狂嵐旋斬：拉遠");
+            if (choice.move is BerserkerCatJumpSlashMove) Set(JumpKey, data.Jump, data.jumpIn, GameText.Get("debug.berserker_cat_camera.handle_move_chosen.0"));
+            else if (choice.move is BerserkerCatWhirlwindMove) Set(WhirlwindKey, data.Whirlwind, data.whirlwindIn, GameText.Get("debug.berserker_cat_camera.handle_move_chosen.1"));
         }
 
         void HandleMoveHit(BossMove move, HitReport report)
@@ -146,12 +146,12 @@ namespace BossFight.Cutscene
             switch (report.result)
             {
                 case DamageResult.Blocked:
-                    Set(UpswingBlockKey, data.UpswingBlock, data.upswingBlockIn, "上斬格擋：拉遠");
+                    Set(UpswingBlockKey, data.UpswingBlock, data.upswingBlockIn, GameText.Get("debug.berserker_cat_camera.handle_move_hit.0"));
                     blockTimer = data.upswingBlockHold;
                     break;
                 case DamageResult.Hit:
                 case DamageResult.GuardBroken:
-                    LastCue = "上斬擊飛：跟著上升";
+                    LastCue = GameText.Get("debug.berserker_cat_camera.handle_move_hit.1");
                     launching = true;
                     launchTime = 0f;
                     landedTime = -1f;
@@ -184,7 +184,7 @@ namespace BossFight.Cutscene
 
         void HandleStunned(float duration)
         {
-            if (data != null) Set(StunKey, data.Stun, data.stunIn, "暈眩：拉近");
+            if (data != null) Set(StunKey, data.Stun, data.stunIn, GameText.Get("debug.berserker_cat_camera.handle_stunned.0"));
         }
 
         void HandleStunEnded(StunEndReason reason)
@@ -198,20 +198,20 @@ namespace BossFight.Cutscene
             switch (cue)
             {
                 case BerserkerCatFinisherCue.Triggered:
-                    Set(ReturnKey, data.Return, data.returnIn, "墜月歸位：拉遠到全場");
+                    Set(ReturnKey, data.Return, data.returnIn, GameText.Get("debug.berserker_cat_camera.handle_finisher_cue.0"));
                     break;
                 case BerserkerCatFinisherCue.Crack:
                     Clear(ReturnKey, data.returnOut);
                     break;
                 case BerserkerCatFinisherCue.MoonRise:
-                    Set(MoonRiseKey, data.MoonRise, data.moonRiseIn, "墜月升月：仰拍");
-                    Set(FinisherKey, data.Finisher, data.finisherIn, "墜月全程：拉遠、看得到月亮");
+                    Set(MoonRiseKey, data.MoonRise, data.moonRiseIn, GameText.Get("debug.berserker_cat_camera.handle_finisher_cue.1"));
+                    Set(FinisherKey, data.Finisher, data.finisherIn, GameText.Get("debug.berserker_cat_camera.handle_finisher_cue.2"));
                     break;
                 case BerserkerCatFinisherCue.Patrol:
                     Clear(MoonRiseKey, data.moonRiseOut);
                     break;
                 case BerserkerCatFinisherCue.Leap:
-                    Set(LeapKey, data.Leap, data.leapIn, "墜月躍起：仰拍月亮");
+                    Set(LeapKey, data.Leap, data.leapIn, GameText.Get("debug.berserker_cat_camera.handle_finisher_cue.3"));
                     break;
                 case BerserkerCatFinisherCue.Judged:
                 case BerserkerCatFinisherCue.Strike:

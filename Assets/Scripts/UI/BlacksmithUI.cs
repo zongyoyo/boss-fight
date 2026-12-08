@@ -1,3 +1,4 @@
+using BossFight.Core;
 using System.Collections.Generic;
 using System.Text;
 using BossFight.Hub;
@@ -261,7 +262,7 @@ namespace BossFight.UI
                 detailBody.text = string.Format(data.equipmentSourceFormat, item.sourceHint);
                 return;
             }
-            detailName.text = itemEntry.equippedSlot >= 0 ? $"{item.displayName}（{data.equippedTagText}）" : item.displayName;
+            detailName.text = itemEntry.equippedSlot >= 0 ? GameText.Format("ui_hub.equipped_name_format", item.displayName, data.equippedTagText) : item.displayName;
             detailBody.text = item.description;
             if (!itemEntry.hasSlot)
             {

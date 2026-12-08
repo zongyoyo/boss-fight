@@ -39,7 +39,7 @@ namespace BossFight.DebugTools
 
         static readonly HitReaction[] TestReactions =
             { HitReaction.Light, HitReaction.Medium, HitReaction.Heavy, HitReaction.Extreme, HitReaction.Launch, HitReaction.Pin, HitReaction.Default };
-        static readonly string[] TestNames = { "小", "中", "大", "極大", "地面擊飛", "壓制", "沒指定（照原本）" };
+        static string[] TestNames => new[] { GameText.Get("debug.berserker_cat_tools.test_names.0"), GameText.Get("debug.berserker_cat_tools.test_names.1"), GameText.Get("debug.berserker_cat_tools.test_names.2"), GameText.Get("debug.berserker_cat_tools.test_names.3"), GameText.Get("debug.berserker_cat_tools.test_names.4"), GameText.Get("debug.berserker_cat_tools.test_names.5"), GameText.Get("debug.berserker_cat_tools.test_names.6") };
         PlayerRig rig;
         int testIndex;
         Coroutine pinRoutine;
@@ -57,14 +57,14 @@ namespace BossFight.DebugTools
 
         public void BindPlayer(PlayerRig value) => rig = value;
 
-        static readonly string[] StanceNames = { "無", "左上", "右後", "上", "丟出", "落地", "回整" };
-        static readonly string[] CueNames = { "無", "尾巴豎直炸毛", "飛機耳", "紅眼閃", "搖臀" };
-        static readonly string[] ActionNames = { "站著", "踱步", "理毛", "暈眩跪地" };
+        static string[] StanceNames => new[] { GameText.Get("debug.berserker_cat_tools.stance_names.0"), GameText.Get("debug.berserker_cat_tools.stance_names.1"), GameText.Get("debug.berserker_cat_tools.stance_names.2"), GameText.Get("debug.berserker_cat_tools.stance_names.3"), GameText.Get("debug.berserker_cat_tools.stance_names.4"), GameText.Get("debug.berserker_cat_tools.stance_names.5"), GameText.Get("debug.berserker_cat_tools.stance_names.6") };
+        static string[] CueNames => new[] { GameText.Get("debug.berserker_cat_tools.stance_names.0"), GameText.Get("debug.berserker_cat_tools.cue_names.0"), GameText.Get("debug.berserker_cat_tools.cue_names.1"), GameText.Get("debug.berserker_cat_tools.cue_names.2"), GameText.Get("debug.berserker_cat_tools.cue_names.3") };
+        static string[] ActionNames => new[] { GameText.Get("debug.berserker_cat_tools.action_names.0"), GameText.Get("debug.berserker_cat_tools.action_names.1"), GameText.Get("debug.berserker_cat_tools.action_names.2"), GameText.Get("debug.berserker_cat_tools.action_names.3") };
         const int StanceCount = 7, CueCount = 5, ActionCount = 4;
         const float PanelTop = 350f; // 左上 PlayerDebugOverlay（10–340）的下面
         const float PanelWidth = 620f;
         const float SelectorHeight = 400f;
-        static readonly string[] ActivityNames = { "抽選", "出招", "不派生（等維持上限）", "收刀", "拔刀", "踱步", "喘息（踱步）", "逼近", "四足衝刺逼近", "緩步逼近", "暈眩", "理毛嘲諷", "頭暈搖晃（懲罰窗口）", "墊步", "墊步後搖" };
+        static string[] ActivityNames => new[] { GameText.Get("debug.berserker_cat_tools.activity_names.0"), GameText.Get("debug.berserker_cat_tools.activity_names.1"), GameText.Get("debug.berserker_cat_tools.activity_names.2"), GameText.Get("debug.berserker_cat_tools.activity_names.3"), GameText.Get("debug.berserker_cat_tools.activity_names.4"), GameText.Get("debug.berserker_cat_tools.action_names.1"), GameText.Get("debug.berserker_cat_tools.activity_names.5"), GameText.Get("debug.berserker_cat_tools.activity_names.6"), GameText.Get("debug.berserker_cat_tools.activity_names.7"), GameText.Get("debug.berserker_cat_tools.activity_names.8"), GameText.Get("debug.berserker_cat_tools.activity_names.9"), GameText.Get("debug.berserker_cat_tools.activity_names.10"), GameText.Get("debug.berserker_cat_tools.activity_names.11"), GameText.Get("debug.berserker_cat_tools.activity_names.12"), GameText.Get("debug.berserker_cat_tools.activity_names.13") };
         readonly System.Text.StringBuilder sb = new System.Text.StringBuilder();
 
         int cue;
@@ -158,11 +158,11 @@ namespace BossFight.DebugTools
             if (poser == null) return;
             if (style == null) style = new GUIStyle(GUI.skin.label) { fontSize = 14, richText = true, wordWrap = true };
             int stance = (int)poser.Stance, action = (int)poser.Action;
-            string text = "<b>狂戰貓</b>　F8 架式　F9 肢體提示　F10 動作\n" +
-                          $"架式 <b>{(stance < StanceNames.Length ? StanceNames[stance] : stance.ToString())}</b>　" +
-                          $"提示 <b>{CueNames[cue]}</b>　動作 <b>{(action < ActionNames.Length ? ActionNames[action] : action.ToString())}</b>";
-            text += $"\nF11 測試受擊 <b>{TestNames[testIndex]}</b>（Shift+F11 換）　上次：{LastResult}　推開 {LastDistance:0.00} m　最高 {LastHeight:0.00} m　" +
-                    $"{(measuring ? "進行中" : "恢復")} {LastRecoverTime:0.00} s";
+            string text = GameText.Get("debug.berserker_cat_tools.on_gui.0") +
+                          GameText.Format("debug.berserker_cat_tools.on_gui.1", (stance < StanceNames.Length ? StanceNames[stance] : stance.ToString())) +
+                          GameText.Format("debug.berserker_cat_tools.on_gui.2", CueNames[cue], (action < ActionNames.Length ? ActionNames[action] : action.ToString()));
+            text += GameText.Format("debug.berserker_cat_tools.on_gui.3", TestNames[testIndex], LastResult, LastDistance, LastHeight) +
+                    $"{(measuring ? GameText.Get("debug.berserker_cat_tools.on_gui.4") : GameText.Get("debug.berserker_cat_tools.on_gui.5"))} {LastRecoverTime:0.00} s";
             GUI.Label(new Rect(10f, PanelTop, PanelWidth, 66f), text, style);
             if (selector != null) GUI.Label(new Rect(10f, PanelTop + 68f, PanelWidth, SelectorHeight), SelectorText(), style);
         }
@@ -173,62 +173,62 @@ namespace BossFight.DebugTools
             sb.Clear();
             int act = (int)s.CurrentActivity;
             string activity = act < ActivityNames.Length ? ActivityNames[act] : s.CurrentActivity.ToString();
-            string hold = s.HoldLimit > 0f ? $"{s.HoldTime:0.0} / {s.HoldLimit:0.0} s" : "不限";
-            sb.AppendLine($"<b>架式選招</b>　架式 <b>{BerserkerCatText.Stance(s.Stance)}</b>（維持 {hold}）　動作 <b>{activity}</b>" +
+            string hold = s.HoldLimit > 0f ? $"{s.HoldTime:0.0} / {s.HoldLimit:0.0} s" : GameText.Get("debug.berserker_cat_tools.selector_text.0");
+            sb.AppendLine(GameText.Format("debug.berserker_cat_tools.selector_text.1", BerserkerCatText.Stance(s.Stance), hold, activity) +
                           (s.ActivityDuration > 0f ? $" {s.ActivityTime:0.0}/{s.ActivityDuration:0.0} s" : ""));
-            sb.AppendLine($"連段 <b>{s.ComboCount} / {s.ComboLimit}</b>　距離 {s.Gap:0.0} m（{BerserkerCatText.Range(s.Range)}）　" +
-                          $"刀插點 {(s.HasSwordPoint ? $"離玩家 {DistanceToSword(s):0.0} m" : "—")}" +
-                          (s.ThrownThisCombo ? "　已擲刃" : "") + (s.BareHandUsed ? "　已空手" : ""));
-            sb.AppendLine($"上一個選擇 <b>{s.LastChoice}</b>");
+            sb.AppendLine(GameText.Format("debug.berserker_cat_tools.selector_text.2", s.ComboCount, s.ComboLimit, s.Gap, BerserkerCatText.Range(s.Range)) +
+                          GameText.Format("debug.berserker_cat_tools.selector_text.4", (s.HasSwordPoint ? GameText.Format("debug.berserker_cat_tools.selector_text.3", DistanceToSword(s)) : "—")) +
+                          (s.ThrownThisCombo ? GameText.Get("debug.berserker_cat_tools.selector_text.5") : "") + (s.BareHandUsed ? GameText.Get("debug.berserker_cat_tools.selector_text.6") : ""));
+            sb.AppendLine(GameText.Format("debug.berserker_cat_tools.selector_text.7", s.LastChoice));
             if (stagger == null) stagger = s.GetComponent<BossStagger>();
             if (rule == null) rule = s.GetComponent<BerserkerCatImbalanceRule>();
             if (stagger != null)
             {
-                string decay = stagger.IsStunned ? "暈眩中" : stagger.IsDecaying ? $"衰減 −{stagger.DecayRate:0.#}/s" :
-                               stagger.Current > 0f ? $"{stagger.DecayDelayRemaining:0.0} s 後衰減" : "";
-                sb.Append($"失衡 <b>{stagger.Current:0.#} / {stagger.Max:0}</b>　{decay}");
+                string decay = stagger.IsStunned ? GameText.Get("debug.berserker_cat_tools.selector_text.8") : stagger.IsDecaying ? GameText.Format("debug.berserker_cat_tools.selector_text.9", stagger.DecayRate) :
+                               stagger.Current > 0f ? GameText.Format("debug.berserker_cat_tools.selector_text.10", stagger.DecayDelayRemaining) : "";
+                sb.Append(GameText.Format("debug.berserker_cat_tools.selector_text.11", stagger.Current, stagger.Max, decay));
                 if (rule != null)
-                    sb.Append($"　{(rule.InPunishWindow ? "<b><color=#ffd25a>懲罰窗口</color></b>" : "窗口外")}" +
-                              $"{(rule.Unarmed ? "　<color=#ffd25a>刀不在手上（累積加倍率）</color>" : "")}　上次 {rule.LastGain}");
+                    sb.Append(GameText.Format("debug.berserker_cat_tools.selector_text.14", (rule.InPunishWindow ? GameText.Get("debug.berserker_cat_tools.selector_text.12") : GameText.Get("debug.berserker_cat_tools.selector_text.13"))) +
+                              GameText.Format("debug.berserker_cat_tools.selector_text.16", (rule.Unarmed ? GameText.Get("debug.berserker_cat_tools.selector_text.15") : ""), rule.LastGain));
                 sb.AppendLine();
             }
             if (finisher == null) finisher = s.GetComponent<BerserkerCatFinisher>();
             if (finisher != null) sb.AppendLine(FinisherText(finisher));
-            sb.Append("候選 ");
+            sb.Append(GameText.Get("debug.berserker_cat_tools.selector_text.17"));
             if (s.Candidates.Count == 0) sb.Append("—");
             foreach (var c in s.Candidates)
             {
                 string w = Mathf.Approximately(c.weight, c.baseWeight) ? $"{c.weight:0.#}" : $"{c.baseWeight:0.#}→{c.weight:0.#}";
-                string note = c.note.Length > 0 ? $"（{c.note}）" : "";
+                string note = c.note.Length > 0 ? GameText.Format("debug.berserker_cat_tools.selector_text.18", c.note) : "";
                 string item = $"{c.label} {w}{note}";
                 if (c.picked) item = $"<b><color=#7dff7d>{item}</color></b>";
                 else if (c.weight <= 0f) item = $"<color=#888888>{item}</color>";
-                sb.Append(item).Append("　");
+                sb.Append(item).Append(GameText.Get("debug.berserker_cat_tools.selector_text.19"));
             }
             sb.AppendLine();
-            sb.AppendLine("最近的架式轉換");
-            foreach (var line in s.RecentTransitions) sb.AppendLine($"　{line}");
+            sb.AppendLine(GameText.Get("debug.berserker_cat_tools.selector_text.20"));
+            foreach (var line in s.RecentTransitions) sb.AppendLine(GameText.Format("debug.berserker_cat_tools.selector_text.14", line));
             return sb.ToString();
         }
 
-        static readonly string[] FinisherSteps = { "待命", "等目前的招打完", "歸位", "三裂間隔", "三裂", "升月前", "墜月", "結束" };
-        static readonly string[] MoonStages = { "—", "升月", "膨脹", "躍起", "墜落", "亮點", "爆炸", "落回中央" };
-        static readonly string[] PounceStages = { "潛伏", "搖臀", "停頓", "飛撲", "撞岩板愣住", "後搖" };
+        static string[] FinisherSteps => new[] { GameText.Get("debug.berserker_cat_tools.finisher_steps.0"), GameText.Get("debug.berserker_cat_tools.finisher_steps.1"), GameText.Get("debug.berserker_cat_tools.finisher_steps.2"), GameText.Get("debug.berserker_cat_tools.finisher_steps.3"), GameText.Get("debug.berserker_cat_tools.finisher_steps.4"), GameText.Get("debug.berserker_cat_tools.finisher_steps.5"), GameText.Get("debug.berserker_cat_tools.finisher_steps.6"), GameText.Get("debug.berserker_cat_tools.finisher_steps.7") };
+        static string[] MoonStages => new[] { "—", GameText.Get("debug.berserker_cat_tools.moon_stages.0"), GameText.Get("debug.berserker_cat_tools.moon_stages.1"), GameText.Get("debug.berserker_cat_tools.moon_stages.2"), GameText.Get("debug.berserker_cat_tools.moon_stages.3"), GameText.Get("debug.berserker_cat_tools.moon_stages.4"), GameText.Get("debug.berserker_cat_tools.moon_stages.5"), GameText.Get("debug.berserker_cat_tools.moon_stages.6") };
+        static string[] PounceStages => new[] { GameText.Get("debug.berserker_cat_tools.pounce_stages.0"), GameText.Get("debug.berserker_cat_tools.cue_names.3"), GameText.Get("debug.berserker_cat_tools.pounce_stages.1"), GameText.Get("debug.berserker_cat_tools.pounce_stages.2"), GameText.Get("debug.berserker_cat_tools.pounce_stages.3"), GameText.Get("debug.berserker_cat_tools.pounce_stages.4") };
 
         string FinisherText(BerserkerCatFinisher f)
         {
             int step = (int)f.Current;
-            string text = $"墜月 <b>{(step < FinisherSteps.Length ? FinisherSteps[step] : f.Current.ToString())}</b>　鎖血 {f.LockHealth:0}";
-            if (f.Current == BerserkerCatFinisher.Step.Crack || f.Current == BerserkerCatFinisher.Step.CrackGap) text += $"　三裂 {f.CrackIndex + 1}";
+            string text = GameText.Format("debug.berserker_cat_tools.finisher_text.0", (step < FinisherSteps.Length ? FinisherSteps[step] : f.Current.ToString()), f.LockHealth);
+            if (f.Current == BerserkerCatFinisher.Step.Crack || f.Current == BerserkerCatFinisher.Step.CrackGap) text += GameText.Format("debug.berserker_cat_tools.finisher_text.1", f.CrackIndex + 1);
             var m = f.MoonfallMove;
             if (m == null || m.CurrentStage == BossFight.Boss.Moves.BerserkerCatMoonfallMove.Stage.Idle) return text;
             int st = (int)m.CurrentStage, ps = (int)m.CurrentPounce;
-            text += $"　{MoonStages[st]} {m.StageTime:0.0} s　{(m.TargetShadowed ? "<color=#7dbaff>在影子裡</color>" : "<color=#ff7d7d>月光下</color>")}" +
-                    $"　被照到 {m.Exposure:0.0} s　撲擊 {m.Pounces}（撞岩板 {m.Bonks}）　{PounceStages[ps]}";
+            text += GameText.Format("debug.berserker_cat_tools.finisher_text.4", MoonStages[st], m.StageTime, (m.TargetShadowed ? GameText.Get("debug.berserker_cat_tools.finisher_text.2") : GameText.Get("debug.berserker_cat_tools.finisher_text.3"))) +
+                    GameText.Format("debug.berserker_cat_tools.finisher_text.5", m.Exposure, m.Pounces, m.Bonks, PounceStages[ps]);
             if (m.CurrentStage >= BossFight.Boss.Moves.BerserkerCatMoonfallMove.Stage.Grow)
-                text += $"\n　膨脹 {m.GrowDuration:0.0} s（最遠跑到影子 {(float.IsInfinity(m.WorstRunTime) ? "沒有影子" : $"{m.WorstRunTime:0.00} s")}）　鈴 {m.Bells}/3" +
-                        (m.CurrentStage == BossFight.Boss.Moves.BerserkerCatMoonfallMove.Stage.Blast ? $"　衝擊波 {m.RingRadius:0.0} m" : "") +
-                        (m.JudgedSafe.HasValue ? $"　判定 <b>{(m.JudgedSafe.Value ? "安全" : "即死")}</b>" : "") + (m.LethalWindow ? "　<color=#ff5050>即死判定中</color>" : "");
+                text += GameText.Format("debug.berserker_cat_tools.finisher_text.7", m.GrowDuration, (float.IsInfinity(m.WorstRunTime) ? GameText.Get("debug.berserker_cat_tools.finisher_text.6") : $"{m.WorstRunTime:0.00} s"), m.Bells) +
+                        (m.CurrentStage == BossFight.Boss.Moves.BerserkerCatMoonfallMove.Stage.Blast ? GameText.Format("debug.berserker_cat_tools.finisher_text.8", m.RingRadius) : "") +
+                        (m.JudgedSafe.HasValue ? GameText.Format("debug.berserker_cat_tools.finisher_text.11", (m.JudgedSafe.Value ? GameText.Get("debug.berserker_cat_tools.finisher_text.9") : GameText.Get("debug.berserker_cat_tools.finisher_text.10"))) : "") + (m.LethalWindow ? GameText.Get("debug.berserker_cat_tools.finisher_text.12") : "");
             return text;
         }
 

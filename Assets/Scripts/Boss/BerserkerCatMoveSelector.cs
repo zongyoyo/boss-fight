@@ -226,20 +226,20 @@ namespace BossFight.Boss
                     break;
                 case Activity.Sheathing:
                     boss.FaceTarget(dt);
-                    if (ActivityTime >= SheathTime) EnterStance(BerserkerCatStance.None, "收刀");
+                    if (ActivityTime >= SheathTime) EnterStance(BerserkerCatStance.None, GameText.Get("debug.berserker_cat_selector.try_choose.0"));
                     return false;
                 case Activity.PullingOut:
-                    if (ActivityTime >= PullOutTime) EnterStance(BerserkerCatStance.RightBack, "拔刀");
+                    if (ActivityTime >= PullOutTime) EnterStance(BerserkerCatStance.RightBack, GameText.Get("debug.berserker_cat_selector.try_choose.1"));
                     return false;
                 case Activity.Dizzy:
                     if (ActivityTime < ActivityDuration) return false;
                     if (poser != null) poser.ClearMovePose();
-                    EnterStance(BerserkerCatStance.None, "頭暈搖晃");
+                    EnterStance(BerserkerCatStance.None, GameText.Get("debug.berserker_cat_selector.try_choose.2"));
                     return false;
                 case Activity.Taunting:
                     if (ActivityTime < ActivityDuration) return false;
                     if (poser != null) poser.SetAction(BerserkerCatAction.None);
-                    EnterStance(BerserkerCatStance.None, "理毛");
+                    EnterStance(BerserkerCatStance.None, GameText.Get("debug.berserker_cat_selector.try_choose.3"));
                     return false;
                 case Activity.Holding:
                     boss.FaceTarget(dt);
@@ -249,7 +249,7 @@ namespace BossFight.Boss
                     if (gap < data.sidestepGap)
                     {
                         // 玩家幾乎貼近：不再走路，直接墊步
-                        StartSidestep("踱步改墊步", 0f);
+                        StartSidestep(GameText.Get("debug.berserker_cat_selector.try_choose.4"), 0f);
                         return false;
                     }
                     Strafe(dt);
@@ -264,7 +264,7 @@ namespace BossFight.Boss
                         boss.FaceTarget(dt);
                         if (ActivityTime >= ActivityDuration * data.sidestepStandRatio)
                         {
-                            StartSidestep("喘息中墊步", Mathf.Max(0f, ActivityDuration - ActivityTime));
+                            StartSidestep(GameText.Get("debug.berserker_cat_selector.try_choose.5"), Mathf.Max(0f, ActivityDuration - ActivityTime));
                             return false;
                         }
                     }
@@ -318,7 +318,7 @@ namespace BossFight.Boss
             if (Stance == BerserkerCatStance.None && breatherPending)
             {
                 breatherPending = false;
-                LastChoice = "喘息";
+                LastChoice = GameText.Get("debug.berserker_cat_selector.choose.0");
                 StartMoving(Activity.Breather, boss.Phase.RandomInterval(), range);
                 return false;
             }
@@ -333,13 +333,13 @@ namespace BossFight.Boss
                 launchFollowUp = false;
                 if (UnityEngine.Random.value < data.tauntChance)
                 {
-                    LastChoice = "命中擊飛，理毛嘲諷";
+                    LastChoice = GameText.Get("debug.berserker_cat_selector.choose.1");
                     SetActivity(Activity.Taunting, data.tauntTime);
                     if (poser != null) poser.SetAction(BerserkerCatAction.Groom);
                 }
                 else
                 {
-                    LastChoice = "命中擊飛，收刀";
+                    LastChoice = GameText.Get("debug.berserker_cat_selector.choose.2");
                     SetActivity(Activity.Sheathing, SheathTime);
                     if (poser != null) poser.SetStance(BerserkerCatStance.None);
                 }
@@ -357,13 +357,13 @@ namespace BossFight.Boss
             if (armed && ComboCount >= ComboLimit)
             {
                 // 達上限：必定收刀（落地先拔刀）；丟出照常取刀、不計入上限
-                if (Stance == BerserkerCatStance.Thrown) return Retrieve(gap, "連段達上限，取刀", out move, out candidateCount);
-                if (StartDizzy("連段達上限")) return false;
-                LastChoice = $"連段達上限，{BerserkerCatText.Timeout(TimeoutOf(entry))}";
+                if (Stance == BerserkerCatStance.Thrown) return Retrieve(gap, GameText.Get("debug.berserker_cat_selector.choose.3"), out move, out candidateCount);
+                if (StartDizzy(GameText.Get("debug.berserker_cat_selector.choose.4"))) return false;
+                LastChoice = GameText.Format("debug.berserker_cat_selector.choose.5", BerserkerCatText.Timeout(TimeoutOf(entry)));
                 SetActivity(Activity.Holding, 0f);
                 return false;
             }
-            if (Stance == BerserkerCatStance.Thrown && BareHandUsed) return Retrieve(gap, "空手動作之後，取刀", out move, out candidateCount);
+            if (Stance == BerserkerCatStance.Thrown && BareHandUsed) return Retrieve(gap, GameText.Get("debug.berserker_cat_selector.choose.6"), out move, out candidateCount);
 
             var list = entry != null ? entry.At(range) : null;
             pool.Clear();
@@ -387,12 +387,12 @@ namespace BossFight.Boss
                 // 表上沒有能做的：做這個架式的超時處理（無、回整沒有超時就踱步）
                 if (TimeoutOf(entry) == BerserkerCatTimeout.None)
                 {
-                    LastChoice = "沒有候選，踱步";
+                    LastChoice = GameText.Get("debug.berserker_cat_selector.choose.7");
                     StartMoving(Activity.Pacing, RandomPaceTime(), range);
                 }
                 else
                 {
-                    LastChoice = $"沒有候選，{BerserkerCatText.Timeout(TimeoutOf(entry))}";
+                    LastChoice = GameText.Format("debug.berserker_cat_selector.choose.8", BerserkerCatText.Timeout(TimeoutOf(entry)));
                     SetActivity(Activity.Holding, 0f);
                 }
                 return false;
@@ -421,12 +421,12 @@ namespace BossFight.Boss
             if (c.weight <= 0f) return 0f;
             if (boss.PhaseIndex + 1 < c.minPhase)
             {
-                note = $"第{c.minPhase}階段才有";
+                note = GameText.Format("debug.berserker_cat_selector.effective_weight.0", c.minPhase);
                 return 0f;
             }
             if (attackRequired && c.kind != BerserkerCatChoiceKind.Move && c.kind != BerserkerCatChoiceKind.Retrieve)
             {
-                note = "墊步之後出招";
+                note = GameText.Get("debug.berserker_cat_selector.effective_weight.1");
                 return 0f;
             }
             switch (c.kind)
@@ -436,27 +436,27 @@ namespace BossFight.Boss
                     var m = FindMove(c.move);
                     if (m == null)
                     {
-                        note = "沒掛在 Boss 上";
+                        note = GameText.Get("debug.berserker_cat_selector.effective_weight.2");
                         return 0f;
                     }
                     var d = c.move;
-                    if (d.phase > boss.Phase.movePool) note = $"第{d.phase}階段才有";
-                    else if (!boss.IsReady(m)) note = $"冷卻 {boss.CooldownRemaining(m):0.0} s";
-                    else if (!m.CanChoose) note = "現在不能出";
-                    else if (m == lastMove && repeatCount >= data.sameMoveMaxRepeat) note = $"已連續 {repeatCount} 次";
-                    else if (d.swordUse == BerserkerCatSwordUse.Throw && ThrownThisCombo) note = "這次連段擲過刃";
-                    else if (d.swordUse == BerserkerCatSwordUse.BareHand && BareHandUsed) note = "空手限一次";
+                    if (d.phase > boss.Phase.movePool) note = GameText.Format("debug.berserker_cat_selector.effective_weight.0", d.phase);
+                    else if (!boss.IsReady(m)) note = GameText.Format("debug.berserker_cat_selector.effective_weight.3", boss.CooldownRemaining(m));
+                    else if (!m.CanChoose) note = GameText.Get("debug.berserker_cat_selector.effective_weight.4");
+                    else if (m == lastMove && repeatCount >= data.sameMoveMaxRepeat) note = GameText.Format("debug.berserker_cat_selector.effective_weight.5", repeatCount);
+                    else if (d.swordUse == BerserkerCatSwordUse.Throw && ThrownThisCombo) note = GameText.Get("debug.berserker_cat_selector.effective_weight.6");
+                    else if (d.swordUse == BerserkerCatSwordUse.BareHand && BareHandUsed) note = GameText.Get("debug.berserker_cat_selector.effective_weight.7");
                     if (note.Length > 0) return 0f;
                     float w = c.weight;
                     if (activeBonusMove != null && d == activeBonusMove && activeBonusWeight > 0f)
                     {
                         w += activeBonusWeight;
-                        note = $"+{activeBonusWeight:0.#}（{activeBonusReason}被擋）";
+                        note = GameText.Format("debug.berserker_cat_selector.effective_weight.8", activeBonusWeight, activeBonusReason);
                     }
                     if (boss.TargetHealing && Range == BerserkerCatRange.Near && d == data.healPunishMove && data.healPunishBonus > 0f)
                     {
                         w += data.healPunishBonus;
-                        note += (note.Length > 0 ? " " : "") + $"+{data.healPunishBonus:0.#}（玩家補血）";
+                        note += (note.Length > 0 ? " " : "") + GameText.Format("debug.berserker_cat_selector.effective_weight.9", data.healPunishBonus);
                     }
                     return w;
                 }
@@ -464,7 +464,7 @@ namespace BossFight.Boss
                 {
                     if (followUpRequired)
                     {
-                        note = "上一招之後必接下一刀";
+                        note = GameText.Get("debug.berserker_cat_selector.effective_weight.10");
                         return 0f;
                     }
                     float bonus = data.holdBonusPerMove * Mathf.Max(0, ComboCount - 1);
@@ -473,9 +473,9 @@ namespace BossFight.Boss
                     if (!Mathf.Approximately(scale, 1f))
                     {
                         baseWeight *= scale;
-                        note = $"×{scale:0.##}（階段）";
+                        note = GameText.Format("debug.berserker_cat_selector.effective_weight.11", scale);
                     }
-                    if (bonus > 0f) note += (note.Length > 0 ? " " : "") + $"+{bonus:0.#}（連段 {ComboCount}）";
+                    if (bonus > 0f) note += (note.Length > 0 ? " " : "") + GameText.Format("debug.berserker_cat_selector.effective_weight.12", bonus, ComboCount);
                     return baseWeight + bonus;
                 }
                 case BerserkerCatChoiceKind.Retrieve:
@@ -498,25 +498,25 @@ namespace BossFight.Boss
                     SetActivity(Activity.Attacking, 0f);
                     return move != null;
                 case BerserkerCatChoiceKind.Hold:
-                    if (StartDizzy("不派生")) return false;
-                    LastChoice = $"不派生（{BerserkerCatText.Timeout(TimeoutOf(entry))}）";
+                    if (StartDizzy(GameText.Get("debug.berserker_cat_selector.execute.0"))) return false;
+                    LastChoice = GameText.Format("debug.berserker_cat_selector.execute.1", BerserkerCatText.Timeout(TimeoutOf(entry)));
                     SetActivity(Activity.Holding, 0f);
                     return false;
                 case BerserkerCatChoiceKind.Pace:
-                    LastChoice = "踱步";
-                    if (gap < data.sidestepGap) StartSidestep("踱步改墊步", 0f);
+                    LastChoice = GameText.Get("debug.berserker_cat_selector.execute.2");
+                    if (gap < data.sidestepGap) StartSidestep(GameText.Get("debug.berserker_cat_selector.try_choose.4"), 0f);
                     else StartMoving(Activity.Pacing, RandomPaceTime(), range);
                     return false;
                 case BerserkerCatChoiceKind.Approach:
-                    LastChoice = "逼近";
+                    LastChoice = GameText.Get("debug.berserker_cat_selector.execute.3");
                     StartMoving(Activity.Approaching, data.approachTimeout, range);
                     return false;
                 case BerserkerCatChoiceKind.Dash:
-                    LastChoice = "四足衝刺逼近";
+                    LastChoice = GameText.Get("debug.berserker_cat_selector.execute.4");
                     StartMoving(Activity.Dashing, data.approachTimeout, range);
                     return false;
                 case BerserkerCatChoiceKind.SlowApproach:
-                    LastChoice = "緩步逼近";
+                    LastChoice = GameText.Get("debug.berserker_cat_selector.execute.5");
                     StartMoving(Activity.SlowApproaching, 0f, range);
                     return false;
                 case BerserkerCatChoiceKind.Retrieve:
@@ -531,7 +531,7 @@ namespace BossFight.Boss
             if (activeDizzy <= 0f) return false;
             float time = activeDizzy;
             activeDizzy = 0f;
-            LastChoice = $"{reason}，頭暈搖晃";
+            LastChoice = GameText.Format("debug.berserker_cat_selector.start_dizzy.0", reason);
             SetActivity(Activity.Dizzy, time);
             if (poser != null) poser.SetMovePose(BerserkerCatMovePose.Stumble);
             return true;
@@ -551,7 +551,7 @@ namespace BossFight.Boss
                     SetActivity(Activity.PullingOut, PullOutTime);
                     return false;
                 case BerserkerCatTimeout.Retrieve:
-                    return Retrieve(gap, "超時，取刀", out move, out candidateCount);
+                    return Retrieve(gap, GameText.Get("debug.berserker_cat_selector.timeout.0"), out move, out candidateCount);
                 case BerserkerCatTimeout.None:
                     SetActivity(Activity.Choosing, 0f);
                     return false;
@@ -571,7 +571,7 @@ namespace BossFight.Boss
             {
                 Debug.LogError("[狂戰貓] 取刀技（拔刃斬、瞬刃劍氣）沒有掛在 Boss 上，直接回到無。", this);
                 HasSwordPoint = false;
-                EnterStance(BerserkerCatStance.None, "取刀失敗");
+                EnterStance(BerserkerCatStance.None, GameText.Get("debug.berserker_cat_selector.retrieve.0"));
                 return false;
             }
             if (reason != null)
@@ -612,14 +612,14 @@ namespace BossFight.Boss
                     breatherPending = false;
                     ClearDerivation();
                     RecallSword();
-                    EnterStance(BerserkerCatStance.Recover, "暈眩");
+                    EnterStance(BerserkerCatStance.Recover, GameText.Get("debug.berserker_cat_selector.handle_state_changed.0"));
                     SetActivity(Activity.Stunned, 0f);
                     break;
                 case BossState.Transition:
                     EndCombo();
                     ClearDerivation();
                     RecallSword();
-                    EnterStance(BerserkerCatStance.None, "轉階段");
+                    EnterStance(BerserkerCatStance.None, GameText.Get("debug.berserker_cat_selector.handle_state_changed.1"));
                     break;
                 case BossState.Flinched:
                     // 被投擲物打到硬直（招式已被打斷）：連段結束、刀回到手上，硬直結束後從「無」重新選
@@ -632,7 +632,7 @@ namespace BossFight.Boss
                         poser.ClearMovePose();
                         poser.SetAction(BerserkerCatAction.None);
                     }
-                    EnterStance(BerserkerCatStance.None, "硬直");
+                    EnterStance(BerserkerCatStance.None, GameText.Get("debug.berserker_cat_selector.handle_state_changed.2"));
                     break;
                 case BossState.Defeated:
                     SetActivity(Activity.Choosing, 0f);
@@ -671,7 +671,7 @@ namespace BossFight.Boss
                 EnterStance(endOverride, endOverrideReason);
                 if (endOverrideStagger > 0f)
                 {
-                    LastChoice = endOverrideReason + "，頭暈搖晃";
+                    LastChoice = endOverrideReason + GameText.Get("debug.berserker_cat_selector.handle_move_finished.0");
                     SetActivity(Activity.Dizzy, endOverrideStagger);
                     if (poser != null) poser.SetMovePose(BerserkerCatMovePose.Stumble);
                 }
@@ -741,7 +741,7 @@ namespace BossFight.Boss
             if (next != BerserkerCatStance.Thrown) BareHandUsed = false;
             if (poser != null) poser.SetStance(next);
 
-            string line = $"{BerserkerCatText.Stance(from)} —{via}→ {BerserkerCatText.Stance(next)}（連段 {ComboCount}/{ComboLimit}）";
+            string line = GameText.Format("debug.berserker_cat_selector.enter_stance.0", BerserkerCatText.Stance(from), via, BerserkerCatText.Stance(next), ComboCount, ComboLimit);
             history.Insert(0, line);
             if (history.Count > historySize) history.RemoveRange(historySize, history.Count - historySize);
             if (logTransitions) Debug.Log($"[狂戰貓] {line}");
@@ -819,7 +819,7 @@ namespace BossFight.Boss
             {
                 Vector3 away = offset.sqrMagnitude > 1e-6f ? offset.normalized : -Flat(transform.forward).normalized;
                 backstepTo = boss.ClampToArena(sidestepFrom + away * data.backstepDistance);
-                LastChoice = reason + "（往後）";
+                LastChoice = reason + GameText.Get("debug.berserker_cat_selector.start_sidestep.0");
                 SetActivity(Activity.Sidestepping, data.backstepTime);
             }
             else
@@ -926,13 +926,13 @@ namespace BossFight.Boss
         {
             switch (c.kind)
             {
-                case BerserkerCatChoiceKind.Move: return c.move != null ? c.move.displayName : "（空）";
+                case BerserkerCatChoiceKind.Move: return c.move != null ? c.move.displayName : GameText.Get("debug.berserker_cat_selector.label.0");
                 case BerserkerCatChoiceKind.Hold: return BerserkerCatText.Timeout(TimeoutOf(entry));
-                case BerserkerCatChoiceKind.Pace: return "踱步";
-                case BerserkerCatChoiceKind.Approach: return "逼近";
-                case BerserkerCatChoiceKind.Dash: return "四足衝刺逼近";
-                case BerserkerCatChoiceKind.SlowApproach: return "緩步逼近";
-                case BerserkerCatChoiceKind.Retrieve: return "取刀";
+                case BerserkerCatChoiceKind.Pace: return GameText.Get("debug.berserker_cat_selector.execute.2");
+                case BerserkerCatChoiceKind.Approach: return GameText.Get("debug.berserker_cat_selector.execute.3");
+                case BerserkerCatChoiceKind.Dash: return GameText.Get("debug.berserker_cat_selector.execute.4");
+                case BerserkerCatChoiceKind.SlowApproach: return GameText.Get("debug.berserker_cat_selector.execute.5");
+                case BerserkerCatChoiceKind.Retrieve: return GameText.Get("debug.berserker_cat_selector.label.1");
                 default: return c.kind.ToString();
             }
         }

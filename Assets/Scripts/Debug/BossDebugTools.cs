@@ -129,7 +129,7 @@ namespace BossFight.DebugTools
         {
             if (playerHealth == null) return;
             playerHealth.ForcedInvulnerable = !playerHealth.ForcedInvulnerable;
-            Notify($"F2：玩家無敵 {(playerHealth.ForcedInvulnerable ? "開" : "關")}");
+            Notify(GameText.Format("debug.boss_tools.toggle_player_invulnerable.2", (playerHealth.ForcedInvulnerable ? GameText.Get("debug.boss_tools.toggle_player_invulnerable.0") : GameText.Get("debug.boss_tools.toggle_player_invulnerable.1"))));
         }
 
         void CycleForcedMove()
@@ -146,7 +146,7 @@ namespace BossFight.DebugTools
             var move = index < moves.Count ? moves[index] : null;
             if (Target == null || !Target.DebugForceMove(move)) boss.ForceNextMove(move);
             else boss.ForceNextMove(null); // 這場自己處理（萬根齊發），清掉一般的指定
-            Notify(move != null ? $"F3：下一招指定 {move.DisplayName}" : "F3：不指定下一招");
+            Notify(move != null ? GameText.Format("debug.boss_tools.cycle_forced_move.0", move.DisplayName) : GameText.Get("debug.boss_tools.cycle_forced_move.1"));
         }
 
         void Retry()
@@ -171,7 +171,7 @@ namespace BossFight.DebugTools
             {
                 if (bossHealth == null || bossHealth.IsDefeated) return;
                 bossHealth.DebugSetHealth(0f);
-                message = "F6：Boss 血量歸零";
+                message = GameText.Get("debug.boss_tools.defeat_boss.0");
             }
             if (!string.IsNullOrEmpty(message)) Notify(message);
         }
@@ -181,7 +181,7 @@ namespace BossFight.DebugTools
             if (playerHealth == null || playerHealth.IsDead) return;
             playerHealth.ForcedInvulnerable = false;
             playerHealth.DebugSetHealth(0f);
-            Notify("F7：玩家血量歸零");
+            Notify(GameText.Get("debug.boss_tools.kill_player.0"));
         }
 
         void Notify(string text)
@@ -200,28 +200,28 @@ namespace BossFight.DebugTools
             switch (choice.source)
             {
                 case MoveChoiceSource.Forced:
-                    source = "F3 指定";
+                    source = GameText.Get("debug.boss_tools.handle_move_chosen.0");
                     break;
                 case MoveChoiceSource.Opening:
-                    source = $"開場序列 {boss.OpeningIndex}/{boss.Phase.openingSequence.Length}";
+                    source = GameText.Format("debug.boss_tools.handle_move_chosen.1", boss.OpeningIndex, boss.Phase.openingSequence.Length);
                     break;
                 case MoveChoiceSource.Timeout:
-                    source = "走位逾時，直接出";
+                    source = GameText.Get("debug.boss_tools.handle_move_chosen.2");
                     break;
                 case MoveChoiceSource.Stance:
-                    source = $"架式選招（候選 {choice.candidateCount}）";
+                    source = GameText.Format("debug.boss_tools.handle_move_chosen.3", choice.candidateCount);
                     break;
                 case MoveChoiceSource.Finisher:
-                    source = "終結技";
+                    source = GameText.Get("debug.boss_tools.handle_move_chosen.4");
                     break;
                 case MoveChoiceSource.PhaseEntry:
-                    source = $"進場招式（之後進入{(boss.PendingPhase != null ? boss.PendingPhase.displayName : "下一階段")}）";
+                    source = GameText.Format("debug.boss_tools.handle_move_chosen.6", (boss.PendingPhase != null ? boss.PendingPhase.displayName : GameText.Get("debug.boss_tools.handle_move_chosen.5")));
                     break;
                 default:
-                    source = $"隨機（候選 {choice.candidateCount}）";
+                    source = GameText.Format("debug.boss_tools.handle_move_chosen.7", choice.candidateCount);
                     break;
             }
-            string line = $"#{choiceCount} {choice.move.DisplayName}　{source}　距離 {choice.distance:0.0} m";
+            string line = GameText.Format("debug.boss_tools.handle_move_chosen.8", choiceCount, choice.move.DisplayName, source, choice.distance);
             history.Insert(0, line);
             if (history.Count > historySize) history.RemoveRange(historySize, history.Count - historySize);
             if (logMoveChoices) Debug.Log($"[Boss] 選招 {line}");
@@ -233,19 +233,19 @@ namespace BossFight.DebugTools
             switch (report.result)
             {
                 case DamageResult.Hit:
-                    result = "<color=#ff7070>命中</color>";
+                    result = GameText.Get("debug.boss_tools.handle_move_hit.0");
                     break;
                 case DamageResult.Blocked:
-                    result = "<color=#9fd8ff>被格擋</color>";
+                    result = GameText.Get("debug.boss_tools.handle_move_hit.1");
                     break;
                 case DamageResult.GuardBroken:
-                    result = "<color=#ff9f40>破防</color>";
+                    result = GameText.Get("debug.boss_tools.handle_move_hit.2");
                     break;
                 case DamageResult.Parried:
-                    result = "<color=#ffe14d>被盾反</color>";
+                    result = GameText.Get("debug.boss_tools.handle_move_hit.3");
                     break;
                 case DamageResult.Evaded:
-                    result = "<color=#a0ffa0>被閃過（無敵）</color>";
+                    result = GameText.Get("debug.boss_tools.handle_move_hit.4");
                     break;
                 default:
                     result = report.result.ToString();
@@ -263,12 +263,12 @@ namespace BossFight.DebugTools
         {
             if (r.result == DamageResult.Evaded)
             {
-                lastDamageText = $"{r.info.damage:0} → <color=#7fd4ff>無敵</color>";
+                lastDamageText = GameText.Format("debug.boss_tools.handle_boss_damaged.0", r.info.damage);
                 return;
             }
-            string kind = r.info.isExecution ? "<color=#ffe14d>處決</color> " : "";
-            string mul = r.multiplier != 1f ? $"（{r.info.damage:0.#} ×{r.multiplier:0.##}）" : "";
-            lastDamageText = $"{kind}−{r.healthLost:0.#} HP{mul}　失衡 +{r.info.imbalance:0.#}";
+            string kind = r.info.isExecution ? GameText.Get("debug.boss_tools.handle_boss_damaged.1") : "";
+            string mul = r.multiplier != 1f ? GameText.Format("debug.boss_tools.handle_boss_damaged.2", r.info.damage, r.multiplier) : "";
+            lastDamageText = GameText.Format("debug.boss_tools.handle_boss_damaged.3", kind, r.healthLost, mul, r.info.imbalance);
         }
 
         // 只記增加（衰減每幀都會送，不寫 Console）
@@ -287,7 +287,7 @@ namespace BossFight.DebugTools
         void HandleStunEnded(StunEndReason reason)
         {
             if (!logStagger) return;
-            string why = reason == StunEndReason.Executed ? "處決" : reason == StunEndReason.Timeout ? "時間到" : "被打斷";
+            string why = reason == StunEndReason.Executed ? GameText.Get("debug.boss_tools.handle_stun_ended.0") : reason == StunEndReason.Timeout ? GameText.Get("debug.boss_tools.handle_stun_ended.1") : GameText.Get("debug.boss_tools.handle_stun_ended.2");
             Debug.Log($"[Boss] 頭暈結束（{why}），失衡值歸零");
         }
 
@@ -304,38 +304,38 @@ namespace BossFight.DebugTools
         {
             switch (s)
             {
-                case BossState.Idle: return "待機";
-                case BossState.ChooseMove: return "選招";
-                case BossState.Telegraph: return "預兆";
-                case BossState.Active: return "出招";
-                case BossState.Recovery: return "破綻";
-                case BossState.Stunned: return "頭暈";
-                case BossState.Transition: return "轉階段";
-                case BossState.Defeated: return "倒下";
-                case BossState.Flinched: return "硬直";
+                case BossState.Idle: return GameText.Get("debug.boss_tools.state_name.0");
+                case BossState.ChooseMove: return GameText.Get("debug.boss_tools.state_name.1");
+                case BossState.Telegraph: return GameText.Get("debug.boss_tools.state_name.2");
+                case BossState.Active: return GameText.Get("debug.boss_tools.state_name.3");
+                case BossState.Recovery: return GameText.Get("debug.boss_tools.state_name.4");
+                case BossState.Stunned: return GameText.Get("debug.boss_tools.state_name.5");
+                case BossState.Transition: return GameText.Get("debug.boss_tools.state_name.6");
+                case BossState.Defeated: return GameText.Get("debug.boss_tools.state_name.7");
+                case BossState.Flinched: return GameText.Get("debug.boss_tools.state_name.8");
                 default: return s.ToString();
             }
         }
 
         static string RangeText(BossMoveData d) =>
-            float.IsPositiveInfinity(d.maxDistance) ? $"{d.minDistance:0.#} m 以上" : $"{d.minDistance:0.#}–{d.maxDistance:0.#} m";
+            float.IsPositiveInfinity(d.maxDistance) ? GameText.Format("debug.boss_tools.range_text.0", d.minDistance) : $"{d.minDistance:0.#}–{d.maxDistance:0.#} m";
 
         string StateLine()
         {
-            string s = $"<b>{StateName(boss.State)}</b>　{boss.StateTime:0.0}";
+            string s = GameText.Format("debug.boss_tools.state_line.0", StateName(boss.State), boss.StateTime);
             switch (boss.State)
             {
                 case BossState.Idle:
                     s += $" / {boss.IdleDuration:0.0} s";
                     break;
                 case BossState.Telegraph:
-                    s += $" / {boss.CurrentMove.TelegraphTime:0.0} s　{boss.CurrentMove.DisplayName}";
+                    s += GameText.Format("debug.boss_tools.state_line.1", boss.CurrentMove.TelegraphTime, boss.CurrentMove.DisplayName);
                     break;
                 case BossState.Active:
-                    s += $" s　{boss.CurrentMove.DisplayName}";
+                    s += GameText.Format("debug.boss_tools.state_line.2", boss.CurrentMove.DisplayName);
                     break;
                 case BossState.Recovery:
-                    s += $" / {boss.CurrentMove.RecoveryTime:0.0} s　{boss.CurrentMove.DisplayName}";
+                    s += GameText.Format("debug.boss_tools.state_line.1", boss.CurrentMove.RecoveryTime, boss.CurrentMove.DisplayName);
                     break;
                 case BossState.Stunned:
                 case BossState.Transition:
@@ -345,9 +345,9 @@ namespace BossFight.DebugTools
                 case BossState.ChooseMove:
                     s += " s";
                     if (boss.RepositionGoal != null)
-                        s += $"　走位 → {boss.RepositionGoal.DisplayName}（{RangeText(boss.RepositionGoal.Data)}）{boss.RepositionTime:0.0}/{boss.Phase.repositionTimeout:0.#} 秒";
+                        s += GameText.Format("debug.boss_tools.state_line.3", boss.RepositionGoal.DisplayName, RangeText(boss.RepositionGoal.Data), boss.RepositionTime, boss.Phase.repositionTimeout);
                     else
-                        s += "　沒有能出的招，原地等";
+                        s += GameText.Get("debug.boss_tools.state_line.4");
                     break;
                 default:
                     s += " s";
@@ -358,15 +358,15 @@ namespace BossFight.DebugTools
 
         string StaggerLine()
         {
-            if (stagger == null) return "失衡  —（沒有接 BossStagger）";
-            string s = $"失衡  {stagger.Current:0.0} / {stagger.Max:0}";
+            if (stagger == null) return GameText.Get("debug.boss_tools.stagger_line.0");
+            string s = GameText.Format("debug.boss_tools.stagger_line.1", stagger.Current, stagger.Max);
             if (stagger.IsStunned)
             {
-                s += $"　<color=#ffe14d>頭暈中　受傷 ×{bossHealth.DamageMultiplier:0.##}</color>";
-                s += boss.HoldStun ? "　處決中（等砍到才結束）" : "　可以按 F 處決";
+                s += GameText.Format("debug.boss_tools.stagger_line.2", bossHealth.DamageMultiplier);
+                s += boss.HoldStun ? GameText.Get("debug.boss_tools.stagger_line.3") : GameText.Get("debug.boss_tools.stagger_line.4");
             }
-            else if (stagger.IsDecaying) s += "　衰減中";
-            else if (stagger.Current > 0f) s += $"　{stagger.DecayDelayRemaining:0.0} s 後開始衰減";
+            else if (stagger.IsDecaying) s += GameText.Get("debug.boss_tools.stagger_line.5");
+            else if (stagger.Current > 0f) s += GameText.Format("debug.boss_tools.stagger_line.6", stagger.DecayDelayRemaining);
             return s;
         }
 
@@ -376,20 +376,20 @@ namespace BossFight.DebugTools
             var phase = boss.Phase;
             float distance = boss.DistanceToTarget;
 
-            sb.AppendLine($"<b>{(Target != null ? Target.DebugBossName : boss.name)}</b>　{StateLine()}");
-            sb.AppendLine($"階段  {phase.displayName}（招式池 {phase.movePool}）　間隔 {phase.moveIntervalMin:0.0#}–{phase.moveIntervalMax:0.0#} s　冷卻 ×{phase.cooldownMultiplier:0.##}");
-            string invul = bossHealth.Invulnerable ? "　<color=#7fd4ff>無敵</color>" : "";
+            sb.AppendLine(GameText.Format("debug.boss_tools.build_panel_text.0", (Target != null ? Target.DebugBossName : boss.name), StateLine()));
+            sb.AppendLine(GameText.Format("debug.boss_tools.build_panel_text.1", phase.displayName, phase.movePool, phase.moveIntervalMin, phase.moveIntervalMax, phase.cooldownMultiplier));
+            string invul = bossHealth.Invulnerable ? GameText.Get("debug.boss_tools.build_panel_text.2") : "";
             sb.AppendLine($"HP  {bossHealth.Current:0} / {bossHealth.Max:0}{invul}");
             sb.AppendLine(StaggerLine());
             string extra = Target != null ? Target.DebugPanelLines() : string.Empty;
             if (!string.IsNullOrEmpty(extra)) sb.AppendLine(extra);
-            sb.AppendLine($"上次受傷  {lastDamageText}");
-            sb.AppendLine($"距離  {distance:0.00} m　上一招 {(boss.LastMove != null ? boss.LastMove.DisplayName : "—")}");
+            sb.AppendLine(GameText.Format("debug.boss_tools.build_panel_text.3", lastDamageText));
+            sb.AppendLine(GameText.Format("debug.boss_tools.build_panel_text.4", distance, (boss.LastMove != null ? boss.LastMove.DisplayName : "—")));
 
             var opening = phase.openingSequence;
             if (opening != null && opening.Length > 0)
             {
-                sb.Append("開場序列  ");
+                sb.Append(GameText.Get("debug.boss_tools.build_panel_text.5"));
                 for (int i = 0; i < opening.Length; i++)
                 {
                     if (i > 0) sb.Append(" → ");
@@ -401,11 +401,11 @@ namespace BossFight.DebugTools
                 sb.AppendLine();
             }
 
-            sb.AppendLine($"F3 指定  {(boss.ForcedNextMove != null ? boss.ForcedNextMove.DisplayName : "不指定")}　" +
-                          $"F2 玩家無敵  {(playerHealth != null && playerHealth.ForcedInvulnerable ? "開" : "關")}");
+            sb.AppendLine(GameText.Format("debug.boss_tools.build_panel_text.7", (boss.ForcedNextMove != null ? boss.ForcedNextMove.DisplayName : GameText.Get("debug.boss_tools.build_panel_text.6"))) +
+                          GameText.Format("debug.boss_tools.build_panel_text.8", (playerHealth != null && playerHealth.ForcedInvulnerable ? GameText.Get("debug.boss_tools.toggle_player_invulnerable.0") : GameText.Get("debug.boss_tools.toggle_player_invulnerable.1"))));
 
             bool selector = boss.MoveSelector != null;
-            sb.AppendLine(selector ? "招式（選招交給架式選招，候選與權重見左邊）" : "招式（綠 = 現在會被隨機選到）");
+            sb.AppendLine(selector ? GameText.Get("debug.boss_tools.build_panel_text.9") : GameText.Get("debug.boss_tools.build_panel_text.10"));
             foreach (var move in boss.Moves)
             {
                 var d = move.Data;
@@ -414,16 +414,16 @@ namespace BossFight.DebugTools
                 float cd = boss.CooldownRemaining(move);
                 bool candidate = !selector && inPool && inRange && cd <= 0f && move != boss.LastMove && d.weight > 0f;
                 string color = candidate ? "#7dff7d" : inPool ? "#ffffff" : "#777777";
-                string cdText = cd > 0f ? $"冷卻 {cd:0.0} s" : "冷卻好";
-                string rangeMark = inRange ? "距離內" : "距離外";
-                string last = move == boss.LastMove ? "　上一招" : "";
-                sb.AppendLine($"<color={color}>　{d.displayName}　池 {d.phase}　{RangeText(d)} {rangeMark}　{cdText}　權重 {d.weight:0.#}{last}</color>");
+                string cdText = cd > 0f ? GameText.Format("debug.boss_tools.build_panel_text.11", cd) : GameText.Get("debug.boss_tools.build_panel_text.12");
+                string rangeMark = inRange ? GameText.Get("debug.boss_tools.build_panel_text.13") : GameText.Get("debug.boss_tools.build_panel_text.14");
+                string last = move == boss.LastMove ? GameText.Get("debug.boss_tools.build_panel_text.15") : "";
+                sb.AppendLine(GameText.Format("debug.boss_tools.build_panel_text.16", color, d.displayName, d.phase, RangeText(d), rangeMark, cdText, d.weight, last));
             }
 
-            sb.AppendLine("最近選招");
-            if (history.Count == 0) sb.AppendLine("　—");
-            foreach (var line in history) sb.AppendLine($"　{line}");
-            sb.Append($"上次命中  {lastHitText}");
+            sb.AppendLine(GameText.Get("debug.boss_tools.build_panel_text.17"));
+            if (history.Count == 0) sb.AppendLine(GameText.Get("debug.boss_tools.build_panel_text.18"));
+            foreach (var line in history) sb.AppendLine(GameText.Format("debug.boss_tools.build_panel_text.19", line));
+            sb.Append(GameText.Format("debug.boss_tools.build_panel_text.20", lastHitText));
             return sb.ToString();
         }
 
@@ -445,7 +445,7 @@ namespace BossFight.DebugTools
             if (boss == null || bossHealth == null) return;
             if (!panelVisible)
             {
-                string hint = $"F1 {(Target != null ? Target.DebugNextPhaseHint : "—")}　F2 玩家無敵　F3 指定下一招　F4 Boss 面板　F5 重新挑戰　F6 擊倒 Boss　F7 玩家倒下";
+                string hint = GameText.Format("debug.boss_tools.on_gui.0", (Target != null ? Target.DebugNextPhaseHint : "—"));
                 var size = style.CalcSize(new GUIContent(hint));
                 GUI.Label(new Rect(Screen.width - size.x - 12f, 10f, size.x + 4f, size.y), hint, style);
                 return;

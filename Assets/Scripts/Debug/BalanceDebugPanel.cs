@@ -160,7 +160,7 @@ namespace BossFight.DebugTools
         {
             public int attempt;
             public Difficulty difficulty;
-            public string result = "進行中";
+            public string result = GameText.Get("debug.balance_panel.run_record.0");
             public bool finished;
             public float phase1, transition, phase2, ultimate, berserk;
             // 序章：終極技（萬根齊發）在轉階段之前，活過才算進入轉階段
@@ -177,8 +177,8 @@ namespace BossFight.DebugTools
             public float Total => phase1 + transition + Phase2Total + (ultimateBeforeTransition ? ultimate : 0f);
         }
 
-        static readonly string[] Tabs = { "計時", "Boss", "階段", "招式", "玩家" };
-        static readonly string[] TabsWithTutorial = { "計時", "Boss", "階段", "招式", "玩家", "教學" };
+        static string[] Tabs => new[] { GameText.Get("debug.balance_panel.tabs.0"), "Boss", GameText.Get("debug.balance_panel.tabs.1"), GameText.Get("debug.balance_panel.tabs.2"), GameText.Get("debug.balance_panel.tabs.3") };
+        static string[] TabsWithTutorial => new[] { GameText.Get("debug.balance_panel.tabs.0"), "Boss", GameText.Get("debug.balance_panel.tabs.1"), GameText.Get("debug.balance_panel.tabs.2"), GameText.Get("debug.balance_panel.tabs.3"), GameText.Get("debug.balance_panel.tabs_with_tutorial.0") };
 
         readonly List<Section>[] sections = { null, new List<Section>(), new List<Section>(), new List<Section>(), new List<Section>(), new List<Section>() };
         readonly List<Knob> allKnobs = new List<Knob>();
@@ -254,7 +254,7 @@ namespace BossFight.DebugTools
             }
             BuildKnobs();
             Debug.Log($"[Balance] 已把 {swapped} 個 SO 引用換成執行期複本（{originalOf.Count} 份），F12 調整數值不會改到 .asset；" +
-                      $"目前有 {CountChanged()} 項調整（重試後保留）。");
+                      GameText.Format("debug.balance_panel.awake.0", CountChanged()));
         }
 
         IEnumerable<GameObject> Roots()
@@ -404,49 +404,49 @@ namespace BossFight.DebugTools
         // 狂戰貓的鏡頭重點（T45）：距離 (m)、俯仰（度）、看的點高度 (m) 與淡入淡出（秒）
         void BuildBerserkerCameraKnobs(BerserkerCatCameraData cam)
         {
-            var s = new Section { title = "鏡頭重點（狂戰貓，T45）", foldable = true };
+            var s = new Section { title = GameText.Get("debug.balance_panel.build_berserker_camera_knobs.0"), foldable = true };
             sections[2].Add(s);
-            AddKnob(s, "上斬格擋 拉遠 (m)", cam, nameof(BerserkerCatCameraData.upswingBlockDistance), -5f, 8f, 0.1f);
-            AddKnob(s, "上斬格擋 淡入 (s)", cam, nameof(BerserkerCatCameraData.upswingBlockIn), 0f, 2f, 0.05f);
-            AddKnob(s, "上斬格擋 維持 (s)", cam, nameof(BerserkerCatCameraData.upswingBlockHold), 0f, 3f, 0.05f);
-            AddKnob(s, "上斬格擋 淡出 (s)", cam, nameof(BerserkerCatCameraData.upswingBlockOut), 0f, 2f, 0.05f);
-            AddKnob(s, "擊飛 拉遠 (m)", cam, nameof(BerserkerCatCameraData.launchDistance), -5f, 8f, 0.1f);
-            AddKnob(s, "擊飛 跟著上升的比例", cam, nameof(BerserkerCatCameraData.launchFollowShare), 0f, 1.5f, 0.05f);
-            AddKnob(s, "擊飛 淡入 (s)", cam, nameof(BerserkerCatCameraData.launchIn), 0f, 2f, 0.05f);
-            AddKnob(s, "擊飛 落地後維持 (s)", cam, nameof(BerserkerCatCameraData.launchLandHold), 0f, 2f, 0.05f);
-            AddKnob(s, "擊飛 淡出 (s)", cam, nameof(BerserkerCatCameraData.launchOut), 0f, 2f, 0.05f);
-            AddKnob(s, "跳斬 俯仰（負 = 上仰）", cam, nameof(BerserkerCatCameraData.jumpPitch), -40f, 30f, 1f);
-            AddKnob(s, "跳斬 看的點往上 (m)", cam, nameof(BerserkerCatCameraData.jumpLookHeight), -3f, 8f, 0.1f);
-            AddKnob(s, "跳斬 拉遠 (m)", cam, nameof(BerserkerCatCameraData.jumpDistance), -5f, 8f, 0.1f);
-            AddKnob(s, "跳斬 淡入 (s)", cam, nameof(BerserkerCatCameraData.jumpIn), 0f, 2f, 0.05f);
-            AddKnob(s, "跳斬 淡出 (s)", cam, nameof(BerserkerCatCameraData.jumpOut), 0f, 2f, 0.05f);
-            AddKnob(s, "狂嵐旋斬 拉遠 (m)", cam, nameof(BerserkerCatCameraData.whirlwindDistance), -5f, 10f, 0.1f);
-            AddKnob(s, "狂嵐旋斬 俯仰", cam, nameof(BerserkerCatCameraData.whirlwindPitch), -30f, 40f, 1f);
-            AddKnob(s, "狂嵐旋斬 淡入 (s)", cam, nameof(BerserkerCatCameraData.whirlwindIn), 0f, 2f, 0.05f);
-            AddKnob(s, "狂嵐旋斬 淡出 (s)", cam, nameof(BerserkerCatCameraData.whirlwindOut), 0f, 2f, 0.05f);
-            AddKnob(s, "暈眩 拉近（負）(m)", cam, nameof(BerserkerCatCameraData.stunDistance), -5f, 5f, 0.1f);
-            AddKnob(s, "暈眩 淡入 (s)", cam, nameof(BerserkerCatCameraData.stunIn), 0f, 2f, 0.05f);
-            AddKnob(s, "暈眩 淡出 (s)", cam, nameof(BerserkerCatCameraData.stunOut), 0f, 2f, 0.05f);
-            AddKnob(s, "墜月歸位 拉遠 (m)", cam, nameof(BerserkerCatCameraData.returnDistance), -5f, 15f, 0.1f);
-            AddKnob(s, "墜月歸位 俯仰", cam, nameof(BerserkerCatCameraData.returnPitch), -30f, 50f, 1f);
-            AddKnob(s, "墜月歸位 淡入 (s)", cam, nameof(BerserkerCatCameraData.returnIn), 0f, 2f, 0.05f);
-            AddKnob(s, "墜月歸位 淡出 (s)", cam, nameof(BerserkerCatCameraData.returnOut), 0f, 2f, 0.05f);
-            AddKnob(s, "墜月升月 俯仰（負 = 仰拍）", cam, nameof(BerserkerCatCameraData.moonRisePitch), -60f, 30f, 1f);
-            AddKnob(s, "墜月升月 看的點往上 (m)", cam, nameof(BerserkerCatCameraData.moonRiseLookHeight), -3f, 20f, 0.1f);
-            AddKnob(s, "墜月升月 拉遠 (m)", cam, nameof(BerserkerCatCameraData.moonRiseDistance), -5f, 15f, 0.1f);
-            AddKnob(s, "墜月升月 淡入 (s)", cam, nameof(BerserkerCatCameraData.moonRiseIn), 0f, 3f, 0.05f);
-            AddKnob(s, "墜月升月 淡出 (s)", cam, nameof(BerserkerCatCameraData.moonRiseOut), 0f, 3f, 0.05f);
-            AddKnob(s, "墜月躍起 俯仰（負 = 仰拍）", cam, nameof(BerserkerCatCameraData.leapPitch), -60f, 30f, 1f);
-            AddKnob(s, "墜月躍起 看的點往上 (m)", cam, nameof(BerserkerCatCameraData.leapLookHeight), -3f, 20f, 0.1f);
-            AddKnob(s, "墜月躍起 拉遠 (m)", cam, nameof(BerserkerCatCameraData.leapDistance), -5f, 15f, 0.1f);
-            AddKnob(s, "墜月躍起 淡入 (s)", cam, nameof(BerserkerCatCameraData.leapIn), 0f, 3f, 0.05f);
-            AddKnob(s, "墜月躍起 淡出 (s)", cam, nameof(BerserkerCatCameraData.leapOut), 0f, 3f, 0.05f);
-            AddKnob(s, "墜月全程 拉遠 (m)", cam, nameof(BerserkerCatCameraData.finisherDistance), -5f, 20f, 0.1f);
-            AddKnob(s, "墜月全程 鏡頭升高 (m)", cam, nameof(BerserkerCatCameraData.finisherRise), -2f, 15f, 0.1f);
-            AddKnob(s, "墜月全程 俯仰（負 = 往上看）", cam, nameof(BerserkerCatCameraData.finisherPitch), -60f, 30f, 1f);
-            AddKnob(s, "墜月全程 看的點往上 (m)", cam, nameof(BerserkerCatCameraData.finisherLookHeight), -3f, 20f, 0.1f);
-            AddKnob(s, "墜月全程 淡入 (s)", cam, nameof(BerserkerCatCameraData.finisherIn), 0f, 3f, 0.05f);
-            AddKnob(s, "墜月全程 淡出 (s)", cam, nameof(BerserkerCatCameraData.finisherOut), 0f, 3f, 0.05f);
+            AddKnob(s, GameText.Get("debug.balance_panel.build_berserker_camera_knobs.1"), cam, nameof(BerserkerCatCameraData.upswingBlockDistance), -5f, 8f, 0.1f);
+            AddKnob(s, GameText.Get("debug.balance_panel.build_berserker_camera_knobs.2"), cam, nameof(BerserkerCatCameraData.upswingBlockIn), 0f, 2f, 0.05f);
+            AddKnob(s, GameText.Get("debug.balance_panel.build_berserker_camera_knobs.3"), cam, nameof(BerserkerCatCameraData.upswingBlockHold), 0f, 3f, 0.05f);
+            AddKnob(s, GameText.Get("debug.balance_panel.build_berserker_camera_knobs.4"), cam, nameof(BerserkerCatCameraData.upswingBlockOut), 0f, 2f, 0.05f);
+            AddKnob(s, GameText.Get("debug.balance_panel.build_berserker_camera_knobs.5"), cam, nameof(BerserkerCatCameraData.launchDistance), -5f, 8f, 0.1f);
+            AddKnob(s, GameText.Get("debug.balance_panel.build_berserker_camera_knobs.6"), cam, nameof(BerserkerCatCameraData.launchFollowShare), 0f, 1.5f, 0.05f);
+            AddKnob(s, GameText.Get("debug.balance_panel.build_berserker_camera_knobs.7"), cam, nameof(BerserkerCatCameraData.launchIn), 0f, 2f, 0.05f);
+            AddKnob(s, GameText.Get("debug.balance_panel.build_berserker_camera_knobs.8"), cam, nameof(BerserkerCatCameraData.launchLandHold), 0f, 2f, 0.05f);
+            AddKnob(s, GameText.Get("debug.balance_panel.build_berserker_camera_knobs.9"), cam, nameof(BerserkerCatCameraData.launchOut), 0f, 2f, 0.05f);
+            AddKnob(s, GameText.Get("debug.balance_panel.build_berserker_camera_knobs.10"), cam, nameof(BerserkerCatCameraData.jumpPitch), -40f, 30f, 1f);
+            AddKnob(s, GameText.Get("debug.balance_panel.build_berserker_camera_knobs.11"), cam, nameof(BerserkerCatCameraData.jumpLookHeight), -3f, 8f, 0.1f);
+            AddKnob(s, GameText.Get("debug.balance_panel.build_berserker_camera_knobs.12"), cam, nameof(BerserkerCatCameraData.jumpDistance), -5f, 8f, 0.1f);
+            AddKnob(s, GameText.Get("debug.balance_panel.build_berserker_camera_knobs.13"), cam, nameof(BerserkerCatCameraData.jumpIn), 0f, 2f, 0.05f);
+            AddKnob(s, GameText.Get("debug.balance_panel.build_berserker_camera_knobs.14"), cam, nameof(BerserkerCatCameraData.jumpOut), 0f, 2f, 0.05f);
+            AddKnob(s, GameText.Get("debug.balance_panel.build_berserker_camera_knobs.15"), cam, nameof(BerserkerCatCameraData.whirlwindDistance), -5f, 10f, 0.1f);
+            AddKnob(s, GameText.Get("debug.balance_panel.build_berserker_camera_knobs.16"), cam, nameof(BerserkerCatCameraData.whirlwindPitch), -30f, 40f, 1f);
+            AddKnob(s, GameText.Get("debug.balance_panel.build_berserker_camera_knobs.17"), cam, nameof(BerserkerCatCameraData.whirlwindIn), 0f, 2f, 0.05f);
+            AddKnob(s, GameText.Get("debug.balance_panel.build_berserker_camera_knobs.18"), cam, nameof(BerserkerCatCameraData.whirlwindOut), 0f, 2f, 0.05f);
+            AddKnob(s, GameText.Get("debug.balance_panel.build_berserker_camera_knobs.19"), cam, nameof(BerserkerCatCameraData.stunDistance), -5f, 5f, 0.1f);
+            AddKnob(s, GameText.Get("debug.balance_panel.build_berserker_camera_knobs.20"), cam, nameof(BerserkerCatCameraData.stunIn), 0f, 2f, 0.05f);
+            AddKnob(s, GameText.Get("debug.balance_panel.build_berserker_camera_knobs.21"), cam, nameof(BerserkerCatCameraData.stunOut), 0f, 2f, 0.05f);
+            AddKnob(s, GameText.Get("debug.balance_panel.build_berserker_camera_knobs.22"), cam, nameof(BerserkerCatCameraData.returnDistance), -5f, 15f, 0.1f);
+            AddKnob(s, GameText.Get("debug.balance_panel.build_berserker_camera_knobs.23"), cam, nameof(BerserkerCatCameraData.returnPitch), -30f, 50f, 1f);
+            AddKnob(s, GameText.Get("debug.balance_panel.build_berserker_camera_knobs.24"), cam, nameof(BerserkerCatCameraData.returnIn), 0f, 2f, 0.05f);
+            AddKnob(s, GameText.Get("debug.balance_panel.build_berserker_camera_knobs.25"), cam, nameof(BerserkerCatCameraData.returnOut), 0f, 2f, 0.05f);
+            AddKnob(s, GameText.Get("debug.balance_panel.build_berserker_camera_knobs.26"), cam, nameof(BerserkerCatCameraData.moonRisePitch), -60f, 30f, 1f);
+            AddKnob(s, GameText.Get("debug.balance_panel.build_berserker_camera_knobs.27"), cam, nameof(BerserkerCatCameraData.moonRiseLookHeight), -3f, 20f, 0.1f);
+            AddKnob(s, GameText.Get("debug.balance_panel.build_berserker_camera_knobs.28"), cam, nameof(BerserkerCatCameraData.moonRiseDistance), -5f, 15f, 0.1f);
+            AddKnob(s, GameText.Get("debug.balance_panel.build_berserker_camera_knobs.29"), cam, nameof(BerserkerCatCameraData.moonRiseIn), 0f, 3f, 0.05f);
+            AddKnob(s, GameText.Get("debug.balance_panel.build_berserker_camera_knobs.30"), cam, nameof(BerserkerCatCameraData.moonRiseOut), 0f, 3f, 0.05f);
+            AddKnob(s, GameText.Get("debug.balance_panel.build_berserker_camera_knobs.31"), cam, nameof(BerserkerCatCameraData.leapPitch), -60f, 30f, 1f);
+            AddKnob(s, GameText.Get("debug.balance_panel.build_berserker_camera_knobs.32"), cam, nameof(BerserkerCatCameraData.leapLookHeight), -3f, 20f, 0.1f);
+            AddKnob(s, GameText.Get("debug.balance_panel.build_berserker_camera_knobs.33"), cam, nameof(BerserkerCatCameraData.leapDistance), -5f, 15f, 0.1f);
+            AddKnob(s, GameText.Get("debug.balance_panel.build_berserker_camera_knobs.34"), cam, nameof(BerserkerCatCameraData.leapIn), 0f, 3f, 0.05f);
+            AddKnob(s, GameText.Get("debug.balance_panel.build_berserker_camera_knobs.35"), cam, nameof(BerserkerCatCameraData.leapOut), 0f, 3f, 0.05f);
+            AddKnob(s, GameText.Get("debug.balance_panel.build_berserker_camera_knobs.36"), cam, nameof(BerserkerCatCameraData.finisherDistance), -5f, 20f, 0.1f);
+            AddKnob(s, GameText.Get("debug.balance_panel.build_berserker_camera_knobs.37"), cam, nameof(BerserkerCatCameraData.finisherRise), -2f, 15f, 0.1f);
+            AddKnob(s, GameText.Get("debug.balance_panel.build_berserker_camera_knobs.38"), cam, nameof(BerserkerCatCameraData.finisherPitch), -60f, 30f, 1f);
+            AddKnob(s, GameText.Get("debug.balance_panel.build_berserker_camera_knobs.39"), cam, nameof(BerserkerCatCameraData.finisherLookHeight), -3f, 20f, 0.1f);
+            AddKnob(s, GameText.Get("debug.balance_panel.build_berserker_camera_knobs.40"), cam, nameof(BerserkerCatCameraData.finisherIn), 0f, 3f, 0.05f);
+            AddKnob(s, GameText.Get("debug.balance_panel.build_berserker_camera_knobs.41"), cam, nameof(BerserkerCatCameraData.finisherOut), 0f, 3f, 0.05f);
         }
 
         Knob AddKnob(Section section, string text, ScriptableObject clone, string fieldName, float min, float max, float step)
@@ -472,13 +472,13 @@ namespace BossFight.DebugTools
             {
                 var s = new Section { title = Target != null ? Target.DebugBossName : boss != null ? boss.name : "Boss" };
                 sections[1].Add(s);
-                maxHealthKnob = AddKnob(s, "血量上限", bossStats, nameof(BossStats.maxHealth), 200f, 5000f, 50f);
+                maxHealthKnob = AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.0"), bossStats, nameof(BossStats.maxHealth), 200f, 5000f, 50f);
                 if (maxHealthKnob != null) maxHealthKnob.onChanged = HandleMaxHealthChanged;
-                AddKnob(s, "失衡衰減延遲 (s)", bossStats, nameof(BossStats.imbalanceDecayDelay), 0f, 10f, 0.1f);
-                AddKnob(s, "失衡衰減速度 (/s)", bossStats, nameof(BossStats.imbalanceDecayRate), 0f, 40f, 0.5f);
-                AddKnob(s, "頭暈受傷倍率", bossStats, nameof(BossStats.stunDamageMultiplier), 1f, 3f, 0.05f);
+                AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.1"), bossStats, nameof(BossStats.imbalanceDecayDelay), 0f, 10f, 0.1f);
+                AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.2"), bossStats, nameof(BossStats.imbalanceDecayRate), 0f, 40f, 0.5f);
+                AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.3"), bossStats, nameof(BossStats.stunDamageMultiplier), 1f, 3f, 0.05f);
 
-                var t = new Section { title = "階段門檻（跟著血量上限等比例縮放）" };
+                var t = new Section { title = GameText.Get("debug.balance_panel.build_knobs.4") };
                 sections[1].Add(t);
                 foreach (var phase in bossStats.phases)
                 {
@@ -490,24 +490,24 @@ namespace BossFight.DebugTools
 
                     var p = new Section { title = phase.displayName };
                     sections[2].Add(p);
-                    AddKnob(p, "移動速度 (m/s)", phase, nameof(BossPhaseData.moveSpeed), 0f, 10f, 0.1f);
-                    AddKnob(p, "出招間隔 最短 (s)", phase, nameof(BossPhaseData.moveIntervalMin), 0f, 3f, 0.05f);
-                    AddKnob(p, "出招間隔 最長 (s)", phase, nameof(BossPhaseData.moveIntervalMax), 0f, 3f, 0.05f);
-                    AddKnob(p, "冷卻倍率", phase, nameof(BossPhaseData.cooldownMultiplier), 0.25f, 2f, 0.05f);
-                    AddKnob(p, "失衡上限", phase, nameof(BossPhaseData.imbalanceMax), 25f, 300f, 5f);
-                    AddKnob(p, "頭暈時間 (s)", phase, nameof(BossPhaseData.stunDuration), 0f, 8f, 0.1f);
-                    AddKnob(p, "失衡衰減速度 (/s，0 = 用 Boss 的)", phase, nameof(BossPhaseData.imbalanceDecayRateOverride), 0f, 40f, 0.5f);
-                    AddKnob(p, "走位逾時 (s)", phase, nameof(BossPhaseData.repositionTimeout), 0f, 10f, 0.5f);
+                    AddKnob(p, GameText.Get("debug.balance_panel.build_knobs.5"), phase, nameof(BossPhaseData.moveSpeed), 0f, 10f, 0.1f);
+                    AddKnob(p, GameText.Get("debug.balance_panel.build_knobs.6"), phase, nameof(BossPhaseData.moveIntervalMin), 0f, 3f, 0.05f);
+                    AddKnob(p, GameText.Get("debug.balance_panel.build_knobs.7"), phase, nameof(BossPhaseData.moveIntervalMax), 0f, 3f, 0.05f);
+                    AddKnob(p, GameText.Get("debug.balance_panel.build_knobs.8"), phase, nameof(BossPhaseData.cooldownMultiplier), 0.25f, 2f, 0.05f);
+                    AddKnob(p, GameText.Get("debug.balance_panel.build_knobs.9"), phase, nameof(BossPhaseData.imbalanceMax), 25f, 300f, 5f);
+                    AddKnob(p, GameText.Get("debug.balance_panel.build_knobs.10"), phase, nameof(BossPhaseData.stunDuration), 0f, 8f, 0.1f);
+                    AddKnob(p, GameText.Get("debug.balance_panel.build_knobs.11"), phase, nameof(BossPhaseData.imbalanceDecayRateOverride), 0f, 40f, 0.5f);
+                    AddKnob(p, GameText.Get("debug.balance_panel.build_knobs.12"), phase, nameof(BossPhaseData.repositionTimeout), 0f, 10f, 0.5f);
                     if (FindClone<BerserkerCatStanceData>() != null)
                     {
                         // T43：狂戰貓的階段倍率（只有狂戰貓讀）
-                        AddKnob(p, "轉階段清空失衡（0／1）", phase, nameof(BossPhaseData.resetImbalanceOnTransition), 0f, 1f, 1f);
-                        AddKnob(p, "前搖倍率", phase, nameof(BossPhaseData.windupScale), 0.1f, 2f, 0.05f);
-                        AddKnob(p, "前搖下限 (s)", phase, nameof(BossPhaseData.windupFloor), 0f, 1f, 0.01f);
-                        AddKnob(p, "架式維持倍率", phase, nameof(BossPhaseData.holdScale), 0.1f, 2f, 0.05f);
-                        AddKnob(p, "後搖倍率", phase, nameof(BossPhaseData.recoveryScale), 0.1f, 2f, 0.05f);
-                        AddKnob(p, "後搖下限 (s)", phase, nameof(BossPhaseData.recoveryFloor), 0f, 2f, 0.05f);
-                        AddKnob(p, "收刀／拔刀權重倍率（右後、落地）", phase, nameof(BossPhaseData.holdWeightScale), 0f, 2f, 0.05f);
+                        AddKnob(p, GameText.Get("debug.balance_panel.build_knobs.13"), phase, nameof(BossPhaseData.resetImbalanceOnTransition), 0f, 1f, 1f);
+                        AddKnob(p, GameText.Get("debug.balance_panel.build_knobs.14"), phase, nameof(BossPhaseData.windupScale), 0.1f, 2f, 0.05f);
+                        AddKnob(p, GameText.Get("debug.balance_panel.build_knobs.15"), phase, nameof(BossPhaseData.windupFloor), 0f, 1f, 0.01f);
+                        AddKnob(p, GameText.Get("debug.balance_panel.build_knobs.16"), phase, nameof(BossPhaseData.holdScale), 0.1f, 2f, 0.05f);
+                        AddKnob(p, GameText.Get("debug.balance_panel.build_knobs.17"), phase, nameof(BossPhaseData.recoveryScale), 0.1f, 2f, 0.05f);
+                        AddKnob(p, GameText.Get("debug.balance_panel.build_knobs.18"), phase, nameof(BossPhaseData.recoveryFloor), 0f, 2f, 0.05f);
+                        AddKnob(p, GameText.Get("debug.balance_panel.build_knobs.19"), phase, nameof(BossPhaseData.holdWeightScale), 0f, 2f, 0.05f);
                     }
                 }
             }
@@ -515,55 +515,55 @@ namespace BossFight.DebugTools
             var stances = FindClone<BerserkerCatStanceData>();
             if (stances != null)
             {
-                var c = new Section { title = "架式（狂戰貓）" };
+                var c = new Section { title = GameText.Get("debug.balance_panel.build_knobs.20") };
                 sections[1].Add(c);
-                AddKnob(c, "左上 維持上限 (s)", stances, nameof(BerserkerCatStanceData.holdLeftShoulder), 0f, 5f, 0.05f);
-                AddKnob(c, "右後 維持上限 (s)", stances, nameof(BerserkerCatStanceData.holdRightBack), 0f, 5f, 0.05f);
-                AddKnob(c, "上 維持上限 (s)", stances, nameof(BerserkerCatStanceData.holdOverhead), 0f, 5f, 0.05f);
-                AddKnob(c, "丟出 維持上限 (s)", stances, nameof(BerserkerCatStanceData.holdThrown), 0f, 5f, 0.05f);
-                AddKnob(c, "落地 維持上限 (s)", stances, nameof(BerserkerCatStanceData.holdLanded), 0f, 5f, 0.05f);
-                AddKnob(c, "收刀 (s)", stances, nameof(BerserkerCatStanceData.sheathTime), 0f, 3f, 0.05f);
-                AddKnob(c, "拔刀 (s)", stances, nameof(BerserkerCatStanceData.pullOutTime), 0f, 3f, 0.05f);
-                AddKnob(c, "連段上限 第一階段", stances, nameof(BerserkerCatStanceData.comboLimitPhase1), 1f, 10f, 1f);
-                AddKnob(c, "連段上限 第二階段", stances, nameof(BerserkerCatStanceData.comboLimitPhase2), 1f, 12f, 1f);
-                AddKnob(c, "同招最多連續", stances, nameof(BerserkerCatStanceData.sameMoveMaxRepeat), 1f, 5f, 1f);
-                AddKnob(c, "收刀權重 每多一招 +", stances, nameof(BerserkerCatStanceData.holdBonusPerMove), 0f, 50f, 1f);
-                AddKnob(c, "近距離上限 (m)", stances, nameof(BerserkerCatStanceData.nearDistance), 0f, 5f, 0.05f);
-                AddKnob(c, "中距離上限 (m)", stances, nameof(BerserkerCatStanceData.midDistance), 0f, 12f, 0.1f);
-                AddKnob(c, "取刀分界 (m)", stances, nameof(BerserkerCatStanceData.retrieveDistance), 0f, 10f, 0.1f);
-                AddKnob(c, "踱步速度 (m/s)", stances, nameof(BerserkerCatStanceData.paceSpeed), 0f, 6f, 0.1f);
-                AddKnob(c, "逼近速度 (m/s)", stances, nameof(BerserkerCatStanceData.approachSpeed), 0f, 10f, 0.1f);
-                AddKnob(c, "四足衝刺速度 (m/s)", stances, nameof(BerserkerCatStanceData.dashSpeed), 0f, 15f, 0.1f);
-                AddKnob(c, "墊步：貼近距離 (m)", stances, nameof(BerserkerCatStanceData.sidestepGap), 0f, 3f, 0.05f);
-                AddKnob(c, "墊步距離 (m)", stances, nameof(BerserkerCatStanceData.sidestepDistance), 0f, 4f, 0.05f);
-                AddKnob(c, "墊步時間 (s)", stances, nameof(BerserkerCatStanceData.sidestepTime), 0.05f, 1f, 0.01f);
-                AddKnob(c, "墊步前站著（喘息比例）", stances, nameof(BerserkerCatStanceData.sidestepStandRatio), 0f, 1f, 0.05f);
-                AddKnob(c, "往後墊機率", stances, nameof(BerserkerCatStanceData.backstepChance), 0f, 1f, 0.05f);
-                AddKnob(c, "往後墊距離 (m)", stances, nameof(BerserkerCatStanceData.backstepDistance), 0f, 6f, 0.05f);
-                AddKnob(c, "往後墊時間 (s)", stances, nameof(BerserkerCatStanceData.backstepTime), 0.05f, 1f, 0.01f);
-                AddKnob(c, "命中擊飛後理毛機率", stances, nameof(BerserkerCatStanceData.tauntChance), 0f, 1f, 0.05f);
-                AddKnob(c, "理毛嘲諷 (s)", stances, nameof(BerserkerCatStanceData.tauntTime), 0f, 5f, 0.1f);
-                AddKnob(c, "補血時斜砍 +", stances, nameof(BerserkerCatStanceData.healPunishBonus), 0f, 100f, 1f);
+                AddKnob(c, GameText.Get("debug.balance_panel.build_knobs.21"), stances, nameof(BerserkerCatStanceData.holdLeftShoulder), 0f, 5f, 0.05f);
+                AddKnob(c, GameText.Get("debug.balance_panel.build_knobs.22"), stances, nameof(BerserkerCatStanceData.holdRightBack), 0f, 5f, 0.05f);
+                AddKnob(c, GameText.Get("debug.balance_panel.build_knobs.23"), stances, nameof(BerserkerCatStanceData.holdOverhead), 0f, 5f, 0.05f);
+                AddKnob(c, GameText.Get("debug.balance_panel.build_knobs.24"), stances, nameof(BerserkerCatStanceData.holdThrown), 0f, 5f, 0.05f);
+                AddKnob(c, GameText.Get("debug.balance_panel.build_knobs.25"), stances, nameof(BerserkerCatStanceData.holdLanded), 0f, 5f, 0.05f);
+                AddKnob(c, GameText.Get("debug.balance_panel.build_knobs.26"), stances, nameof(BerserkerCatStanceData.sheathTime), 0f, 3f, 0.05f);
+                AddKnob(c, GameText.Get("debug.balance_panel.build_knobs.27"), stances, nameof(BerserkerCatStanceData.pullOutTime), 0f, 3f, 0.05f);
+                AddKnob(c, GameText.Get("debug.balance_panel.build_knobs.28"), stances, nameof(BerserkerCatStanceData.comboLimitPhase1), 1f, 10f, 1f);
+                AddKnob(c, GameText.Get("debug.balance_panel.build_knobs.29"), stances, nameof(BerserkerCatStanceData.comboLimitPhase2), 1f, 12f, 1f);
+                AddKnob(c, GameText.Get("debug.balance_panel.build_knobs.30"), stances, nameof(BerserkerCatStanceData.sameMoveMaxRepeat), 1f, 5f, 1f);
+                AddKnob(c, GameText.Get("debug.balance_panel.build_knobs.31"), stances, nameof(BerserkerCatStanceData.holdBonusPerMove), 0f, 50f, 1f);
+                AddKnob(c, GameText.Get("debug.balance_panel.build_knobs.32"), stances, nameof(BerserkerCatStanceData.nearDistance), 0f, 5f, 0.05f);
+                AddKnob(c, GameText.Get("debug.balance_panel.build_knobs.33"), stances, nameof(BerserkerCatStanceData.midDistance), 0f, 12f, 0.1f);
+                AddKnob(c, GameText.Get("debug.balance_panel.build_knobs.34"), stances, nameof(BerserkerCatStanceData.retrieveDistance), 0f, 10f, 0.1f);
+                AddKnob(c, GameText.Get("debug.balance_panel.build_knobs.35"), stances, nameof(BerserkerCatStanceData.paceSpeed), 0f, 6f, 0.1f);
+                AddKnob(c, GameText.Get("debug.balance_panel.build_knobs.36"), stances, nameof(BerserkerCatStanceData.approachSpeed), 0f, 10f, 0.1f);
+                AddKnob(c, GameText.Get("debug.balance_panel.build_knobs.37"), stances, nameof(BerserkerCatStanceData.dashSpeed), 0f, 15f, 0.1f);
+                AddKnob(c, GameText.Get("debug.balance_panel.build_knobs.38"), stances, nameof(BerserkerCatStanceData.sidestepGap), 0f, 3f, 0.05f);
+                AddKnob(c, GameText.Get("debug.balance_panel.build_knobs.39"), stances, nameof(BerserkerCatStanceData.sidestepDistance), 0f, 4f, 0.05f);
+                AddKnob(c, GameText.Get("debug.balance_panel.build_knobs.40"), stances, nameof(BerserkerCatStanceData.sidestepTime), 0.05f, 1f, 0.01f);
+                AddKnob(c, GameText.Get("debug.balance_panel.build_knobs.41"), stances, nameof(BerserkerCatStanceData.sidestepStandRatio), 0f, 1f, 0.05f);
+                AddKnob(c, GameText.Get("debug.balance_panel.build_knobs.42"), stances, nameof(BerserkerCatStanceData.backstepChance), 0f, 1f, 0.05f);
+                AddKnob(c, GameText.Get("debug.balance_panel.build_knobs.43"), stances, nameof(BerserkerCatStanceData.backstepDistance), 0f, 6f, 0.05f);
+                AddKnob(c, GameText.Get("debug.balance_panel.build_knobs.44"), stances, nameof(BerserkerCatStanceData.backstepTime), 0.05f, 1f, 0.01f);
+                AddKnob(c, GameText.Get("debug.balance_panel.build_knobs.45"), stances, nameof(BerserkerCatStanceData.tauntChance), 0f, 1f, 0.05f);
+                AddKnob(c, GameText.Get("debug.balance_panel.build_knobs.46"), stances, nameof(BerserkerCatStanceData.tauntTime), 0f, 5f, 0.1f);
+                AddKnob(c, GameText.Get("debug.balance_panel.build_knobs.47"), stances, nameof(BerserkerCatStanceData.healPunishBonus), 0f, 100f, 1f);
                 var catData = FindClone<BerserkerCatData>();
                 if (catData != null)
                 {
-                    AddKnob(c, "基準傷害（斜砍 1.0 倍）", catData, nameof(BerserkerCatData.baseDamage), 0f, 60f, 0.5f);
-                    AddKnob(c, "預兆倍率（墜月流程不套）", catData, nameof(BerserkerCatData.telegraphScale), 0.5f, 2f, 0.05f);
-                    var im = new Section { title = "失衡規則（狂戰貓，T42）" };
+                    AddKnob(c, GameText.Get("debug.balance_panel.build_knobs.48"), catData, nameof(BerserkerCatData.baseDamage), 0f, 60f, 0.5f);
+                    AddKnob(c, GameText.Get("debug.balance_panel.build_knobs.49"), catData, nameof(BerserkerCatData.telegraphScale), 0.5f, 2f, 0.05f);
+                    var im = new Section { title = GameText.Get("debug.balance_panel.build_knobs.50") };
                     sections[1].Add(im);
-                    AddKnob(im, "懲罰窗口 輕攻擊 +", catData, nameof(BerserkerCatData.punishLightImbalance), 0f, 50f, 0.5f);
-                    AddKnob(im, "懲罰窗口 重擊 +", catData, nameof(BerserkerCatData.punishHeavyImbalance), 0f, 80f, 0.5f);
-                    AddKnob(im, "格擋倍率（× 被格擋失衡值）", catData, nameof(BerserkerCatData.blockImbalanceMultiplier), 0f, 2f, 0.05f);
-                    AddKnob(im, "盾反倍率（× 被格擋失衡值）", catData, nameof(BerserkerCatData.parryImbalanceMultiplier), 0f, 4f, 0.05f);
-                    AddKnob(im, "刀不在手上倍率", catData, nameof(BerserkerCatData.unarmedImbalanceMultiplier), 0f, 3f, 0.05f);
-                    var tr = new Section { title = "轉階段（狂戰貓，T43）" };
+                    AddKnob(im, GameText.Get("debug.balance_panel.build_knobs.51"), catData, nameof(BerserkerCatData.punishLightImbalance), 0f, 50f, 0.5f);
+                    AddKnob(im, GameText.Get("debug.balance_panel.build_knobs.52"), catData, nameof(BerserkerCatData.punishHeavyImbalance), 0f, 80f, 0.5f);
+                    AddKnob(im, GameText.Get("debug.balance_panel.build_knobs.53"), catData, nameof(BerserkerCatData.blockImbalanceMultiplier), 0f, 2f, 0.05f);
+                    AddKnob(im, GameText.Get("debug.balance_panel.build_knobs.54"), catData, nameof(BerserkerCatData.parryImbalanceMultiplier), 0f, 4f, 0.05f);
+                    AddKnob(im, GameText.Get("debug.balance_panel.build_knobs.55"), catData, nameof(BerserkerCatData.unarmedImbalanceMultiplier), 0f, 3f, 0.05f);
+                    var tr = new Section { title = GameText.Get("debug.balance_panel.build_knobs.56") };
                     sections[2].Add(tr);
-                    AddKnob(tr, "咆哮推開半徑 (m)", catData, nameof(BerserkerCatData.transitionPushRadius), 0f, 8f, 0.1f);
-                    AddKnob(tr, "推開判定 (s)", catData, nameof(BerserkerCatData.transitionPushTime), 0.01f, 1f, 0.01f);
-                    AddKnob(tr, "推開反應（3 大）", catData, nameof(BerserkerCatData.transitionPushReaction), 0f, 6f, 1f);
-                    var au = new Section { title = "音效（狂戰貓，T45）" };
+                    AddKnob(tr, GameText.Get("debug.balance_panel.build_knobs.57"), catData, nameof(BerserkerCatData.transitionPushRadius), 0f, 8f, 0.1f);
+                    AddKnob(tr, GameText.Get("debug.balance_panel.build_knobs.58"), catData, nameof(BerserkerCatData.transitionPushTime), 0.01f, 1f, 0.01f);
+                    AddKnob(tr, GameText.Get("debug.balance_panel.build_knobs.59"), catData, nameof(BerserkerCatData.transitionPushReaction), 0f, 6f, 1f);
+                    var au = new Section { title = GameText.Get("debug.balance_panel.build_knobs.60") };
                     sections[2].Add(au);
-                    AddKnob(au, "低沉呼嚕間隔 (s)", catData, nameof(BerserkerCatData.purrInterval), 0.1f, 10f, 0.1f);
+                    AddKnob(au, GameText.Get("debug.balance_panel.build_knobs.61"), catData, nameof(BerserkerCatData.purrInterval), 0.1f, 10f, 0.1f);
                 }
                 var cam = FindClone<BerserkerCatCameraData>();
                 if (cam != null) BuildBerserkerCameraKnobs(cam);
@@ -578,20 +578,20 @@ namespace BossFight.DebugTools
                     var m = new Section { title = $"[{d.phase}] {d.displayName}", foldable = true };
                     sections[3].Add(m);
                     if (d is BerserkerCatMoveData cat) AddBerserkerCatMoveKnobs(m, cat);
-                    else AddKnob(m, d is TornadoData ? "每跳傷害" : "傷害", d, nameof(BossMoveData.damage), 0f, 100f, 1f);
+                    else AddKnob(m, d is TornadoData ? GameText.Get("debug.balance_panel.build_knobs.62") : GameText.Get("debug.balance_panel.build_knobs.63"), d, nameof(BossMoveData.damage), 0f, 100f, 1f);
                     if (d is PawSwipeData paw)
                     {
                         if (paw.enhancedFinisher)
-                            AddKnob(m, "最後一下傷害", d, nameof(PawSwipeData.finisherDamage), 0f, 100f, 1f);
-                        AddKnob(m, "每下踏步 (m)", d, nameof(PawSwipeData.lungeDistance), 0f, 3f, 0.05f);
-                        AddKnob(m, "踏步時間 (s)", d, nameof(PawSwipeData.lungeDuration), 0.01f, 0.5f, 0.01f);
+                            AddKnob(m, GameText.Get("debug.balance_panel.build_knobs.64"), d, nameof(PawSwipeData.finisherDamage), 0f, 100f, 1f);
+                        AddKnob(m, GameText.Get("debug.balance_panel.build_knobs.65"), d, nameof(PawSwipeData.lungeDistance), 0f, 3f, 0.05f);
+                        AddKnob(m, GameText.Get("debug.balance_panel.build_knobs.66"), d, nameof(PawSwipeData.lungeDuration), 0.01f, 0.5f, 0.01f);
                         if (paw.enhancedFinisher)
-                            AddKnob(m, "最後一下踏步 (m)", d, nameof(PawSwipeData.finisherLungeDistance), 0f, 3f, 0.05f);
+                            AddKnob(m, GameText.Get("debug.balance_panel.build_knobs.67"), d, nameof(PawSwipeData.finisherLungeDistance), 0f, 3f, 0.05f);
                     }
-                    AddKnob(m, "冷卻 (s)", d, nameof(BossMoveData.cooldown), 0f, 30f, 0.5f);
-                    AddKnob(m, "預兆 (s)", d, nameof(BossMoveData.telegraphTime), 0f, 3f, 0.05f);
-                    AddKnob(m, d is ThunderCircleData ? "破綻（含施法）(s)" : "破綻 (s)", d, nameof(BossMoveData.recoveryTime), 0f, 6f, 0.1f);
-                    AddKnob(m, "權重", d, nameof(BossMoveData.weight), 0f, 5f, 0.1f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.build_knobs.68"), d, nameof(BossMoveData.cooldown), 0f, 30f, 0.5f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.build_knobs.69"), d, nameof(BossMoveData.telegraphTime), 0f, 3f, 0.05f);
+                    AddKnob(m, d is ThunderCircleData ? GameText.Get("debug.balance_panel.build_knobs.70") : GameText.Get("debug.balance_panel.build_knobs.71"), d, nameof(BossMoveData.recoveryTime), 0f, 6f, 0.1f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.build_knobs.72"), d, nameof(BossMoveData.weight), 0f, 5f, 0.1f);
                     if (d is GuardianMoveData g) AddGuardianMoveKnobs(m, g);
                 }
             }
@@ -602,46 +602,46 @@ namespace BossFight.DebugTools
             if (playerStats != null)
             {
                 var character = spawner != null ? spawner.CurrentCharacter : null;
-                var s = new Section { title = character != null && !string.IsNullOrEmpty(character.displayName) ? character.displayName : "玩家" };
+                var s = new Section { title = character != null && !string.IsNullOrEmpty(character.displayName) ? character.displayName : GameText.Get("debug.balance_panel.tabs.3") };
                 sections[4].Add(s);
                 int first = s.knobs.Count;
-                AddKnob(s, "血量上限", playerStats, nameof(PlayerStats.maxHealth), 50f, 300f, 5f);
-                AddKnob(s, "跑速 (m/s)", playerStats, nameof(PlayerStats.moveSpeed), 1f, 12f, 0.1f);
-                AddKnob(s, "耐力上限", playerStats, nameof(PlayerStats.maxStamina), 50f, 200f, 5f);
-                AddKnob(s, "耐力回復 (/s)", playerStats, nameof(PlayerStats.staminaRegen), 0f, 100f, 1f);
-                AddKnob(s, "舉盾加速回復 (/s)", playerStats, nameof(PlayerStats.staminaRegenBlocking), 0f, 100f, 1f);
-                AddKnob(s, "舉盾加速延遲 (s)", playerStats, nameof(PlayerStats.blockRegenDelay), 0f, 3f, 0.1f);
-                AddKnob(s, "翻滾耗耐力", playerStats, nameof(PlayerStats.rollStaminaCost), 0f, 60f, 1f);
-                AddKnob(s, "重擊耗耐力", playerStats, nameof(PlayerStats.heavyStaminaCost), 0f, 60f, 1f);
-                AddKnob(s, "盾反失衡值", playerStats, nameof(PlayerStats.parryImbalance), 0f, 60f, 1f);
-                AddKnob(s, "命中累積骨頭（根）", playerStats, nameof(PlayerStats.boneGainPerHit), 0f, 0.5f, 0.01f);
-                AddKnob(s, "處決累積骨頭（根）", playerStats, nameof(PlayerStats.boneGainPerExecution), 0f, 1f, 0.05f);
-                AddKnob(s, "受擊累積骨頭（根）", playerStats, nameof(PlayerStats.boneGainWhenHurt), 0f, 0.2f, 0.01f);
-                AddKnob(s, "空中受擊擊飛 (m)", playerStats, nameof(PlayerStats.airHitKnockback), 0f, 8f, 0.1f);
-                AddKnob(s, "擊飛上彈 (m)", playerStats, nameof(PlayerStats.airHitKnockbackLift), 0f, 3f, 0.05f);
-                AddKnob(s, "擊飛時間 (s)", playerStats, nameof(PlayerStats.airHitKnockbackTime), 0.05f, 1.5f, 0.05f);
-                AddKnob(s, "受擊擊退 (m)", playerStats, nameof(PlayerStats.hitKnockback), 0f, 5f, 0.05f);
-                AddKnob(s, "受擊擊退時間 (s)", playerStats, nameof(PlayerStats.hitKnockbackTime), 0.01f, 1f, 0.01f);
-                AddKnob(s, "格擋擊退 (m)", playerStats, nameof(PlayerStats.blockKnockback), 0f, 3f, 0.05f);
-                AddKnob(s, "格擋擊退時間 (s)", playerStats, nameof(PlayerStats.blockKnockbackTime), 0.01f, 1f, 0.01f);
-                AddKnob(s, "盾反擊退 (m)", playerStats, nameof(PlayerStats.parryKnockback), 0f, 2f, 0.05f);
-                AddKnob(s, "盾反擊退時間 (s)", playerStats, nameof(PlayerStats.parryKnockbackTime), 0.01f, 1f, 0.01f);
-                AddKnob(s, "反應小：擊退 (m)", playerStats, nameof(PlayerStats.lightReactionDistance), 0f, 3f, 0.05f);
-                AddKnob(s, "反應小：時間 (s)", playerStats, nameof(PlayerStats.lightReactionTime), 0.01f, 1f, 0.01f);
-                AddKnob(s, "反應中：擊退 (m)", playerStats, nameof(PlayerStats.mediumReactionDistance), 0f, 5f, 0.05f);
-                AddKnob(s, "反應中：推開時間 (s)", playerStats, nameof(PlayerStats.mediumReactionTime), 0.01f, 1f, 0.01f);
-                AddKnob(s, "反應中：硬直 (s)", playerStats, nameof(PlayerStats.mediumStaggerTime), 0f, 2f, 0.05f);
-                AddKnob(s, "反應大：擊退 (m)", playerStats, nameof(PlayerStats.heavyReactionDistance), 0f, 8f, 0.1f);
-                AddKnob(s, "反應大：推開時間 (s)", playerStats, nameof(PlayerStats.heavyReactionTime), 0.01f, 1.5f, 0.05f);
-                AddKnob(s, "倒地躺著 (s)", playerStats, nameof(PlayerStats.knockdownLieTime), 0f, 2f, 0.05f);
-                AddKnob(s, "倒地起身 (s)", playerStats, nameof(PlayerStats.knockdownGetUpTime), 0.05f, 3f, 0.05f);
-                AddKnob(s, "極大：格擋後滑 (m)", playerStats, nameof(PlayerStats.extremeBlockSlide), 0f, 8f, 0.1f);
-                AddKnob(s, "極大：後滑時間 (s)", playerStats, nameof(PlayerStats.extremeBlockSlideTime), 0.01f, 1.5f, 0.05f);
-                AddKnob(s, "極大：擊飛高度 (m)", playerStats, nameof(PlayerStats.extremeLaunchHeight), 0f, 6f, 0.1f);
-                AddKnob(s, "極大：擊飛距離 (m)", playerStats, nameof(PlayerStats.extremeLaunchDistance), 0f, 8f, 0.1f);
-                AddKnob(s, "地面擊飛：高度 (m)", playerStats, nameof(PlayerStats.groundLaunchHeight), 0f, 4f, 0.1f);
-                AddKnob(s, "地面擊飛：距離 (m)", playerStats, nameof(PlayerStats.groundLaunchDistance), 0f, 8f, 0.1f);
-                AddKnob(s, "壓制保險時間 (s)", playerStats, nameof(PlayerStats.pinMaxTime), 0.1f, 10f, 0.1f);
+                AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.0"), playerStats, nameof(PlayerStats.maxHealth), 50f, 300f, 5f);
+                AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.73"), playerStats, nameof(PlayerStats.moveSpeed), 1f, 12f, 0.1f);
+                AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.74"), playerStats, nameof(PlayerStats.maxStamina), 50f, 200f, 5f);
+                AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.75"), playerStats, nameof(PlayerStats.staminaRegen), 0f, 100f, 1f);
+                AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.76"), playerStats, nameof(PlayerStats.staminaRegenBlocking), 0f, 100f, 1f);
+                AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.77"), playerStats, nameof(PlayerStats.blockRegenDelay), 0f, 3f, 0.1f);
+                AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.78"), playerStats, nameof(PlayerStats.rollStaminaCost), 0f, 60f, 1f);
+                AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.79"), playerStats, nameof(PlayerStats.heavyStaminaCost), 0f, 60f, 1f);
+                AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.80"), playerStats, nameof(PlayerStats.parryImbalance), 0f, 60f, 1f);
+                AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.81"), playerStats, nameof(PlayerStats.boneGainPerHit), 0f, 0.5f, 0.01f);
+                AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.82"), playerStats, nameof(PlayerStats.boneGainPerExecution), 0f, 1f, 0.05f);
+                AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.83"), playerStats, nameof(PlayerStats.boneGainWhenHurt), 0f, 0.2f, 0.01f);
+                AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.84"), playerStats, nameof(PlayerStats.airHitKnockback), 0f, 8f, 0.1f);
+                AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.85"), playerStats, nameof(PlayerStats.airHitKnockbackLift), 0f, 3f, 0.05f);
+                AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.86"), playerStats, nameof(PlayerStats.airHitKnockbackTime), 0.05f, 1.5f, 0.05f);
+                AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.87"), playerStats, nameof(PlayerStats.hitKnockback), 0f, 5f, 0.05f);
+                AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.88"), playerStats, nameof(PlayerStats.hitKnockbackTime), 0.01f, 1f, 0.01f);
+                AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.89"), playerStats, nameof(PlayerStats.blockKnockback), 0f, 3f, 0.05f);
+                AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.90"), playerStats, nameof(PlayerStats.blockKnockbackTime), 0.01f, 1f, 0.01f);
+                AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.91"), playerStats, nameof(PlayerStats.parryKnockback), 0f, 2f, 0.05f);
+                AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.92"), playerStats, nameof(PlayerStats.parryKnockbackTime), 0.01f, 1f, 0.01f);
+                AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.93"), playerStats, nameof(PlayerStats.lightReactionDistance), 0f, 3f, 0.05f);
+                AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.94"), playerStats, nameof(PlayerStats.lightReactionTime), 0.01f, 1f, 0.01f);
+                AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.95"), playerStats, nameof(PlayerStats.mediumReactionDistance), 0f, 5f, 0.05f);
+                AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.96"), playerStats, nameof(PlayerStats.mediumReactionTime), 0.01f, 1f, 0.01f);
+                AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.97"), playerStats, nameof(PlayerStats.mediumStaggerTime), 0f, 2f, 0.05f);
+                AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.98"), playerStats, nameof(PlayerStats.heavyReactionDistance), 0f, 8f, 0.1f);
+                AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.99"), playerStats, nameof(PlayerStats.heavyReactionTime), 0.01f, 1.5f, 0.05f);
+                AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.100"), playerStats, nameof(PlayerStats.knockdownLieTime), 0f, 2f, 0.05f);
+                AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.101"), playerStats, nameof(PlayerStats.knockdownGetUpTime), 0.05f, 3f, 0.05f);
+                AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.102"), playerStats, nameof(PlayerStats.extremeBlockSlide), 0f, 8f, 0.1f);
+                AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.103"), playerStats, nameof(PlayerStats.extremeBlockSlideTime), 0.01f, 1.5f, 0.05f);
+                AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.104"), playerStats, nameof(PlayerStats.extremeLaunchHeight), 0f, 6f, 0.1f);
+                AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.105"), playerStats, nameof(PlayerStats.extremeLaunchDistance), 0f, 8f, 0.1f);
+                AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.106"), playerStats, nameof(PlayerStats.groundLaunchHeight), 0f, 4f, 0.1f);
+                AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.107"), playerStats, nameof(PlayerStats.groundLaunchDistance), 0f, 8f, 0.1f);
+                AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.108"), playerStats, nameof(PlayerStats.pinMaxTime), 0.1f, 10f, 0.1f);
                 for (int i = first; i < s.knobs.Count; i++)
                 {
                     var field = s.knobs[i].field;
@@ -655,146 +655,146 @@ namespace BossFight.DebugTools
         // 狂戰貓的招式（T39）：傷害倍率、失衡值、各段時間、範圍、踏步、受擊反應等級、上斬的停頓；冷卻、預兆、破綻在後面共通的欄位
         void AddBerserkerCatMoveKnobs(Section m, BerserkerCatMoveData d)
         {
-            AddKnob(m, "傷害倍率（× 基準傷害）", d, nameof(BerserkerCatMoveData.damageMultiplier), 0f, 5f, 0.05f);
-            AddKnob(m, "被格擋失衡值", d, nameof(BerserkerCatMoveData.blockImbalance), 0f, 60f, 1f);
-            AddKnob(m, "後搖是懲罰窗口（0／1）", d, nameof(BerserkerCatMoveData.recoveryIsPunishWindow), 0f, 1f, 1f);
-            AddKnob(m, "套用階段倍率（0／1）", d, nameof(BerserkerCatMoveData.phaseScaling), 0f, 1f, 1f);
+            AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.0"), d, nameof(BerserkerCatMoveData.damageMultiplier), 0f, 5f, 0.05f);
+            AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.1"), d, nameof(BerserkerCatMoveData.blockImbalance), 0f, 60f, 1f);
+            AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.2"), d, nameof(BerserkerCatMoveData.recoveryIsPunishWindow), 0f, 1f, 1f);
+            AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.3"), d, nameof(BerserkerCatMoveData.phaseScaling), 0f, 1f, 1f);
             if (d.dizzyIfNoFollowUp > 0f)
-                AddKnob(m, "沒派生時頭暈搖晃 (s)", d, nameof(BerserkerCatMoveData.dizzyIfNoFollowUp), 0f, 3f, 0.05f);
+                AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.4"), d, nameof(BerserkerCatMoveData.dizzyIfNoFollowUp), 0f, 3f, 0.05f);
             if (d.bonusMoveIfBlocked != null)
-                AddKnob(m, $"被格擋後{d.bonusMoveIfBlocked.displayName} +", d, nameof(BerserkerCatMoveData.bonusWeightIfBlocked), 0f, 100f, 1f);
+                AddKnob(m, GameText.Format("debug.balance_panel.add_berserker_cat_move_knobs.5", d.bonusMoveIfBlocked.displayName), d, nameof(BerserkerCatMoveData.bonusWeightIfBlocked), 0f, 100f, 1f);
             switch (d)
             {
                 case BerserkerCatGuardData guard:
-                    AddKnob(m, "維持 最短 (s)", guard, nameof(BerserkerCatGuardData.holdTimeMin), 0f, 5f, 0.05f);
-                    AddKnob(m, "維持 最長 (s)", guard, nameof(BerserkerCatGuardData.holdTimeMax), 0f, 5f, 0.05f);
-                    AddKnob(m, "放刀前反光 (s)", guard, nameof(BerserkerCatGuardData.glintLead), 0f, 1f, 0.01f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.6"), guard, nameof(BerserkerCatGuardData.holdTimeMin), 0f, 5f, 0.05f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.7"), guard, nameof(BerserkerCatGuardData.holdTimeMax), 0f, 5f, 0.05f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.8"), guard, nameof(BerserkerCatGuardData.glintLead), 0f, 1f, 0.01f);
                     break;
                 case BerserkerCatSwordData sword:
-                    AddKnob(m, "揮刀＝判定 (s)", sword, nameof(BerserkerCatSwordData.swingTime), 0.01f, 1f, 0.01f);
-                    AddKnob(m, "範圍半徑 (m)", sword, nameof(BerserkerCatSwordData.reach), 0f, 8f, 0.05f);
-                    AddKnob(m, "範圍張角", sword, nameof(BerserkerCatSwordData.arcAngle), 0f, 360f, 5f);
-                    AddKnob(m, "往前踏 (m)", sword, nameof(BerserkerCatSwordData.lungeDistance), 0f, 3f, 0.05f);
-                    AddKnob(m, "踏步時間 (s)", sword, nameof(BerserkerCatSwordData.lungeDuration), 0.01f, 0.5f, 0.01f);
-                    AddKnob(m, "受擊反應（1 小 2 中 3 大 4 極大）", sword, nameof(BerserkerCatSwordData.reaction), 0f, 6f, 1f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.9"), sword, nameof(BerserkerCatSwordData.swingTime), 0.01f, 1f, 0.01f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.10"), sword, nameof(BerserkerCatSwordData.reach), 0f, 8f, 0.05f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.11"), sword, nameof(BerserkerCatSwordData.arcAngle), 0f, 360f, 5f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.12"), sword, nameof(BerserkerCatSwordData.lungeDistance), 0f, 3f, 0.05f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.build_knobs.66"), sword, nameof(BerserkerCatSwordData.lungeDuration), 0.01f, 0.5f, 0.01f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.13"), sword, nameof(BerserkerCatSwordData.reaction), 0f, 6f, 1f);
                     if (sword is BerserkerCatSlashData slash)
                     {
-                        AddKnob(m, "快速版預兆 (s)", slash, nameof(BerserkerCatSlashData.quickTelegraphTime), 0f, 1f, 0.01f);
-                        AddKnob(m, "突進距離 (m)", slash, nameof(BerserkerCatSlashData.dashDistance), 0f, 5f, 0.05f);
-                        AddKnob(m, "突進時間 (s)", slash, nameof(BerserkerCatSlashData.dashDuration), 0.01f, 0.5f, 0.01f);
+                        AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.14"), slash, nameof(BerserkerCatSlashData.quickTelegraphTime), 0f, 1f, 0.01f);
+                        AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.15"), slash, nameof(BerserkerCatSlashData.dashDistance), 0f, 5f, 0.05f);
+                        AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.16"), slash, nameof(BerserkerCatSlashData.dashDuration), 0.01f, 0.5f, 0.01f);
                     }
                     if (sword is BerserkerCatUpswingData up)
                     {
-                        AddKnob(m, "被擋停頓 (s)", up, nameof(BerserkerCatUpswingData.blockedHitStop), 0f, 0.5f, 0.01f);
-                        AddKnob(m, "擊飛停頓 (s)", up, nameof(BerserkerCatUpswingData.launchHitStop), 0f, 0.5f, 0.01f);
-                        AddKnob(m, "慢動作倍速", up, nameof(BerserkerCatUpswingData.slowMotionScale), 0.05f, 1f, 0.05f);
-                        AddKnob(m, "慢動作 (s)", up, nameof(BerserkerCatUpswingData.slowMotionTime), 0f, 1f, 0.05f);
+                        AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.17"), up, nameof(BerserkerCatUpswingData.blockedHitStop), 0f, 0.5f, 0.01f);
+                        AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.18"), up, nameof(BerserkerCatUpswingData.launchHitStop), 0f, 0.5f, 0.01f);
+                        AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.19"), up, nameof(BerserkerCatUpswingData.slowMotionScale), 0.05f, 1f, 0.05f);
+                        AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.20"), up, nameof(BerserkerCatUpswingData.slowMotionTime), 0f, 1f, 0.05f);
                     }
                     if (sword is BerserkerCatHorizontalSlashData spin)
                     {
-                        AddKnob(m, "圈數", spin, nameof(BerserkerCatHorizontalSlashData.turns), 1f, 3f, 1f);
-                        AddKnob(m, "第二階段多轉的機率", spin, nameof(BerserkerCatHorizontalSlashData.extraTurnChance), 0f, 1f, 0.05f);
-                        AddKnob(m, "多轉時的圈數", spin, nameof(BerserkerCatHorizontalSlashData.extraTurns), 1f, 4f, 1f);
+                        AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.21"), spin, nameof(BerserkerCatHorizontalSlashData.turns), 1f, 3f, 1f);
+                        AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.22"), spin, nameof(BerserkerCatHorizontalSlashData.extraTurnChance), 0f, 1f, 0.05f);
+                        AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.23"), spin, nameof(BerserkerCatHorizontalSlashData.extraTurns), 1f, 4f, 1f);
                     }
                     break;
                 // T40：跳斬、擲刃、取刀技（預兆在後面共通的「預兆」：跳斬 = 起跳＋停頓＋劈砍、拔刃斬 = 握柄停頓、瞬刃劍氣 = 消失＋停頓）
                 case BerserkerCatJumpSlashData jump:
-                    AddKnob(m, "落點跟著玩家 (s)", jump, nameof(BerserkerCatJumpSlashData.trackTime), 0f, 3f, 0.05f);
-                    AddKnob(m, "連續跳斬第二次跟著玩家 (s)", jump, nameof(BerserkerCatJumpSlashData.chainTrackTime), 0f, 3f, 0.05f);
-                    AddKnob(m, "起跳 (s)", jump, nameof(BerserkerCatJumpSlashData.riseTime), 0.01f, 1f, 0.01f);
-                    AddKnob(m, "劈砍 (s)", jump, nameof(BerserkerCatJumpSlashData.chopTime), 0.01f, 1f, 0.01f);
-                    AddKnob(m, "落地判定 (s)", jump, nameof(BerserkerCatJumpSlashData.hitTime), 0.01f, 0.5f, 0.01f);
-                    AddKnob(m, "起跳高度 (m)", jump, nameof(BerserkerCatJumpSlashData.jumpHeight), 0f, 12f, 0.1f);
-                    AddKnob(m, "落點圈半徑 (m)", jump, nameof(BerserkerCatJumpSlashData.areaRadius), 0f, 6f, 0.05f);
-                    AddKnob(m, "落在圈心前 (m)", jump, nameof(BerserkerCatJumpSlashData.landOffset), 0f, 4f, 0.05f);
-                    AddKnob(m, "受擊反應（1 小 2 中 3 大 4 極大）", jump, nameof(BerserkerCatJumpSlashData.reaction), 0f, 6f, 1f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.24"), jump, nameof(BerserkerCatJumpSlashData.trackTime), 0f, 3f, 0.05f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.25"), jump, nameof(BerserkerCatJumpSlashData.chainTrackTime), 0f, 3f, 0.05f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.26"), jump, nameof(BerserkerCatJumpSlashData.riseTime), 0.01f, 1f, 0.01f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.27"), jump, nameof(BerserkerCatJumpSlashData.chopTime), 0.01f, 1f, 0.01f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.28"), jump, nameof(BerserkerCatJumpSlashData.hitTime), 0.01f, 0.5f, 0.01f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.29"), jump, nameof(BerserkerCatJumpSlashData.jumpHeight), 0f, 12f, 0.1f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.30"), jump, nameof(BerserkerCatJumpSlashData.areaRadius), 0f, 6f, 0.05f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.31"), jump, nameof(BerserkerCatJumpSlashData.landOffset), 0f, 4f, 0.05f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.13"), jump, nameof(BerserkerCatJumpSlashData.reaction), 0f, 6f, 1f);
                     break;
                 case BerserkerCatSwordThrowData thrown:
-                    AddKnob(m, "飛行速度 (m/s)", thrown, nameof(BerserkerCatSwordThrowData.flightSpeed), 1f, 40f, 0.5f);
-                    AddKnob(m, "最遠 (m)", thrown, nameof(BerserkerCatSwordThrowData.maxRange), 0f, 16f, 0.1f);
-                    AddKnob(m, "被格擋插在玩家前方 (m)", thrown, nameof(BerserkerCatSwordThrowData.deflectDistance), 0f, 5f, 0.05f);
-                    AddKnob(m, "判定半徑 (m)", thrown, nameof(BerserkerCatSwordThrowData.hitRadius), 0.05f, 3f, 0.05f);
-                    AddKnob(m, "受擊反應（1 小 2 中 3 大 4 極大）", thrown, nameof(BerserkerCatSwordThrowData.reaction), 0f, 6f, 1f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.32"), thrown, nameof(BerserkerCatSwordThrowData.flightSpeed), 1f, 40f, 0.5f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.33"), thrown, nameof(BerserkerCatSwordThrowData.maxRange), 0f, 16f, 0.1f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.34"), thrown, nameof(BerserkerCatSwordThrowData.deflectDistance), 0f, 5f, 0.05f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.35"), thrown, nameof(BerserkerCatSwordThrowData.hitRadius), 0.05f, 3f, 0.05f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.13"), thrown, nameof(BerserkerCatSwordThrowData.reaction), 0f, 6f, 1f);
                     break;
                 case BerserkerCatDrawSlashData draw:
-                    AddKnob(m, "衝刺速度 (m/s)", draw, nameof(BerserkerCatDrawSlashData.dashSpeed), 1f, 30f, 0.5f);
-                    AddKnob(m, "上撩＝判定 (s)", draw, nameof(BerserkerCatDrawSlashData.swingTime), 0.01f, 1f, 0.01f);
-                    AddKnob(m, "範圍半徑 (m)", draw, nameof(BerserkerCatDrawSlashData.areaRadius), 0f, 6f, 0.05f);
-                    AddKnob(m, "受擊反應（5 地面擊飛）", draw, nameof(BerserkerCatDrawSlashData.reaction), 0f, 6f, 1f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.36"), draw, nameof(BerserkerCatDrawSlashData.dashSpeed), 1f, 30f, 0.5f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.37"), draw, nameof(BerserkerCatDrawSlashData.swingTime), 0.01f, 1f, 0.01f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.10"), draw, nameof(BerserkerCatDrawSlashData.areaRadius), 0f, 6f, 0.05f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.38"), draw, nameof(BerserkerCatDrawSlashData.reaction), 0f, 6f, 1f);
                     break;
                 case BerserkerCatBladeWaveData wave:
-                    AddKnob(m, "消失 (s，含在預兆裡)", wave, nameof(BerserkerCatBladeWaveData.vanishTime), 0f, 2f, 0.05f);
-                    AddKnob(m, "劍氣寬 (m)", wave, nameof(BerserkerCatBladeWaveData.waveWidth), 0.1f, 6f, 0.05f);
-                    AddKnob(m, "劍氣長 (m)", wave, nameof(BerserkerCatBladeWaveData.waveLength), 0.1f, 20f, 0.1f);
-                    AddKnob(m, "推進到底 (s)", wave, nameof(BerserkerCatBladeWaveData.waveTime), 0.01f, 2f, 0.05f);
-                    AddKnob(m, "刀痕 (s)", wave, nameof(BerserkerCatBladeWaveData.scarTime), 0f, 6f, 0.1f);
-                    AddKnob(m, "受擊反應（1 小 2 中 3 大 4 極大）", wave, nameof(BerserkerCatBladeWaveData.reaction), 0f, 6f, 1f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.39"), wave, nameof(BerserkerCatBladeWaveData.vanishTime), 0f, 2f, 0.05f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.40"), wave, nameof(BerserkerCatBladeWaveData.waveWidth), 0.1f, 6f, 0.05f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.41"), wave, nameof(BerserkerCatBladeWaveData.waveLength), 0.1f, 20f, 0.1f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.42"), wave, nameof(BerserkerCatBladeWaveData.waveTime), 0.01f, 2f, 0.05f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.43"), wave, nameof(BerserkerCatBladeWaveData.scarTime), 0f, 6f, 0.1f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.13"), wave, nameof(BerserkerCatBladeWaveData.reaction), 0f, 6f, 1f);
                     break;
                 // T41：空手招（共通的「預兆」= 貓爪第一下的蓄力、飛撲的伏低＋停頓）
                 case BerserkerCatClawComboData claw:
-                    AddKnob(m, "左右爪判定 (s)", claw, nameof(BerserkerCatClawComboData.swipeTime), 0.01f, 1f, 0.01f);
-                    AddKnob(m, "右爪蓄力 (s)", claw, nameof(BerserkerCatClawComboData.secondWindup), 0.01f, 1f, 0.01f);
-                    AddKnob(m, "撲抓前停頓 (s)", claw, nameof(BerserkerCatClawComboData.pounceWindup), 0.01f, 1f, 0.01f);
-                    AddKnob(m, "撲抓判定 (s)", claw, nameof(BerserkerCatClawComboData.pounceTime), 0.01f, 1f, 0.01f);
-                    AddKnob(m, "左右爪半徑 (m)", claw, nameof(BerserkerCatClawComboData.swipeReach), 0f, 6f, 0.05f);
-                    AddKnob(m, "左右爪張角", claw, nameof(BerserkerCatClawComboData.swipeArc), 0f, 360f, 5f);
-                    AddKnob(m, "撲抓半徑 (m)", claw, nameof(BerserkerCatClawComboData.pounceReach), 0f, 6f, 0.05f);
-                    AddKnob(m, "撲抓張角", claw, nameof(BerserkerCatClawComboData.pounceArc), 0f, 360f, 5f);
-                    AddKnob(m, "左右爪往前 (m)", claw, nameof(BerserkerCatClawComboData.swipeLunge), 0f, 3f, 0.05f);
-                    AddKnob(m, "撲抓往前 (m)", claw, nameof(BerserkerCatClawComboData.pounceLunge), 0f, 3f, 0.05f);
-                    AddKnob(m, "踏步時間 (s)", claw, nameof(BerserkerCatClawComboData.lungeDuration), 0.01f, 0.5f, 0.01f);
-                    AddKnob(m, "左右爪反應（1 小 2 中 3 大）", claw, nameof(BerserkerCatClawComboData.swipeReaction), 0f, 6f, 1f);
-                    AddKnob(m, "撲抓反應（1 小 2 中 3 大）", claw, nameof(BerserkerCatClawComboData.pounceReaction), 0f, 6f, 1f);
-                    AddKnob(m, "後兩下不理受擊後無敵（0／1）", claw, nameof(BerserkerCatClawComboData.followUpsIgnoreHitInvulnerability), 0f, 1f, 1f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.44"), claw, nameof(BerserkerCatClawComboData.swipeTime), 0.01f, 1f, 0.01f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.45"), claw, nameof(BerserkerCatClawComboData.secondWindup), 0.01f, 1f, 0.01f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.46"), claw, nameof(BerserkerCatClawComboData.pounceWindup), 0.01f, 1f, 0.01f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.47"), claw, nameof(BerserkerCatClawComboData.pounceTime), 0.01f, 1f, 0.01f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.48"), claw, nameof(BerserkerCatClawComboData.swipeReach), 0f, 6f, 0.05f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.49"), claw, nameof(BerserkerCatClawComboData.swipeArc), 0f, 360f, 5f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.50"), claw, nameof(BerserkerCatClawComboData.pounceReach), 0f, 6f, 0.05f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.51"), claw, nameof(BerserkerCatClawComboData.pounceArc), 0f, 360f, 5f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.52"), claw, nameof(BerserkerCatClawComboData.swipeLunge), 0f, 3f, 0.05f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.53"), claw, nameof(BerserkerCatClawComboData.pounceLunge), 0f, 3f, 0.05f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.build_knobs.66"), claw, nameof(BerserkerCatClawComboData.lungeDuration), 0.01f, 0.5f, 0.01f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.54"), claw, nameof(BerserkerCatClawComboData.swipeReaction), 0f, 6f, 1f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.55"), claw, nameof(BerserkerCatClawComboData.pounceReaction), 0f, 6f, 1f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.56"), claw, nameof(BerserkerCatClawComboData.followUpsIgnoreHitInvulnerability), 0f, 1f, 1f);
                     break;
                 case BerserkerCatPounceData pounce:
-                    AddKnob(m, "伏低搖臀 (s，其餘是停頓)", pounce, nameof(BerserkerCatPounceData.wiggleTime), 0f, 2f, 0.05f);
-                    AddKnob(m, "飛撲 (s)", pounce, nameof(BerserkerCatPounceData.leapTime), 0.01f, 1f, 0.01f);
-                    AddKnob(m, "最遠 (m)", pounce, nameof(BerserkerCatPounceData.pounceDistance), 0f, 12f, 0.1f);
-                    AddKnob(m, "路線寬 (m)", pounce, nameof(BerserkerCatPounceData.pathWidth), 0.1f, 4f, 0.05f);
-                    AddKnob(m, "連抓下數", pounce, nameof(BerserkerCatPounceData.rakeCount), 0f, 6f, 1f);
-                    AddKnob(m, "連抓間隔 (s)", pounce, nameof(BerserkerCatPounceData.rakeInterval), 0.01f, 1f, 0.01f);
-                    AddKnob(m, "連抓倍率", pounce, nameof(BerserkerCatPounceData.rakeMultiplier), 0f, 3f, 0.05f);
-                    AddKnob(m, "踢開前 (s)", pounce, nameof(BerserkerCatPounceData.kickDelay), 0.01f, 1f, 0.01f);
-                    AddKnob(m, "踢開倍率", pounce, nameof(BerserkerCatPounceData.kickMultiplier), 0f, 3f, 0.05f);
-                    AddKnob(m, "踢開反應（3 大）", pounce, nameof(BerserkerCatPounceData.kickReaction), 0f, 6f, 1f);
-                    AddKnob(m, "踢開後的後搖 (s)", pounce, nameof(BerserkerCatPounceData.pinnedRecovery), 0f, 3f, 0.05f);
-                    AddKnob(m, "撲空滑行 (m)", pounce, nameof(BerserkerCatPounceData.whiffSlideDistance), 0f, 5f, 0.05f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.57"), pounce, nameof(BerserkerCatPounceData.wiggleTime), 0f, 2f, 0.05f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.58"), pounce, nameof(BerserkerCatPounceData.leapTime), 0.01f, 1f, 0.01f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.33"), pounce, nameof(BerserkerCatPounceData.pounceDistance), 0f, 12f, 0.1f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.59"), pounce, nameof(BerserkerCatPounceData.pathWidth), 0.1f, 4f, 0.05f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.60"), pounce, nameof(BerserkerCatPounceData.rakeCount), 0f, 6f, 1f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.61"), pounce, nameof(BerserkerCatPounceData.rakeInterval), 0.01f, 1f, 0.01f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.62"), pounce, nameof(BerserkerCatPounceData.rakeMultiplier), 0f, 3f, 0.05f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.63"), pounce, nameof(BerserkerCatPounceData.kickDelay), 0.01f, 1f, 0.01f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.64"), pounce, nameof(BerserkerCatPounceData.kickMultiplier), 0f, 3f, 0.05f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.65"), pounce, nameof(BerserkerCatPounceData.kickReaction), 0f, 6f, 1f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.66"), pounce, nameof(BerserkerCatPounceData.pinnedRecovery), 0f, 3f, 0.05f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.67"), pounce, nameof(BerserkerCatPounceData.whiffSlideDistance), 0f, 5f, 0.05f);
                     break;
                 // T43：第二階段新招（共通的「預兆」= 回旋擲刃的後仰＋停頓、狂嵐旋斬的蓄力＋停頓；冷卻在共通欄位）
                 case BerserkerCatBoomerangData boom:
-                    AddKnob(m, "後仰 (s，其餘是停頓)", boom, nameof(BerserkerCatBoomerangData.leanTime), 0f, 2f, 0.05f);
-                    AddKnob(m, "去程 (s)", boom, nameof(BerserkerCatBoomerangData.outTime), 0.05f, 3f, 0.05f);
-                    AddKnob(m, "回程 (s)", boom, nameof(BerserkerCatBoomerangData.returnTime), 0.05f, 3f, 0.05f);
-                    AddKnob(m, "最遠 (m)", boom, nameof(BerserkerCatBoomerangData.maxRange), 0f, 16f, 0.1f);
-                    AddKnob(m, "盾反飛回 (s)", boom, nameof(BerserkerCatBoomerangData.reflectTime), 0.05f, 2f, 0.05f);
-                    AddKnob(m, "盾反飛回弧高 (m)", boom, nameof(BerserkerCatBoomerangData.reflectArcHeight), 0f, 5f, 0.1f);
-                    AddKnob(m, "盾反打中 Boss 傷害", boom, nameof(BerserkerCatBoomerangData.reflectDamage), 0f, 200f, 1f);
-                    AddKnob(m, "盾反打中後硬直 (s)", boom, nameof(BerserkerCatBoomerangData.reflectStagger), 0f, 5f, 0.05f);
-                    AddKnob(m, "折返點在玩家後方 (m)", boom, nameof(BerserkerCatBoomerangData.overshoot), 0f, 8f, 0.1f);
-                    AddKnob(m, "折返點偏旁邊 (m)", boom, nameof(BerserkerCatBoomerangData.sideOffset), 0f, 6f, 0.1f);
-                    AddKnob(m, "回程彎曲 (m)", boom, nameof(BerserkerCatBoomerangData.returnCurve), 0f, 6f, 0.1f);
-                    AddKnob(m, "回程前再預告 (s)", boom, nameof(BerserkerCatBoomerangData.returnWarning), 0f, 1f, 0.05f);
-                    AddKnob(m, "判定半徑 (m)", boom, nameof(BerserkerCatBoomerangData.hitRadius), 0.1f, 3f, 0.05f);
-                    AddKnob(m, "受擊反應（1 小 2 中 3 大 4 極大）", boom, nameof(BerserkerCatBoomerangData.reaction), 0f, 6f, 1f);
-                    AddKnob(m, "飛行時逼近速度 (m/s)", boom, nameof(BerserkerCatBoomerangData.approachSpeed), 0f, 6f, 0.1f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.68"), boom, nameof(BerserkerCatBoomerangData.leanTime), 0f, 2f, 0.05f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.69"), boom, nameof(BerserkerCatBoomerangData.outTime), 0.05f, 3f, 0.05f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.70"), boom, nameof(BerserkerCatBoomerangData.returnTime), 0.05f, 3f, 0.05f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.33"), boom, nameof(BerserkerCatBoomerangData.maxRange), 0f, 16f, 0.1f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.71"), boom, nameof(BerserkerCatBoomerangData.reflectTime), 0.05f, 2f, 0.05f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.72"), boom, nameof(BerserkerCatBoomerangData.reflectArcHeight), 0f, 5f, 0.1f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.73"), boom, nameof(BerserkerCatBoomerangData.reflectDamage), 0f, 200f, 1f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.74"), boom, nameof(BerserkerCatBoomerangData.reflectStagger), 0f, 5f, 0.05f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.75"), boom, nameof(BerserkerCatBoomerangData.overshoot), 0f, 8f, 0.1f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.76"), boom, nameof(BerserkerCatBoomerangData.sideOffset), 0f, 6f, 0.1f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.77"), boom, nameof(BerserkerCatBoomerangData.returnCurve), 0f, 6f, 0.1f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.78"), boom, nameof(BerserkerCatBoomerangData.returnWarning), 0f, 1f, 0.05f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.35"), boom, nameof(BerserkerCatBoomerangData.hitRadius), 0.1f, 3f, 0.05f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.13"), boom, nameof(BerserkerCatBoomerangData.reaction), 0f, 6f, 1f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.79"), boom, nameof(BerserkerCatBoomerangData.approachSpeed), 0f, 6f, 0.1f);
                     break;
                 case BerserkerCatWhirlwindData whirl:
-                    AddKnob(m, "蓄力 (s，其餘是停頓)", whirl, nameof(BerserkerCatWhirlwindData.chargeTime), 0f, 2f, 0.05f);
-                    AddKnob(m, "圈數", whirl, nameof(BerserkerCatWhirlwindData.spinCount), 1f, 6f, 1f);
-                    AddKnob(m, "每圈 (s)", whirl, nameof(BerserkerCatWhirlwindData.spinTime), 0.05f, 1f, 0.01f);
-                    AddKnob(m, "每圈推進 (m)", whirl, nameof(BerserkerCatWhirlwindData.spinAdvance), 0f, 4f, 0.05f);
-                    AddKnob(m, "每圈判定 (s，每圈最後)", whirl, nameof(BerserkerCatWhirlwindData.hitWindow), 0.01f, 0.5f, 0.01f);
-                    AddKnob(m, "每圈半徑 (m)", whirl, nameof(BerserkerCatWhirlwindData.spinRadius), 0f, 6f, 0.05f);
-                    AddKnob(m, "轉向速度 (度/s)", whirl, nameof(BerserkerCatWhirlwindData.turnSpeed), 0f, 360f, 5f);
-                    AddKnob(m, "每圈反應（2 中）", whirl, nameof(BerserkerCatWhirlwindData.spinReaction), 0f, 6f, 1f);
-                    AddKnob(m, "每圈格擋推開 (m)", whirl, nameof(BerserkerCatWhirlwindData.blockPushDistance), 0f, 4f, 0.05f);
-                    AddKnob(m, "收尾上撩 (s)", whirl, nameof(BerserkerCatWhirlwindData.finisherTime), 0.01f, 1f, 0.01f);
-                    AddKnob(m, "收尾半徑 (m)", whirl, nameof(BerserkerCatWhirlwindData.finisherReach), 0f, 8f, 0.05f);
-                    AddKnob(m, "收尾張角", whirl, nameof(BerserkerCatWhirlwindData.finisherArc), 0f, 360f, 5f);
-                    AddKnob(m, "收尾倍率", whirl, nameof(BerserkerCatWhirlwindData.finisherMultiplier), 0f, 5f, 0.05f);
-                    AddKnob(m, "收尾被格擋失衡值", whirl, nameof(BerserkerCatWhirlwindData.finisherImbalance), 0f, 60f, 1f);
-                    AddKnob(m, "收尾反應（4 極大）", whirl, nameof(BerserkerCatWhirlwindData.finisherReaction), 0f, 6f, 1f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.80"), whirl, nameof(BerserkerCatWhirlwindData.chargeTime), 0f, 2f, 0.05f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.21"), whirl, nameof(BerserkerCatWhirlwindData.spinCount), 1f, 6f, 1f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.81"), whirl, nameof(BerserkerCatWhirlwindData.spinTime), 0.05f, 1f, 0.01f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.82"), whirl, nameof(BerserkerCatWhirlwindData.spinAdvance), 0f, 4f, 0.05f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.83"), whirl, nameof(BerserkerCatWhirlwindData.hitWindow), 0.01f, 0.5f, 0.01f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.84"), whirl, nameof(BerserkerCatWhirlwindData.spinRadius), 0f, 6f, 0.05f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.85"), whirl, nameof(BerserkerCatWhirlwindData.turnSpeed), 0f, 360f, 5f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.86"), whirl, nameof(BerserkerCatWhirlwindData.spinReaction), 0f, 6f, 1f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.87"), whirl, nameof(BerserkerCatWhirlwindData.blockPushDistance), 0f, 4f, 0.05f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.88"), whirl, nameof(BerserkerCatWhirlwindData.finisherTime), 0.01f, 1f, 0.01f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.89"), whirl, nameof(BerserkerCatWhirlwindData.finisherReach), 0f, 8f, 0.05f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.90"), whirl, nameof(BerserkerCatWhirlwindData.finisherArc), 0f, 360f, 5f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.91"), whirl, nameof(BerserkerCatWhirlwindData.finisherMultiplier), 0f, 5f, 0.05f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.92"), whirl, nameof(BerserkerCatWhirlwindData.finisherImbalance), 0f, 60f, 1f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.93"), whirl, nameof(BerserkerCatWhirlwindData.finisherReaction), 0f, 6f, 1f);
                     break;
                 case BerserkerCatMoonfallData moon:
                     AddMoonfallKnobs(m, moon);
@@ -802,14 +802,14 @@ namespace BossFight.DebugTools
                 case BerserkerCatRoarData roar:
                     if (roar.leapToCenter)
                     {
-                        AddKnob(m, "後躍到中央 (s)", roar, nameof(BerserkerCatRoarData.leapTime), 0.01f, 2f, 0.05f);
-                        AddKnob(m, "後躍弧高 (m)", roar, nameof(BerserkerCatRoarData.leapHeight), 0f, 5f, 0.1f);
+                        AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.94"), roar, nameof(BerserkerCatRoarData.leapTime), 0.01f, 2f, 0.05f);
+                        AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.95"), roar, nameof(BerserkerCatRoarData.leapHeight), 0f, 5f, 0.1f);
                     }
-                    AddKnob(m, "甩頭起身 (s，其餘是停頓)", roar, nameof(BerserkerCatRoarData.riseTime), 0f, 2f, 0.05f);
-                    AddKnob(m, "咆哮 (s)", roar, nameof(BerserkerCatRoarData.roarTime), 0.01f, 3f, 0.05f);
-                    AddKnob(m, "推開判定 (s)", roar, nameof(BerserkerCatRoarData.pushHitTime), 0.01f, 1f, 0.01f);
-                    AddKnob(m, "推開半徑 (m)", roar, nameof(BerserkerCatRoarData.pushRadius), 0f, 8f, 0.1f);
-                    AddKnob(m, "推開反應（3 大）", roar, nameof(BerserkerCatRoarData.reaction), 0f, 6f, 1f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.96"), roar, nameof(BerserkerCatRoarData.riseTime), 0f, 2f, 0.05f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.97"), roar, nameof(BerserkerCatRoarData.roarTime), 0.01f, 3f, 0.05f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.build_knobs.58"), roar, nameof(BerserkerCatRoarData.pushHitTime), 0.01f, 1f, 0.01f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.98"), roar, nameof(BerserkerCatRoarData.pushRadius), 0f, 8f, 0.1f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.build_knobs.59"), roar, nameof(BerserkerCatRoarData.reaction), 0f, 6f, 1f);
                     break;
             }
         }
@@ -817,45 +817,45 @@ namespace BossFight.DebugTools
         // 終結技墜月（T44）：觸發與流程、岩板、刀月、影子判定、月巡撲擊（升月 = 共通的「預兆」）
         void AddMoonfallKnobs(Section m, BerserkerCatMoonfallData d)
         {
-            AddKnob(m, "觸發血量比例", d, nameof(BerserkerCatMoonfallData.triggerHealthRatio), 0.01f, 0.99f, 0.01f);
-            AddKnob(m, "三裂次數", d, nameof(BerserkerCatMoonfallData.crackCount), 1f, 3f, 1f);
-            AddKnob(m, "跳斬之間停頓 (s)", d, nameof(BerserkerCatMoonfallData.crackGap), 0f, 3f, 0.05f);
-            AddKnob(m, "升月前停頓 (s)", d, nameof(BerserkerCatMoonfallData.moonGap), 0f, 3f, 0.05f);
-            AddKnob(m, "力竭暈眩 (s)", d, nameof(BerserkerCatMoonfallData.exhaustStunTime), 0f, 15f, 0.1f);
-            AddKnob(m, "岩板高 (m)", d, nameof(BerserkerCatMoonfallData.slabHeight), 0.5f, 10f, 0.05f);
-            AddKnob(m, "岩板寬 (m)", d, nameof(BerserkerCatMoonfallData.slabWidth), 0.5f, 8f, 0.05f);
-            AddKnob(m, "岩板厚 (m)", d, nameof(BerserkerCatMoonfallData.slabThickness), 0.1f, 4f, 0.05f);
-            AddKnob(m, "岩板離邊緣至少 (m)", d, nameof(BerserkerCatMoonfallData.slabEdgeMargin), 0f, 10f, 0.1f);
-            AddKnob(m, "岩板兩兩至少 (m)", d, nameof(BerserkerCatMoonfallData.slabSeparation), 0f, 15f, 0.1f);
-            AddKnob(m, "破土延遲 (s)", d, nameof(BerserkerCatMoonfallData.slabRiseDelay), 0f, 2f, 0.05f);
-            AddKnob(m, "破土時間 (s)", d, nameof(BerserkerCatMoonfallData.slabRiseTime), 0.01f, 2f, 0.05f);
-            AddKnob(m, "月亮高度 (m)", d, nameof(BerserkerCatMoonfallData.moonHeight), 6f, 40f, 0.5f);
-            AddKnob(m, "月光（影子）高度 (m)", d, nameof(BerserkerCatMoonfallData.lightHeight), 6f, 40f, 0.5f);
-            AddKnob(m, "膨脹到場地直徑的", d, nameof(BerserkerCatMoonfallData.growDiameterRatio), 0.05f, 1f, 0.05f);
-            AddKnob(m, "膨脹 (s)", d, nameof(BerserkerCatMoonfallData.growTime), 0.5f, 20f, 0.5f);
-            AddKnob(m, "膨脹最長 (s)", d, nameof(BerserkerCatMoonfallData.maxGrowTime), 0.5f, 25f, 0.5f);
-            AddKnob(m, "反應時間 (s)", d, nameof(BerserkerCatMoonfallData.reactionTime), 0f, 2f, 0.05f);
-            AddKnob(m, "躍起 (s)", d, nameof(BerserkerCatMoonfallData.leapTime), 0.05f, 2f, 0.05f);
-            AddKnob(m, "砍下前停頓 (s)", d, nameof(BerserkerCatMoonfallData.slashDelay), 0f, 1f, 0.01f);
-            AddKnob(m, "墜落 (s)", d, nameof(BerserkerCatMoonfallData.dropTime), 0.05f, 2f, 0.05f);
-            AddKnob(m, "墜落後直徑 (m)", d, nameof(BerserkerCatMoonfallData.dropDiameter), 0.1f, 5f, 0.05f);
-            AddKnob(m, "縮成亮點 (s)", d, nameof(BerserkerCatMoonfallData.collapseTime), 0.01f, 1f, 0.01f);
-            AddKnob(m, "亮點停留 (s)", d, nameof(BerserkerCatMoonfallData.pointHoldTime), 0f, 1f, 0.01f);
-            AddKnob(m, "衝擊波到邊緣 (s)", d, nameof(BerserkerCatMoonfallData.ringTime), 0.05f, 3f, 0.05f);
-            AddKnob(m, "爆炸後才落地 (s)", d, nameof(BerserkerCatMoonfallData.blastHoldTime), 0f, 3f, 0.05f);
-            AddKnob(m, "胸口高度 (m)", d, nameof(BerserkerCatMoonfallData.chestHeight), 0f, 2f, 0.05f);
-            AddKnob(m, "爆炸點高度 (m)", d, nameof(BerserkerCatMoonfallData.blastHeight), 0.1f, 4f, 0.05f);
-            AddKnob(m, "倖存者推到離邊緣 (m)", d, nameof(BerserkerCatMoonfallData.survivorEdgeMargin), 0f, 5f, 0.1f);
-            AddKnob(m, "倖存者推開時間 (s)", d, nameof(BerserkerCatMoonfallData.survivorPushTime), 0.05f, 2f, 0.05f);
-            AddKnob(m, "被照到幾秒撲出 (s)", d, nameof(BerserkerCatMoonfallData.exposureTime), 0f, 5f, 0.05f);
-            AddKnob(m, "潛伏距離 (m)", d, nameof(BerserkerCatMoonfallData.lurkRadius), 0f, 15f, 0.1f);
-            AddKnob(m, "潛伏速度 (m/s)", d, nameof(BerserkerCatMoonfallData.lurkSpeed), 0f, 10f, 0.1f);
-            AddKnob(m, "撲擊搖臀 (s)", d, nameof(BerserkerCatMoonfallData.pounceWiggleTime), 0f, 2f, 0.05f);
-            AddKnob(m, "撲擊停頓 (s)", d, nameof(BerserkerCatMoonfallData.pouncePauseTime), 0f, 2f, 0.05f);
-            AddKnob(m, "撲擊最遠 (m)", d, nameof(BerserkerCatMoonfallData.pounceDistance), 0f, 15f, 0.1f);
-            AddKnob(m, "撲擊反應（2 中）", d, nameof(BerserkerCatMoonfallData.pounceReaction), 0f, 6f, 1f);
-            AddKnob(m, "撞岩板愣住 (s)", d, nameof(BerserkerCatMoonfallData.bonkDazeTime), 0f, 3f, 0.05f);
-            AddKnob(m, "撲擊冷卻 (s)", d, nameof(BerserkerCatMoonfallData.pounceCooldown), 0f, 5f, 0.1f);
+            AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.0"), d, nameof(BerserkerCatMoonfallData.triggerHealthRatio), 0.01f, 0.99f, 0.01f);
+            AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.1"), d, nameof(BerserkerCatMoonfallData.crackCount), 1f, 3f, 1f);
+            AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.2"), d, nameof(BerserkerCatMoonfallData.crackGap), 0f, 3f, 0.05f);
+            AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.3"), d, nameof(BerserkerCatMoonfallData.moonGap), 0f, 3f, 0.05f);
+            AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.4"), d, nameof(BerserkerCatMoonfallData.exhaustStunTime), 0f, 15f, 0.1f);
+            AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.5"), d, nameof(BerserkerCatMoonfallData.slabHeight), 0.5f, 10f, 0.05f);
+            AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.6"), d, nameof(BerserkerCatMoonfallData.slabWidth), 0.5f, 8f, 0.05f);
+            AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.7"), d, nameof(BerserkerCatMoonfallData.slabThickness), 0.1f, 4f, 0.05f);
+            AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.8"), d, nameof(BerserkerCatMoonfallData.slabEdgeMargin), 0f, 10f, 0.1f);
+            AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.9"), d, nameof(BerserkerCatMoonfallData.slabSeparation), 0f, 15f, 0.1f);
+            AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.10"), d, nameof(BerserkerCatMoonfallData.slabRiseDelay), 0f, 2f, 0.05f);
+            AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.11"), d, nameof(BerserkerCatMoonfallData.slabRiseTime), 0.01f, 2f, 0.05f);
+            AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.12"), d, nameof(BerserkerCatMoonfallData.moonHeight), 6f, 40f, 0.5f);
+            AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.13"), d, nameof(BerserkerCatMoonfallData.lightHeight), 6f, 40f, 0.5f);
+            AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.14"), d, nameof(BerserkerCatMoonfallData.growDiameterRatio), 0.05f, 1f, 0.05f);
+            AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.15"), d, nameof(BerserkerCatMoonfallData.growTime), 0.5f, 20f, 0.5f);
+            AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.16"), d, nameof(BerserkerCatMoonfallData.maxGrowTime), 0.5f, 25f, 0.5f);
+            AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.17"), d, nameof(BerserkerCatMoonfallData.reactionTime), 0f, 2f, 0.05f);
+            AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.18"), d, nameof(BerserkerCatMoonfallData.leapTime), 0.05f, 2f, 0.05f);
+            AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.19"), d, nameof(BerserkerCatMoonfallData.slashDelay), 0f, 1f, 0.01f);
+            AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.20"), d, nameof(BerserkerCatMoonfallData.dropTime), 0.05f, 2f, 0.05f);
+            AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.21"), d, nameof(BerserkerCatMoonfallData.dropDiameter), 0.1f, 5f, 0.05f);
+            AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.22"), d, nameof(BerserkerCatMoonfallData.collapseTime), 0.01f, 1f, 0.01f);
+            AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.23"), d, nameof(BerserkerCatMoonfallData.pointHoldTime), 0f, 1f, 0.01f);
+            AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.24"), d, nameof(BerserkerCatMoonfallData.ringTime), 0.05f, 3f, 0.05f);
+            AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.25"), d, nameof(BerserkerCatMoonfallData.blastHoldTime), 0f, 3f, 0.05f);
+            AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.26"), d, nameof(BerserkerCatMoonfallData.chestHeight), 0f, 2f, 0.05f);
+            AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.27"), d, nameof(BerserkerCatMoonfallData.blastHeight), 0.1f, 4f, 0.05f);
+            AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.28"), d, nameof(BerserkerCatMoonfallData.survivorEdgeMargin), 0f, 5f, 0.1f);
+            AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.29"), d, nameof(BerserkerCatMoonfallData.survivorPushTime), 0.05f, 2f, 0.05f);
+            AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.30"), d, nameof(BerserkerCatMoonfallData.exposureTime), 0f, 5f, 0.05f);
+            AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.31"), d, nameof(BerserkerCatMoonfallData.lurkRadius), 0f, 15f, 0.1f);
+            AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.32"), d, nameof(BerserkerCatMoonfallData.lurkSpeed), 0f, 10f, 0.1f);
+            AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.33"), d, nameof(BerserkerCatMoonfallData.pounceWiggleTime), 0f, 2f, 0.05f);
+            AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.34"), d, nameof(BerserkerCatMoonfallData.pouncePauseTime), 0f, 2f, 0.05f);
+            AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.35"), d, nameof(BerserkerCatMoonfallData.pounceDistance), 0f, 15f, 0.1f);
+            AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.36"), d, nameof(BerserkerCatMoonfallData.pounceReaction), 0f, 6f, 1f);
+            AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.37"), d, nameof(BerserkerCatMoonfallData.bonkDazeTime), 0f, 3f, 0.05f);
+            AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.38"), d, nameof(BerserkerCatMoonfallData.pounceCooldown), 0f, 5f, 0.1f);
         }
 
         void AddGuardianMoveKnobs(Section m, GuardianMoveData g)
@@ -864,20 +864,20 @@ namespace BossFight.DebugTools
             {
                 if (value > 0f) AddKnob(m, text, g, field, 0f, max, step);
             }
-            AddKnob(m, "判定持續 (s)", g, nameof(GuardianMoveData.hitWindow), 0f, 1f, 0.05f);
-            Optional("各段間隔 (s)", nameof(GuardianMoveData.interval), g.interval, 3f, 0.05f);
-            Optional("中途每段預兆 (s)", nameof(GuardianMoveData.warning), g.warning, 3f, 0.05f);
-            Optional("半徑 (m)", nameof(GuardianMoveData.radius), g.radius, 20f, 0.1f);
-            Optional("內半徑 (m)", nameof(GuardianMoveData.innerRadius), g.innerRadius, 20f, 0.1f);
-            Optional("扇形角度", nameof(GuardianMoveData.angle), g.angle, 360f, 5f);
-            Optional("長度 (m)", nameof(GuardianMoveData.reach), g.reach, 30f, 0.5f);
-            Optional("寬度 (m)", nameof(GuardianMoveData.width), g.width, 10f, 0.1f);
-            Optional("速度 (m/s)", nameof(GuardianMoveData.speed), g.speed, 40f, 0.5f);
-            Optional("萬根第一波預兆 (s)", nameof(GuardianMoveData.outerWarning), g.outerWarning, 3f, 0.05f);
-            Optional("萬根第二波預兆 (s)", nameof(GuardianMoveData.innerWarning), g.innerWarning, 3f, 0.05f);
-            Optional("萬根第三波預兆 (s)", nameof(GuardianMoveData.crossWarning), g.crossWarning, 3f, 0.05f);
-            Optional("萬根最後一波預兆 (s)", nameof(GuardianMoveData.finalWarning), g.finalWarning, 3f, 0.05f);
-            Optional("安全圈半徑 (m)", nameof(GuardianMoveData.safeRadius), g.safeRadius, 5f, 0.1f);
+            AddKnob(m, GameText.Get("debug.balance_panel.add_guardian_move_knobs.0"), g, nameof(GuardianMoveData.hitWindow), 0f, 1f, 0.05f);
+            Optional(GameText.Get("debug.balance_panel.add_guardian_move_knobs.1"), nameof(GuardianMoveData.interval), g.interval, 3f, 0.05f);
+            Optional(GameText.Get("debug.balance_panel.add_guardian_move_knobs.2"), nameof(GuardianMoveData.warning), g.warning, 3f, 0.05f);
+            Optional(GameText.Get("debug.balance_panel.add_guardian_move_knobs.3"), nameof(GuardianMoveData.radius), g.radius, 20f, 0.1f);
+            Optional(GameText.Get("debug.balance_panel.add_guardian_move_knobs.4"), nameof(GuardianMoveData.innerRadius), g.innerRadius, 20f, 0.1f);
+            Optional(GameText.Get("debug.balance_panel.add_guardian_move_knobs.5"), nameof(GuardianMoveData.angle), g.angle, 360f, 5f);
+            Optional(GameText.Get("debug.balance_panel.add_guardian_move_knobs.6"), nameof(GuardianMoveData.reach), g.reach, 30f, 0.5f);
+            Optional(GameText.Get("debug.balance_panel.add_guardian_move_knobs.7"), nameof(GuardianMoveData.width), g.width, 10f, 0.1f);
+            Optional(GameText.Get("debug.balance_panel.add_guardian_move_knobs.8"), nameof(GuardianMoveData.speed), g.speed, 40f, 0.5f);
+            Optional(GameText.Get("debug.balance_panel.add_guardian_move_knobs.9"), nameof(GuardianMoveData.outerWarning), g.outerWarning, 3f, 0.05f);
+            Optional(GameText.Get("debug.balance_panel.add_guardian_move_knobs.10"), nameof(GuardianMoveData.innerWarning), g.innerWarning, 3f, 0.05f);
+            Optional(GameText.Get("debug.balance_panel.add_guardian_move_knobs.11"), nameof(GuardianMoveData.crossWarning), g.crossWarning, 3f, 0.05f);
+            Optional(GameText.Get("debug.balance_panel.add_guardian_move_knobs.12"), nameof(GuardianMoveData.finalWarning), g.finalWarning, 3f, 0.05f);
+            Optional(GameText.Get("debug.balance_panel.add_guardian_move_knobs.13"), nameof(GuardianMoveData.safeRadius), g.safeRadius, 5f, 0.1f);
         }
 
         // 序章：守衛流程（Boss 頁）、小樹精與菊花（教學頁）
@@ -886,40 +886,40 @@ namespace BossFight.DebugTools
             var battleData = FindClone<GuardianBattleData>();
             if (battleData != null)
             {
-                var s = new Section { title = "守衛流程" };
+                var s = new Section { title = GameText.Get("debug.balance_panel.build_prologue_knobs.0") };
                 sections[1].Add(s);
-                AddKnob(s, "一階段時間上限 (s)", battleData, nameof(GuardianBattleData.phaseDuration), 10f, 180f, 1f);
-                AddKnob(s, "萬根事前提示 (s)", battleData, nameof(GuardianBattleData.guidanceAt), 0f, 180f, 1f);
-                AddKnob(s, "一階段血量鎖比例（重試後生效）", battleData, nameof(GuardianBattleData.healthFloorRatio), 0f, 1f, 0.05f);
-                AddKnob(s, "萬根安全指引半徑 (m)", battleData, nameof(GuardianBattleData.guidanceRadius), 0f, 20f, 0.5f);
-                AddKnob(s, "二階段每招自損比例", battleData, nameof(GuardianBattleData.selfCostRatio), 0f, 0.5f, 0.01f);
+                AddKnob(s, GameText.Get("debug.balance_panel.build_prologue_knobs.1"), battleData, nameof(GuardianBattleData.phaseDuration), 10f, 180f, 1f);
+                AddKnob(s, GameText.Get("debug.balance_panel.build_prologue_knobs.2"), battleData, nameof(GuardianBattleData.guidanceAt), 0f, 180f, 1f);
+                AddKnob(s, GameText.Get("debug.balance_panel.build_prologue_knobs.3"), battleData, nameof(GuardianBattleData.healthFloorRatio), 0f, 1f, 0.05f);
+                AddKnob(s, GameText.Get("debug.balance_panel.build_prologue_knobs.4"), battleData, nameof(GuardianBattleData.guidanceRadius), 0f, 20f, 0.5f);
+                AddKnob(s, GameText.Get("debug.balance_panel.build_prologue_knobs.5"), battleData, nameof(GuardianBattleData.selfCostRatio), 0f, 0.5f, 0.01f);
             }
             var clones = new List<ScriptableObject>(originalOf.Keys);
             foreach (var clone in clones)
             {
                 if (clone is TrainingSaplingData sapling)
                 {
-                    var s = new Section { title = $"小樹精（{sapling.name}）", foldable = true };
+                    var s = new Section { title = GameText.Format("debug.balance_panel.build_prologue_knobs.6", sapling.name), foldable = true };
                     sections[5].Add(s);
-                    AddKnob(s, "血量上限", sapling, nameof(TrainingSaplingData.maxHealth), 1f, 200f, 1f);
-                    AddKnob(s, "傷害", sapling, nameof(TrainingSaplingData.damage), 0f, 100f, 1f);
-                    AddKnob(s, "攻擊週期 (s)", sapling, nameof(TrainingSaplingData.attackPeriod), 0.2f, 10f, 0.1f);
-                    AddKnob(s, "預兆 (s)", sapling, nameof(TrainingSaplingData.telegraphTime), 0f, 3f, 0.05f);
-                    AddKnob(s, "預兆追蹤時間 (s)", sapling, nameof(TrainingSaplingData.telegraphTrackTime), 0f, 3f, 0.05f);
-                    AddKnob(s, "判定持續 (s)", sapling, nameof(TrainingSaplingData.activeTime), 0f, 1f, 0.05f);
-                    AddKnob(s, "攻擊長度 (m)", sapling, nameof(TrainingSaplingData.reach), 0f, 10f, 0.1f);
-                    AddKnob(s, "攻擊寬度 (m)", sapling, nameof(TrainingSaplingData.width), 0f, 10f, 0.1f);
-                    AddKnob(s, "軀幹上限", sapling, nameof(TrainingSaplingData.staggerMax), 1f, 300f, 5f);
-                    AddKnob(s, "存活時間 (s)", sapling, nameof(TrainingSaplingData.lifetime), 0f, 60f, 1f);
+                    AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.0"), sapling, nameof(TrainingSaplingData.maxHealth), 1f, 200f, 1f);
+                    AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.63"), sapling, nameof(TrainingSaplingData.damage), 0f, 100f, 1f);
+                    AddKnob(s, GameText.Get("debug.balance_panel.build_prologue_knobs.7"), sapling, nameof(TrainingSaplingData.attackPeriod), 0.2f, 10f, 0.1f);
+                    AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.69"), sapling, nameof(TrainingSaplingData.telegraphTime), 0f, 3f, 0.05f);
+                    AddKnob(s, GameText.Get("debug.balance_panel.build_prologue_knobs.8"), sapling, nameof(TrainingSaplingData.telegraphTrackTime), 0f, 3f, 0.05f);
+                    AddKnob(s, GameText.Get("debug.balance_panel.add_guardian_move_knobs.0"), sapling, nameof(TrainingSaplingData.activeTime), 0f, 1f, 0.05f);
+                    AddKnob(s, GameText.Get("debug.balance_panel.build_prologue_knobs.9"), sapling, nameof(TrainingSaplingData.reach), 0f, 10f, 0.1f);
+                    AddKnob(s, GameText.Get("debug.balance_panel.build_prologue_knobs.10"), sapling, nameof(TrainingSaplingData.width), 0f, 10f, 0.1f);
+                    AddKnob(s, GameText.Get("debug.balance_panel.build_prologue_knobs.11"), sapling, nameof(TrainingSaplingData.staggerMax), 1f, 300f, 5f);
+                    AddKnob(s, GameText.Get("debug.balance_panel.build_prologue_knobs.12"), sapling, nameof(TrainingSaplingData.lifetime), 0f, 60f, 1f);
                 }
                 else if (clone is DaisyMentorData mentor)
                 {
-                    var s = new Section { title = "菊花" };
+                    var s = new Section { title = GameText.Get("debug.balance_panel.build_prologue_knobs.13") };
                     sections[5].Add(s);
-                    AddKnob(s, "藤蔓抽打傷害", mentor, nameof(DaisyMentorData.whipDamage), 0f, 100f, 1f);
-                    AddKnob(s, "擊退距離 (m)", mentor, nameof(DaisyMentorData.pushDistance), 0f, 5f, 0.1f);
-                    AddKnob(s, "抽打動作 (s)", mentor, nameof(DaisyMentorData.whipTime), 0f, 3f, 0.05f);
-                    AddKnob(s, "巴掌動作 (s)", mentor, nameof(DaisyMentorData.slapTime), 0f, 3f, 0.05f);
+                    AddKnob(s, GameText.Get("debug.balance_panel.build_prologue_knobs.14"), mentor, nameof(DaisyMentorData.whipDamage), 0f, 100f, 1f);
+                    AddKnob(s, GameText.Get("debug.balance_panel.build_prologue_knobs.15"), mentor, nameof(DaisyMentorData.pushDistance), 0f, 5f, 0.1f);
+                    AddKnob(s, GameText.Get("debug.balance_panel.build_prologue_knobs.16"), mentor, nameof(DaisyMentorData.whipTime), 0f, 3f, 0.05f);
+                    AddKnob(s, GameText.Get("debug.balance_panel.build_prologue_knobs.17"), mentor, nameof(DaisyMentorData.slapTime), 0f, 3f, 0.05f);
                 }
             }
         }
@@ -949,7 +949,7 @@ namespace BossFight.DebugTools
                 if (!k.readOnly) k.Set(k.Original); // 血量上限會帶著門檻一起還原
             }
             foreach (var k in thresholdKnobs) k.field.SetValue(k.clone, k.Original);
-            Notify("已全部還原成 .asset 的值");
+            Notify(GameText.Get("debug.balance_panel.reset_all.0"));
         }
 
         string ChangesText()
@@ -957,7 +957,7 @@ namespace BossFight.DebugTools
             sb.Clear();
             foreach (var k in allKnobs)
             {
-                if (k.Changed) sb.AppendLine($"{k.original.name}.{k.field.Name}（{k.label}）: {Format(k.Original, k.step)} → {Format(k.Value, k.step)}");
+                if (k.Changed) sb.AppendLine(GameText.Format("debug.balance_panel.changes_text.0", k.original.name, k.field.Name, k.label, Format(k.Original, k.step), Format(k.Value, k.step)));
             }
             return sb.ToString();
         }
@@ -985,7 +985,7 @@ namespace BossFight.DebugTools
                 AssetDatabase.SaveAssetIfDirty(asset);
             }
             Debug.Log($"[Balance] 已存回 {dirty.Count} 個 .asset：\n{changes}");
-            Notify($"已存回 {dirty.Count} 個 .asset（Console 有清單）");
+            Notify(GameText.Format("debug.balance_panel.save_to_assets.0", dirty.Count));
         }
 #endif
 
@@ -1072,7 +1072,7 @@ namespace BossFight.DebugTools
             if (run != null && !run.finished)
             {
                 CloseSegment();
-                run.result = "中斷（重試）";
+                run.result = GameText.Get("debug.balance_panel.on_disable.0");
                 run.finished = true;
             }
         }
@@ -1147,7 +1147,7 @@ namespace BossFight.DebugTools
                     attempt = Target != null ? Target.DebugAttempt : 0,
                     difficulty = Target != null ? Target.DebugDifficulty : Difficulty.Hard,
                     ultimateBeforeTransition = Target != null && Target.DebugUltimateBeforeTransition,
-                    ultimateName = Target != null ? Target.DebugUltimateName : "大迴旋",
+                    ultimateName = Target != null ? Target.DebugUltimateName : GameText.Get("debug.balance_panel.handle_battle_state.0"),
                     hasBerserk = Target == null || Target.DebugHasBerserk,
                     targetTime = Target != null ? Target.DebugTargetTime : null,
                     startedAtPhase2 = next == BattleState.Phase2,
@@ -1157,7 +1157,7 @@ namespace BossFight.DebugTools
             }
             if ((next == BattleState.Victory || next == BattleState.Defeat) && run != null && !run.finished)
             {
-                run.result = next == BattleState.Victory ? "勝利" : "失敗";
+                run.result = next == BattleState.Victory ? GameText.Get("debug.balance_panel.handle_battle_state.1") : GameText.Get("debug.balance_panel.handle_battle_state.2");
                 run.finished = true;
                 run.tunedCount = CountChanged();
                 Debug.Log($"[Balance] {RunLine(run)}");
@@ -1222,7 +1222,7 @@ namespace BossFight.DebugTools
             if (run == null || run.finished) return;
             run.stuns++;
             Debug.Log($"[Balance] 頭暈 #{run.stuns}：這次靠盾反 {stunParries} 次、輕攻擊 {stunLights} 下、重攻擊 {stunHeavies} 下，" +
-                      $"距上次頭暈結束 {Time.time - stunCountStart:0.0} s");
+                      GameText.Format("debug.balance_panel.handle_stunned.0", Time.time - stunCountStart));
         }
 
         void HandleStunEnded(StunEndReason reason) => ResetStunCount();
@@ -1245,18 +1245,18 @@ namespace BossFight.DebugTools
         static string Dps(float damage, float time) => time > 0f ? $"{damage / time:0.0}" : "—";
 
         static string RunLine(RunRecord r) => r.ultimateBeforeTransition ? PrologueRunLine(r) :
-            $"第 {r.attempt} 次（{(r.difficulty == Difficulty.Easy ? "簡單" : "困難")}{(r.startedAtPhase2 ? "，從第二階段重試" : "")}）{r.result}｜總 {Clock(r.Total)}" +
-            $"｜第一階段 {Clock(r.phase1)}（DPS {Dps(r.damagePhase1, r.phase1)}）" +
-            $"｜轉階段 {Clock(r.transition)}｜第二階段 {Clock(r.Phase2Total)}（DPS {Dps(r.damagePhase2, r.Phase2Total)}；" +
-            $"{r.ultimateName} {Clock(r.ultimate)}{(r.hasBerserk ? $"、狂暴 {Clock(r.berserk)}" : "")}）｜盾反 {r.parries}、頭暈 {r.stuns}、處決 {r.executions}" +
-            $"｜被打中 {r.hitsTaken} 次、受傷 {r.damageTaken:0}、骨頭 用 {r.bonesUsed}／得 {r.bonesEarned}｜調整 {r.tunedCount} 項";
+            GameText.Format("debug.balance_panel.run_line.3", r.attempt, (r.difficulty == Difficulty.Easy ? GameText.Get("debug.balance_panel.run_line.0") : GameText.Get("debug.balance_panel.run_line.1")), (r.startedAtPhase2 ? GameText.Get("debug.balance_panel.run_line.2") : ""), r.result, Clock(r.Total)) +
+            GameText.Format("debug.balance_panel.run_line.4", Clock(r.phase1), Dps(r.damagePhase1, r.phase1)) +
+            GameText.Format("debug.balance_panel.run_line.5", Clock(r.transition), Clock(r.Phase2Total), Dps(r.damagePhase2, r.Phase2Total)) +
+            GameText.Format("debug.balance_panel.run_line.7", r.ultimateName, Clock(r.ultimate), (r.hasBerserk ? GameText.Format("debug.balance_panel.run_line.6", Clock(r.berserk)) : ""), r.parries, r.stuns, r.executions) +
+            GameText.Format("debug.balance_panel.run_line.8", r.hitsTaken, r.damageTaken, r.bonesUsed, r.bonesEarned, r.tunedCount);
 
         // 序章：一階段 → 萬根齊發（活過沒有）→ 轉階段 → 二階段
         static string PrologueRunLine(RunRecord r) =>
-            $"{r.result}｜總 {Clock(r.Total)}｜一階段 {Clock(r.phase1)}（DPS {Dps(r.damagePhase1, r.phase1)}）" +
-            $"｜{r.ultimateName} {Clock(r.ultimate)}（{(r.survivedUltimate ? "活過" : "沒活過")}）｜轉階段 {Clock(r.transition)}" +
-            $"｜二階段 {Clock(r.Phase2Total)}（DPS {Dps(r.damagePhase2, r.Phase2Total)}）｜盾反 {r.parries}、頭暈 {r.stuns}、處決 {r.executions}" +
-            $"｜被打中 {r.hitsTaken} 次、受傷 {r.damageTaken:0}、骨頭 用 {r.bonesUsed}／得 {r.bonesEarned}｜調整 {r.tunedCount} 項";
+            GameText.Format("debug.balance_panel.prologue_run_line.0", r.result, Clock(r.Total), Clock(r.phase1), Dps(r.damagePhase1, r.phase1)) +
+            GameText.Format("debug.balance_panel.prologue_run_line.3", r.ultimateName, Clock(r.ultimate), (r.survivedUltimate ? GameText.Get("debug.balance_panel.prologue_run_line.1") : GameText.Get("debug.balance_panel.prologue_run_line.2")), Clock(r.transition)) +
+            GameText.Format("debug.balance_panel.prologue_run_line.4", Clock(r.Phase2Total), Dps(r.damagePhase2, r.Phase2Total), r.parries, r.stuns, r.executions) +
+            GameText.Format("debug.balance_panel.run_line.8", r.hitsTaken, r.damageTaken, r.bonesUsed, r.bonesEarned, r.tunedCount);
 
         // ---------- 畫面 ----------
 
@@ -1286,7 +1286,7 @@ namespace BossFight.DebugTools
             GUI.color = oldColor;
             GUILayout.BeginArea(new Rect(rect.x + 8f, rect.y + 6f, rect.width - 16f, rect.height - 12f));
 
-            GUILayout.Label($"<b>平衡面板（F12）</b>　{(paused ? "<color=#ffd84d>暫停中</color>" : "遊戲進行中")}　調整 {CountChanged()} 項", header);
+            GUILayout.Label(GameText.Format("debug.balance_panel.on_gui.2", (paused ? GameText.Get("debug.balance_panel.on_gui.0") : GameText.Get("debug.balance_panel.on_gui.1")), CountChanged()), header);
             tab = GUILayout.Toolbar(tab, sections[5].Count > 0 ? TabsWithTutorial : Tabs);
             scroll = GUILayout.BeginScrollView(scroll);
             if (tab == 0) DrawTimerTab();
@@ -1306,13 +1306,13 @@ namespace BossFight.DebugTools
             string current;
             if (run.ultimateBeforeTransition)
             {
-                current = segmentState == BattleState.Phase1 ? $"一階段 {Clock(run.phase1 + LiveSegment(BattleState.Phase1))}"
+                current = segmentState == BattleState.Phase1 ? GameText.Format("debug.balance_panel.draw_timer_strip.0", Clock(run.phase1 + LiveSegment(BattleState.Phase1)))
                     : segmentState == BattleState.Ultimate ? $"{run.ultimateName} {Clock(run.ultimate + LiveSegment(BattleState.Ultimate))}"
-                    : $"二階段 {Clock(run.Phase2Total + LiveSegment(BattleState.Phase2))}";
+                    : GameText.Format("debug.balance_panel.draw_timer_strip.1", Clock(run.Phase2Total + LiveSegment(BattleState.Phase2)));
             }
-            else current = segmentState == BattleState.Phase1 ? $"第一階段 {Clock(run.phase1 + LiveSegment(BattleState.Phase1))}"
-                : $"第二階段 {Clock(run.Phase2Total + LiveSegment(BattleState.Phase2) + LiveSegment(BattleState.Ultimate) + LiveSegment(BattleState.Berserk))}";
-            string text = $"{current}　總 {Clock(LiveTotal())}" + (run.finished ? $"　{run.result}" : "");
+            else current = segmentState == BattleState.Phase1 ? GameText.Format("debug.balance_panel.draw_timer_strip.2", Clock(run.phase1 + LiveSegment(BattleState.Phase1)))
+                : GameText.Format("debug.balance_panel.draw_timer_strip.3", Clock(run.Phase2Total + LiveSegment(BattleState.Phase2) + LiveSegment(BattleState.Ultimate) + LiveSegment(BattleState.Berserk)));
+            string text = GameText.Format("debug.balance_panel.draw_timer_strip.4", current, Clock(LiveTotal())) + (run.finished ? GameText.Format("debug.balance_panel.draw_timer_strip.5", run.result) : "");
             var size = box.CalcSize(new GUIContent(text));
             GUI.Box(new Rect(Screen.width - size.x - 12f, Screen.height - size.y - 12f, size.x, size.y), text, box);
         }
@@ -1325,7 +1325,7 @@ namespace BossFight.DebugTools
         {
             if (run == null)
             {
-                GUILayout.Label("開場結束後開始計時。", label);
+                GUILayout.Label(GameText.Get("debug.balance_panel.draw_timer_tab.0"), label);
             }
             else if (run.ultimateBeforeTransition)
             {
@@ -1334,14 +1334,14 @@ namespace BossFight.DebugTools
                 float tr = run.transition + LiveSegment(BattleState.Transition);
                 float p2 = run.phase2 + LiveSegment(BattleState.Phase2);
                 GUILayout.Label($"<b>{run.result}</b>", header);
-                GUILayout.Label($"一階段　　{Clock(p1)}　造成 {run.damagePhase1:0}　DPS {Dps(run.damagePhase1, p1)}", label);
-                GUILayout.Label($"{run.ultimateName}　{Clock(ul)}　{(run.survivedUltimate ? "活過" : segmentState == BattleState.Ultimate ? "進行中" : "沒活過")}", label);
-                GUILayout.Label($"轉階段　　{Clock(tr)}", label);
-                GUILayout.Label($"二階段　　{Clock(p2)}　造成 {run.damagePhase2:0}　DPS {Dps(run.damagePhase2, p2)}", label);
-                GUILayout.Label($"<b>總時間　　{Clock(p1 + ul + tr + p2)}</b>", label);
-                GUILayout.Label($"盾反 {run.parries}　頭暈 {run.stuns}　處決 {run.executions}　被打中 {run.hitsTaken} 次　受傷 {run.damageTaken:0}　骨頭 用 {run.bonesUsed}／得 {run.bonesEarned}", label);
+                GUILayout.Label(GameText.Format("debug.balance_panel.draw_timer_tab.1", Clock(p1), run.damagePhase1, Dps(run.damagePhase1, p1)), label);
+                GUILayout.Label(GameText.Format("debug.balance_panel.draw_timer_tab.2", run.ultimateName, Clock(ul), (run.survivedUltimate ? GameText.Get("debug.balance_panel.prologue_run_line.1") : segmentState == BattleState.Ultimate ? GameText.Get("debug.balance_panel.run_record.0") : GameText.Get("debug.balance_panel.prologue_run_line.2"))), label);
+                GUILayout.Label(GameText.Format("debug.balance_panel.draw_timer_tab.3", Clock(tr)), label);
+                GUILayout.Label(GameText.Format("debug.balance_panel.draw_timer_tab.4", Clock(p2), run.damagePhase2, Dps(run.damagePhase2, p2)), label);
+                GUILayout.Label(GameText.Format("debug.balance_panel.draw_timer_tab.5", Clock(p1 + ul + tr + p2)), label);
+                GUILayout.Label(GameText.Format("debug.balance_panel.draw_timer_tab.6", run.parries, run.stuns, run.executions, run.hitsTaken, run.damageTaken, run.bonesUsed, run.bonesEarned), label);
                 string max = stagger != null ? $" / {stagger.Max:0}" : "";
-                GUILayout.Label($"這次頭暈前：盾反 {stunParries}、輕攻擊 {stunLights}、重攻擊 {stunHeavies}　目前失衡 {(stagger != null ? stagger.Current : 0f):0.0}{max}", label);
+                GUILayout.Label(GameText.Format("debug.balance_panel.draw_timer_tab.7", stunParries, stunLights, stunHeavies, (stagger != null ? stagger.Current : 0f), max), label);
             }
             else
             {
@@ -1350,38 +1350,38 @@ namespace BossFight.DebugTools
                 float p2 = run.phase2 + LiveSegment(BattleState.Phase2);
                 float ul = run.ultimate + LiveSegment(BattleState.Ultimate);
                 float be = run.berserk + LiveSegment(BattleState.Berserk);
-                string target = string.IsNullOrEmpty(run.targetTime) ? "" : $"　（目標 {run.targetTime}）";
-                GUILayout.Label($"<b>第 {run.attempt} 次挑戰</b>　{run.result}{target}{(run.startedAtPhase2 ? "　從第二階段重試" : "")}", header);
-                GUILayout.Label($"第一階段　{Clock(p1)}　造成 {run.damagePhase1:0}　DPS {Dps(run.damagePhase1, p1)}", label);
-                GUILayout.Label($"轉階段　　{Clock(tr)}", label);
-                GUILayout.Label($"第二階段　{Clock(p2 + ul + be)}　造成 {run.damagePhase2:0}　DPS {Dps(run.damagePhase2, p2 + ul + be)}", label);
-                GUILayout.Label(run.hasBerserk ? $"　　強化 {Clock(p2)}　{run.ultimateName} {Clock(ul)}　狂暴 {Clock(be)}" : $"　　{run.ultimateName} {Clock(ul)}", label);
-                GUILayout.Label($"<b>總時間　　{Clock(p1 + tr + p2 + ul + be)}</b>", label);
-                GUILayout.Label($"盾反 {run.parries}　頭暈 {run.stuns}　處決 {run.executions}　被打中 {run.hitsTaken} 次　受傷 {run.damageTaken:0}　骨頭 用 {run.bonesUsed}／得 {run.bonesEarned}", label);
+                string target = string.IsNullOrEmpty(run.targetTime) ? "" : GameText.Format("debug.balance_panel.draw_timer_tab.8", run.targetTime);
+                GUILayout.Label(GameText.Format("debug.balance_panel.draw_timer_tab.10", run.attempt, run.result, target, (run.startedAtPhase2 ? GameText.Get("debug.balance_panel.draw_timer_tab.9") : "")), header);
+                GUILayout.Label(GameText.Format("debug.balance_panel.draw_timer_tab.11", Clock(p1), run.damagePhase1, Dps(run.damagePhase1, p1)), label);
+                GUILayout.Label(GameText.Format("debug.balance_panel.draw_timer_tab.3", Clock(tr)), label);
+                GUILayout.Label(GameText.Format("debug.balance_panel.draw_timer_tab.12", Clock(p2 + ul + be), run.damagePhase2, Dps(run.damagePhase2, p2 + ul + be)), label);
+                GUILayout.Label(run.hasBerserk ? GameText.Format("debug.balance_panel.draw_timer_tab.13", Clock(p2), run.ultimateName, Clock(ul), Clock(be)) : GameText.Format("debug.balance_panel.draw_timer_tab.14", run.ultimateName, Clock(ul)), label);
+                GUILayout.Label(GameText.Format("debug.balance_panel.draw_timer_tab.5", Clock(p1 + tr + p2 + ul + be)), label);
+                GUILayout.Label(GameText.Format("debug.balance_panel.draw_timer_tab.6", run.parries, run.stuns, run.executions, run.hitsTaken, run.damageTaken, run.bonesUsed, run.bonesEarned), label);
                 string max = stagger != null ? $" / {stagger.Max:0}" : "";
-                GUILayout.Label($"這次頭暈前：盾反 {stunParries}、輕攻擊 {stunLights}、重攻擊 {stunHeavies}　目前失衡 {(stagger != null ? stagger.Current : 0f):0.0}{max}", label);
+                GUILayout.Label(GameText.Format("debug.balance_panel.draw_timer_tab.7", stunParries, stunLights, stunHeavies, (stagger != null ? stagger.Current : 0f), max), label);
             }
 
             GUILayout.Space(8f);
-            GUILayout.Label("<b>這次 Play 的紀錄</b>（重試後保留，結束時 Console 也有一行）", label);
-            if (runs.Count == 0) GUILayout.Label("　—", label);
+            GUILayout.Label(GameText.Get("debug.balance_panel.draw_timer_tab.15"), label);
+            if (runs.Count == 0) GUILayout.Label(GameText.Get("debug.balance_panel.draw_timer_tab.16"), label);
             for (int i = runs.Count - 1; i >= 0; i--) GUILayout.Label(RunLine(runs[i]), small);
         }
 
         void DrawHealthRow()
         {
             if (bossHealth == null) return;
-            GUILayout.Label($"<b>目前血量</b>　{bossHealth.Current:0} / {bossHealth.Max:0}", label);
+            GUILayout.Label(GameText.Format("debug.balance_panel.draw_health_row.0", bossHealth.Current, bossHealth.Max), label);
             if (pendingHealth < 0f || pendingHealth > bossHealth.Max) pendingHealth = bossHealth.Current;
             GUILayout.BeginHorizontal();
             pendingHealth = Mathf.Round(GUILayout.HorizontalSlider(pendingHealth, 0f, bossHealth.Max, GUILayout.Width(260f)) / 10f) * 10f;
             GUILayout.Label($"{pendingHealth:0}", label, GUILayout.Width(60f));
-            if (GUILayout.Button("套用", GUILayout.Width(60f)))
+            if (GUILayout.Button(GameText.Get("debug.balance_panel.draw_health_row.1"), GUILayout.Width(60f)))
             {
                 bossHealth.DebugSetHealth(pendingHealth);
-                Notify($"Boss 血量設為 {pendingHealth:0}（越過門檻會轉階段）");
+                Notify(GameText.Format("debug.balance_panel.draw_health_row.2", pendingHealth));
             }
-            if (GUILayout.Button("目前值", GUILayout.Width(70f))) pendingHealth = bossHealth.Current;
+            if (GUILayout.Button(GameText.Get("debug.balance_panel.draw_health_row.3"), GUILayout.Width(70f))) pendingHealth = bossHealth.Current;
             GUILayout.EndHorizontal();
             GUILayout.Space(6f);
         }
@@ -1392,19 +1392,19 @@ namespace BossFight.DebugTools
             if (spawner == null) return;
             if (testModifiers != null)
             {
-                bool on = GUILayout.Toggle(testModifiersOn, $"測試修正（{testModifiers.label}）");
+                bool on = GUILayout.Toggle(testModifiersOn, GameText.Format("debug.balance_panel.draw_loadout_row.0", testModifiers.label));
                 if (on != testModifiersOn)
                 {
                     testModifiersOn = on;
                     ApplyTestModifiers(true);
-                    Notify(on ? "已套用測試修正（血量與耐力補滿）" : "已拿掉測試修正（血量與耐力補滿）");
+                    Notify(on ? GameText.Get("debug.balance_panel.draw_loadout_row.1") : GameText.Get("debug.balance_panel.draw_loadout_row.2"));
                 }
             }
             var loadout = spawner.Loadout;
             int modifiers = loadout.ModifierCount, effects = loadout.EffectCount;
             if (modifiers + effects > 0)
-                GUILayout.Label($"<color=#ffd84d>玩家數值有 {modifiers} 條修正、{effects} 個效果（裝備、技能或測試修正）：滑桿是基礎值，" +
-                                "<color=#7dd8ff>實際</color> 是套用修正後角色正在用的值；存回 .asset 只寫基礎值。</color>", small);
+                GUILayout.Label(GameText.Format("debug.balance_panel.draw_loadout_row.3", modifiers, effects) +
+                                GameText.Get("debug.balance_panel.draw_loadout_row.4"), small);
             GUILayout.Space(4f);
         }
 
@@ -1417,8 +1417,8 @@ namespace BossFight.DebugTools
                 {
                     if (k.Changed) changed++;
                 }
-                string mark = changed > 0 ? $"　<color=#ffd84d>改了 {changed} 項</color>" : "";
-                string summary = s.knobs.Count > 0 ? $"　<color=#aaaaaa>{Summary(s)}</color>" : "";
+                string mark = changed > 0 ? GameText.Format("debug.balance_panel.draw_section.0", changed) : "";
+                string summary = s.knobs.Count > 0 ? GameText.Format("debug.balance_panel.draw_section.1", Summary(s)) : "";
                 if (GUILayout.Button($"{(s.expanded ? "▼" : "▶")} {s.title}{summary}{mark}", label)) s.expanded = !s.expanded;
                 if (!s.expanded) return;
             }
@@ -1446,18 +1446,18 @@ namespace BossFight.DebugTools
             float v = k.Value;
             bool changed = k.Changed;
             string name = changed ? $"<color=#ffd84d>{k.label}</color>" : k.label;
-            string original = changed ? $"<color=#ffd84d>原 {Format(k.Original, k.step)}</color>" : "";
+            string original = changed ? GameText.Format("debug.balance_panel.draw_knob.0", Format(k.Original, k.step)) : "";
             if (k.actual != null)
             {
                 float actual = k.actual();
-                if (!float.IsNaN(actual) && !Mathf.Approximately(actual, v)) original += $"　<color=#7dd8ff>實際 {Format(actual, k.step)}</color>";
+                if (!float.IsNaN(actual) && !Mathf.Approximately(actual, v)) original += GameText.Format("debug.balance_panel.draw_knob.1", Format(actual, k.step));
             }
 
             GUILayout.BeginHorizontal(GUILayout.Height(RowHeight));
-            GUILayout.Label($"　{name}", row, GUILayout.Width(190f));
+            GUILayout.Label(GameText.Format("debug.balance_panel.draw_timer_strip.5", name), row, GUILayout.Width(190f));
             if (k.readOnly)
             {
-                GUILayout.Label($"{Format(v, k.step)}　{original}", row);
+                GUILayout.Label(GameText.Format("debug.balance_panel.draw_knob.2", Format(v, k.step), original), row);
                 GUILayout.EndHorizontal();
                 return;
             }
@@ -1482,31 +1482,31 @@ namespace BossFight.DebugTools
         {
             GUILayout.Space(4f);
             GUILayout.BeginHorizontal();
-            bool pause = GUILayout.Toggle(pauseWhileOpen, "開著面板時暫停");
+            bool pause = GUILayout.Toggle(pauseWhileOpen, GameText.Get("debug.balance_panel.draw_footer.0"));
             if (pause != pauseWhileOpen)
             {
                 pauseWhileOpen = pause;
                 SetPaused(pause);
             }
-            showTimer = GUILayout.Toggle(showTimer, "關著時顯示計時");
+            showTimer = GUILayout.Toggle(showTimer, GameText.Get("debug.balance_panel.draw_footer.1"));
             GUILayout.EndHorizontal();
 
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button("全部還原")) ResetAll();
-            if (GUILayout.Button("複製調整清單與紀錄"))
+            if (GUILayout.Button(GameText.Get("debug.balance_panel.draw_footer.2"))) ResetAll();
+            if (GUILayout.Button(GameText.Get("debug.balance_panel.draw_footer.3")))
             {
                 var text = new StringBuilder();
-                text.AppendLine("調整：");
-                text.Append(CountChanged() > 0 ? ChangesText() : "（沒有）\n");
-                text.AppendLine("紀錄：");
+                text.AppendLine(GameText.Get("debug.balance_panel.draw_footer.4"));
+                text.Append(CountChanged() > 0 ? ChangesText() : GameText.Get("debug.balance_panel.draw_footer.5"));
+                text.AppendLine(GameText.Get("debug.balance_panel.draw_footer.6"));
                 foreach (var r in runs) text.AppendLine(RunLine(r));
                 GUIUtility.systemCopyBuffer = text.ToString();
-                Notify("已複製到剪貼簿");
+                Notify(GameText.Get("debug.balance_panel.draw_footer.7"));
             }
 #if UNITY_EDITOR
             int count = CountChanged();
             GUI.enabled = count > 0;
-            if (GUILayout.Button(confirmSave ? $"<color=#ff8060>再按一次：寫入 {count} 項到 .asset</color>" : "存回 .asset", new GUIStyle(GUI.skin.button) { richText = true }))
+            if (GUILayout.Button(confirmSave ? GameText.Format("debug.balance_panel.draw_footer.8", count) : GameText.Get("debug.balance_panel.draw_footer.9"), new GUIStyle(GUI.skin.button) { richText = true }))
             {
                 if (confirmSave)
                 {

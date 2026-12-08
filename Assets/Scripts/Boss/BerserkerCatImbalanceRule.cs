@@ -54,11 +54,11 @@ namespace BossFight.Boss
             // 試玩回饋 1（使用者決定）：玩家攻擊本身的失衡值（PlayerStats 的 AttackSpec.imbalance，跟 OIIA 貓、大樹守衛一樣）隨時都加；
             // 懲罰窗口內再加企劃書的懲罰加值
             float amount = Mathf.Max(0f, report.info.imbalance);
-            string kind = heavy ? "重擊" : "輕攻擊";
+            string kind = heavy ? GameText.Get("debug.berserker_cat_imbalance.from_boss_hurt.0") : GameText.Get("debug.berserker_cat_imbalance.from_boss_hurt.1");
             if (!InPunishWindow) return amount > 0f ? Note(kind, amount, true) : NoteZero($"{kind} +0");
             // 一下算好幾次普攻的（投擲物 strikes = 2）懲罰加值也照次數加
             amount += (heavy ? data.punishHeavyImbalance : data.punishLightImbalance) * report.info.strikes;
-            return Note($"懲罰窗口{kind}", amount, true);
+            return Note(GameText.Format("debug.berserker_cat_imbalance.from_boss_hurt.2", kind), amount, true);
         }
 
         float NoteZero(string label)
@@ -78,11 +78,11 @@ namespace BossFight.Boss
             {
                 case DamageResult.Blocked:
                     amount = perHit * data.blockImbalanceMultiplier;
-                    label = $"{d.displayName}被格擋";
+                    label = GameText.Format("debug.berserker_cat_imbalance.from_move_hit.0", d.displayName);
                     break;
                 case DamageResult.Parried:
                     amount = perHit * data.parryImbalanceMultiplier;
-                    label = $"{d.displayName}被盾反";
+                    label = GameText.Format("debug.berserker_cat_imbalance.from_move_hit.1", d.displayName);
                     break;
                 default:
                     return 0f; // 直接命中、破防、閃過不累積
@@ -96,7 +96,7 @@ namespace BossFight.Boss
             if (unarmedApplies && Unarmed)
             {
                 amount *= data.unarmedImbalanceMultiplier;
-                label += "（空手）";
+                label += GameText.Get("debug.berserker_cat_imbalance.note.0");
             }
             LastGain = $"{label} +{amount:0.#}";
             return amount;

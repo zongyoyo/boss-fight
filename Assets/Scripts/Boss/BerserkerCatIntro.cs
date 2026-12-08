@@ -1,3 +1,4 @@
+using BossFight.Core;
 using UnityEngine;
 
 namespace BossFight.Boss
@@ -34,7 +35,7 @@ namespace BossFight.Boss
         public void BeginSleep()
         {
             Playing = true;
-            Step("睡覺");
+            Step(GameText.Get("debug.berserker_cat_intro.begin_sleep.0"));
             if (purr != null) purr.SetExternal(true);
             if (poser == null) return;
             poser.ClearMovePose();
@@ -47,14 +48,14 @@ namespace BossFight.Boss
         public void TwitchEar()
         {
             if (!Playing) return;
-            Step("耳朵轉動");
+            Step(GameText.Get("debug.berserker_cat_intro.twitch_ear.0"));
             if (poser != null) poser.TwitchEar(true);
         }
 
         public void Stretch()
         {
             if (!Playing) return;
-            Step("伸懶腰");
+            Step(GameText.Get("debug.berserker_cat_intro.stretch.0"));
             if (purr != null) purr.SetExternal(false);
             if (poser == null) return;
             poser.SetAction(BerserkerCatAction.None);
@@ -64,7 +65,7 @@ namespace BossFight.Boss
         public void Yawn()
         {
             if (!Playing) return;
-            Step("打哈欠");
+            Step(GameText.Get("debug.berserker_cat_intro.yawn.0"));
             if (poser != null) poser.SetMovePose(BerserkerCatMovePose.IntroYawn);
             boss.NotifyImpact(BossImpactKind.BerserkerYawn, HeadPosition);
         }
@@ -72,7 +73,7 @@ namespace BossFight.Boss
         public void Draw()
         {
             if (!Playing) return;
-            Step("拔刀");
+            Step(GameText.Get("debug.berserker_cat_intro.draw.0"));
             if (poser == null) return;
             boss.NotifyImpact(BossImpactKind.BerserkerScrape, poser.SwordTip);
             poser.Swing(BerserkerCatMovePose.IntroDraw, drawTime);
@@ -81,7 +82,7 @@ namespace BossFight.Boss
         public void Shoulder()
         {
             if (!Playing) return;
-            Step("扛上肩");
+            Step(GameText.Get("debug.berserker_cat_intro.shoulder.0"));
             if (poser == null) return;
             poser.ClearMovePose();
             poser.SetStance(BerserkerCatStance.LeftShoulder);
@@ -90,7 +91,7 @@ namespace BossFight.Boss
         public void Roar()
         {
             if (!Playing) return;
-            Step("咆哮");
+            Step(GameText.Get("debug.berserker_cat_intro.roar.0"));
             if (poser != null)
             {
                 poser.SetMovePose(BerserkerCatMovePose.Roar);
@@ -104,7 +105,7 @@ namespace BossFight.Boss
         {
             if (!Playing) return;
             Playing = false;
-            Step("開打");
+            Step(GameText.Get("debug.berserker_cat_intro.finish.0"));
             if (purr != null) purr.SetExternal(false);
             if (poser == null) return;
             poser.ClearMovePose();

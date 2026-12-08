@@ -129,7 +129,7 @@ namespace BossFight.UI
                 titleText.text = data.victoryTitle;
                 titleText.color = data.victoryColor;
                 subtitleText.text = string.Format(data.victorySubtitle, bossName);
-                statsText.text = $"通關時間　{FormatTime(result.battleTime)}\n第 {result.attempt} 次挑戰";
+                statsText.text = GameText.Format("ui_battle.victory_stats_format", FormatTime(result.battleTime), result.attempt);
                 retryLabel.text = data.victoryButton;
                 ShowFirstClearRewards(result.firstClearRewards);
             }
@@ -139,8 +139,8 @@ namespace BossFight.UI
                 // 已經是簡單模式就不再推薦簡單模式
                 defeatHintText.gameObject.SetActive(result.difficulty != Difficulty.Easy);
                 string gap = data.defeatStatsSeparator;
-                defeatStatsText.text = $"{bossName} 剩餘血量 {Mathf.CeilToInt(result.bossHealthRatio * 100f)}%{gap}" +
-                                       $"戰鬥時間 {FormatTime(result.battleTime)}{gap}第 {result.attempt} 次挑戰";
+                defeatStatsText.text = GameText.Format("ui_battle.defeat_stats_format", bossName, Mathf.CeilToInt(result.bossHealthRatio * 100f),
+                                                       FormatTime(result.battleTime), result.attempt, gap);
                 retryLabel.text = data.defeatButton;
                 moonfall = result.moonfall;
                 if (moonfall)

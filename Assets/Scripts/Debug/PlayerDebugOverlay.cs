@@ -137,41 +137,41 @@ namespace BossFight.DebugTools
 
         void HandleDamageTaken(PlayerDamageReport r)
         {
-            string held = r.blockHeldTime >= 0f ? $"（命中時舉盾 {r.blockHeldTime:0.000} s）" : "";
+            string held = r.blockHeldTime >= 0f ? GameText.Format("debug.player_overlay.handle_damage_taken.0", r.blockHeldTime) : "";
             string source = r.info.source != null ? r.info.source.name : "?";
             switch (r.result)
             {
                 case DamageResult.Parried:
                     parryCount++;
-                    lastDamageText = $"<color=#ffe14d>盾反！</color> 免傷{held}";
+                    lastDamageText = GameText.Format("debug.player_overlay.handle_damage_taken.1", held);
                     break;
                 case DamageResult.Blocked:
                     blockCount++;
-                    lastDamageText = $"<color=#9fd8ff>格擋</color> −{r.healthLost:0.0} HP、−{r.staminaLost:0.0} 耐力{held}";
+                    lastDamageText = GameText.Format("debug.player_overlay.handle_damage_taken.2", r.healthLost, r.staminaLost, held);
                     break;
                 case DamageResult.GuardBroken:
                     guardBreakCount++;
-                    lastDamageText = $"<color=#ff9f40>破防</color> −{r.healthLost:0.0} HP、−{r.staminaLost:0.0} 耐力{held}";
+                    lastDamageText = GameText.Format("debug.player_overlay.handle_damage_taken.3", r.healthLost, r.staminaLost, held);
                     break;
                 case DamageResult.Hit:
                     hitCount++;
-                    lastDamageText = $"<color=#ff7070>命中</color> −{r.healthLost:0.0} HP{held}";
+                    lastDamageText = GameText.Format("debug.player_overlay.handle_damage_taken.4", r.healthLost, held);
                     break;
                 case DamageResult.Evaded:
                     evadeCount++;
-                    lastDamageText = "<color=#a0ffa0>無敵閃過</color>";
+                    lastDamageText = GameText.Get("debug.player_overlay.handle_damage_taken.5");
                     break;
                 default:
                     return;
             }
-            lastDamageText += $"　← {source} {r.info.damage:0}（{(r.info.canBlock ? "可擋" : "不可擋")}）";
+            lastDamageText += GameText.Format("debug.player_overlay.handle_damage_taken.8", source, r.info.damage, (r.info.canBlock ? GameText.Get("debug.player_overlay.handle_damage_taken.6") : GameText.Get("debug.player_overlay.handle_damage_taken.7")));
         }
 
         void HandleAttackHit(HitReport r)
         {
-            string move = attack.IsExecution ? "處決" : attack.IsHeavy ? "重擊" : $"第 {attack.ComboIndex + 1} 段";
+            string move = attack.IsExecution ? GameText.Get("debug.player_overlay.handle_attack_hit.0") : attack.IsHeavy ? GameText.Get("debug.player_overlay.handle_attack_hit.1") : GameText.Format("debug.player_overlay.handle_attack_hit.2", attack.ComboIndex + 1);
             string target = r.hurtbox != null ? r.hurtbox.transform.root.name : "?";
-            lastAttackText = $"{move} → {target}  {r.info.damage:0}（失衡 +{r.info.imbalance:0}）";
+            lastAttackText = GameText.Format("debug.player_overlay.handle_attack_hit.3", move, target, r.info.damage, r.info.imbalance);
         }
 
         void HandleLockTargetChanged(LockOnTarget target) => lockTarget = target;
@@ -198,53 +198,53 @@ namespace BossFight.DebugTools
             switch (player.Action)
             {
                 case PlayerAction.Roll:
-                    s = player.IsInvulnerable ? "<color=#ffd24d>翻滾（無敵）</color>" : "翻滾";
+                    s = player.IsInvulnerable ? GameText.Get("debug.player_overlay.state_text.0") : GameText.Get("debug.player_overlay.state_text.1");
                     break;
                 case PlayerAction.Attack:
-                    s = attack.IsHeavy ? "重擊" : $"輕攻擊 第 {attack.ComboIndex + 1} 段";
-                    if (attack.CanCancel) s += "（可接／可取消）";
+                    s = attack.IsHeavy ? GameText.Get("debug.player_overlay.handle_attack_hit.1") : GameText.Format("debug.player_overlay.state_text.2", attack.ComboIndex + 1);
+                    if (attack.CanCancel) s += GameText.Get("debug.player_overlay.state_text.3");
                     break;
                 case PlayerAction.Charge:
-                    s = $"蓄力 {player.ChargeProgress * 100f:0}%";
+                    s = GameText.Format("debug.player_overlay.state_text.4", player.ChargeProgress * 100f);
                     break;
                 case PlayerAction.Heal:
-                    s = $"啃骨頭 {player.HealProgress * 100f:0}%";
+                    s = GameText.Format("debug.player_overlay.state_text.5", player.HealProgress * 100f);
                     break;
                 case PlayerAction.Execute:
-                    s = player.IsInvulnerable ? "<color=#ffd24d>處決（無敵）</color>" : "處決";
+                    s = player.IsInvulnerable ? GameText.Get("debug.player_overlay.state_text.6") : GameText.Get("debug.player_overlay.handle_attack_hit.0");
                     break;
                 case PlayerAction.GuardBreak:
-                    s = $"<color=#ff9f40>破防 {player.GuardBreakRemaining:0.00} s</color>";
+                    s = GameText.Format("debug.player_overlay.state_text.7", player.GuardBreakRemaining);
                     break;
                 case PlayerAction.Launched:
-                    s = $"<color=#ff9f40>擊飛 {player.LaunchProgress * 100f:0}%</color>";
+                    s = GameText.Format("debug.player_overlay.state_text.8", player.LaunchProgress * 100f);
                     break;
                 case PlayerAction.Staggered:
-                    s = "<color=#ff9f40>硬直（中）</color>";
+                    s = GameText.Get("debug.player_overlay.state_text.9");
                     break;
                 case PlayerAction.KnockedDown:
-                    s = player.IsGettingUp ? $"<color=#ff9f40>起身 {(1f - player.LyingWeight) * 100f:0}%</color>" : "<color=#ff9f40>倒地</color>";
+                    s = player.IsGettingUp ? GameText.Format("debug.player_overlay.state_text.10", (1f - player.LyingWeight) * 100f) : GameText.Get("debug.player_overlay.state_text.11");
                     break;
                 case PlayerAction.Pinned:
-                    s = "<color=#ff4040>被壓制</color>";
+                    s = GameText.Get("debug.player_overlay.state_text.12");
                     break;
                 case PlayerAction.Throw:
-                    s = player.Throwing != null && player.Throwing.Released ? "投擲（已出手）" : "投擲";
+                    s = player.Throwing != null && player.Throwing.Released ? GameText.Get("debug.player_overlay.state_text.13") : GameText.Get("debug.player_overlay.state_text.14");
                     break;
                 case PlayerAction.Dead:
-                    s = "<color=#ff4040>倒地（F5 或勝敗畫面的重試）</color>";
+                    s = GameText.Get("debug.player_overlay.state_text.15");
                     break;
                 default:
-                    if (!player.IsGrounded) s = "空中";
-                    else s = player.IsBlocking ? $"舉盾 {player.BlockHeldTime:0.00} s" : "—";
+                    if (!player.IsGrounded) s = GameText.Get("debug.player_overlay.state_text.16");
+                    else s = player.IsBlocking ? GameText.Format("debug.player_overlay.state_text.17", player.BlockHeldTime) : "—";
                     break;
             }
             if (health != null && health.IsHitInvulnerable)
-                s += $"　<color=#ffd24d>受擊無敵 {health.HitInvulnerableRemaining:0.00} s</color>";
+                s += GameText.Format("debug.player_overlay.state_text.18", health.HitInvulnerableRemaining);
             if (health != null && health.ForcedInvulnerable)
-                s += "　<color=#7fd4ff>F2 無敵</color>";
+                s += GameText.Get("debug.player_overlay.state_text.19");
             if (!player.IsDead && !player.IsExecuting && player.FindExecutionTarget() != null)
-                s += "　<color=#ffe14d>按 F 處決</color>";
+                s += GameText.Get("debug.player_overlay.state_text.20");
             return s;
         }
 
@@ -253,7 +253,7 @@ namespace BossFight.DebugTools
             if (!visible || player == null) return;
             if (style == null) style = new GUIStyle(GUI.skin.label) { fontSize = 16, richText = true };
 
-            string lockText = lockTarget != null ? $"<color=#ff7070>{lockTarget.name}</color>" : "未鎖定";
+            string lockText = lockTarget != null ? $"<color=#ff7070>{lockTarget.name}</color>" : GameText.Get("debug.player_overlay.on_gui.0");
             string dist = "—";
             if (distanceReference != null)
             {
@@ -262,16 +262,16 @@ namespace BossFight.DebugTools
             }
 
             GUILayout.BeginArea(new Rect(10f, 10f, 620f, 330f), GUI.skin.box);
-            GUILayout.Label($"血量  {healthCurrent:0.0} / {healthMax:0}　骨頭 {bonesLeft} / {bonesMax}（下一根 {boneProgress:P0}）", style);
-            GUILayout.Label($"耐力  {staminaCurrent:0.0} / {staminaMax:0}　（回復 {regenRate:0.0}/s{(regenBoosted ? "，舉盾加速" : "")}）", style);
-            GUILayout.Label($"水平速度  {player.PlanarSpeed:0.00} m/s（跑速 {player.MoveSpeed:0.00}）", style);
-            GUILayout.Label($"狀態  {StateText()}", style);
-            GUILayout.Label($"上次受擊  {lastDamageText}", style);
-            GUILayout.Label($"　命中 {hitCount}　格擋 {blockCount}　盾反 {parryCount}　破防 {guardBreakCount}　閃過 {evadeCount}", style);
-            GUILayout.Label($"上次出手  {lastAttackText}", style);
-            GUILayout.Label($"上次翻滾 #{rollCount}  距離 {lastRollDistance:0.00} m、時間 {lastRollDuration:0.00} s、無敵 {lastInvulnerableTime:0.00} s", style);
-            GUILayout.Label($"鎖定  {lockText}", style);
-            GUILayout.Label($"與 Boss 水平距離  {dist}", style);
+            GUILayout.Label(GameText.Format("debug.player_overlay.on_gui.1", healthCurrent, healthMax, bonesLeft, bonesMax, boneProgress), style);
+            GUILayout.Label(GameText.Format("debug.player_overlay.on_gui.3", staminaCurrent, staminaMax, regenRate, (regenBoosted ? GameText.Get("debug.player_overlay.on_gui.2") : "")), style);
+            GUILayout.Label(GameText.Format("debug.player_overlay.on_gui.4", player.PlanarSpeed, player.MoveSpeed), style);
+            GUILayout.Label(GameText.Format("debug.player_overlay.on_gui.5", StateText()), style);
+            GUILayout.Label(GameText.Format("debug.player_overlay.on_gui.6", lastDamageText), style);
+            GUILayout.Label(GameText.Format("debug.player_overlay.on_gui.7", hitCount, blockCount, parryCount, guardBreakCount, evadeCount), style);
+            GUILayout.Label(GameText.Format("debug.player_overlay.on_gui.8", lastAttackText), style);
+            GUILayout.Label(GameText.Format("debug.player_overlay.on_gui.9", rollCount, lastRollDistance, lastRollDuration, lastInvulnerableTime), style);
+            GUILayout.Label(GameText.Format("debug.player_overlay.on_gui.10", lockText), style);
+            GUILayout.Label(GameText.Format("debug.player_overlay.on_gui.11", dist), style);
             GUILayout.EndArea();
         }
     }

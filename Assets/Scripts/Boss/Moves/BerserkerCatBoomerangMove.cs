@@ -227,7 +227,7 @@ namespace BossFight.Boss.Moves
             if (Selector != null)
             {
                 Selector.SetSwordPoint(point);
-                Selector.OverrideNextEndStance(BerserkerCatStance.Thrown, true, 0f, "回旋擲刃被格擋，刀落地");
+                Selector.OverrideNextEndStance(BerserkerCatStance.Thrown, true, 0f, GameText.Get("debug.berserker_cat_boomerang.handle_stuck.0"));
             }
         }
 
@@ -237,7 +237,7 @@ namespace BossFight.Boss.Moves
             caught = true;
             Poser.SetSwordHeld(null);
             Impact(BossImpactKind.BerserkerCatch, Poser.GripPosition);
-            if (Selector != null) Selector.OverrideNextEndStance(CatData.endStance, false, Boom.reflectStagger, "被盾反，刀飛回打中自己");
+            if (Selector != null) Selector.OverrideNextEndStance(CatData.endStance, false, Boom.reflectStagger, GameText.Get("debug.berserker_cat_boomerang.handle_reflect_hit.0"));
         }
 
         void HandleCaught()

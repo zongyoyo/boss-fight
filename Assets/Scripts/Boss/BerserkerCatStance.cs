@@ -1,3 +1,5 @@
+using BossFight.Core;
+
 namespace BossFight.Boss
 {
     /// <summary>
@@ -117,8 +119,8 @@ namespace BossFight.Boss
     /// <summary>狂戰貓的架式與選招動作的中文名稱（Console 與 Debug 面板用）。</summary>
     public static class BerserkerCatText
     {
-        static readonly string[] StanceNames = { "無", "左上", "右後", "上", "丟出", "落地", "回整" };
-        static readonly string[] RangeNames = { "近", "中", "遠" };
+        static string[] StanceNames => new[] { GameText.Get("debug.berserker_cat_text.stance_names.0"), GameText.Get("debug.berserker_cat_text.stance_names.1"), GameText.Get("debug.berserker_cat_text.stance_names.2"), GameText.Get("debug.berserker_cat_text.stance_names.3"), GameText.Get("debug.berserker_cat_text.stance_names.4"), GameText.Get("debug.berserker_cat_text.stance_names.5"), GameText.Get("debug.berserker_cat_text.stance_names.6") };
+        static string[] RangeNames => new[] { GameText.Get("debug.berserker_cat_text.range_names.0"), GameText.Get("debug.berserker_cat_text.range_names.1"), GameText.Get("debug.berserker_cat_text.range_names.2") };
 
         public static string Stance(BerserkerCatStance stance)
         {
@@ -137,9 +139,9 @@ namespace BossFight.Boss
         {
             switch (timeout)
             {
-                case BerserkerCatTimeout.PullOut: return "拔刀";
-                case BerserkerCatTimeout.Retrieve: return "取刀";
-                default: return "收刀";
+                case BerserkerCatTimeout.PullOut: return GameText.Get("debug.berserker_cat_text.timeout.0");
+                case BerserkerCatTimeout.Retrieve: return GameText.Get("debug.berserker_cat_text.timeout.1");
+                default: return GameText.Get("debug.berserker_cat_text.timeout.2");
             }
         }
     }
