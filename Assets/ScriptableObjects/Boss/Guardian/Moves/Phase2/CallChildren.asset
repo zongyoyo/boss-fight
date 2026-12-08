@@ -12,7 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: df16481fc238e92428403ba66e2b0857, type: 3}
   m_Name: CallChildren
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.Moves.CallChildrenData
-  displayName: "\u547C\u559A\u5B69\u5B50"
+  displayName:
+    key: boss.guardian.moves.phase2.call_children.display_name
   phase: 2
   minDistance: 0
   maxDistance: 26.2
@@ -43,6 +44,8 @@ MonoBehaviour:
   scatter: 0
   nearCount: 0
   centerHeight: 0
+  previewLength: 3.5
+  leadWidth: 1.2
   waves: 1
   secondAngle: 0
   trackLast: 0

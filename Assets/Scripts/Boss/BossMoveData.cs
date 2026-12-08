@@ -1,3 +1,4 @@
+using BossFight.Core;
 using UnityEngine;
 
 namespace BossFight.Boss
@@ -12,7 +13,7 @@ namespace BossFight.Boss
     {
         [Header("基本")]
         [Tooltip("招式名稱（Debug 面板與 Console 顯示）")]
-        public string displayName = "新招式";
+        public LocText displayName;
         [Tooltip("屬於哪個招式池：1 = 第一階段、2 = 第二階段（狂暴沿用第二階段）；對應 BossPhaseData.movePool")]
         [Range(1, 2)] public int phase = 1;
 

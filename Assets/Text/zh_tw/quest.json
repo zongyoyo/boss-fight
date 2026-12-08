@@ -1,0 +1,13 @@
+{
+  "quest.spin_the_cat.title": "轉暈那隻小笨貓！",
+  "quest.spin_the_cat.description": "擊敗森林深處的 OIIA 貓。",
+  "quest.spin_the_cat.offer_lines.0": "那隻怪貓就在傳送門的另一頭，整天一邊唱歌一邊原地轉圈。",
+  "quest.spin_the_cat.offer_lines.1": "牠轉得越快，森林裡的雷雨就越大，連樹都快被吹倒了。",
+  "quest.spin_the_cat.offer_lines.2": "只要讓牠轉到頭暈、乖乖停下來，森林就會恢復平靜。",
+  "quest.spin_the_cat.offer_lines.3": "這件事就交給你了，願意幫忙嗎？",
+  "quest.spin_the_cat.active_lines.0": "那隻貓還在轉嗎？傳送門就在南邊的小路盡頭。",
+  "quest.spin_the_cat.active_lines.1": "記得用盾牌擋住牠的爪子，看準時機反擊！",
+  "quest.spin_the_cat.accepted_lines.0": "傳送門就在南邊小路的盡頭，路上小心！",
+  "quest.spin_the_cat.turn_in_lines.0": "喔喔！雷雨停了……你真的讓那隻貓停下來了！",
+  "quest.spin_the_cat.turn_in_lines.1": "這是村子的一點心意，收下吧。"
+}

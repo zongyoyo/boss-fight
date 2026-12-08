@@ -12,7 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9287941ac0bd4734caa54e82795afcd1, type: 3}
   m_Name: RootBarrage
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.Moves.RootBarrageData
-  displayName: "\u842C\u6839\u9F4A\u767C"
+  displayName:
+    key: boss.guardian.moves.root_barrage.display_name
   phase: 1
   minDistance: 0
   maxDistance: 26.2

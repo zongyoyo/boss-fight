@@ -15,9 +15,16 @@ MonoBehaviour:
   top: 95
   size: {x: 1200, y: 80}
   fontSize: 34
-  checkMark: "\u2713"
-  progressFormat: '  {0:0.#} / {1:0.#}'
-  bindingSeparator: ' / '
+  checkMark:
+    key: ui_tutorial.check_mark
+  progressFormat:
+    key: ui_tutorial.progress_format
+  bindingSeparator:
+    key: ui_tutorial.binding_separator
+  stepCounterFormat:
+    key: ui_tutorial.step_counter_format
+  counterFontSize: 24
+  counterColor: {r: 1, g: 0.85, b: 0.6, a: 1}
   textColor: {r: 1, g: 1, b: 1, a: 1}
   completeColor: {r: 0.55, g: 1, b: 0.65, a: 1}
   fadeTime: 0.45

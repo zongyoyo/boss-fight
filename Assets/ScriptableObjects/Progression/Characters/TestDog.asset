@@ -13,7 +13,8 @@ MonoBehaviour:
   m_Name: TestDog
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.Progression.CharacterDefinition
   id: test_dog
-  displayName: "\u6E2C\u8A66\u72D7"
+  displayName:
+    key: character.test_dog.display_name
   developerOnly: 1
   unlockedByDefault: 1
   prefab: {fileID: 7895925794042017906, guid: c3fd32be0b0e3f04580a4dd933d3881b, type: 3}

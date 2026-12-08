@@ -1,4 +1,5 @@
 #if UNITY_EDITOR || DEVELOPMENT_BUILD || BOSSFIGHT_DEV_TOOLS
+using BossFight.Core;
 using System.Collections.Generic;
 using BossFight.Progression;
 using UnityEngine;
@@ -13,7 +14,7 @@ namespace BossFight.DebugTools
     public class TestModifierData : ScriptableObject
     {
         [Tooltip("面板上開關的說明")]
-        public string label = "血量 +20、跑速 ×1.2";
+        public LocText label = new LocText("debug.test_modifiers.label");
         [Tooltip("開關打開時套用的數值修正")]
         public List<StatModifier> modifiers = new List<StatModifier>
         {

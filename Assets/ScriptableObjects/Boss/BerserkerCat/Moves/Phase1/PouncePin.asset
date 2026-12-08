@@ -12,7 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 639c288e6dfb20847a0c04c078a995bf, type: 3}
   m_Name: PouncePin
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.Moves.BerserkerCatPounceData
-  displayName: "\u98DB\u64B2\u58D3\u5236"
+  displayName:
+    key: boss.berserker_cat.moves.phase1.pounce_pin.display_name
   phase: 1
   minDistance: 0
   maxDistance: Infinity
@@ -33,10 +34,13 @@ MonoBehaviour:
   swordUse: 2
   damageMultiplier: 0.4
   blockImbalance: 0
+  phaseScaling: 1
   recoveryIsPunishWindow: 1
   bonusMoveIfBlocked: {fileID: 0}
   bonusWeightIfBlocked: 0
   tauntIfLaunched: 0
+  dizzyIfNoFollowUp: 0
+  mustFollowUp: 0
   wiggleTime: 0.45
   leapTime: 0.15
   pounceDistance: 5.4

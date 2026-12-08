@@ -12,7 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 93d0b61b86be4264eb701a902d46c394, type: 3}
   m_Name: DrawSlash
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.Moves.BerserkerCatDrawSlashData
-  displayName: "\u62D4\u5203\u65AC"
+  displayName:
+    key: boss.berserker_cat.moves.phase1.draw_slash.display_name
   phase: 1
   minDistance: 0
   maxDistance: Infinity
@@ -33,9 +34,13 @@ MonoBehaviour:
   swordUse: 3
   damageMultiplier: 1.5
   blockImbalance: 18
+  phaseScaling: 1
+  recoveryIsPunishWindow: 0
   bonusMoveIfBlocked: {fileID: 0}
   bonusWeightIfBlocked: 0
   tauntIfLaunched: 1
+  dizzyIfNoFollowUp: 0
+  mustFollowUp: 0
   dashSpeed: 12
   dashMinDistance: 0.3
   swingTime: 0.12

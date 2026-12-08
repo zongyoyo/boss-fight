@@ -12,7 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 32b6bb3cc1bb5e3448f3ad285a1113bb, type: 3}
   m_Name: LeafScatter
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.Moves.LeafScatterData
-  displayName: "\u8449\u5203\u6563\u5C04"
+  displayName:
+    key: boss.guardian.moves.phase1.leaf_scatter.display_name
   phase: 1
   minDistance: 0
   maxDistance: 26.2

@@ -11,14 +11,14 @@ namespace BossFight.Battle
         [Min(0f), Tooltip("玩家進入此水平距離 (m) 時，小花冒出並招呼玩家")]
         public float greetingRadius = 10f;
         [Tooltip("小花冒出後的招呼台詞")][TextArea]
-        public string greeting = "欸——那邊那隻胖呆！過來過來";
+        public LocText greeting = new LocText("tutorial.greeting");
         [Tooltip("招呼時菊花的動作")] public DaisyGesture greetingGesture = DaisyGesture.Wave;
         [Min(0f), Tooltip("招呼文字出現後，經過幾秒自動收起；不影響靠近互動")]
         public float greetingDuration = 2f;
         [Min(0f), Tooltip("玩家進入此水平距離 (m) 後按互動鍵，才開始正式劇情")]
         public float startRadius = 1.5f;
         [Tooltip("接近後顯示的互動提示，{0} 為目前裝置的互動鍵")]
-        public string interactionHint = "按 [{0}] 與神祕小花對話";
+        public LocText interactionHint = new LocText("tutorial.interaction_hint");
         [Header("開始對話時的站位")]
         [Range(0f, 360f), Tooltip("按互動鍵後刀盾狗走到小花的哪一邊（度，以小花為中心，0 = 北、順時針）；對白鏡頭照這個站位構圖")]
         public float talkAngle = 180f;
@@ -29,14 +29,14 @@ namespace BossFight.Battle
         [Min(0f), Tooltip("被擋住走不到時，最多走幾秒就直接開始對話")]
         public float talkMoveTimeout = 3f;
         [Header("劇本")]
-        [Tooltip("說話者名稱")] public string speaker;
+        [Tooltip("說話者名稱")] public LocText speaker;
         [Tooltip("完整開場與召喚時點")] public TutorialLine[] opening;
         [Tooltip("依序執行的步驟")] public TutorialStepData[] steps;
         [Tooltip("完整結尾")] public TutorialLine[] ending;
         [Tooltip("結尾最後一句之後菊花維持的動作（笑臉咧開，停到鑽回）")] public DaisyGesture endingGesture = DaisyGesture.BigGrin;
-        [Tooltip("盾反額外稱讚")][TextArea] public string parryPraise;
+        [Tooltip("盾反額外稱讚")][TextArea] public LocText parryPraise;
         [Tooltip("說盾反稱讚時菊花的動作")] public DaisyGesture parryGesture = DaisyGesture.Surprised;
-        [Tooltip("打菊花的彩蛋台詞")][TextArea] public string prankLine;
+        [Tooltip("打菊花的彩蛋台詞")][TextArea] public LocText prankLine;
         [Header("補給與節奏")]
         [Min(0), Tooltip("教學開始持有量")] public int initialBones;
         [Min(0), Tooltip("指定台詞後給的骨頭")] public int grantedBones;

@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using BossFight.Battle;
+using BossFight.Core;
 using BossFight.Player;
 using BossFight.Progression;
 using UnityEditor;
@@ -104,7 +106,7 @@ namespace BossFight.EditorTools
             var dog = LoadOrCreate<CharacterDefinition>(DaoDunDogPath);
             if (dogCreated) dog.unlockedByDefault = true;
             if (string.IsNullOrEmpty(dog.id)) dog.id = "daodun_dog";
-            if (string.IsNullOrEmpty(dog.displayName)) dog.displayName = "刀盾狗";
+            if (dog.displayName.IsEmpty) dog.displayName = GameTextEditor.Ensure($"character.{dog.id}.display_name", "刀盾狗");
             if (dog.prefab == null) dog.prefab = AssetDatabase.LoadAssetAtPath<PlayerRig>(DaoDunDogBuilder.PrefabPath);
             if (dog.baseStats == null) dog.baseStats = stats;
             EditorUtility.SetDirty(dog);
@@ -150,7 +152,7 @@ namespace BossFight.EditorTools
                 dog.unlockedByDefault = true;
             }
             if (string.IsNullOrEmpty(dog.id)) dog.id = "test_dog";
-            if (string.IsNullOrEmpty(dog.displayName)) dog.displayName = "測試狗";
+            if (dog.displayName.IsEmpty) dog.displayName = GameTextEditor.Ensure($"character.{dog.id}.display_name", "測試狗");
             if (dog.prefab == null)
             {
                 dog.prefab = AssetDatabase.LoadAssetAtPath<PlayerRig>(DaoDunDogBuilder.TestDogPrefabPath);
@@ -167,10 +169,10 @@ namespace BossFight.EditorTools
         {
             DaoDunDogBuilder.EnsureFolder(EquipmentDir);
             var collar = LoadOrCreate<EquipmentSlotType>(CollarSlotPath);
-            if (string.IsNullOrEmpty(collar.displayName)) collar.displayName = "項圈";
+            if (collar.displayName.IsEmpty) collar.displayName = GameTextEditor.Ensure("equipment.slot.slot_collar.display_name", "項圈");
             EditorUtility.SetDirty(collar);
             var amulet = LoadOrCreate<EquipmentSlotType>(AmuletSlotPath);
-            if (string.IsNullOrEmpty(amulet.displayName)) amulet.displayName = "護符";
+            if (amulet.displayName.IsEmpty) amulet.displayName = GameTextEditor.Ensure("equipment.slot.slot_amulet.display_name", "護符");
             EditorUtility.SetDirty(amulet);
 
             if (dog.equipmentSlots == null || dog.equipmentSlots.Length == 0) dog.equipmentSlots = new[] { collar, amulet };
@@ -181,7 +183,7 @@ namespace BossFight.EditorTools
             bool healCreated = AssetDatabase.LoadAssetAtPath<ParryHealEffect>(ParryHealPath) == null;
             var parryHeal = LoadOrCreate<ParryHealEffect>(ParryHealPath);
             if (healCreated) parryHeal.healAmount = CounterAmuletParryHeal;
-            if (string.IsNullOrEmpty(parryHeal.displayName)) parryHeal.displayName = $"盾反成功時回 {parryHeal.healAmount:0.#} HP";
+            if (parryHeal.displayName.IsEmpty) parryHeal.displayName = GameTextEditor.Ensure("equipment.effect.parry_heal.display_name", $"盾反成功時回 {parryHeal.healAmount:0.#} HP");
             EditorUtility.SetDirty(parryHeal);
 
             bool collarCreated = AssetDatabase.LoadAssetAtPath<EquipmentData>(ThickCollarPath) == null;
@@ -209,15 +211,15 @@ namespace BossFight.EditorTools
             if (dogTree.nodes.Count == 0)
             {
                 // 左欄：堅韌 → 鐵壁 → 盾反專精；右欄：輕盈 → 骨頭收藏家
-                dogTree.nodes.Add(Node("toughness", "堅韌", "皮粗肉厚。最大血量 +10。", 1, 0, 0, null,
+                dogTree.nodes.Add(Node(DogTreeKey, "toughness", "堅韌", "皮粗肉厚。最大血量 +10。", 1, 0, 0, null,
                                        new StatModifier(PlayerStatId.MaxHealth, StatModifierOp.Add, 10f)));
-                dogTree.nodes.Add(Node("iron_wall", "鐵壁", "盾舉得更穩。格擋減傷 +5%。", 1, 0, 1, "toughness",
+                dogTree.nodes.Add(Node(DogTreeKey, "iron_wall", "鐵壁", "盾舉得更穩。格擋減傷 +5%。", 1, 0, 1, "toughness",
                                        new StatModifier(PlayerStatId.BlockDamageReduction, StatModifierOp.Add, 0.05f)));
-                dogTree.nodes.Add(Node("parry_master", "盾反專精", "盾反時打亂對手的節奏。盾反失衡值 +5。", 2, 0, 2, "iron_wall",
+                dogTree.nodes.Add(Node(DogTreeKey, "parry_master", "盾反專精", "盾反時打亂對手的節奏。盾反失衡值 +5。", 2, 0, 2, "iron_wall",
                                        new StatModifier(PlayerStatId.ParryImbalance, StatModifierOp.Add, 5f)));
-                dogTree.nodes.Add(Node("light_feet", "輕盈", "腳步輕快。翻滾耐力消耗 −5。", 1, 1, 0, null,
+                dogTree.nodes.Add(Node(DogTreeKey, "light_feet", "輕盈", "腳步輕快。翻滾耐力消耗 −5。", 1, 1, 0, null,
                                        new StatModifier(PlayerStatId.RollStaminaCost, StatModifierOp.Add, -5f)));
-                dogTree.nodes.Add(Node("bone_collector", "骨頭收藏家", "口袋多一格。骨頭持有上限 +1。", 2, 1, 1, "light_feet",
+                dogTree.nodes.Add(Node(DogTreeKey, "bone_collector", "骨頭收藏家", "口袋多一格。骨頭持有上限 +1。", 2, 1, 1, "light_feet",
                                        new StatModifier(PlayerStatId.BoneCapacity, StatModifierOp.Add, 1f)));
                 Debug.Log($"[Progression] {DaoDunDogTreePath}：寫入刀盾狗的測試樹（5 個節點，共 7 點）");
             }
@@ -226,9 +228,9 @@ namespace BossFight.EditorTools
             var testTree = LoadOrCreate<SkillTreeData>(TestDogTreePath);
             if (testTree.nodes.Count == 0)
             {
-                testTree.nodes.Add(Node("swift", "疾風", "跑得更快。跑速 ×1.1。", 1, 0, 0, null,
+                testTree.nodes.Add(Node(TestTreeKey, "swift", "疾風", "跑得更快。跑速 ×1.1。", 1, 0, 0, null,
                                         new StatModifier(PlayerStatId.MoveSpeed, StatModifierOp.Multiply, 0.1f)));
-                testTree.nodes.Add(Node("thick_fur", "厚毛", "毛多不怕打。最大血量 +15。", 1, 0, 1, "swift",
+                testTree.nodes.Add(Node(TestTreeKey, "thick_fur", "厚毛", "毛多不怕打。最大血量 +15。", 1, 0, 1, "swift",
                                         new StatModifier(PlayerStatId.MaxHealth, StatModifierOp.Add, 15f)));
                 Debug.Log($"[Progression] {TestDogTreePath}：寫入測試狗的小樹（2 個節點）");
             }
@@ -254,39 +256,39 @@ namespace BossFight.EditorTools
                 cat.firstClearRewards.Add(RewardData.Unlock(thickCollar));
             }
             if (string.IsNullOrEmpty(cat.id)) cat.id = "oiia_cat";
-            if (string.IsNullOrEmpty(cat.displayName)) cat.displayName = "OIIA 貓";
+            if (cat.displayName.IsEmpty) cat.displayName = GameTextEditor.Ensure($"boss.{cat.id}.display_name", "OIIA 貓");
             if (string.IsNullOrEmpty(cat.sceneName)) cat.sceneName = "BossArena";
-            if (string.IsNullOrEmpty(cat.portalDescription)) cat.portalDescription = "森林深處一邊唱歌一邊轉圈的怪貓。轉得越快，雷雨越大。";
+            if (cat.portalDescription.IsEmpty) cat.portalDescription = GameTextEditor.Ensure($"boss.{cat.id}.portal_description", "森林深處一邊唱歌一邊轉圈的怪貓。轉得越快，雷雨越大。");
             EditorUtility.SetDirty(cat);
 
             bool questCreated = AssetDatabase.LoadAssetAtPath<QuestData>(SpinTheCatQuestPath) == null;
             var quest = LoadOrCreate<QuestData>(SpinTheCatQuestPath);
             if (questCreated)
             {
-                quest.offerLines.AddRange(new[]
+                quest.offerLines.AddRange(Lines("quest.spin_the_cat.offer_lines", new[]
                 {
                     "那隻怪貓就在傳送門的另一頭，整天一邊唱歌一邊原地轉圈。",
                     "牠轉得越快，森林裡的雷雨就越大，連樹都快被吹倒了。",
                     "只要讓牠轉到頭暈、乖乖停下來，森林就會恢復平靜。",
                     "這件事就交給你了，願意幫忙嗎？",
-                });
-                quest.activeLines.AddRange(new[]
+                }));
+                quest.activeLines.AddRange(Lines("quest.spin_the_cat.active_lines", new[]
                 {
                     "那隻貓還在轉嗎？傳送門就在南邊的小路盡頭。",
                     "記得用盾牌擋住牠的爪子，看準時機反擊！",
-                });
-                quest.acceptedLines.Add("傳送門就在南邊小路的盡頭，路上小心！");
-                quest.turnInLines.AddRange(new[]
+                }));
+                quest.acceptedLines.AddRange(Lines("quest.spin_the_cat.accepted_lines", "傳送門就在南邊小路的盡頭，路上小心！"));
+                quest.turnInLines.AddRange(Lines("quest.spin_the_cat.turn_in_lines", new[]
                 {
                     "喔喔！雷雨停了……你真的讓那隻貓停下來了！",
                     "這是村子的一點心意，收下吧。",
-                });
+                }));
                 quest.rewards.Add(RewardData.SkillPoints(SpinTheCatSkillPoints));
                 quest.rewards.Add(RewardData.Unlock(counterAmulet));
             }
             if (string.IsNullOrEmpty(quest.id)) quest.id = "spin_the_cat";
-            if (string.IsNullOrEmpty(quest.title)) quest.title = "轉暈那隻小笨貓！";
-            if (string.IsNullOrEmpty(quest.description)) quest.description = "擊敗森林深處的 OIIA 貓。";
+            if (quest.title.IsEmpty) quest.title = GameTextEditor.Ensure($"quest.{quest.id}.title", "轉暈那隻小笨貓！");
+            if (quest.description.IsEmpty) quest.description = GameTextEditor.Ensure($"quest.{quest.id}.description", "擊敗森林深處的 OIIA 貓。");
             if (quest.objective == null) quest.objective = new QuestObjective();
             if (quest.objective.boss == null) quest.objective.boss = cat;
             EditorUtility.SetDirty(quest);
@@ -304,13 +306,20 @@ namespace BossFight.EditorTools
             }
         }
 
-        static SkillNode Node(string id, string displayName, string description, int cost, int column, int row, string prerequisite, StatModifier modifier)
+        const string DogTreeKey = "skill.dao_dun_dog_tree.nodes";
+        const string TestTreeKey = "skill.test_dog_tree.nodes";
+
+        // 一串台詞：key = prefix.0、prefix.1…（文字只在 key 還沒有時寫入）
+        static LocText[] Lines(string prefix, params string[] texts) =>
+            texts.Select((text, i) => GameTextEditor.Ensure($"{prefix}.{i}", text)).ToArray();
+
+        static SkillNode Node(string treeKey, string id, string displayName, string description, int cost, int column, int row, string prerequisite, StatModifier modifier)
         {
             var node = new SkillNode
             {
                 id = id,
-                displayName = displayName,
-                description = description,
+                displayName = GameTextEditor.Ensure($"{treeKey}.{id}.display_name", displayName),
+                description = GameTextEditor.Ensure($"{treeKey}.{id}.description", description),
                 cost = cost,
                 gridPosition = new Vector2Int(column, row),
             };
@@ -322,9 +331,9 @@ namespace BossFight.EditorTools
         static void FillEquipment(EquipmentData item, string id, string displayName, string description, string sourceHint, EquipmentSlotType slot, Sprite icon)
         {
             if (string.IsNullOrEmpty(item.id)) item.id = id;
-            if (string.IsNullOrEmpty(item.displayName)) item.displayName = displayName;
-            if (string.IsNullOrEmpty(item.description)) item.description = description;
-            if (string.IsNullOrEmpty(item.sourceHint)) item.sourceHint = sourceHint;
+            if (item.displayName.IsEmpty) item.displayName = GameTextEditor.Ensure($"equipment.{item.id}.display_name", displayName);
+            if (item.description.IsEmpty) item.description = GameTextEditor.Ensure($"equipment.{item.id}.description", description);
+            if (item.sourceHint.IsEmpty) item.sourceHint = GameTextEditor.Ensure($"equipment.{item.id}.source_hint", sourceHint);
             if (item.slotType == null) item.slotType = slot;
             if (item.icon == null) item.icon = icon;
             EditorUtility.SetDirty(item);

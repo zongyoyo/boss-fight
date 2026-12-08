@@ -1,3 +1,4 @@
+using BossFight.Core;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -13,31 +14,31 @@ namespace BossFight.Hub
     {
         [Header("村長")]
         [Tooltip("對話框上的說話者名稱")]
-        public string chiefName = "村長";
+        public LocText chiefName = new LocText("story_hub.chief_name");
 
         [Header("開場劇情（第一次進休息區）")]
         [Tooltip("沒有序章結果時（開發者略過序章）村長走過來後講的話，一行一句；講完直接接第一個任務的說明與「接受／再想想」")]
-        [TextArea(1, 3)] public List<string> introLines = new List<string>
+        [TextArea(1, 3)] public List<LocText> introLines = new List<LocText>
         {
-            "喔喔，你就是新來的冒險者吧？來得正好。",
-            "村子最近被一隻怪貓搞得雞犬不寧，我跟你說說那隻貓的事吧。",
+            new LocText("story_hub.intro_lines.0"),
+            new LocText("story_hub.intro_lines.1"),
         };
         [Tooltip("淡入後等幾秒村長才開始走過來")]
         [Min(0f)] public float introDelay = 0.6f;
         [Header("序章交接")]
-        [Tooltip("被擊倒後的首次對白；最後一句引出任務，講完直接接任務說明")][TextArea(1, 3)] public List<string> knockdownLines = new List<string>
+        [Tooltip("被擊倒後的首次對白；最後一句引出任務，講完直接接任務說明")][TextArea(1, 3)] public List<LocText> knockdownLines = new List<LocText>
         {
-            "喔，你醒啦。昨天傍晚在森林邊撿到你，整個人倒在樹根堆裡。",
-            "看你這一身傷……該不會是去惹了大樹守衛吧？以你現在的本事，還打不過那傢伙的。",
-            "先在附近累積點實力吧。最近森林裡冒出一隻會轉圈的怪貓，正好拿牠來練練手。",
-            "我跟你說說那隻貓的事吧。",
+            new LocText("story_hub.knockdown_lines.0"),
+            new LocText("story_hub.knockdown_lines.1"),
+            new LocText("story_hub.knockdown_lines.2"),
+            new LocText("story_hub.knockdown_lines.3"),
         };
-        [Tooltip("打贏之後的首次對白；最後一句引出任務，講完直接接任務說明")][TextArea(1, 3)] public List<string> victoryLines = new List<string>
+        [Tooltip("打贏之後的首次對白；最後一句引出任務，講完直接接任務說明")][TextArea(1, 3)] public List<LocText> victoryLines = new List<LocText>
         {
-            "喔，你回來啦。剛才森林深處那陣地鳴……該不會是你搞出來的吧？",
-            "連大樹守衛都攔不住你，真了不起。",
-            "不過最近森林裡又冒出一隻會轉圈的怪貓，還得麻煩你走一趟。",
-            "我跟你說說那隻貓的事吧。",
+            new LocText("story_hub.victory_lines.0"),
+            new LocText("story_hub.victory_lines.1"),
+            new LocText("story_hub.victory_lines.2"),
+            new LocText("story_hub.victory_lines.3"),
         };
         [Tooltip("村長走路的速度 (m/s)")]
         [Min(0.1f)] public float walkSpeed = 3.5f;
@@ -48,21 +49,21 @@ namespace BossFight.Hub
 
         [Header("對話")]
         [Tooltip("沒有任務可講時（全部完成或還沒開放）的閒聊，一行一句")]
-        [TextArea(1, 3)] public List<string> idleLines = new List<string>
+        [TextArea(1, 3)] public List<LocText> idleLines = new List<LocText>
         {
-            "多虧了你，森林最近安靜多了。",
+            new LocText("story_hub.idle_lines.0"),
         };
         [Tooltip("接下任務後村長補的一句：{0} = 任務名稱；之後接任務自己的 acceptedLines")]
-        public string questAcceptedFormat = "「{0}」就拜託你了。";
+        public LocText questAcceptedFormat = new LocText("story_hub.quest_accepted_format");
         [Tooltip("任務說明後選「再想想」（或按返回）時村長講的話，一行一句；講完頭上亮「!」")]
-        [TextArea(1, 3)] public List<string> declineLines = new List<string>
+        [TextArea(1, 3)] public List<LocText> declineLines = new List<LocText>
         {
-            "好吧，等你準備好了，再來小屋前找我。",
+            new LocText("story_hub.decline_lines.0"),
         };
         [Tooltip("回報任務時最後一句拿到的獎勵：{0} = 獎勵（rewardSeparator 隔開）")]
-        public string rewardLineFormat = "（獲得：{0}）";
-        public string rewardSeparator = "、";
+        public LocText rewardLineFormat = new LocText("story_hub.reward_line_format");
+        public LocText rewardSeparator = new LocText("story_hub.reward_separator");
         [Tooltip("技能點獎勵的寫法：{0} = 點數")]
-        public string skillPointsFormat = "技能點 ×{0}";
+        public LocText skillPointsFormat = new LocText("story_hub.skill_points_format");
     }
 }

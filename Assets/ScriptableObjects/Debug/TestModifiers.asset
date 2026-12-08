@@ -12,7 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3e8def05541352e468fec53757e05fca, type: 3}
   m_Name: TestModifiers
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.DebugTools.TestModifierData
-  label: "\u8840\u91CF +20\u3001\u8DD1\u901F \xD71.2"
+  label:
+    key: debug.test_modifiers.label
   modifiers:
   - stat: 0
     op: 0

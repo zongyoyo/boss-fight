@@ -12,7 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c74c4a849e218ba4e8c40da60afa6ef0, type: 3}
   m_Name: RootRing
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.Moves.RootRingData
-  displayName: "\u6A39\u6839\u4E09\u91CD\u74B0"
+  displayName:
+    key: boss.guardian.moves.phase2.root_ring.display_name
   phase: 2
   minDistance: 0
   maxDistance: 26.2

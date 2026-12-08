@@ -13,5 +13,7 @@ MonoBehaviour:
   m_Name: BerserkerCatIntroSettings
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.Cutscene.IntroCutsceneSettings
   skipHoldTime: 1
-  title: BOSS FIGHT
-  bossName: "\u72C2\u6230\u8C93"
+  title:
+    key: cutscene.title
+  bossName:
+    key: cutscene.berserker_cat_intro_settings.boss_name

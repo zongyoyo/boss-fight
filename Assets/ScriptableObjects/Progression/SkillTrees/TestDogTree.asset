@@ -14,8 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.Progression.SkillTreeData
   nodes:
   - id: swift
-    displayName: "\u75BE\u98A8"
-    description: "\u8DD1\u5F97\u66F4\u5FEB\u3002\u8DD1\u901F \xD71.1\u3002"
+    displayName:
+      key: skill.test_dog_tree.nodes.swift.display_name
+    description:
+      key: skill.test_dog_tree.nodes.swift.description
     icon: {fileID: 0}
     cost: 1
     prerequisites: []
@@ -27,8 +29,10 @@ MonoBehaviour:
     unlocksSlots: []
     gridPosition: {x: 0, y: 0}
   - id: thick_fur
-    displayName: "\u539A\u6BDB"
-    description: "\u6BDB\u591A\u4E0D\u6015\u6253\u3002\u6700\u5927\u8840\u91CF +15\u3002"
+    displayName:
+      key: skill.test_dog_tree.nodes.thick_fur.display_name
+    description:
+      key: skill.test_dog_tree.nodes.thick_fur.description
     icon: {fileID: 0}
     cost: 1
     prerequisites:

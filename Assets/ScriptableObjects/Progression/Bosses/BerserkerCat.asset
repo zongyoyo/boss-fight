@@ -13,9 +13,11 @@ MonoBehaviour:
   m_Name: BerserkerCat
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.Progression.BossDefinition
   id: berserker_cat
-  displayName: "\u72C2\u6230\u8C93"
+  displayName:
+    key: boss.berserker_cat.display_name
   sceneName: BerserkerCatArena
-  portalDescription: "\u625B\u8457\u4E00\u628A\u7F3A\u53E3\u91CD\u5203\u5200\u7684\u7368\u8033\u8001\u8C93\u3002\u5200\u5728\u54EA\u88E1\uFF0C\u4E0B\u4E00\u62DB\u5C31\u5F9E\u54EA\u88E1\u4F86\u3002"
+  portalDescription:
+    key: boss.berserker_cat.portal_description
   showInPortal: 1
   developerOnly: 0
   unlockQuest: {fileID: 0}

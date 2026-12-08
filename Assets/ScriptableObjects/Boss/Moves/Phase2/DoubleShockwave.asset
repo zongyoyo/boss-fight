@@ -12,12 +12,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cbf29c791824b38439b4ca3956cd2e2e, type: 3}
   m_Name: DoubleShockwave
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.Moves.SpinShockwaveData
-  displayName: "\u96D9\u91CD\u885D\u64CA\u6CE2"
+  displayName:
+    key: boss.moves.phase2.double_shockwave.display_name
   phase: 2
   minDistance: 0
   maxDistance: 5
   cooldown: 8
   weight: 1
+  distanceWeights: 0
+  nearDistance: 0
+  nearWeight: 0
+  farWeight: 0
   telegraphTime: 1.2
   recoveryTime: 1
   damage: 24

@@ -16,9 +16,10 @@ MonoBehaviour:
   guidanceAt: 56
   healthFloorRatio: 0.8
   guidanceRadius: 9
-  warningText: "\u5373\u5C07\u842C\u6839\u9F4A\u767C\uFF0C\u9760\u8FD1\u5B88\u885B\uFF089
-    m \u5167\u5B89\u5168\uFF09"
-  transitionText: "\u5B88\u885B\u6E96\u5099\u5168\u529B\u61C9\u6230\u2026\u2026"
+  warningText:
+    key: prologue.guardian.warning_text
+  transitionText:
+    key: prologue.guardian.transition_text
   bodyRadius: 1.1
   hurtHeight: 2
   lockAimHeight: 4
@@ -28,8 +29,11 @@ MonoBehaviour:
   markerOffset: {x: 0, y: 1.4, z: 0.8}
   selfCostRatio: 0.05
   transitionStageRadius: 6
-  phase2Name: "\u5927\u6A39\u5B88\u885B\u30FB\u5168\u529B"
-  guardianName: "\u5927\u6A39\u5B88\u885B"
-  phase2Line: "\u5F88\u5C11\u6709\u4EBA\u80FD\u6490\u5230\u9019\u88E1\u2026\u2026\u6211\u8A8D\u53EF\u4F60\u3002\u63A5\u4E0B\u4F86\uFF0C\u6211\u8981\u62FF\u51FA\u5168\u529B\u4E86\uFF01"
+  phase2Name:
+    key: prologue.guardian.phase2_name
+  guardianName:
+    key: prologue.guardian.guardian_name
+  phase2Line:
+    key: prologue.guardian.phase2_line
   phase2HealthColor: {r: 0.85, g: 0.06, b: 0.04, a: 1}
   selfCostFlashTime: 0.2

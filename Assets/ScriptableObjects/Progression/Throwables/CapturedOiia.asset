@@ -12,7 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d612e793dde970c489feeb8cd0b7cbf7, type: 3}
   m_Name: CapturedOiia
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.Player.ThrowableData
-  displayName: "\u88AB\u6355\u6349\u7684 OIIA"
+  displayName:
+    key: equipment.throwable.captured_oiia.display_name
   icon: {fileID: -8099212821365683488, guid: 7b8172b09e6c67f4c94658aa2d11a8b1, type: 3}
   throwDuration: 0.45
   releaseTime: 0.2

@@ -12,5 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e054c40a3aabe2c4eb0c41bc1cdd952d, type: 3}
   m_Name: ParryHeal
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.Progression.ParryHealEffect
-  displayName: "\u76FE\u53CD\u6210\u529F\u6642\u56DE 5 HP"
+  displayName:
+    key: equipment.effect.parry_heal.display_name
   healAmount: 5

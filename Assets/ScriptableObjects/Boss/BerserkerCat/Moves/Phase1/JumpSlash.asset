@@ -12,7 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7598f4e1c16bbf4438f09028b5b04af0, type: 3}
   m_Name: JumpSlash
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.Moves.BerserkerCatJumpSlashData
-  displayName: "\u8DF3\u65AC"
+  displayName:
+    key: boss.berserker_cat.moves.phase1.jump_slash.display_name
   phase: 1
   minDistance: 0
   maxDistance: Infinity
@@ -39,6 +40,7 @@ MonoBehaviour:
   bonusWeightIfBlocked: 0
   tauntIfLaunched: 0
   dizzyIfNoFollowUp: 0
+  mustFollowUp: 0
   trackTime: 0.6
   chainTrackTime: 0.4
   riseTime: 0.3

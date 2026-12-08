@@ -60,7 +60,7 @@ namespace BossFight.EditorTools
 
         static void InitFinisherCommon(BerserkerCatMoveData d, string label, BerserkerCatStance end, float telegraph, float recovery, float multiplier)
         {
-            d.displayName = label;
+            d.displayName = GameTextEditor.BossName(d, label);
             d.phase = 2;
             d.minDistance = 0f;
             d.maxDistance = Mathf.Infinity;

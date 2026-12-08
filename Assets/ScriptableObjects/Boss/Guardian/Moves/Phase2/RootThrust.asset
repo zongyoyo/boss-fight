@@ -12,7 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c73c541cb311aba45bb4f4f3ca712362, type: 3}
   m_Name: RootThrust
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.Moves.RootThrustData
-  displayName: "\u6A39\u6839\u8FFD\u7375"
+  displayName:
+    key: boss.guardian.moves.phase2.root_thrust.display_name
   phase: 2
   minDistance: 0
   maxDistance: 26.2
@@ -43,6 +44,8 @@ MonoBehaviour:
   scatter: 0
   nearCount: 0
   centerHeight: 0
+  previewLength: 3.5
+  leadWidth: 1.2
   waves: 1
   secondAngle: 0
   trackLast: 0

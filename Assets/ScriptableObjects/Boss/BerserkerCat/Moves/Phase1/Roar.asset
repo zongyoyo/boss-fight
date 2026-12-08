@@ -12,7 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 000c05189b69cff4fa702c56bcd9b81d, type: 3}
   m_Name: Roar
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.Moves.BerserkerCatRoarData
-  displayName: "\u6012\u543C"
+  displayName:
+    key: boss.berserker_cat.moves.phase1.roar.display_name
   phase: 1
   minDistance: 0
   maxDistance: Infinity
@@ -33,13 +34,19 @@ MonoBehaviour:
   swordUse: 0
   damageMultiplier: 0
   blockImbalance: 0
+  phaseScaling: 1
   recoveryIsPunishWindow: 0
   bonusMoveIfBlocked: {fileID: 0}
   bonusWeightIfBlocked: 0
   tauntIfLaunched: 0
+  dizzyIfNoFollowUp: 0
+  mustFollowUp: 0
   riseTime: 0.45
   roarTime: 1
   pushHitTime: 0.1
+  leapToCenter: 0
+  leapTime: 0.5
+  leapHeight: 1.5
   pushRadius: 5.4
   hitHeight: 3
   reaction: 3

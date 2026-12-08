@@ -1,3 +1,4 @@
+using BossFight.Core;
 using BossFight.Player;
 using UnityEngine;
 using UnityEngine.UI;
@@ -36,7 +37,7 @@ namespace BossFight.UI
         [Tooltip("沒有次數時圖示變暗的顏色")]
         [SerializeField] Color iconEmptyColor = new Color(0.45f, 0.45f, 0.45f, 1f);
         [Tooltip("補滿倒數的格式，{0} = 秒數")]
-        [SerializeField] string refillFormat = "補滿 {0:0}";
+        [SerializeField] LocText refillFormat = new LocText("ui_hud.throwable.refill_format");
         [Tooltip("圓點與圓點的間距（Canvas 單位）")]
         [SerializeField] float chargeSpacing = 22f;
 

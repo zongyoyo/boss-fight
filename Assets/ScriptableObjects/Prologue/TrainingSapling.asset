@@ -12,7 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9f4d082e7cf312f46b754314666f130d, type: 3}
   m_Name: TrainingSapling
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.TrainingSaplingData
-  displayName: "\u5C0F\u6A39\u7CBE"
+  displayName:
+    key: boss.training_sapling.display_name
   maxHealth: 30
   targetHealthFloor: 1
   initialMode: 0
@@ -27,8 +28,16 @@ MonoBehaviour:
   width: 1.5
   height: 1.2
   turnSpeed: 180
+  telegraphTrackTime: 0.5
   canBlock: 1
   canParry: 1
+  bodyRadius: 0.35
+  bodyHeight: 1.3
+  lockAimHeight: 0.45
+  lockFramingRadius: 0.6
+  lockOnPitch: 32
+  lockOnDistance: 0
+  gestureTime: 0.9
   staggerMax: 100
   staggerDecayDelay: 3
   staggerDecayRate: 8

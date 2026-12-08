@@ -12,12 +12,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89080b1d86681048b282ecbb859a684, type: 3}
   m_Name: TrackingThunder
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.Moves.ThunderCircleData
-  displayName: "\u8FFD\u8E64\u843D\u96F7"
+  displayName:
+    key: boss.moves.phase2.tracking_thunder.display_name
   phase: 2
   minDistance: 6
   maxDistance: Infinity
   cooldown: 10
   weight: 1
+  distanceWeights: 0
+  nearDistance: 0
+  nearWeight: 0
+  farWeight: 0
   telegraphTime: 0.6
   recoveryTime: 2.5
   damage: 24

@@ -1,3 +1,4 @@
+using BossFight.Core;
 using BossFight.Battle;
 using UnityEngine;
 using UnityEngine.UI;
@@ -10,10 +11,10 @@ namespace BossFight.UI
         [Tooltip("操作提示距離畫面上緣")] public float top = 95f;
         [Tooltip("提示尺寸")] public Vector2 size = new Vector2(1200f, 80f);
         [Tooltip("提示文字大小")] public int fontSize = 34;
-        [Tooltip("完成記號")] public string checkMark = "✓";
-        [Tooltip("次數／距離顯示格式")] public string progressFormat = "  {0:0.#} / {1:0.#}";
-        [Tooltip("方向鍵之間的分隔")] public string bindingSeparator = " / ";
-        [Tooltip("提示上方的步驟進度：{0} = 第幾步、{1} = 總步數、{2} = 步驟名稱")] public string stepCounterFormat = "{0} / {1}　{2}";
+        [Tooltip("完成記號")] public LocText checkMark = new LocText("ui_tutorial.check_mark");
+        [Tooltip("次數／距離顯示格式")] public LocText progressFormat = new LocText("ui_tutorial.progress_format");
+        [Tooltip("方向鍵之間的分隔")] public LocText bindingSeparator = new LocText("ui_tutorial.binding_separator");
+        [Tooltip("提示上方的步驟進度：{0} = 第幾步、{1} = 總步數、{2} = 步驟名稱")] public LocText stepCounterFormat = new LocText("ui_tutorial.step_counter_format");
         [Tooltip("步驟進度的文字大小")] public int counterFontSize = 24;
         [Tooltip("步驟進度的顏色")] public Color counterColor = new Color(1f, 0.85f, 0.6f);
         [Tooltip("提示文字顏色")] public Color textColor = Color.white;

@@ -12,7 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5d7a904c8f17b7346890720914f15587, type: 3}
   m_Name: SeedBomb
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.Moves.SeedBombData
-  displayName: "\u7A2E\u5B50\u70B8\u5F48"
+  displayName:
+    key: boss.guardian.moves.phase2.seed_bomb.display_name
   phase: 2
   minDistance: 0
   maxDistance: 26.2
@@ -43,6 +44,8 @@ MonoBehaviour:
   scatter: 0
   nearCount: 0
   centerHeight: 0
+  previewLength: 3.5
+  leadWidth: 1.2
   waves: 1
   secondAngle: 0
   trackLast: 0

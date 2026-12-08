@@ -1,0 +1,22 @@
+{
+  "ui_title.game_title": "刀盾狗大冒險",
+  "ui_title.start_label": "開始遊戲",
+  "ui_title.settings_label": "設定",
+  "ui_title.quit_label": "退出遊戲",
+  "ui_title.slots_title": "選擇存檔",
+  "ui_title.slot_name_format": "存檔 {0}",
+  "ui_title.empty_slot_text": "空存檔",
+  "ui_title.corrupt_slot_text": "存檔讀取失敗，載入後會從新存檔開始",
+  "ui_title.slot_summary_format": "{0}　｜　{1}　｜　{2}",
+  "ui_title.progress_prologue": "序章",
+  "ui_title.progress_hub_format": "休息區・擊敗 {0} 隻 Boss",
+  "ui_title.time_format": "yyyy/MM/dd HH:mm",
+  "ui_title.no_time_text": "—",
+  "ui_title.load_label": "載入",
+  "ui_title.new_game_label": "新遊戲",
+  "ui_title.delete_label": "刪除",
+  "ui_title.back_label": "返回",
+  "ui_title.delete_confirm_format": "刪除存檔 {0}？\n這一格的所有進度都會消失，無法復原。",
+  "ui_title.confirm_yes": "刪除",
+  "ui_title.confirm_no": "取消"
+}

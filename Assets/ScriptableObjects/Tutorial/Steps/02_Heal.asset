@@ -13,31 +13,37 @@ MonoBehaviour:
   m_Name: 02_Heal
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.Battle.TutorialStepData
   id: 02_Heal
-  title: "\u5543\u9AA8\u982D"
+  title:
+    key: tutorial.step.02_heal.title
   opening:
-  - text: "\u63A5\u4E0B\u4F86\u662F\u5192\u96AA\u8005\u6700\u91CD\u8981\u7684\u4E00\u8AB2\u2014\u2014"
+  - text:
+      key: tutorial.step.02_heal.opening.0.text
     gesture: 0
     saplingGesture: 0
     shot: 1
     after: 2
     cueShot: 4
-  - text: "\u75DB\u5427\uFF1F\u563B\u563B\uFF0C\u5916\u9762\u7684\u602A\u7269\u53EF\u4E0D\u6703\u5148\u8DDF\u4F60\u6253\u62DB\u547C\u3002"
+  - text:
+      key: tutorial.step.02_heal.opening.1.text
     gesture: 7
     saplingGesture: 0
     shot: 0
     after: 0
     cueShot: 0
-  - text: "\u53D7\u4E86\u50B7\u5C31\u5543\u9AA8\u982D\u88DC\u8840\u3002\u558F\uFF0C\u5148\u7D66\u4F60\u4E00\u6839\uFF0C\u73FE\u5728\u5C31\u5543\u6389\u5427\u3002"
+  - text:
+      key: tutorial.step.02_heal.opening.2.text
     gesture: 0
     saplingGesture: 0
     shot: 0
     after: 3
     cueShot: 0
-  hintFormat: "[{0}] \u5543\u9AA8\u982D\u56DE\u8840"
+  hintFormat:
+    key: tutorial.step.02_heal.hint_format
   actionPath: Player/Heal
   condition: 1
   target: 1
   mode: 0
   invulnerable: 1
-  praise: "\u5403\u5F97\u771F\u9999\u3002\u8840\u56DE\u6EFF\u4E86\u5427\uFF1F\u6211\u5011\u7E7C\u7E8C\u3002"
+  praise:
+    key: tutorial.step.02_heal.praise
   praiseGesture: 0

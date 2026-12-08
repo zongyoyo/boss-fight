@@ -12,12 +12,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ba2b4e12429461844a182008b98a4960, type: 3}
   m_Name: ChainCharge
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.Moves.SpinChargeData
-  displayName: "\u9023\u74B0\u8FF4\u65CB\u885D\u649E"
+  displayName:
+    key: boss.moves.phase2.chain_charge.display_name
   phase: 2
   minDistance: 4
   maxDistance: Infinity
   cooldown: 6
   weight: 1
+  distanceWeights: 0
+  nearDistance: 0
+  nearWeight: 0
+  farWeight: 0
   telegraphTime: 0.8
   recoveryTime: 2
   damage: 30

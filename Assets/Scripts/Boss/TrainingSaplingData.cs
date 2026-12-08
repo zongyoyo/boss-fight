@@ -1,3 +1,4 @@
+using BossFight.Core;
 using UnityEngine;
 
 namespace BossFight.Boss
@@ -7,7 +8,7 @@ namespace BossFight.Boss
     public class TrainingSaplingData : ScriptableObject
     {
         [Header("血量與初始模式")]
-        [Tooltip("顯示名稱")] public string displayName = "小樹精";
+        [Tooltip("顯示名稱")] public LocText displayName = new LocText("boss.training_sapling.display_name");
         [Tooltip("血量上限")] [Min(1f)] public float maxHealth = 30f;
         [Tooltip("標靶模式的血量下限")] [Min(0f)] public float targetHealthFloor = 1f;
         [Tooltip("冒出後的模式")] public SaplingMode initialMode = SaplingMode.Idle;

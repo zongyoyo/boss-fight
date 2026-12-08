@@ -12,12 +12,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0a386119717339d43b43eb8a30e08363, type: 3}
   m_Name: GrandSpin
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.Moves.GrandSpinData
-  displayName: "OIIA \u5927\u8FF4\u65CB"
+  displayName:
+    key: boss.moves.phase2.grand_spin.display_name
   phase: 2
   minDistance: 0
   maxDistance: Infinity
   cooldown: 0
   weight: 0
+  distanceWeights: 0
+  nearDistance: 0
+  nearWeight: 0
+  farWeight: 0
   telegraphTime: 1
   recoveryTime: 0
   damage: 60

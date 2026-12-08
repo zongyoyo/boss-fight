@@ -1,3 +1,4 @@
+using BossFight.Core;
 using System;
 using UnityEngine;
 
@@ -29,7 +30,7 @@ namespace BossFight.UI
             public string action;
             [Tooltip("組合鍵的部分（Move 的 up／down／left／right）；一般動作留空")]
             public string compositePart;
-            public string label;
+            public LocText label;
             [Tooltip("出現在鍵鼠頁")]
             public bool keyboard = true;
             [Tooltip("出現在控制器頁")]
@@ -39,7 +40,7 @@ namespace BossFight.UI
 
             public BindingEntry() { }
 
-            public BindingEntry(string action, string compositePart, string label, bool keyboard, bool gamepad, bool checkConflict)
+            public BindingEntry(string action, string compositePart, LocText label, bool keyboard, bool gamepad, bool checkConflict)
             {
                 this.action = action;
                 this.compositePart = compositePart;
@@ -53,86 +54,86 @@ namespace BossFight.UI
         [Header("改鍵清單（由上到下）")]
         public BindingEntry[] bindings =
         {
-            new BindingEntry("Player/Move", "up", "前進", true, false, true),
-            new BindingEntry("Player/Move", "down", "後退", true, false, true),
-            new BindingEntry("Player/Move", "left", "左移", true, false, true),
-            new BindingEntry("Player/Move", "right", "右移", true, false, true),
-            new BindingEntry("Player/Attack", "", "攻擊（長按重擊）", true, true, true),
-            new BindingEntry("Player/Block", "", "舉盾", true, true, true),
-            new BindingEntry("Player/Roll", "", "翻滾", true, true, true),
-            new BindingEntry("Player/Jump", "", "跳躍", true, true, true),
-            new BindingEntry("Player/LockOn", "", "鎖定", true, true, true),
-            new BindingEntry("Player/Heal", "", "啃骨頭", true, true, true),
-            new BindingEntry("Player/Execute", "", "處決", true, true, true),
-            new BindingEntry("Player/Throw", "", "投擲", true, true, true),
-            new BindingEntry("Player/Interact", "", "互動", true, true, false),
-            new BindingEntry("Player/SkipCutscene", "", "長按跳過開場", true, true, false),
+            new BindingEntry("Player/Move", "up", new LocText("ui_pause.bindings.player_move_up.label"), true, false, true),
+            new BindingEntry("Player/Move", "down", new LocText("ui_pause.bindings.player_move_down.label"), true, false, true),
+            new BindingEntry("Player/Move", "left", new LocText("ui_pause.bindings.player_move_left.label"), true, false, true),
+            new BindingEntry("Player/Move", "right", new LocText("ui_pause.bindings.player_move_right.label"), true, false, true),
+            new BindingEntry("Player/Attack", "", new LocText("ui_pause.bindings.player_attack.label"), true, true, true),
+            new BindingEntry("Player/Block", "", new LocText("ui_pause.bindings.player_block.label"), true, true, true),
+            new BindingEntry("Player/Roll", "", new LocText("ui_pause.bindings.player_roll.label"), true, true, true),
+            new BindingEntry("Player/Jump", "", new LocText("ui_pause.bindings.player_jump.label"), true, true, true),
+            new BindingEntry("Player/LockOn", "", new LocText("ui_pause.bindings.player_lock_on.label"), true, true, true),
+            new BindingEntry("Player/Heal", "", new LocText("ui_pause.bindings.player_heal.label"), true, true, true),
+            new BindingEntry("Player/Execute", "", new LocText("ui_pause.bindings.player_execute.label"), true, true, true),
+            new BindingEntry("Player/Throw", "", new LocText("ui_pause.bindings.player_throw.label"), true, true, true),
+            new BindingEntry("Player/Interact", "", new LocText("ui_pause.bindings.player_interact.label"), true, true, false),
+            new BindingEntry("Player/SkipCutscene", "", new LocText("ui_pause.bindings.player_skip_cutscene.label"), true, true, false),
         };
 
         [Header("主選單")]
-        public string pauseTitle = "暫停";
-        public string resumeLabel = "繼續";
-        public string settingsLabel = "設定";
-        public string retryLabel = "重新挑戰";
-        public string returnToHubLabel = "返回休息區";
+        public LocText pauseTitle = new LocText("ui_pause.pause_title");
+        public LocText resumeLabel = new LocText("ui_pause.resume_label");
+        public LocText settingsLabel = new LocText("ui_pause.settings_label");
+        public LocText retryLabel = new LocText("ui_pause.retry_label");
+        public LocText returnToHubLabel = new LocText("ui_pause.return_to_hub_label");
         [Tooltip("返回標題畫面（T33，每個場景的主選單都有）")]
-        public string returnToTitleLabel = "返回標題畫面";
-        public string quitLabel = "退出遊戲";
+        public LocText returnToTitleLabel = new LocText("ui_pause.return_to_title_label");
+        public LocText quitLabel = new LocText("ui_pause.quit_label");
         [Tooltip("主選單的按鈕與難度頁的標題")]
-        public string difficultyLabel = "難度";
+        public LocText difficultyLabel = new LocText("ui_pause.difficulty_label");
 
         [Header("設定")]
-        public string controlsLabel = "按鍵設定";
-        public string volumeLabel = "音量設定";
+        public LocText controlsLabel = new LocText("ui_pause.controls_label");
+        public LocText volumeLabel = new LocText("ui_pause.volume_label");
         [Tooltip("{0} = onText／offText")]
-        public string developerModeFormat = "開發者模式：{0}";
-        public string onText = "開";
-        public string offText = "關";
-        public string backLabel = "返回";
+        public LocText developerModeFormat = new LocText("ui_pause.developer_mode_format");
+        public LocText onText = new LocText("ui_pause.on_text");
+        public LocText offText = new LocText("ui_pause.off_text");
+        public LocText backLabel = new LocText("ui_pause.back_label");
         [Tooltip("開發者模式開著時，開關下面多一個按鈕")]
-        public string resetSaveLabel = "重置存檔";
+        public LocText resetSaveLabel = new LocText("ui_pause.reset_save_label");
         [Tooltip("僅開發者模式顯示；不寫序章完成紀錄")]
-        public string skipPrologueLabel = "略過序章";
+        public LocText skipPrologueLabel = new LocText("ui_pause.skip_prologue_label");
         [Tooltip("僅開發者模式顯示；狂戰貓刀柄的鈴聲（試玩回饋 1）")]
-        public string berserkerBellLabel = "狂戰貓鈴聲音效（測試）";
+        public LocText berserkerBellLabel = new LocText("ui_pause.berserker_bell_label");
         [Tooltip("每一頁下方的操作提示（用鍵鼠時）")]
-        public string navigationHintKeyboard = "Esc 返回";
+        public LocText navigationHintKeyboard = new LocText("ui_pause.navigation_hint_keyboard");
         [Tooltip("每一頁下方的操作提示（用手把時）")]
-        public string navigationHintGamepad = "B 返回";
+        public LocText navigationHintGamepad = new LocText("ui_pause.navigation_hint_gamepad");
 
         [Header("按鍵設定")]
-        public string keyboardLabel = "鍵鼠按鍵設定";
-        public string gamepadLabel = "控制器按鍵設定";
-        public string resetLabel = "恢復預設";
-        public string actionHeader = "動作";
-        public string primaryHeader = "主要";
-        public string secondaryHeader = "次要";
-        public string gamepadHeader = "按鍵";
+        public LocText keyboardLabel = new LocText("ui_pause.keyboard_label");
+        public LocText gamepadLabel = new LocText("ui_pause.gamepad_label");
+        public LocText resetLabel = new LocText("ui_pause.reset_label");
+        public LocText actionHeader = new LocText("ui_pause.action_header");
+        public LocText primaryHeader = new LocText("ui_pause.primary_header");
+        public LocText secondaryHeader = new LocText("ui_pause.secondary_header");
+        public LocText gamepadHeader = new LocText("ui_pause.gamepad_header");
         [Tooltip("鍵鼠頁固定不能改的操作")]
-        public string keyboardFixedNote = "視角：滑鼠　　選單：Esc";
+        public LocText keyboardFixedNote = new LocText("ui_pause.keyboard_fixed_note");
         [Tooltip("控制器頁固定不能改的操作")]
-        public string gamepadFixedNote = "移動：左搖桿　　視角：右搖桿　　選單：Start";
-        public string keyboardHint = "點一格後按下新的按鍵或滑鼠鍵";
-        public string gamepadHint = "選一格後按下新的手把按鍵";
+        public LocText gamepadFixedNote = new LocText("ui_pause.gamepad_fixed_note");
+        public LocText keyboardHint = new LocText("ui_pause.keyboard_hint");
+        public LocText gamepadHint = new LocText("ui_pause.gamepad_hint");
         [Tooltip("等待按鍵時格子裡的文字")]
-        public string listeningText = "請按下按鍵…";
-        public string keyboardListeningHint = "按下新的按鍵　Esc 取消";
-        public string keyboardListeningHintSecondary = "按下新的按鍵　Esc 取消　Delete 清除";
-        public string gamepadListeningHint = "按下新的手把按鍵　Start／Esc 取消";
+        public LocText listeningText = new LocText("ui_pause.listening_text");
+        public LocText keyboardListeningHint = new LocText("ui_pause.keyboard_listening_hint");
+        public LocText keyboardListeningHintSecondary = new LocText("ui_pause.keyboard_listening_hint_secondary");
+        public LocText gamepadListeningHint = new LocText("ui_pause.gamepad_listening_hint");
         [Tooltip("{0} = 另一個動作")]
-        public string swappedFormat = "已和「{0}」互換";
+        public LocText swappedFormat = new LocText("ui_pause.swapped_format");
         [Tooltip("次要欄原本空著、新鍵是另一個動作的次要鍵：{0} = 另一個動作")]
-        public string movedFormat = "已從「{0}」移過來";
+        public LocText movedFormat = new LocText("ui_pause.moved_format");
         [Tooltip("次要欄原本空著、新鍵是另一個動作的主要鍵：不換，{0} = 另一個動作")]
-        public string inUseFormat = "「{0}」的主要鍵正在用這個鍵";
-        public string resetDoneText = "已恢復預設";
+        public LocText inUseFormat = new LocText("ui_pause.in_use_format");
+        public LocText resetDoneText = new LocText("ui_pause.reset_done_text");
 
         [Header("音量設定")]
-        public string masterLabel = "主音量";
-        public string musicLabel = "音樂";
-        public string sfxLabel = "音效";
+        public LocText masterLabel = new LocText("ui_pause.master_label");
+        public LocText musicLabel = new LocText("ui_pause.music_label");
+        public LocText sfxLabel = new LocText("ui_pause.sfx_label");
         [Tooltip("{0} = 0..100")]
-        public string percentFormat = "{0}%";
+        public LocText percentFormat = new LocText("ui_pause.percent_format");
         [Tooltip("調音效音量時播的試聽音效")]
         public AudioClip sfxPreview;
         [Range(0f, 1f)] public float sfxPreviewVolume = 0.8f;
@@ -140,12 +141,12 @@ namespace BossFight.UI
         [Min(0f)] public float sfxPreviewInterval = 0.2f;
 
         [Header("難度")]
-        public string hardLabel = "困難";
-        public string easyLabel = "簡單";
+        public LocText hardLabel = new LocText("ui_pause.hard_label");
+        public LocText easyLabel = new LocText("ui_pause.easy_label");
         [Tooltip("目前難度的按鈕；{0} = hardLabel／easyLabel")]
-        public string currentDifficultyFormat = "{0}（目前）";
+        public LocText currentDifficultyFormat = new LocText("ui_pause.current_difficulty_format");
         [Tooltip("選了另一個難度時的確認訊息；{0} = hardLabel／easyLabel")]
-        public string difficultyConfirmFormat = "切換為{0}模式？\n切換難度會重新挑戰，這場戰鬥的進度會消失。";
+        public LocText difficultyConfirmFormat = new LocText("ui_pause.difficulty_confirm_format");
 
         [Header("秘技：解鎖開發者模式")]
         [Tooltip("選單開著時依序輸入就會在「設定」顯示開發者模式開關（這次執行有效，不存檔）。輸入到第一個 A／B 之前，手把的 A、B 暫時不會按下按鈕或返回")]
@@ -156,7 +157,7 @@ namespace BossFight.UI
             MenuCodeInput.A, MenuCodeInput.B,
         };
         [Tooltip("解鎖時選單下方顯示的提示")]
-        public string developerUnlockedText = "已解鎖開發者模式（設定）";
+        public LocText developerUnlockedText = new LocText("ui_pause.developer_unlocked_text");
         [Tooltip("提示顯示幾秒（真實時間），最後 noticeFadeTime 秒淡出")]
         [Min(0f)] public float noticeTime = 2.5f;
         [Min(0.01f)] public float noticeFadeTime = 0.5f;
@@ -165,14 +166,14 @@ namespace BossFight.UI
         [Range(0f, 1f)] public float developerUnlockVolume = 0.9f;
 
         [Header("確認")]
-        public string retryConfirm = "重新挑戰？\n這場戰鬥的進度會消失。";
-        public string quitConfirm = "退出遊戲？";
-        public string returnToHubConfirm = "返回休息區？\n這場戰鬥的進度會消失。";
+        public LocText retryConfirm = new LocText("ui_pause.retry_confirm");
+        public LocText quitConfirm = new LocText("ui_pause.quit_confirm");
+        public LocText returnToHubConfirm = new LocText("ui_pause.return_to_hub_confirm");
         [Tooltip("返回標題畫面的確認訊息")]
-        public string returnToTitleConfirm = "返回標題畫面？\n進度已存在目前的存檔欄位（打到一半的戰鬥不算）。";
-        public string resetSaveConfirm = "重置存檔？\n擊敗紀錄等所有進度都會清空，並從序章重新開始。";
-        public string confirmYes = "確定";
-        public string confirmNo = "取消";
+        public LocText returnToTitleConfirm = new LocText("ui_pause.return_to_title_confirm");
+        public LocText resetSaveConfirm = new LocText("ui_pause.reset_save_confirm");
+        public LocText confirmYes = new LocText("ui_pause.confirm_yes");
+        public LocText confirmNo = new LocText("ui_pause.confirm_no");
 
         [Header("顏色")]
         [Tooltip("選單後面的暗幕")]

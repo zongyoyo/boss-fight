@@ -57,14 +57,14 @@ namespace BossFight.EditorTools
             DaoDunDogBuilder.EnsureFolder(PrefabDir);
 
             var slot = LoadOrCreate<EquipmentSlotType>(SlotPath);
-            if (string.IsNullOrEmpty(slot.displayName)) slot.displayName = "投擲物";
+            if (slot.displayName.IsEmpty) slot.displayName = GameTextEditor.Ensure("equipment.slot.slot_throwable.display_name", "投擲物");
             EditorUtility.SetDirty(slot);
 
             var icon = GetIcon();
             var projectile = BuildProjectilePrefab();
 
             var data = LoadOrCreate<ThrowableData>(DataPath);
-            if (string.IsNullOrEmpty(data.displayName)) data.displayName = "被捕捉的 OIIA";
+            if (data.displayName.IsEmpty) data.displayName = GameTextEditor.Ensure("equipment.throwable.captured_oiia.display_name", "被捕捉的 OIIA");
             if (data.icon == null) data.icon = icon;
             data.projectilePrefab = projectile;
             if (data.explosionFx == null) data.explosionFx = AssetDatabase.LoadAssetAtPath<TimedFx>(ExplosionFxPath);
@@ -79,10 +79,10 @@ namespace BossFight.EditorTools
 
             var item = LoadOrCreate<EquipmentData>(ItemPath);
             if (string.IsNullOrEmpty(item.id)) item.id = "captured_oiia";
-            if (string.IsNullOrEmpty(item.displayName)) item.displayName = "被捕捉的 OIIA";
-            if (string.IsNullOrEmpty(item.description))
-                item.description = "被捕捉的 OIIA 貓，被刀盾狗一頓胖揍後心態炸了。"; // 使用者定的文字（Dec 4）
-            if (string.IsNullOrEmpty(item.sourceHint)) item.sourceHint = "擊敗 OIIA 貓";
+            if (item.displayName.IsEmpty) item.displayName = GameTextEditor.Ensure($"equipment.{item.id}.display_name", "被捕捉的 OIIA");
+            if (item.description.IsEmpty)
+                item.description = GameTextEditor.Ensure($"equipment.{item.id}.description", "被捕捉的 OIIA 貓，被刀盾狗一頓胖揍後心態炸了。"); // 使用者定的文字（Dec 4）
+            if (item.sourceHint.IsEmpty) item.sourceHint = GameTextEditor.Ensure($"equipment.{item.id}.source_hint", "擊敗 OIIA 貓");
             if (item.slotType == null) item.slotType = slot;
             if (item.icon == null) item.icon = icon;
             if (item.effects == null) item.effects = new List<PlayerEffect>();
@@ -116,8 +116,8 @@ namespace BossFight.EditorTools
             var node = new SkillNode
             {
                 id = ThrowableNodeId,
-                displayName = "投擲物",
-                description = "解鎖投擲物裝備槽，按 {Throw} 丟出，對敵人造成一定傷害與軀幹值。",
+                displayName = GameTextEditor.Ensure("skill.dao_dun_dog_tree.nodes.throwable.display_name", "投擲物"),
+                description = GameTextEditor.Ensure("skill.dao_dun_dog_tree.nodes.throwable.description", "解鎖投擲物裝備槽，按 {Throw} 丟出，對敵人造成一定傷害與軀幹值。"),
                 cost = 1,
                 gridPosition = Vector2Int.zero,
                 icon = data.icon,
@@ -144,7 +144,9 @@ namespace BossFight.EditorTools
             foreach (var old in database.equipment)
             {
                 if (old == null || old == item) continue;
-                old.sourceHint = RetiredSourceHint;
+                string hintKey = $"equipment.{old.id}.source_hint";
+                GameTextEditor.SetText(hintKey, RetiredSourceHint);
+                old.sourceHint = new LocText(hintKey);
                 EditorUtility.SetDirty(old);
             }
             Debug.Log("[Throwables] 已套用獎勵與技能樹的改版：刀盾狗的技能樹只剩「投擲物」、OIIA 貓首通獎勵 = 被捕捉的 OIIA、任務獎勵 = 技能點 ×1");

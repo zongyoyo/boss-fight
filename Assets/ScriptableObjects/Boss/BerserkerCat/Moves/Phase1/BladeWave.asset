@@ -12,7 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 036559d47564e604887d5ee92b107c74, type: 3}
   m_Name: BladeWave
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.Moves.BerserkerCatBladeWaveData
-  displayName: "\u77AC\u5203\u528D\u6C23"
+  displayName:
+    key: boss.berserker_cat.moves.phase1.blade_wave.display_name
   phase: 1
   minDistance: 0
   maxDistance: Infinity
@@ -33,9 +34,14 @@ MonoBehaviour:
   swordUse: 3
   damageMultiplier: 1.3
   blockImbalance: 15
+  phaseScaling: 1
+  recoveryIsPunishWindow: 0
   bonusMoveIfBlocked: {fileID: 0}
   bonusWeightIfBlocked: 0
   tauntIfLaunched: 0
+  dizzyIfNoFollowUp: 0
+  mustFollowUp: 0
+  fromHand: 0
   vanishTime: 0.25
   waveWidth: 2.7
   waveLength: 16.2

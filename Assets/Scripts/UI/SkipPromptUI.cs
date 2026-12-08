@@ -1,3 +1,4 @@
+using BossFight.Core;
 using BossFight.Cutscene;
 using UnityEngine;
 using UnityEngine.UI;
@@ -22,7 +23,7 @@ namespace BossFight.UI
         [Tooltip("提示文字；留空時不改字")]
         [SerializeField] Text label;
         [Tooltip("{0} = 跳過鍵")]
-        [SerializeField] string labelFormat = "長按 {0} 跳過";
+        [SerializeField] LocText labelFormat = new LocText("ui_hud.skip_prompt.label_format");
         [Tooltip("跳過鍵的顯示名稱")]
         [SerializeField] InputNameData inputNames;
         [Tooltip("目前用鍵鼠還是手把；留空時一律鍵鼠")]

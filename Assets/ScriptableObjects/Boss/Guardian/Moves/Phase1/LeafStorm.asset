@@ -12,7 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cf6b9881c5401874e9293e1f101d460e, type: 3}
   m_Name: LeafStorm
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.Moves.LeafStormData
-  displayName: "\u843D\u8449\u98A8\u66B4"
+  displayName:
+    key: boss.guardian.moves.phase1.leaf_storm.display_name
   phase: 1
   minDistance: 0
   maxDistance: 26.2

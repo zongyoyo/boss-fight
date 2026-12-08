@@ -20,11 +20,11 @@ namespace BossFight.Progression
         [Tooltip("存檔用的 id（擊敗紀錄）：不能空、不能跟其他 Boss 重複，存檔後不要改（Tools > Progression > Validate Game Database 檢查）")]
         public string id;
         [Tooltip("顯示名稱（傳送門清單、確認框）")]
-        public string displayName;
+        public LocText displayName;
         [Tooltip("Boss 戰的場景名稱（要在 Build Settings 裡）")]
         public string sceneName;
         [Tooltip("傳送門清單選到這一列時下方的說明")]
-        [TextArea(2, 4)] public string portalDescription;
+        [TextArea(2, 4)] public LocText portalDescription;
         [Tooltip("列入傳送門挑戰清單；一次性劇情 Boss 關閉")] public bool showInPortal = true;
         [Tooltip("只在開發者模式開著時列進傳送門清單（還在做的 Boss，T35 的狂戰貓）；沒有 Debug 程式的正式 build 一律不列")]
         public bool developerOnly;

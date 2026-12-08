@@ -12,12 +12,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ec92b93b72f69a3449aa4e24d7a5a444, type: 3}
   m_Name: PawSwipe
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.Moves.PawSwipeData
-  displayName: "\u8C93\u638C\u9023\u62CD"
+  displayName:
+    key: boss.moves.phase1.paw_swipe.display_name
   phase: 1
   minDistance: 0
   maxDistance: 2.5
   cooldown: 3
   weight: 1
+  distanceWeights: 0
+  nearDistance: 0
+  nearWeight: 0
+  farWeight: 0
   telegraphTime: 0.5
   recoveryTime: 1.2
   damage: 15
@@ -29,3 +34,14 @@ MonoBehaviour:
   hitReach: 3
   hitWidth: 2.4
   hitHeight: 2
+  lungeDistance: 0.6
+  lungeDuration: 0.12
+  lungeStopGap: 0.3
+  enhancedFinisher: 0
+  finisherDamage: 24
+  finisherCanBlock: 0
+  finisherCanParry: 0
+  finisherRangeScale: 1.5
+  finisherInterval: 0.8
+  finisherElectric: 1
+  finisherLungeDistance: 0

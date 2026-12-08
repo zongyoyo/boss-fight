@@ -1,3 +1,4 @@
+using BossFight.Core;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -48,19 +49,19 @@ namespace BossFight.Progression
         [Tooltip("存檔用的 id：不能空、不能跟其他任務重複，存檔後不要改（Tools > Progression > Validate Game Database 檢查）")]
         public string id;
         [Tooltip("任務名稱")]
-        public string title;
+        public LocText title;
         [Tooltip("任務說明（接任務的選項上方）")]
-        [TextArea(2, 4)] public string description;
+        [TextArea(2, 4)] public LocText description;
 
         [Header("對白（一行一句）")]
         [Tooltip("可接時：講完出現「接受／再想想」")]
-        [TextArea(1, 3)] public List<string> offerLines = new List<string>();
+        [TextArea(1, 3)] public List<LocText> offerLines = new List<LocText>();
         [Tooltip("進行中（接了、目標還沒達成）")]
-        [TextArea(1, 3)] public List<string> activeLines = new List<string>();
+        [TextArea(1, 3)] public List<LocText> activeLines = new List<LocText>();
         [Tooltip("接下任務時村長補的話（接在 HubStoryData.questAcceptedFormat 那句後面），例如傳送門在哪裡")]
-        [TextArea(1, 3)] public List<string> acceptedLines = new List<string>();
+        [TextArea(1, 3)] public List<LocText> acceptedLines = new List<LocText>();
         [Tooltip("回報時（獎勵已經發了，最後村長再講一句拿到什麼）")]
-        [TextArea(1, 3)] public List<string> turnInLines = new List<string>();
+        [TextArea(1, 3)] public List<LocText> turnInLines = new List<LocText>();
 
         [Header("條件與獎勵")]
         [Tooltip("目標")]

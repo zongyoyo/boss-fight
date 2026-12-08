@@ -58,7 +58,7 @@ namespace BossFight.EditorTools
             var battle = Get<GuardianBattleData>(BattlePath);
             var phase = Get<BossPhaseData>(Root + "/Phases/Phase1.asset", p =>
             {
-                p.displayName = "一階段";
+                p.displayName = GameTextEditor.BossName(p, "一階段");
                 p.healthThreshold = 3000f;
                 p.movePool = 1;
                 p.moveSpeed = 0f;
@@ -90,14 +90,14 @@ namespace BossFight.EditorTools
             var definition = Get<BossDefinition>(DefinitionPath, d =>
             {
                 d.id = "tree_guardian";
-                d.displayName = "大樹守衛";
+                d.displayName = GameTextEditor.Ensure("boss.tree_guardian.display_name", "大樹守衛");
                 d.sceneName = "Prologue";
                 // T34：完成「轉暈那隻小笨貓！」後可以從傳送門重複挑戰（血紅色的列；出生點 = 序章認出重複挑戰的 id）
                 d.showInPortal = true;
                 d.unlockQuest = AssetDatabase.LoadAssetAtPath<QuestData>("Assets/ScriptableObjects/Progression/Quests/SpinTheCat.asset");
                 d.portalRowColor = new Color(0.45f, 0.04f, 0.05f, 1f);
                 d.portalArrival = "GuardianChallenge";
-                d.portalDescription = "序章森林裡的古老守衛。被吵醒的大樹，再去會會它吧。";
+                d.portalDescription = GameTextEditor.Ensure("boss.tree_guardian.portal_description", "序章森林裡的古老守衛。被吵醒的大樹，再去會會它吧。");
                 d.firstClearRewards.Clear();
             });
             var database = AssetDatabase.LoadAssetAtPath<GameDatabase>("Assets/ScriptableObjects/Progression/GameDatabase.asset");
@@ -110,7 +110,7 @@ namespace BossFight.EditorTools
             if (ui == null)
             {
                 ui = Object.Instantiate(AssetDatabase.LoadAssetAtPath<BattleUIData>("Assets/ScriptableObjects/UI/BattleUIData.asset"));
-                ui.fallbackBossName = "大樹守衛";
+                ui.fallbackBossName = GameTextEditor.Ensure("ui_battle.guardian_battle_ui.fallback_boss_name", "大樹守衛");
                 ui.bossHealthTicks = new[] { 0.8f };
                 AssetDatabase.CreateAsset(ui, UIPath);
             }
@@ -174,7 +174,7 @@ namespace BossFight.EditorTools
         {
             void Common(GuardianMoveData d, string name, float damage, bool block, float telegraph, float cooldown, float recovery, float near, float far, float max)
             {
-                d.displayName = name;
+                d.displayName = GameTextEditor.BossName(d, name);
                 d.damage = damage;
                 d.canBlock = d.canParry = block;
                 d.telegraphTime = telegraph;
@@ -688,7 +688,7 @@ namespace BossFight.EditorTools
             var asset = AssetDatabase.LoadAssetAtPath<T>(path);
             if (asset != null) return asset;
             asset = ScriptableObject.CreateInstance<T>();
-            initialize?.Invoke(asset);
+            if (initialize != null) GameTextEditor.CreatingAsset(path, () => initialize(asset));
             AssetDatabase.CreateAsset(asset, path);
             return asset;
         }

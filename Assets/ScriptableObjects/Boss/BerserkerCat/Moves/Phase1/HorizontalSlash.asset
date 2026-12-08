@@ -12,7 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1b0e2b4daec6c97419a932545c8f2b2d, type: 3}
   m_Name: HorizontalSlash
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.Moves.BerserkerCatHorizontalSlashData
-  displayName: "\u6C34\u5E73\u65AC"
+  displayName:
+    key: boss.berserker_cat.moves.phase1.horizontal_slash.display_name
   phase: 1
   minDistance: 0
   maxDistance: Infinity
@@ -33,10 +34,13 @@ MonoBehaviour:
   swordUse: 0
   damageMultiplier: 1.4
   blockImbalance: 15
+  phaseScaling: 1
   recoveryIsPunishWindow: 1
   bonusMoveIfBlocked: {fileID: 0}
   bonusWeightIfBlocked: 0
   tauntIfLaunched: 0
+  dizzyIfNoFollowUp: 0
+  mustFollowUp: 0
   swingTime: 0.15
   reach: 4.05
   arcAngle: 360
@@ -48,4 +52,7 @@ MonoBehaviour:
   blockPushDistance: 0
   bristleTail: 1
   turns: 1
+  extraTurnChance: 0.3
+  extraTurns: 2
+  extraTurnPhase: 2
   sparkInterval: 0.08

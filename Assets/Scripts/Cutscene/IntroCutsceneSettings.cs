@@ -1,3 +1,4 @@
+using BossFight.Core;
 using UnityEngine;
 
 namespace BossFight.Cutscene
@@ -16,8 +17,8 @@ namespace BossFight.Cutscene
 
         [Header("字卡")]
         [Tooltip("第一行（大字）")]
-        public string title = "BOSS FIGHT";
+        public LocText title = new LocText("cutscene.title");
         [Tooltip("第二行：Boss 名稱")]
-        public string bossName = "OIIA 貓";
+        public LocText bossName = new LocText("cutscene.boss_name");
     }
 }

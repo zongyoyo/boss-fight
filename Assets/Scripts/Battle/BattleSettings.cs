@@ -1,3 +1,4 @@
+using BossFight.Core;
 using BossFight.Progression;
 using UnityEngine;
 
@@ -39,6 +40,6 @@ namespace BossFight.Battle
 
         [Header("平衡面板（Debug）")]
         [Tooltip("F12「計時」頁顯示的通關時間目標（只是文字）。OIIA 貓 4:00–5:00；狂戰貓 T46 使用者定 5:00–6:00")]
-        public string balanceTargetTime = "4:00–5:00";
+        public LocText balanceTargetTime = new LocText("debug.battle.battle_settings.balance_target_time");
     }
 }

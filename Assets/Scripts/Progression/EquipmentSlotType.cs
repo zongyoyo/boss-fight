@@ -1,3 +1,4 @@
+using BossFight.Core;
 using UnityEngine;
 
 namespace BossFight.Progression
@@ -10,6 +11,6 @@ namespace BossFight.Progression
     public class EquipmentSlotType : ScriptableObject
     {
         [Tooltip("顯示名稱（鐵匠鋪的欄位、「沒有○○欄」提示）")]
-        public string displayName;
+        public LocText displayName;
     }
 }

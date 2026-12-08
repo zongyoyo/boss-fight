@@ -18,4 +18,9 @@ MonoBehaviour:
   victorySlowMotionTime: 0.8
   defeatResultDelay: 2
   resultMusicFadeTime: 2
-  balanceTargetTime: "5:00–6:00"
+  finisherSlowMotionScale: 0.3
+  finisherSlowMotionTime: 0.5
+  moonfallFreezeTime: 0
+  moonfallResultDelay: 2
+  balanceTargetTime:
+    key: debug.battle.berserker_cat_battle.balance_target_time

@@ -284,12 +284,13 @@ namespace BossFight.Hub
             view.offer = null;
         }
 
-        void AddLines(List<string> lines)
+        void AddLines(List<LocText> lines)
         {
             if (lines == null) return;
             foreach (var line in lines)
             {
-                if (!string.IsNullOrEmpty(line)) view.lines.Add(line);
+                string text = line;
+                if (!string.IsNullOrEmpty(text)) view.lines.Add(text);
             }
         }
 

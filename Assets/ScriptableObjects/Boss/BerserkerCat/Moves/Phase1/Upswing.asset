@@ -12,7 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 53a008f1e6081b84e931becde4915930, type: 3}
   m_Name: Upswing
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.Moves.BerserkerCatUpswingData
-  displayName: "\u4E0A\u65AC"
+  displayName:
+    key: boss.berserker_cat.moves.phase1.upswing.display_name
   phase: 1
   minDistance: 0
   maxDistance: Infinity
@@ -33,9 +34,13 @@ MonoBehaviour:
   swordUse: 0
   damageMultiplier: 1.6
   blockImbalance: 20
+  phaseScaling: 1
+  recoveryIsPunishWindow: 0
   bonusMoveIfBlocked: {fileID: 11400000, guid: eef2b23beac7fb54c8059a717766650c, type: 2}
   bonusWeightIfBlocked: 20
   tauntIfLaunched: 1
+  dizzyIfNoFollowUp: 0
+  mustFollowUp: 0
   swingTime: 0.12
   reach: 5.7
   arcAngle: 60

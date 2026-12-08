@@ -193,7 +193,7 @@ namespace BossFight.Battle
             if (!started || stage != Stage.Emerge) return;
             stage = Stage.Inviting;
             // 招呼只逐字顯示，不攔操作、不要求按鍵讀完；靠近後的互動才接正式劇情。
-            dialogue.Begin(data.speaker, new[] { data.greeting }, false, false);
+            dialogue.Begin(data.speaker, new string[] { data.greeting }, false, false);
             mentor.Talk();
             mentor.Gesture(data.greetingGesture);
             greetingLeft = data.greetingDuration;
@@ -266,7 +266,7 @@ namespace BossFight.Battle
             waitingLine = true;
             // 空白台詞不開對話框（DialogueSession 立刻送完成），直接執行這句的動作
             if (!string.IsNullOrEmpty(line.text)) mentor.Talk();
-            dialogue.Begin(data.speaker, new[] { line.text }, false);
+            dialogue.Begin(data.speaker, new string[] { line.text }, false);
         }
         // 對白鏡頭：None 用雙人鏡頭
         void Show(TutorialShot shot)

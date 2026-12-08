@@ -1,3 +1,4 @@
+using BossFight.Core;
 using UnityEngine;
 
 namespace BossFight.UI
@@ -10,7 +11,7 @@ namespace BossFight.UI
         [Tooltip("Boss 血條上的刻度（血量比例 0..1）：企劃書標出 50%（第二階段）與 20%（狂暴）")]
         public float[] bossHealthTicks = { 0.5f, 0.2f };
         [Tooltip("沒有開場字卡時顯示的 Boss 名稱；有字卡時用字卡上的名稱")]
-        public string fallbackBossName = "OIIA 貓";
+        public LocText fallbackBossName = new LocText("ui_battle.fallback_boss_name");
 
         [Header("血條動畫（秒，真實時間）")]
         [Tooltip("扣血後淺色的「延遲扣血」停住多久才開始縮")]
@@ -80,22 +81,22 @@ namespace BossFight.UI
 
         [Header("文字")]
         [Tooltip("頭暈中顯示在失衡條上；{0} = 處決鍵（Player/Execute 目前裝置的按鍵）")]
-        public string stunnedLabel = "頭暈中！靠近按 {0} 處決";
-        public string victoryTitle = "勝利";
+        public LocText stunnedLabel = new LocText("ui_battle.stunned_label");
+        public LocText victoryTitle = new LocText("ui_battle.victory_title");
         [Tooltip("{0} = Boss 名稱")]
-        public string victorySubtitle = "{0} 討伐成功";
+        public LocText victorySubtitle = new LocText("ui_battle.victory_subtitle");
         [Tooltip("戰敗畫面中央的大字")]
-        public string defeatTitle = "菜";
+        public LocText defeatTitle = new LocText("ui_battle.defeat_title");
         [Tooltip("大字下面的中字")]
-        public string defeatSubtitle = "就多練";
+        public LocText defeatSubtitle = new LocText("ui_battle.defeat_subtitle");
         [Tooltip("戰鬥資訊下面的灰色小字；簡單模式戰敗時不顯示")]
-        public string defeatHint = "真打不過我們選單裡有簡單模式喔 :))";
+        public LocText defeatHint = new LocText("ui_battle.defeat_hint");
         [Tooltip("戰敗的剩餘血量、戰鬥時間、挑戰次數排成一行，中間用這個隔開")]
-        public string defeatStatsSeparator = "　　";
-        public string victoryButton = "再挑戰";
-        public string defeatButton = "重試";
+        public LocText defeatStatsSeparator = new LocText("ui_battle.defeat_stats_separator");
+        public LocText victoryButton = new LocText("ui_battle.victory_button");
+        public LocText defeatButton = new LocText("ui_battle.defeat_button");
         [Tooltip("重試按鈕右邊的按鈕（勝敗共用）")]
-        public string returnToHubButton = "返回休息區";
+        public LocText returnToHubButton = new LocText("ui_battle.return_to_hub_button");
         [Tooltip("只有「返回休息區」一顆按鈕時（序章）它的水平位置；0 = 置中")]
         public float singleButtonX = 0f;
         public Color victoryColor = new Color(1f, 0.85f, 0.4f);
@@ -110,10 +111,10 @@ namespace BossFight.UI
 
         [Header("勝利畫面的首次擊敗獎勵（T24）")]
         [Tooltip("第一次擊敗時按鈕下面多一區：小標題、獎勵（一行，separator 隔開）；不是首通不顯示")]
-        public string firstClearHeader = "首次擊敗獎勵";
+        public LocText firstClearHeader = new LocText("ui_battle.first_clear_header");
         [Tooltip("技能點獎勵的寫法：{0} = 點數；裝備、角色用名稱")]
-        public string firstClearSkillPointsFormat = "技能點 ×{0}";
-        public string firstClearSeparator = "　　";
+        public LocText firstClearSkillPointsFormat = new LocText("ui_battle.first_clear_skill_points_format");
+        public LocText firstClearSeparator = new LocText("ui_battle.first_clear_separator");
         public Color firstClearHeaderColor = new Color(1f, 0.85f, 0.4f);
         public Color firstClearColor = Color.white;
         [Range(10, 120)] public int firstClearHeaderSize = 32;
@@ -146,9 +147,9 @@ namespace BossFight.UI
 
         [Header("月落（T44：被狂戰貓的墜月即死）")]
         [Tooltip("取代戰敗大字的專屬死亡字樣（中字與簡單模式提示不顯示）")]
-        public string moonfallTitle = "月落";
+        public LocText moonfallTitle = new LocText("ui_battle.moonfall_title");
         [Tooltip("重試按鈕的文字（重試從第二階段開始）")]
-        public string moonfallRetryButton = "從第二階段重試";
+        public LocText moonfallRetryButton = new LocText("ui_battle.moonfall_retry_button");
         public Color moonfallColor = new Color(0.78f, 0.06f, 0.08f);
         [Tooltip("月落的背景（全黑轉場）")]
         public Color moonfallBackdropColor = Color.black;

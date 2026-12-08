@@ -226,7 +226,7 @@ namespace BossFight.EditorTools
 
         static void SetPhase(BossPhaseData p, string label, float threshold, int pool, float transition, float intervalMin, float intervalMax, float imbalanceMax)
         {
-            p.displayName = label;
+            p.displayName = GameTextEditor.BossName(p, label);
             p.healthThreshold = threshold;
             p.movePool = pool;
             p.transitionTime = transition;
@@ -279,7 +279,7 @@ namespace BossFight.EditorTools
             if (data != null) return data;
             var source = AssetDatabase.LoadAssetAtPath<BattleUIData>(BattleUIBuilder.DataPath);
             data = source != null ? Object.Instantiate(source) : ScriptableObject.CreateInstance<BattleUIData>();
-            data.fallbackBossName = "狂戰貓";
+            data.fallbackBossName = GameTextEditor.Ensure("ui_battle.berserker_cat_battle_ui.fallback_boss_name", "狂戰貓");
             data.bossHealthTicks = new[] { 0.5f, 0.25f }; // 第二階段、終結技「墜月」
             DaoDunDogBuilder.EnsureFolder(BattleUIDataPath.Substring(0, BattleUIDataPath.LastIndexOf('/')));
             AssetDatabase.CreateAsset(data, BattleUIDataPath);
@@ -370,7 +370,7 @@ namespace BossFight.EditorTools
                 }
                 list.Add(GetOrCreate<BerserkerCatPlaceholderData>(path, d =>
                 {
-                    d.displayName = sp.name;
+                    d.displayName = GameTextEditor.BossName(d, sp.name);
                     d.phase = 1;
                     d.minDistance = 0f;
                     d.maxDistance = Mathf.Infinity;
@@ -421,7 +421,7 @@ namespace BossFight.EditorTools
         // 真招式的共通欄位（照假招式表的名稱、架式、預兆與後搖）
         static void InitCommon(BerserkerCatMoveData d, MoveSpec sp, float telegraph, float recovery, float multiplier, float imbalance)
         {
-            d.displayName = sp.name;
+            d.displayName = GameTextEditor.BossName(d, sp.name);
             d.phase = 1;
             d.minDistance = 0f;
             d.maxDistance = Mathf.Infinity;
@@ -886,7 +886,7 @@ namespace BossFight.EditorTools
             if (asset != null) return asset;
             DaoDunDogBuilder.EnsureFolder(path.Substring(0, path.LastIndexOf('/')));
             asset = ScriptableObject.CreateInstance<T>();
-            init(asset);
+            GameTextEditor.CreatingAsset(path, () => init(asset));
             AssetDatabase.CreateAsset(asset, path);
             return asset;
         }

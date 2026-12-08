@@ -12,7 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a30662b036eb5b547811dd088271ecdb, type: 3}
   m_Name: Phase2
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.BossPhaseData
-  displayName: "\u7B2C\u4E8C\u968E\u6BB5\u300C\u72C2\u6230\u300D"
+  displayName:
+    key: boss.berserker_cat.phases.phase2.display_name
   healthThreshold: 1200
   movePool: 2
   transitionTime: 2

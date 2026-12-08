@@ -103,7 +103,7 @@ namespace BossFight.EditorTools
             if (angry == null)
             {
                 angry = ScriptableObject.CreateInstance<TrainingSaplingData>();
-                angry.displayName = "憤怒的小樹精";
+                angry.displayName = GameTextEditor.Ensure("boss.angry_sapling.display_name", "憤怒的小樹精");
                 angry.damage = 25f; angry.attackPeriod = 1.5f; angry.lifetime = 15f;
                 angry.initialMode = SaplingMode.Attack;
                 angry.initiallyInvulnerable = false; angry.initiallyAccumulateStagger = true;

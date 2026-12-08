@@ -12,19 +12,33 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a30662b036eb5b547811dd088271ecdb, type: 3}
   m_Name: Phase1
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.BossPhaseData
-  displayName: "\u7B2C\u4E00\u968E\u6BB5"
+  displayName:
+    key: boss.phases.phase1.display_name
   healthThreshold: 2000
   movePool: 1
   transitionTime: 0
+  entryMove: {fileID: 0}
   moveSpeed: 3
+  stationary: 0
+  turnSpeedOverride: 0
+  chainChance: 0
   moveIntervalMin: 0.8
   moveIntervalMax: 1.5
   cooldownMultiplier: 1
   repositionTimeout: 3
   imbalanceMax: 100
   stunDuration: 3
+  imbalanceDecayRateOverride: 0
+  resetImbalanceOnTransition: 0
+  windupScale: 1
+  windupFloor: 0.2
+  holdScale: 1
+  recoveryScale: 1
+  recoveryFloor: 0.5
+  holdWeightScale: 1
   contactDamage: 5
   musicSpeed: 1
+  electrified: 0
   openingSequence:
   - {fileID: 11400000, guid: 4bc987d09cbd33c428497dbeb83836bd, type: 2}
   - {fileID: 11400000, guid: 46b3274b7c8f1e74eb86a6d6919bab34, type: 2}

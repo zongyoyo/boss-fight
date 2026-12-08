@@ -12,7 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a8fd6eb971091334a897842954d00a09, type: 3}
   m_Name: BoomerangThrow
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.Moves.BerserkerCatBoomerangData
-  displayName: "\u56DE\u65CB\u64F2\u5203"
+  displayName:
+    key: boss.berserker_cat.moves.phase2.boomerang_throw.display_name
   phase: 2
   minDistance: 0
   maxDistance: Infinity
@@ -39,6 +40,7 @@ MonoBehaviour:
   bonusWeightIfBlocked: 0
   tauntIfLaunched: 0
   dizzyIfNoFollowUp: 0
+  mustFollowUp: 0
   leanTime: 0.25
   outTime: 0.75
   returnTime: 0.75
@@ -54,3 +56,9 @@ MonoBehaviour:
   reaction: 2
   approachSpeed: 1.2
   approachStopGap: 1
+  dropWallMargin: 0.8
+  reflectTime: 0.5
+  reflectArcHeight: 1.5
+  reflectDamage: 24
+  reflectStagger: 1
+  reflectAimHeight: 1.7

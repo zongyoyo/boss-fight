@@ -48,7 +48,7 @@ namespace BossFight.EditorTools
             var stats = AssetDatabase.LoadAssetAtPath<BossStats>(GuardianBuilder.Root + "/Stats.asset");
             var phase = Get<BossPhaseData>(PhasePath, p =>
             {
-                p.displayName = "全力";
+                p.displayName = GameTextEditor.BossName(p, "全力");
                 p.movePool = 2;
                 p.healthThreshold = 0f;
                 p.transitionTime = 5f;
@@ -126,7 +126,7 @@ namespace BossFight.EditorTools
         {
             void Common(GuardianMoveData d, string title, float damage, bool block, float telegraph, float cooldown, float recovery, float near, float far, float max)
             {
-                d.displayName = title;
+                d.displayName = GameTextEditor.BossName(d, title);
                 d.phase = 2;
                 d.damage = damage;
                 d.canBlock = d.canParry = block;
@@ -379,9 +379,9 @@ namespace BossFight.EditorTools
             if (data == null)
             {
                 data = Object.Instantiate(AssetDatabase.LoadAssetAtPath<BattleUIData>(GuardianBuilder.UIPath));
-                data.victoryTitle = "擊敗大樹守衛";
-                data.victorySubtitle = "";
-                data.defeatHint = ""; // 序章沒有難度頁（T34 重複挑戰的戰敗畫面不推薦簡單模式）
+                data.victoryTitle = GameTextEditor.Ensure("ui_battle.guardian_victory_ui.victory_title", "擊敗大樹守衛");
+                data.victorySubtitle = default;
+                data.defeatHint = default; // 序章沒有難度頁（T34 重複挑戰的戰敗畫面不推薦簡單模式）
                 AssetDatabase.CreateAsset(data, ResultDataPath);
             }
             BattleUIBuilder.BuildStandalonePrologueResult(root.transform, data, outcome, Object.FindAnyObjectByType<EventSystem>());
@@ -488,7 +488,7 @@ namespace BossFight.EditorTools
             var asset = AssetDatabase.LoadAssetAtPath<T>(path);
             if (asset != null) return asset;
             asset = ScriptableObject.CreateInstance<T>();
-            init(asset);
+            GameTextEditor.CreatingAsset(path, () => init(asset));
             AssetDatabase.CreateAsset(asset, path);
             return asset;
         }

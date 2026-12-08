@@ -1,3 +1,4 @@
+using BossFight.Core;
 using UnityEngine;
 
 namespace BossFight.Boss
@@ -12,7 +13,7 @@ namespace BossFight.Boss
     {
         [Header("階段")]
         [Tooltip("階段名稱（Debug 面板與 Console 顯示）")]
-        public string displayName = "第一階段";
+        public LocText displayName;
         [Tooltip("Boss 血量降到這個值（含）以下時進入這個階段；第一階段填血量上限")]
         [Min(0f)] public float healthThreshold = 2000f;
         [Tooltip("使用哪個招式池（BossMoveData.phase）")]

@@ -88,7 +88,7 @@ namespace BossFight.EditorTools
                 AssetDatabase.CreateAsset(ScriptableObject.CreateInstance<TutorialStagingData>(), StagingPath);
             if (AssetDatabase.LoadAssetAtPath<TutorialData>(DataPath) != null) return;
             var data = ScriptableObject.CreateInstance<TutorialData>();
-            data.speaker = "神祕小花";
+            data.speaker = GameTextEditor.Ensure("tutorial.speaker", "神祕小花");
             data.initialBones = 0; data.grantedBones = 1;
             data.endingPause = 1f;
             AssetDatabase.CreateAsset(data, DataPath);
@@ -101,21 +101,21 @@ namespace BossFight.EditorTools
         /// </summary>
         public static void ApplyScript(TutorialData data)
         {
-            data.greeting = "欸——那邊那隻胖呆！過來過來";
+            data.greeting = GameTextEditor.Ensure("tutorial.greeting", "欸——那邊那隻胖呆！過來過來");
             data.greetingGesture = DaisyGesture.Wave;
             data.completionDelay = 1f;
-            data.opening = new[] {
+            data.opening = Keyed("tutorial.opening", new[] {
                 Line("嗯……又一個迷路闖進森林深處的冒險者？", DaisyGesture.TiltHead),
                 Line("看你連盾都拿不穩的樣子……好啦，本小花就大發慈悲教你幾招。", DaisyGesture.PatChest, TutorialCue.Summon, TutorialShot.TwoShot, TutorialShot.Summon),
-                Line("來，這隻小樹精借你當練習靶。別客氣，它很耐打的。", DaisyGesture.Point) };
-            data.ending = new[] {
+                Line("來，這隻小樹精借你當練習靶。別客氣，它很耐打的。", DaisyGesture.Point) });
+            data.ending = Keyed("tutorial.ending", new[] {
                 Line("不錯嘛，你已經是個合格的冒險者了。", DaisyGesture.Clap),
                 Line("對了，這片森林的主人是一棵大樹守衛。有本事的話，去挑戰看看吧？", DaisyGesture.Nod, shot: TutorialShot.Mentor),
-                Line("順帶一提……你剛剛打倒的那隻小樹精，就是大樹守衛的小孩喔。嘻嘻。", DaisyGesture.Snicker, shot: TutorialShot.Reveal) };
+                Line("順帶一提……你剛剛打倒的那隻小樹精，就是大樹守衛的小孩喔。嘻嘻。", DaisyGesture.Snicker, shot: TutorialShot.Reveal) });
             data.endingGesture = DaisyGesture.BigGrin;
-            data.parryPraise = "喔！真的彈回去了，有天分嘛。";
+            data.parryPraise = GameTextEditor.Ensure("tutorial.parry_praise", "喔！真的彈回去了，有天分嘛。");
             data.parryGesture = DaisyGesture.Surprised;
-            data.prankLine = "打我幹嘛啦！是打那邊！";
+            data.prankLine = GameTextEditor.Ensure("tutorial.prank_line", "打我幹嘛啦！是打那邊！");
             data.steps = new[] {
                 Step("01_Move", "移動", TutorialCondition.Move, 4f, "Player/Move", "[{0}] 移動", SaplingMode.Idle, true,
                     new[] { Line("先動動腳，在這附近走幾步給我看看。") }, "嗯，至少腿腳還算靈活。", DaisyGesture.Nod),
@@ -155,7 +155,21 @@ namespace BossFight.EditorTools
         }
         static TutorialLine Line(string text, DaisyGesture gesture = DaisyGesture.None, TutorialCue cue = TutorialCue.None,
             TutorialShot shot = TutorialShot.None, TutorialShot cueShot = TutorialShot.None, SaplingGesture sapling = SaplingGesture.None) =>
-            new TutorialLine { text = text, gesture = gesture, after = cue, shot = shot, cueShot = cueShot, saplingGesture = sapling };
+            Pending(new TutorialLine { gesture = gesture, after = cue, shot = shot, cueShot = cueShot, saplingGesture = sapling }, text);
+
+        // 台詞的文字先記著，Keyed 依位置給 key（prefix.N.text）再寫進 JSON
+        static readonly System.Collections.Generic.Dictionary<TutorialLine, string> pendingText = new System.Collections.Generic.Dictionary<TutorialLine, string>();
+        static TutorialLine Pending(TutorialLine line, string text) { pendingText[line] = text; return line; }
+        static TutorialLine[] Keyed(string prefix, TutorialLine[] lines)
+        {
+            for (int i = 0; i < lines.Length; i++)
+            {
+                if (!pendingText.TryGetValue(lines[i], out string text)) continue;
+                lines[i].text = GameTextEditor.Ensure($"{prefix}.{i}.text", text);
+                pendingText.Remove(lines[i]);
+            }
+            return lines;
+        }
         static TutorialStepData Step(string id, string title, TutorialCondition condition, float target, string action, string hint,
             SaplingMode mode, bool invulnerable, TutorialLine[] opening, string praise, DaisyGesture praiseGesture)
         {
@@ -168,8 +182,9 @@ namespace BossFight.EditorTools
                 step.mode = mode; step.invulnerable = invulnerable;
                 AssetDatabase.CreateAsset(step, path);
             }
-            step.title = title; step.hintFormat = hint;
-            step.opening = opening; step.praise = praise; step.praiseGesture = praiseGesture;
+            string key = "tutorial.step." + LocTextDrawer.Snake(id);
+            step.title = GameTextEditor.Ensure(key + ".title", title); step.hintFormat = GameTextEditor.Ensure(key + ".hint_format", hint);
+            step.opening = Keyed(key + ".opening", opening); step.praise = GameTextEditor.Ensure(key + ".praise", praise); step.praiseGesture = praiseGesture;
             EditorUtility.SetDirty(step);
             return step;
         }

@@ -13,10 +13,13 @@ MonoBehaviour:
   m_Name: TreeGuardian
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.Progression.BossDefinition
   id: tree_guardian
-  displayName: "\u5927\u6A39\u5B88\u885B"
+  displayName:
+    key: boss.tree_guardian.display_name
   sceneName: Prologue
-  portalDescription: "\u5E8F\u7AE0\u68EE\u6797\u88E1\u7684\u53E4\u8001\u5B88\u885B\u3002\u88AB\u5435\u9192\u7684\u5927\u6A39\uFF0C\u518D\u53BB\u6703\u6703\u5B83\u5427\u3002"
+  portalDescription:
+    key: boss.tree_guardian.portal_description
   showInPortal: 1
+  developerOnly: 0
   unlockQuest: {fileID: 11400000, guid: 3d0f3bb03c8358340a873c8c603cfaf3, type: 2}
   unlockBoss: {fileID: 0}
   portalLockChains: 1

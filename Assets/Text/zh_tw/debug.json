@@ -1,0 +1,7 @@
+{
+  "debug.battle.battle_settings.balance_target_time": "4:00–5:00",
+  "debug.battle.berserker_cat_battle.balance_target_time": "5:00–6:00",
+  "debug.test_modifiers.label": "血量 +20、跑速 ×1.2",
+  "debug.training_dummy_data.attacks.0.label": "白光：可擋、可盾反",
+  "debug.training_dummy_data.attacks.1.label": "紅光：不可擋，翻滾閃開"
+}

@@ -12,7 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5609d0a831ed3e948a491e7da9a46734, type: 3}
   m_Name: VineSweep
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.Moves.VineSweepData
-  displayName: "\u85E4\u8513\u6A6B\u6383"
+  displayName:
+    key: boss.guardian.moves.phase1.vine_sweep.display_name
   phase: 1
   minDistance: 0
   maxDistance: 9

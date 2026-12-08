@@ -12,12 +12,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d1ff23b281672a44a80798e391ec9e71, type: 3}
   m_Name: ButtPounce
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.Moves.ButtPounceData
-  displayName: "\u626D\u5C41\u80A1\u98DB\u64B2"
+  displayName:
+    key: boss.moves.phase1.butt_pounce.display_name
   phase: 1
   minDistance: 3
   maxDistance: 6
   cooldown: 5
   weight: 1
+  distanceWeights: 0
+  nearDistance: 0
+  nearWeight: 0
+  farWeight: 0
   telegraphTime: 0.6
   recoveryTime: 1.5
   damage: 25

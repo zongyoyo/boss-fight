@@ -534,7 +534,8 @@ MonoBehaviour:
   fill: {fileID: 780848167}
   fadeTime: 0.25
   label: {fileID: 1186473255}
-  labelFormat: "\u9577\u6309 {0} \u8DF3\u904E"
+  labelFormat:
+    key: ui_hud.skip_prompt.label_format
   inputNames: {fileID: 11400000, guid: 71e9d9ddd0501574ea128bcc81e2714b, type: 2}
   hintDevice: {fileID: 394135890}
 --- !u!225 &4176180
@@ -9753,7 +9754,7 @@ MonoBehaviour:
     m_FontStyle: 1
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 56
     m_Alignment: 4
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -75228,7 +75229,8 @@ MonoBehaviour:
   chargeFullColor: {r: 1, g: 0.82, b: 0.35, a: 1}
   chargeEmptyColor: {r: 1, g: 1, b: 1, a: 0.18}
   iconEmptyColor: {r: 0.45, g: 0.45, b: 0.45, a: 1}
-  refillFormat: "\u88DC\u6EFF {0:0}"
+  refillFormat:
+    key: ui_hud.throwable.refill_format
   chargeSpacing: 22
 --- !u!1001 &991370852
 PrefabInstance:
@@ -109319,7 +109321,7 @@ MonoBehaviour:
     m_FontStyle: 1
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 56
     m_Alignment: 4
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -111958,7 +111960,7 @@ MonoBehaviour:
     m_FontStyle: 1
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 56
     m_Alignment: 4
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -115522,7 +115524,7 @@ MonoBehaviour:
     m_FontStyle: 1
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 56
     m_Alignment: 4
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -124179,7 +124181,7 @@ MonoBehaviour:
     m_FontStyle: 1
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 56
     m_Alignment: 4
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -137821,7 +137823,7 @@ MonoBehaviour:
     m_FontStyle: 1
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 56
     m_Alignment: 4
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -154050,7 +154052,7 @@ MonoBehaviour:
     m_FontStyle: 1
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 56
     m_Alignment: 4
     m_AlignByGeometry: 0
     m_RichText: 1

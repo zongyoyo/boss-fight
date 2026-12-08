@@ -12,7 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 000c05189b69cff4fa702c56bcd9b81d, type: 3}
   m_Name: Return
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.Moves.BerserkerCatRoarData
-  displayName: "\u589C\u6708\u30FB\u6B78\u4F4D"
+  displayName:
+    key: boss.berserker_cat.moves.finisher.return.display_name
   phase: 2
   minDistance: 0
   maxDistance: Infinity
@@ -39,6 +40,7 @@ MonoBehaviour:
   bonusWeightIfBlocked: 0
   tauntIfLaunched: 0
   dizzyIfNoFollowUp: 0
+  mustFollowUp: 0
   riseTime: 0.25
   roarTime: 0.4
   pushHitTime: 0.1

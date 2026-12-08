@@ -17,7 +17,7 @@ namespace BossFight.Progression
         [Tooltip("存檔用的 id：不能空、不能跟其他角色重複，存檔後不要改（Tools > Progression > Validate Game Database 檢查）")]
         public string id;
         [Tooltip("顯示名稱（營火的角色清單）")]
-        public string displayName;
+        public LocText displayName;
         [Tooltip("只有開發者模式開著時才出現在營火清單（測試角色）")]
         public bool developerOnly;
         [Tooltip("一開始就能用；沒勾的要在存檔裡解鎖過（ProfileStore.UnlockCharacter）才出現在營火清單")]

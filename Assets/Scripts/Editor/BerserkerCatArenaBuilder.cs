@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using BossFight.Core;
 using BossFight.Progression;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -128,8 +129,8 @@ namespace BossFight.EditorTools
             {
                 definition = ScriptableObject.CreateInstance<BossDefinition>();
                 definition.id = "berserker_cat";
-                definition.displayName = "狂戰貓";
-                definition.portalDescription = "扛著一把缺口重刃刀的獨耳老貓。刀在哪裡，下一招就從哪裡來。";
+                definition.displayName = GameTextEditor.Ensure("boss.berserker_cat.display_name", "狂戰貓");
+                definition.portalDescription = GameTextEditor.Ensure("boss.berserker_cat.portal_description", "扛著一把缺口重刃刀的獨耳老貓。刀在哪裡，下一招就從哪裡來。");
                 definition.showInPortal = true;
                 // 使用者決定（Dec 4）：一般玩家也列出，擊敗 OIIA 貓才解鎖，上鎖時只是變灰（沒有鎖鏈）；首通獎勵在資產調
                 definition.unlockBoss = AssetDatabase.LoadAssetAtPath<BossDefinition>(OiiaDefinitionPath);

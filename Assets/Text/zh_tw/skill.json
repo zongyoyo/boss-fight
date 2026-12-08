@@ -1,0 +1,8 @@
+{
+  "skill.dao_dun_dog_tree.nodes.throwable.display_name": "投擲物",
+  "skill.dao_dun_dog_tree.nodes.throwable.description": "解鎖投擲物裝備槽，按 {Throw} 丟出，對敵人造成一定傷害與軀幹值。",
+  "skill.test_dog_tree.nodes.swift.display_name": "疾風",
+  "skill.test_dog_tree.nodes.swift.description": "跑得更快。跑速 ×1.1。",
+  "skill.test_dog_tree.nodes.thick_fur.display_name": "厚毛",
+  "skill.test_dog_tree.nodes.thick_fur.description": "毛多不怕打。最大血量 +15。"
+}

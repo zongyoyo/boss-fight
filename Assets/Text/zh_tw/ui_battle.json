@@ -1,0 +1,22 @@
+{
+  "ui_battle.fallback_boss_name": "OIIA 貓",
+  "ui_battle.stunned_label": "頭暈中！靠近按 {0} 處決",
+  "ui_battle.victory_title": "勝利",
+  "ui_battle.victory_subtitle": "{0} 討伐成功",
+  "ui_battle.defeat_title": "菜",
+  "ui_battle.defeat_subtitle": "就多練",
+  "ui_battle.defeat_hint": "真打不過我們選單裡有簡單模式喔 :))",
+  "ui_battle.defeat_stats_separator": "　　",
+  "ui_battle.victory_button": "再挑戰",
+  "ui_battle.defeat_button": "重試",
+  "ui_battle.return_to_hub_button": "返回休息區",
+  "ui_battle.first_clear_header": "首次擊敗獎勵",
+  "ui_battle.first_clear_skill_points_format": "技能點 ×{0}",
+  "ui_battle.first_clear_separator": "　　",
+  "ui_battle.moonfall_title": "月落",
+  "ui_battle.moonfall_retry_button": "從第二階段重試",
+  "ui_battle.berserker_cat_battle_ui.fallback_boss_name": "狂戰貓",
+  "ui_battle.guardian_battle_ui.fallback_boss_name": "大樹守衛",
+  "ui_battle.guardian_victory_ui.fallback_boss_name": "大樹守衛",
+  "ui_battle.guardian_victory_ui.victory_title": "擊敗大樹守衛"
+}

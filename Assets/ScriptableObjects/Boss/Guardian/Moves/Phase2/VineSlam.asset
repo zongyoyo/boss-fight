@@ -12,7 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c92fc1b9cf71c8a4b8c1aa2df881527c, type: 3}
   m_Name: VineSlam
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.Moves.VineSlamData
-  displayName: "\u85E4\u8513\u9023\u7838"
+  displayName:
+    key: boss.guardian.moves.phase2.vine_slam.display_name
   phase: 2
   minDistance: 0
   maxDistance: 12
@@ -43,6 +44,8 @@ MonoBehaviour:
   scatter: 0
   nearCount: 0
   centerHeight: 0
+  previewLength: 3.5
+  leadWidth: 1.2
   waves: 1
   secondAngle: 0
   trackLast: 1

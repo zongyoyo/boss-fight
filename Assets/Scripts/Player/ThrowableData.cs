@@ -14,7 +14,7 @@ namespace BossFight.Player
     {
         [Header("介面")]
         [Tooltip("HUD 上的名稱")]
-        public string displayName;
+        public LocText displayName;
         [Tooltip("HUD 上的圖示")]
         public Sprite icon;
 

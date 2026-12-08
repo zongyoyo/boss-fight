@@ -12,58 +12,89 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 824983bd08d837f4fa5684049eacab24, type: 3}
   m_Name: HubUIData
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.UI.HubUIData
-  promptFormat: "\u6309 [{0}] {1}"
+  promptFormat:
+    key: ui_hub.prompt_format
   stations:
   - kind: 0
-    verb: "\u5C0D\u8A71"
-    title: "\u6751\u9577"
+    verb:
+      key: ui_hub.stations.chief.verb
+    title:
+      key: ui_hub.stations.chief.title
   - kind: 1
-    verb: "\u935B\u9020"
-    title: "\u9435\u5320\u92EA"
+    verb:
+      key: ui_hub.stations.blacksmith.verb
+    title:
+      key: ui_hub.stations.blacksmith.title
   - kind: 2
-    verb: "\u4F11\u606F"
-    title: "\u71DF\u706B"
+    verb:
+      key: ui_hub.stations.campfire.verb
+    title:
+      key: ui_hub.stations.campfire.title
   - kind: 3
-    verb: "\u51FA\u767C"
-    title: "\u9078\u64C7\u6311\u6230"
-  chiefNewQuestVerb: "\u63A5\u4EFB\u52D9"
-  chiefTurnInVerb: "\u56DE\u5831\u4EFB\u52D9"
+    verb:
+      key: ui_hub.stations.portal.verb
+    title:
+      key: ui_hub.stations.portal.title
+  chiefNewQuestVerb:
+    key: ui_hub.chief_new_quest_verb
+  chiefTurnInVerb:
+    key: ui_hub.chief_turn_in_verb
   promptColor: {r: 1, g: 1, b: 1, a: 1}
   promptFontSize: 34
   promptY: 150
-  closeHintKeyboard: "Esc \u8FD4\u56DE"
-  closeHintGamepad: "B \u8FD4\u56DE"
+  closeHintKeyboard:
+    key: ui_hub.close_hint_keyboard
+  closeHintGamepad:
+    key: ui_hub.close_hint_gamepad
   panelColor: {r: 0.08, g: 0.07, b: 0.06, a: 0.92}
   titleColor: {r: 1, g: 0.85, b: 0.6, a: 1}
   textColor: {r: 1, g: 1, b: 1, a: 1}
   hintColor: {r: 1, g: 1, b: 1, a: 0.6}
   buttonColor: {r: 0.22, g: 0.2, b: 0.18, a: 1}
   buttonHighlightColor: {r: 0.45, g: 0.36, b: 0.24, a: 1}
-  campfireCharactersTab: "\u89D2\u8272"
-  campfireSkillTreeTab: "\u6280\u80FD\u6A39"
-  currentCharacterFormat: "{0}\uFF08\u76EE\u524D\uFF09"
+  campfireCharactersTab:
+    key: ui_hub.campfire_characters_tab
+  campfireSkillTreeTab:
+    key: ui_hub.campfire_skill_tree_tab
+  currentCharacterFormat:
+    key: ui_hub.current_character_format
   currentCharacterColor: {r: 1, g: 0.85, b: 0.6, a: 1}
   tabActiveColor: {r: 0.62, g: 0.45, b: 0.24, a: 1}
   characterRowSpacing: 14
-  skillPointsFormat: "\u5269\u9918\u6280\u80FD\u9EDE\uFF1A{0}"
-  noSkillTreeFormat: "{0}\u6C92\u6709\u6280\u80FD\u6A39"
-  skillCostFormat: "{0} \u9EDE"
-  skillLearnedTag: "\u5DF2\u5B78\u6703"
-  skillLearnedText: "\u5DF2\u5B78\u6703"
-  skillAvailableFormat: "\u82B1\u8CBB {0} \u9EDE\uFF0C\u53EF\u4EE5\u5B78\u7FD2"
-  skillMissingPrerequisiteFormat: "\u9700\u8981\u5148\u5B78\uFF1A{0}"
-  skillNameSeparator: "\u3001"
-  skillNotEnoughPointsFormat: "\u6280\u80FD\u9EDE\u4E0D\u8DB3\uFF08\u9700\u8981 {0}
-    \u9EDE\uFF0C\u5269 {1} \u9EDE\uFF09"
-  learnPreviewHeader: "\u5B78\u7FD2\u5F8C\uFF1A"
-  skillSelectHint: "\u9078\u4E00\u500B\u7BC0\u9EDE\u67E5\u770B\u8AAA\u660E\u3002"
-  learnButtonLabel: "\u5B78\u7FD2"
-  resetSkillsLabel: "\u91CD\u7F6E"
-  resetSkillsConfirmFormat: "\u8981\u91CD\u7F6E{0}\u7684\u6280\u80FD\u55CE\uFF1F\n\u6703\u9000\u56DE
-    {1} \u9EDE\u6280\u80FD\u9EDE\u3002"
-  resetSkillsYes: "\u91CD\u7F6E"
-  resetSkillsNo: "\u53D6\u6D88"
-  debugGiveSkillPointsFormat: "\u7D66 {0} \u6280\u80FD\u9EDE\uFF08Debug\uFF09"
+  skillPointsFormat:
+    key: ui_hub.skill_points_format
+  noSkillTreeFormat:
+    key: ui_hub.no_skill_tree_format
+  skillCostFormat:
+    key: ui_hub.skill_cost_format
+  skillLearnedTag:
+    key: ui_hub.skill_learned_tag
+  skillLearnedText:
+    key: ui_hub.skill_learned_text
+  skillAvailableFormat:
+    key: ui_hub.skill_available_format
+  skillMissingPrerequisiteFormat:
+    key: ui_hub.skill_missing_prerequisite_format
+  skillNameSeparator:
+    key: ui_hub.skill_name_separator
+  skillNotEnoughPointsFormat:
+    key: ui_hub.skill_not_enough_points_format
+  learnPreviewHeader:
+    key: ui_hub.learn_preview_header
+  skillSelectHint:
+    key: ui_hub.skill_select_hint
+  learnButtonLabel:
+    key: ui_hub.learn_button_label
+  resetSkillsLabel:
+    key: ui_hub.reset_skills_label
+  resetSkillsConfirmFormat:
+    key: ui_hub.reset_skills_confirm_format
+  resetSkillsYes:
+    key: ui_hub.reset_skills_yes
+  resetSkillsNo:
+    key: ui_hub.reset_skills_no
+  debugGiveSkillPointsFormat:
+    key: ui_hub.debug_give_skill_points_format
   skillNodeSize: {x: 190, y: 84}
   skillNodeSpacing: {x: 220, y: 140}
   skillLineWidth: 6
@@ -73,21 +104,38 @@ MonoBehaviour:
   skillLockedAlpha: 0.4
   skillLineColor: {r: 1, g: 1, b: 1, a: 0.25}
   skillLineLearnedColor: {r: 0.86, g: 0.64, b: 0.28, a: 1}
-  blacksmithCharacterFormat: "{0}\u7684\u88DD\u5099"
-  emptySlotText: "\uFF08\u7A7A\uFF09"
-  emptySlotHint: "\u5F9E\u53F3\u908A\u9078\u4E00\u4EF6\u88DD\u5099\u7A7F\u4E0A\u3002"
-  lockedEquipmentName: "\uFF1F\uFF1F\uFF1F"
-  equipmentSourceFormat: "\u4F86\u6E90\uFF1A{0}"
-  noSlotFormat: "{0}\u6C92\u6709{1}\u6B04\uFF0C\u4E0D\u80FD\u88DD\u5099\u3002"
-  newBadgeText: "\u65B0"
-  equippedTagText: "\u88DD\u5099\u4E2D"
-  equipPreviewHeader: "\u7A7F\u4E0A\u5F8C\uFF1A"
-  unequipPreviewHeader: "\u5378\u4E0B\u5F8C\uFF1A"
-  noStatChangeText: "\u6578\u503C\u6C92\u6709\u8B8A\u5316"
-  statChangeFormat: "{0}\u3000{1} \u2192 {2}"
-  effectAddedFormat: "\uFF0B {0}"
-  effectRemovedFormat: "\uFF0D {0}"
-  debugUnlockAllLabel: "\u89E3\u9396\u5168\u90E8\u88DD\u5099\uFF08Debug\uFF09"
+  blacksmithCharacterFormat:
+    key: ui_hub.blacksmith_character_format
+  emptySlotText:
+    key: ui_hub.empty_slot_text
+  emptySlotHint:
+    key: ui_hub.empty_slot_hint
+  lockedEquipmentName:
+    key: ui_hub.locked_equipment_name
+  equipmentSourceFormat:
+    key: ui_hub.equipment_source_format
+  noSlotFormat:
+    key: ui_hub.no_slot_format
+  slotLockedFormat:
+    key: ui_hub.slot_locked_format
+  newBadgeText:
+    key: ui_hub.new_badge_text
+  equippedTagText:
+    key: ui_hub.equipped_tag_text
+  equipPreviewHeader:
+    key: ui_hub.equip_preview_header
+  unequipPreviewHeader:
+    key: ui_hub.unequip_preview_header
+  noStatChangeText:
+    key: ui_hub.no_stat_change_text
+  statChangeFormat:
+    key: ui_hub.stat_change_format
+  effectAddedFormat:
+    key: ui_hub.effect_added_format
+  effectRemovedFormat:
+    key: ui_hub.effect_removed_format
+  debugUnlockAllLabel:
+    key: ui_hub.debug_unlock_all_label
   betterColor: {r: 0.45, g: 0.95, b: 0.45, a: 1}
   worseColor: {r: 1, g: 0.42, b: 0.38, a: 1}
   lockedIconColor: {r: 0, g: 0, b: 0, a: 0.85}
@@ -96,62 +144,79 @@ MonoBehaviour:
   equippedColor: {r: 1, g: 0.85, b: 0.6, a: 1}
   statLabels:
   - stat: 0
-    label: "\u6700\u5927\u8840\u91CF"
+    label:
+      key: ui_hub.stat_labels.max_health.label
     format: 0
     lowerIsBetter: 0
   - stat: 1
-    label: "\u6700\u5927\u8010\u529B"
+    label:
+      key: ui_hub.stat_labels.max_stamina.label
     format: 0
     lowerIsBetter: 0
   - stat: 2
-    label: "\u8010\u529B\u56DE\u5FA9"
+    label:
+      key: ui_hub.stat_labels.stamina_regen.label
     format: 0.#
     lowerIsBetter: 0
   - stat: 3
-    label: "\u8DD1\u901F"
+    label:
+      key: ui_hub.stat_labels.move_speed.label
     format: 0.##
     lowerIsBetter: 0
   - stat: 4
-    label: "\u7FFB\u6EFE\u8010\u529B\u6D88\u8017"
+    label:
+      key: ui_hub.stat_labels.roll_stamina_cost.label
     format: 0.#
     lowerIsBetter: 1
   - stat: 5
-    label: "\u683C\u64CB\u6E1B\u50B7"
+    label:
+      key: ui_hub.stat_labels.block_damage_reduction.label
     format: 0%
     lowerIsBetter: 0
   - stat: 6
-    label: "\u76FE\u53CD\u5224\u5B9A\u6642\u9593"
+    label:
+      key: ui_hub.stat_labels.parry_window.label
     format: 0.00
     lowerIsBetter: 0
   - stat: 7
-    label: "\u76FE\u53CD\u5931\u8861\u503C"
+    label:
+      key: ui_hub.stat_labels.parry_imbalance.label
     format: 0.#
     lowerIsBetter: 0
   - stat: 8
-    label: "\u9AA8\u982D\u6301\u6709\u4E0A\u9650"
+    label:
+      key: ui_hub.stat_labels.bone_capacity.label
     format: 0
     lowerIsBetter: 0
   - stat: 9
-    label: "\u9AA8\u982D\u56DE\u8840\u91CF"
+    label:
+      key: ui_hub.stat_labels.bone_heal_amount.label
     format: 0.#
     lowerIsBetter: 0
   - stat: 10
-    label: "\u8F15\u653B\u64CA\u50B7\u5BB3\uFF08\u7B2C\u4E00\u6BB5\uFF09"
+    label:
+      key: ui_hub.stat_labels.light_attack_damage.label
     format: 0.#
     lowerIsBetter: 0
   - stat: 11
-    label: "\u91CD\u64CA\u50B7\u5BB3"
+    label:
+      key: ui_hub.stat_labels.heavy_attack_damage.label
     format: 0.#
     lowerIsBetter: 0
   - stat: 12
-    label: "\u8655\u6C7A\u50B7\u5BB3"
+    label:
+      key: ui_hub.stat_labels.execution_damage.label
     format: 0.#
     lowerIsBetter: 0
-  defeatedBossFormat: "{0}\uFF08\u5DF2\u64CA\u6557\uFF09"
+  defeatedBossFormat:
+    key: ui_hub.defeated_boss_format
   bossRowSpacing: 14
-  departConfirmFormat: "\u8981\u51FA\u767C\u6311\u6230 {0} \u55CE\uFF1F"
-  departYes: "\u51FA\u767C"
-  departNo: "\u53D6\u6D88"
+  departConfirmFormat:
+    key: ui_hub.depart_confirm_format
+  departYes:
+    key: ui_hub.depart_yes
+  departNo:
+    key: ui_hub.depart_no
   customRowHighlightBlend: 0.3
   lockedRowTint: {r: 0.6, g: 0.6, b: 0.6, a: 1}
   lockedRowTextColor: {r: 0.55, g: 0.55, b: 0.55, a: 1}
@@ -175,23 +240,128 @@ MonoBehaviour:
   portalShardFallDistance: 1300
   portalShardLifetime: 2.5
   dialogueCharsPerSecond: 30
-  dialogueContinueMark: "\u25BC"
+  dialogueContinueMark:
+    key: ui_hub.dialogue_continue_mark
   dialogueContinueBob: 6
   dialogueContinueRate: 2
   dialogueBoxColor: {r: 0.06, g: 0.05, b: 0.04, a: 0.9}
   speakerColor: {r: 1, g: 0.85, b: 0.6, a: 1}
   dialogueY: 60
   dialogueSize: {x: 1400, y: 250}
-  questTitleFormat: "\u4EFB\u52D9\uFF1A{0}"
-  questRewardsFormat: "\u734E\u52F5\uFF1A{0}"
-  rewardSeparator: "\u3001"
-  rewardSkillPointsFormat: "\u6280\u80FD\u9EDE \xD7{0}"
-  acceptQuestLabel: "\u63A5\u53D7"
-  declineQuestLabel: "\u518D\u60F3\u60F3"
-  newQuestMarker: '!'
-  turnInMarker: '?'
+  questTitleFormat:
+    key: ui_hub.quest_title_format
+  questRewardsFormat:
+    key: ui_hub.quest_rewards_format
+  rewardSeparator:
+    key: ui_hub.reward_separator
+  rewardSkillPointsFormat:
+    key: ui_hub.reward_skill_points_format
+  acceptQuestLabel:
+    key: ui_hub.accept_quest_label
+  declineQuestLabel:
+    key: ui_hub.decline_quest_label
+  newQuestMarker:
+    key: ui_hub.new_quest_marker
+  turnInMarker:
+    key: ui_hub.turn_in_marker
   newQuestMarkerColor: {r: 1, g: 0.85, b: 0.2, a: 1}
   turnInMarkerColor: {r: 0.55, g: 0.9, b: 1, a: 1}
   markerFontSize: 96
   markerBob: 10
   markerBobRate: 1.2
+  photoButtonLabel:
+    key: ui_hub.photo_button_label
+  photoButtonSize: {x: 300, y: 72}
+  photoButtonMargin: {x: 48, y: 48}
+  photoKeyColor: {r: 1, g: 0.85, b: 0.6, a: 1}
+  photoKeyTextColor: {r: 0.1, g: 0.08, b: 0.06, a: 1}
+  photoHintTitle:
+    key: ui_hub.photo_hint_title
+  photoHints:
+  - keyboard:
+      key: ui_hub.photo_hints.0.keyboard
+    gamepad:
+      key: ui_hub.photo_hints.0.gamepad
+    label:
+      key: ui_hub.photo_hints.0.label
+    cameraOnLabel:
+      key: 
+    needsCamera: 0
+  - keyboard:
+      key: ui_hub.photo_hints.1.keyboard
+    gamepad:
+      key: ui_hub.photo_hints.1.gamepad
+    label:
+      key: ui_hub.photo_hints.1.label
+    cameraOnLabel:
+      key: ui_hub.photo_hints.1.camera_on_label
+    needsCamera: 0
+  - keyboard:
+      key: ui_hub.photo_hints.2.keyboard
+    gamepad:
+      key: ui_hub.photo_hints.2.gamepad
+    label:
+      key: ui_hub.photo_hints.2.label
+    cameraOnLabel:
+      key: 
+    needsCamera: 0
+  - keyboard:
+      key: ui_hub.photo_hints.3.keyboard
+    gamepad:
+      key: ui_hub.photo_hints.3.gamepad
+    label:
+      key: ui_hub.photo_hints.3.label
+    cameraOnLabel:
+      key: 
+    needsCamera: 0
+  - keyboard:
+      key: ui_hub.photo_hints.4.keyboard
+    gamepad:
+      key: ui_hub.photo_hints.4.gamepad
+    label:
+      key: ui_hub.photo_hints.4.label
+    cameraOnLabel:
+      key: 
+    needsCamera: 0
+  - keyboard:
+      key: ui_hub.photo_hints.5.keyboard
+    gamepad:
+      key: ui_hub.photo_hints.5.gamepad
+    label:
+      key: ui_hub.photo_hints.5.label
+    cameraOnLabel:
+      key: 
+    needsCamera: 1
+  - keyboard:
+      key: ui_hub.photo_hints.6.keyboard
+    gamepad:
+      key: ui_hub.photo_hints.6.gamepad
+    label:
+      key: ui_hub.photo_hints.6.label
+    cameraOnLabel:
+      key: 
+    needsCamera: 1
+  - keyboard:
+      key: ui_hub.photo_hints.7.keyboard
+    gamepad:
+      key: ui_hub.photo_hints.7.gamepad
+    label:
+      key: ui_hub.photo_hints.7.label
+    cameraOnLabel:
+      key: 
+    needsCamera: 1
+  - keyboard:
+      key: ui_hub.photo_hints.8.keyboard
+    gamepad:
+      key: ui_hub.photo_hints.8.gamepad
+    label:
+      key: ui_hub.photo_hints.8.label
+    cameraOnLabel:
+      key: 
+    needsCamera: 1
+  photoHintFontSize: 26
+  photoHintLineHeight: 38
+  photoHintKeyWidth: 190
+  photoHintMargin: {x: 40, y: 40}
+  photoHintPanelColor: {r: 0.08, g: 0.07, b: 0.06, a: 0.7}
+  photoHintDisabledAlpha: 0.35

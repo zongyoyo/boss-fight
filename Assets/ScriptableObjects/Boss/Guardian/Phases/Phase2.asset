@@ -12,7 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a30662b036eb5b547811dd088271ecdb, type: 3}
   m_Name: Phase2
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.BossPhaseData
-  displayName: "\u5168\u529B"
+  displayName:
+    key: boss.guardian.phases.phase2.display_name
   healthThreshold: 0
   movePool: 2
   transitionTime: 5
@@ -27,6 +28,14 @@ MonoBehaviour:
   repositionTimeout: 0
   imbalanceMax: 240
   stunDuration: 2.5
+  imbalanceDecayRateOverride: 0
+  resetImbalanceOnTransition: 0
+  windupScale: 1
+  windupFloor: 0.2
+  holdScale: 1
+  recoveryScale: 1
+  recoveryFloor: 0.5
+  holdWeightScale: 1
   contactDamage: 5
   musicSpeed: 1.2
   electrified: 0

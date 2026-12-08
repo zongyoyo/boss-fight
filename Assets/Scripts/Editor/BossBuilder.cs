@@ -200,7 +200,7 @@ namespace BossFight.EditorTools
         static void SetMove(BossMoveData d, string label, float minDistance, float maxDistance, float cooldown,
                             float telegraph, float recovery, float damage, bool canBlock, bool canParry, int phase = 1)
         {
-            d.displayName = label;
+            d.displayName = GameTextEditor.BossName(d, label);
             d.phase = phase;
             d.minDistance = minDistance;
             d.maxDistance = maxDistance;
@@ -370,7 +370,7 @@ namespace BossFight.EditorTools
                              float intervalMin, float intervalMax, float cooldownMul, float imbalanceMax, float stun,
                              float contact, float music, bool electrified = false)
         {
-            p.displayName = label;
+            p.displayName = GameTextEditor.BossName(p, label);
             p.healthThreshold = threshold;
             p.movePool = pool;
             p.transitionTime = transition;
@@ -391,7 +391,7 @@ namespace BossFight.EditorTools
             if (asset != null) return asset;
             DaoDunDogBuilder.EnsureFolder(path.Substring(0, path.LastIndexOf('/')));
             asset = ScriptableObject.CreateInstance<T>();
-            init(asset);
+            GameTextEditor.CreatingAsset(path, () => init(asset));
             AssetDatabase.CreateAsset(asset, path);
             return asset;
         }

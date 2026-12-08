@@ -1,3 +1,4 @@
+using BossFight.Core;
 using UnityEngine;
 
 namespace BossFight.Cutscene
@@ -41,9 +42,9 @@ namespace BossFight.Cutscene
         [Tooltip("視野暗角上限")][Range(0f, 1f)] public float vignetteIntensity = 0.85f;
         [Tooltip("登場後持續的戰鬥暗角：暗角層的權重（0 = 場景的基礎暗角、1 = 視野暗角上限）")][Range(0f, 1f)] public float battleVignette = 0.4f;
         [Header("台詞與字卡")]
-        [Tooltip("登場字卡") ] public string title = "大樹守衛";
-        [Tooltip("守衛告別台詞（說話者是 GuardianBattleData.guardianName）")][TextArea] public string farewellLine = "……去吧，冒險者。";
-        [Tooltip("小花勝利台詞（說話者是 TutorialData.speaker）")][TextArea] public string surpriseLine = "欸……你真的贏了？";
+        [Tooltip("登場字卡") ] public LocText title = new LocText("prologue.cutscene.title");
+        [Tooltip("守衛告別台詞（說話者是 GuardianBattleData.guardianName）")][TextArea] public LocText farewellLine = new LocText("prologue.cutscene.farewell_line");
+        [Tooltip("小花勝利台詞（說話者是 TutorialData.speaker）")][TextArea] public LocText surpriseLine = new LocText("prologue.cutscene.surprise_line");
         [Header("專用佔位音樂")]
         [Tooltip("教學音樂") ] public AudioClip tutorialMusic;
         [Tooltip("守衛一階段音樂") ] public AudioClip phase1Music;

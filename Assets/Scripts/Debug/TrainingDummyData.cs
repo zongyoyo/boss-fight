@@ -1,4 +1,5 @@
 #if UNITY_EDITOR || DEVELOPMENT_BUILD || BOSSFIGHT_DEV_TOOLS
+using BossFight.Core;
 using UnityEngine;
 
 namespace BossFight.DebugTools
@@ -14,7 +15,7 @@ namespace BossFight.DebugTools
         public struct DummyAttack
         {
             [Tooltip("顯示在木樁上方的名稱")]
-            public string label;
+            public LocText label;
             [Min(0f)] public float damage;
             [Tooltip("可以用盾擋下（預兆白光）；不可擋為紅光")]
             public bool canBlock;
@@ -33,11 +34,11 @@ namespace BossFight.DebugTools
         {
             new DummyAttack
             {
-                label = "白光：可擋、可盾反", damage = 15f, canBlock = true, canParry = true, telegraphTime = 1f, activeTime = 0.1f,
+                label = new LocText("debug.training_dummy_data.attacks.0.label"), damage = 15f, canBlock = true, canParry = true, telegraphTime = 1f, activeTime = 0.1f,
             },
             new DummyAttack
             {
-                label = "紅光：不可擋，翻滾閃開", damage = 20f, canBlock = false, canParry = false, telegraphTime = 1f, activeTime = 0.1f,
+                label = new LocText("debug.training_dummy_data.attacks.1.label"), damage = 20f, canBlock = false, canParry = false, telegraphTime = 1f, activeTime = 0.1f,
             },
         };
         [Tooltip("進 Play 模式後到第一招預兆的等待（秒）")]

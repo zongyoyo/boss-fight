@@ -12,7 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c92fc1b9cf71c8a4b8c1aa2df881527c, type: 3}
   m_Name: VineSlam
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.Moves.VineSlamData
-  displayName: "\u85E4\u8513\u7838\u5730"
+  displayName:
+    key: boss.guardian.moves.phase1.vine_slam.display_name
   phase: 1
   minDistance: 0
   maxDistance: 12

@@ -165,7 +165,7 @@ namespace BossFight.Battle
             switch (cue)
             {
                 case CutsceneCue.TransitionLine:
-                    dialogueId = dialogue.Begin(Battle.guardianName, new[] { Battle.phase2Line }, false);
+                    dialogueId = dialogue.Begin(Battle.guardianName, new string[] { Battle.phase2Line }, false);
                     break;
                 case CutsceneCue.Power:
                     if (powered) return;
@@ -175,13 +175,13 @@ namespace BossFight.Battle
                     audioManager.PlayMusic(data.phase2Music);
                     break;
                 case CutsceneCue.Farewell:
-                    dialogue.Begin(Battle.guardianName, new[] { data.farewellLine }, false, false);
+                    dialogue.Begin(Battle.guardianName, new string[] { data.farewellLine }, false, false);
                     break;
                 case CutsceneCue.FlowerEmerge:
                     mentor.Emerge();
                     break;
                 case CutsceneCue.Surprise:
-                    dialogue.Begin(tutorial.Data.speaker, new[] { data.surpriseLine }, false, false);
+                    dialogue.Begin(tutorial.Data.speaker, new string[] { data.surpriseLine }, false, false);
                     mentor.Talk();
                     break;
                 case CutsceneCue.FlowerBurrow:

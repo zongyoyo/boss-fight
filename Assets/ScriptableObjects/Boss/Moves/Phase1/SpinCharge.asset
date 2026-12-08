@@ -12,12 +12,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ba2b4e12429461844a182008b98a4960, type: 3}
   m_Name: SpinCharge
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.Moves.SpinChargeData
-  displayName: "OIIA \u8FF4\u65CB\u885D\u649E"
+  displayName:
+    key: boss.moves.phase1.spin_charge.display_name
   phase: 1
   minDistance: 4
   maxDistance: Infinity
   cooldown: 6
   weight: 1
+  distanceWeights: 0
+  nearDistance: 0
+  nearWeight: 0
+  farWeight: 0
   telegraphTime: 1
   recoveryTime: 2
   damage: 25
@@ -30,3 +35,6 @@ MonoBehaviour:
   hitHeight: 2.2
   pathWidth: 2.2
   blockStaminaMultiplier: 2
+  chargeCount: 1
+  rechargeTime: 0.6
+  rechargeTrackTime: 0.3

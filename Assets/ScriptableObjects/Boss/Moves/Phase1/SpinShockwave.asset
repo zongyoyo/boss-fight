@@ -12,12 +12,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cbf29c791824b38439b4ca3956cd2e2e, type: 3}
   m_Name: SpinShockwave
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.Moves.SpinShockwaveData
-  displayName: "\u65CB\u8F49\u885D\u64CA\u6CE2"
+  displayName:
+    key: boss.moves.phase1.spin_shockwave.display_name
   phase: 1
   minDistance: 0
   maxDistance: 5
   cooldown: 8
   weight: 1
+  distanceWeights: 0
+  nearDistance: 0
+  nearWeight: 0
+  farWeight: 0
   telegraphTime: 1.5
   recoveryTime: 1
   damage: 20
@@ -30,3 +35,5 @@ MonoBehaviour:
   bandWidth: 0.8
   hitHeight: 0.8
   telegraphRadius: 2.8
+  waveCount: 1
+  waveInterval: 0.6

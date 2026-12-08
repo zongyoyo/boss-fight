@@ -14,51 +14,76 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.UI.InputNameData
   names:
   - path: <Mouse>/leftButton
-    label: "\u6ED1\u9F20\u5DE6\u9375"
+    label:
+      key: ui_input.names.mouse_left_button.label
   - path: <Mouse>/rightButton
-    label: "\u6ED1\u9F20\u53F3\u9375"
+    label:
+      key: ui_input.names.mouse_right_button.label
   - path: <Mouse>/middleButton
-    label: "\u6ED1\u9F20\u4E2D\u9375"
+    label:
+      key: ui_input.names.mouse_middle_button.label
   - path: <Mouse>/forwardButton
-    label: "\u6ED1\u9F20\u5074\u9375\uFF08\u524D\uFF09"
+    label:
+      key: ui_input.names.mouse_forward_button.label
   - path: <Mouse>/backButton
-    label: "\u6ED1\u9F20\u5074\u9375\uFF08\u5F8C\uFF09"
+    label:
+      key: ui_input.names.mouse_back_button.label
   - path: <Keyboard>/upArrow
-    label: "\u2191"
+    label:
+      key: ui_input.names.keyboard_up_arrow.label
   - path: <Keyboard>/downArrow
-    label: "\u2193"
+    label:
+      key: ui_input.names.keyboard_down_arrow.label
   - path: <Keyboard>/leftArrow
-    label: "\u2190"
+    label:
+      key: ui_input.names.keyboard_left_arrow.label
   - path: <Keyboard>/rightArrow
-    label: "\u2192"
+    label:
+      key: ui_input.names.keyboard_right_arrow.label
   - path: <Gamepad>/buttonSouth
-    label: A
+    label:
+      key: ui_input.names.gamepad_button_south.label
   - path: <Gamepad>/buttonEast
-    label: B
+    label:
+      key: ui_input.names.gamepad_button_east.label
   - path: <Gamepad>/buttonWest
-    label: X
+    label:
+      key: ui_input.names.gamepad_button_west.label
   - path: <Gamepad>/buttonNorth
-    label: Y
+    label:
+      key: ui_input.names.gamepad_button_north.label
   - path: <Gamepad>/leftShoulder
-    label: LB
+    label:
+      key: ui_input.names.gamepad_left_shoulder.label
   - path: <Gamepad>/rightShoulder
-    label: RB
+    label:
+      key: ui_input.names.gamepad_right_shoulder.label
   - path: <Gamepad>/leftTrigger
-    label: LT
+    label:
+      key: ui_input.names.gamepad_left_trigger.label
   - path: <Gamepad>/rightTrigger
-    label: RT
+    label:
+      key: ui_input.names.gamepad_right_trigger.label
   - path: <Gamepad>/leftStickPress
-    label: "L3\uFF08\u6309\u4E0B\u5DE6\u6416\u687F\uFF09"
+    label:
+      key: ui_input.names.gamepad_left_stick_press.label
   - path: <Gamepad>/rightStickPress
-    label: "R3\uFF08\u6309\u4E0B\u53F3\u6416\u687F\uFF09"
+    label:
+      key: ui_input.names.gamepad_right_stick_press.label
   - path: <Gamepad>/dpad/up
-    label: "\u5341\u5B57\u9375 \u2191"
+    label:
+      key: ui_input.names.gamepad_dpad_up.label
   - path: <Gamepad>/dpad/down
-    label: "\u5341\u5B57\u9375 \u2193"
+    label:
+      key: ui_input.names.gamepad_dpad_down.label
   - path: <Gamepad>/dpad/left
-    label: "\u5341\u5B57\u9375 \u2190"
+    label:
+      key: ui_input.names.gamepad_dpad_left.label
   - path: <Gamepad>/dpad/right
-    label: "\u5341\u5B57\u9375 \u2192"
+    label:
+      key: ui_input.names.gamepad_dpad_right.label
   - path: <Gamepad>/select
-    label: View
-  emptyLabel: "\u2014"
+    label:
+      key: ui_input.names.gamepad_select.label
+  emptyLabel:
+    key: ui_input.empty_label

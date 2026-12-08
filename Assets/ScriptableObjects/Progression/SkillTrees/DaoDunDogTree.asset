@@ -14,9 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.Progression.SkillTreeData
   nodes:
   - id: throwable
-    displayName: "\u6295\u64F2\u7269"
-    description: "\u89E3\u9396\u6295\u64F2\u7269\u88DD\u5099\u69FD\uFF0C\u6309 {Throw}
-      \u4E1F\u51FA\uFF0C\u5C0D\u6575\u4EBA\u9020\u6210\u4E00\u5B9A\u50B7\u5BB3\u8207\u8EC0\u5E79\u503C\u3002"
+    displayName:
+      key: skill.dao_dun_dog_tree.nodes.throwable.display_name
+    description:
+      key: skill.dao_dun_dog_tree.nodes.throwable.description
     icon: {fileID: -8099212821365683488, guid: 7b8172b09e6c67f4c94658aa2d11a8b1, type: 3}
     cost: 1
     prerequisites: []

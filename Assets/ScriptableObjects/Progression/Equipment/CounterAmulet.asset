@@ -13,11 +13,13 @@ MonoBehaviour:
   m_Name: CounterAmulet
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.Progression.EquipmentData
   id: counter_amulet
-  displayName: "\u53CD\u64CA\u8B77\u7B26"
-  description: "\u523B\u8457\u76FE\u7D0B\u7684\u8B77\u7B26\u3002\u76FE\u53CD\u6210\u529F\u6642\u56DE\u5FA9
-    5 HP\u3002"
+  displayName:
+    key: equipment.counter_amulet.display_name
+  description:
+    key: equipment.counter_amulet.description
   icon: {fileID: 6906197081478259776, guid: 238b5fb4efb51c749b69133716a7b49e, type: 3}
-  sourceHint: "\u76EE\u524D\u6C92\u6709\u53D6\u5F97\u65B9\u5F0F"
+  sourceHint:
+    key: equipment.counter_amulet.source_hint
   slotType: {fileID: 11400000, guid: 47aae42d2e5c9fa4bb421aa3c392a942, type: 2}
   allowedCharacters: []
   modifiers: []

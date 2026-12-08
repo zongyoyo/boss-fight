@@ -15,152 +15,218 @@ MonoBehaviour:
   bindings:
   - action: Player/Move
     compositePart: up
-    label: "\u524D\u9032"
+    label:
+      key: ui_pause.bindings.player_move_up.label
     keyboard: 1
     gamepad: 0
     checkConflict: 1
   - action: Player/Move
     compositePart: down
-    label: "\u5F8C\u9000"
+    label:
+      key: ui_pause.bindings.player_move_down.label
     keyboard: 1
     gamepad: 0
     checkConflict: 1
   - action: Player/Move
     compositePart: left
-    label: "\u5DE6\u79FB"
+    label:
+      key: ui_pause.bindings.player_move_left.label
     keyboard: 1
     gamepad: 0
     checkConflict: 1
   - action: Player/Move
     compositePart: right
-    label: "\u53F3\u79FB"
+    label:
+      key: ui_pause.bindings.player_move_right.label
     keyboard: 1
     gamepad: 0
     checkConflict: 1
   - action: Player/Attack
     compositePart: 
-    label: "\u653B\u64CA\uFF08\u9577\u6309\u91CD\u64CA\uFF09"
+    label:
+      key: ui_pause.bindings.player_attack.label
     keyboard: 1
     gamepad: 1
     checkConflict: 1
   - action: Player/Block
     compositePart: 
-    label: "\u8209\u76FE"
+    label:
+      key: ui_pause.bindings.player_block.label
     keyboard: 1
     gamepad: 1
     checkConflict: 1
   - action: Player/Roll
     compositePart: 
-    label: "\u7FFB\u6EFE"
+    label:
+      key: ui_pause.bindings.player_roll.label
     keyboard: 1
     gamepad: 1
     checkConflict: 1
   - action: Player/Jump
     compositePart: 
-    label: "\u8DF3\u8E8D"
+    label:
+      key: ui_pause.bindings.player_jump.label
     keyboard: 1
     gamepad: 1
     checkConflict: 1
   - action: Player/LockOn
     compositePart: 
-    label: "\u9396\u5B9A"
+    label:
+      key: ui_pause.bindings.player_lock_on.label
     keyboard: 1
     gamepad: 1
     checkConflict: 1
   - action: Player/Heal
     compositePart: 
-    label: "\u5543\u9AA8\u982D"
+    label:
+      key: ui_pause.bindings.player_heal.label
     keyboard: 1
     gamepad: 1
     checkConflict: 1
   - action: Player/Execute
     compositePart: 
-    label: "\u8655\u6C7A"
+    label:
+      key: ui_pause.bindings.player_execute.label
     keyboard: 1
     gamepad: 1
     checkConflict: 1
   - action: Player/Throw
     compositePart: 
-    label: "\u6295\u64F2"
+    label:
+      key: ui_pause.bindings.player_throw.label
     keyboard: 1
     gamepad: 1
     checkConflict: 1
   - action: Player/Interact
     compositePart: 
-    label: "\u4E92\u52D5"
+    label:
+      key: ui_pause.bindings.player_interact.label
     keyboard: 1
     gamepad: 1
     checkConflict: 0
   - action: Player/SkipCutscene
     compositePart: 
-    label: "\u9577\u6309\u8DF3\u904E\u958B\u5834"
+    label:
+      key: ui_pause.bindings.player_skip_cutscene.label
     keyboard: 1
     gamepad: 1
     checkConflict: 0
-  pauseTitle: "\u66AB\u505C"
-  resumeLabel: "\u7E7C\u7E8C"
-  settingsLabel: "\u8A2D\u5B9A"
-  retryLabel: "\u91CD\u65B0\u6311\u6230"
-  returnToHubLabel: "\u8FD4\u56DE\u4F11\u606F\u5340"
-  returnToTitleLabel: "\u8FD4\u56DE\u6A19\u984C\u756B\u9762"
-  quitLabel: "\u9000\u51FA\u904A\u6232"
-  difficultyLabel: "\u96E3\u5EA6"
-  controlsLabel: "\u6309\u9375\u8A2D\u5B9A"
-  volumeLabel: "\u97F3\u91CF\u8A2D\u5B9A"
-  developerModeFormat: "\u958B\u767C\u8005\u6A21\u5F0F\uFF1A{0}"
-  onText: "\u958B"
-  offText: "\u95DC"
-  backLabel: "\u8FD4\u56DE"
-  resetSaveLabel: "\u91CD\u7F6E\u5B58\u6A94"
-  skipPrologueLabel: "\u7565\u904E\u5E8F\u7AE0"
-  berserkerBellLabel: "\u72C2\u6230\u8C93\u9234\u8072\u97F3\u6548\uFF08\u6E2C\u8A66\uFF09"
-  navigationHintKeyboard: "Esc \u8FD4\u56DE"
-  navigationHintGamepad: "B \u8FD4\u56DE"
-  keyboardLabel: "\u9375\u9F20\u6309\u9375\u8A2D\u5B9A"
-  gamepadLabel: "\u63A7\u5236\u5668\u6309\u9375\u8A2D\u5B9A"
-  resetLabel: "\u6062\u5FA9\u9810\u8A2D"
-  actionHeader: "\u52D5\u4F5C"
-  primaryHeader: "\u4E3B\u8981"
-  secondaryHeader: "\u6B21\u8981"
-  gamepadHeader: "\u6309\u9375"
-  keyboardFixedNote: "\u8996\u89D2\uFF1A\u6ED1\u9F20\u3000\u3000\u9078\u55AE\uFF1AEsc"
-  gamepadFixedNote: "\u79FB\u52D5\uFF1A\u5DE6\u6416\u687F\u3000\u3000\u8996\u89D2\uFF1A\u53F3\u6416\u687F\u3000\u3000\u9078\u55AE\uFF1AStart"
-  keyboardHint: "\u9EDE\u4E00\u683C\u5F8C\u6309\u4E0B\u65B0\u7684\u6309\u9375\u6216\u6ED1\u9F20\u9375"
-  gamepadHint: "\u9078\u4E00\u683C\u5F8C\u6309\u4E0B\u65B0\u7684\u624B\u628A\u6309\u9375"
-  listeningText: "\u8ACB\u6309\u4E0B\u6309\u9375\u2026"
-  keyboardListeningHint: "\u6309\u4E0B\u65B0\u7684\u6309\u9375\u3000Esc \u53D6\u6D88"
-  keyboardListeningHintSecondary: "\u6309\u4E0B\u65B0\u7684\u6309\u9375\u3000Esc
-    \u53D6\u6D88\u3000Delete \u6E05\u9664"
-  gamepadListeningHint: "\u6309\u4E0B\u65B0\u7684\u624B\u628A\u6309\u9375\u3000Start\uFF0FEsc
-    \u53D6\u6D88"
-  swappedFormat: "\u5DF2\u548C\u300C{0}\u300D\u4E92\u63DB"
-  movedFormat: "\u5DF2\u5F9E\u300C{0}\u300D\u79FB\u904E\u4F86"
-  inUseFormat: "\u300C{0}\u300D\u7684\u4E3B\u8981\u9375\u6B63\u5728\u7528\u9019\u500B\u9375"
-  resetDoneText: "\u5DF2\u6062\u5FA9\u9810\u8A2D"
-  masterLabel: "\u4E3B\u97F3\u91CF"
-  musicLabel: "\u97F3\u6A02"
-  sfxLabel: "\u97F3\u6548"
-  percentFormat: '{0}%'
+  pauseTitle:
+    key: ui_pause.pause_title
+  resumeLabel:
+    key: ui_pause.resume_label
+  settingsLabel:
+    key: ui_pause.settings_label
+  retryLabel:
+    key: ui_pause.retry_label
+  returnToHubLabel:
+    key: ui_pause.return_to_hub_label
+  returnToTitleLabel:
+    key: ui_pause.return_to_title_label
+  quitLabel:
+    key: ui_pause.quit_label
+  difficultyLabel:
+    key: ui_pause.difficulty_label
+  controlsLabel:
+    key: ui_pause.controls_label
+  volumeLabel:
+    key: ui_pause.volume_label
+  developerModeFormat:
+    key: ui_pause.developer_mode_format
+  onText:
+    key: ui_pause.on_text
+  offText:
+    key: ui_pause.off_text
+  backLabel:
+    key: ui_pause.back_label
+  resetSaveLabel:
+    key: ui_pause.reset_save_label
+  skipPrologueLabel:
+    key: ui_pause.skip_prologue_label
+  berserkerBellLabel:
+    key: ui_pause.berserker_bell_label
+  navigationHintKeyboard:
+    key: ui_pause.navigation_hint_keyboard
+  navigationHintGamepad:
+    key: ui_pause.navigation_hint_gamepad
+  keyboardLabel:
+    key: ui_pause.keyboard_label
+  gamepadLabel:
+    key: ui_pause.gamepad_label
+  resetLabel:
+    key: ui_pause.reset_label
+  actionHeader:
+    key: ui_pause.action_header
+  primaryHeader:
+    key: ui_pause.primary_header
+  secondaryHeader:
+    key: ui_pause.secondary_header
+  gamepadHeader:
+    key: ui_pause.gamepad_header
+  keyboardFixedNote:
+    key: ui_pause.keyboard_fixed_note
+  gamepadFixedNote:
+    key: ui_pause.gamepad_fixed_note
+  keyboardHint:
+    key: ui_pause.keyboard_hint
+  gamepadHint:
+    key: ui_pause.gamepad_hint
+  listeningText:
+    key: ui_pause.listening_text
+  keyboardListeningHint:
+    key: ui_pause.keyboard_listening_hint
+  keyboardListeningHintSecondary:
+    key: ui_pause.keyboard_listening_hint_secondary
+  gamepadListeningHint:
+    key: ui_pause.gamepad_listening_hint
+  swappedFormat:
+    key: ui_pause.swapped_format
+  movedFormat:
+    key: ui_pause.moved_format
+  inUseFormat:
+    key: ui_pause.in_use_format
+  resetDoneText:
+    key: ui_pause.reset_done_text
+  masterLabel:
+    key: ui_pause.master_label
+  musicLabel:
+    key: ui_pause.music_label
+  sfxLabel:
+    key: ui_pause.sfx_label
+  percentFormat:
+    key: ui_pause.percent_format
   sfxPreview: {fileID: 8300000, guid: 5f22d42bb927ea4499bbfdbca69a06e8, type: 3}
   sfxPreviewVolume: 0.8
   sfxPreviewInterval: 0.2
-  hardLabel: "\u56F0\u96E3"
-  easyLabel: "\u7C21\u55AE"
-  currentDifficultyFormat: "{0}\uFF08\u76EE\u524D\uFF09"
-  difficultyConfirmFormat: "\u5207\u63DB\u70BA{0}\u6A21\u5F0F\uFF1F\n\u5207\u63DB\u96E3\u5EA6\u6703\u91CD\u65B0\u6311\u6230\uFF0C\u9019\u5834\u6230\u9B25\u7684\u9032\u5EA6\u6703\u6D88\u5931\u3002"
+  hardLabel:
+    key: ui_pause.hard_label
+  easyLabel:
+    key: ui_pause.easy_label
+  currentDifficultyFormat:
+    key: ui_pause.current_difficulty_format
+  difficultyConfirmFormat:
+    key: ui_pause.difficulty_confirm_format
   developerUnlockCode: 00000000000000000100000001000000020000000200000003000000030000000400000005000000
-  developerUnlockedText: "\u5DF2\u89E3\u9396\u958B\u767C\u8005\u6A21\u5F0F\uFF08\u8A2D\u5B9A\uFF09"
+  developerUnlockedText:
+    key: ui_pause.developer_unlocked_text
   noticeTime: 2.5
   noticeFadeTime: 0.5
   developerUnlockSfx: {fileID: 8300000, guid: 12b67ea5f9a7e3d4fb06c5267f4c5277, type: 3}
   developerUnlockVolume: 0.9
-  retryConfirm: "\u91CD\u65B0\u6311\u6230\uFF1F\n\u9019\u5834\u6230\u9B25\u7684\u9032\u5EA6\u6703\u6D88\u5931\u3002"
-  quitConfirm: "\u9000\u51FA\u904A\u6232\uFF1F"
-  returnToHubConfirm: "\u8FD4\u56DE\u4F11\u606F\u5340\uFF1F\n\u9019\u5834\u6230\u9B25\u7684\u9032\u5EA6\u6703\u6D88\u5931\u3002"
-  returnToTitleConfirm: "\u8FD4\u56DE\u6A19\u984C\u756B\u9762\uFF1F\n\u9032\u5EA6\u5DF2\u5B58\u5728\u76EE\u524D\u7684\u5B58\u6A94\u6B04\u4F4D\uFF08\u6253\u5230\u4E00\u534A\u7684\u6230\u9B25\u4E0D\u7B97\uFF09\u3002"
-  resetSaveConfirm: "\u91CD\u7F6E\u5B58\u6A94\uFF1F\n\u64CA\u6557\u7D00\u9304\u7B49\u6240\u6709\u9032\u5EA6\u90FD\u6703\u6E05\u7A7A\uFF0C\u4E26\u5F9E\u5E8F\u7AE0\u91CD\u65B0\u958B\u59CB\u3002"
-  confirmYes: "\u78BA\u5B9A"
-  confirmNo: "\u53D6\u6D88"
+  retryConfirm:
+    key: ui_pause.retry_confirm
+  quitConfirm:
+    key: ui_pause.quit_confirm
+  returnToHubConfirm:
+    key: ui_pause.return_to_hub_confirm
+  returnToTitleConfirm:
+    key: ui_pause.return_to_title_confirm
+  resetSaveConfirm:
+    key: ui_pause.reset_save_confirm
+  confirmYes:
+    key: ui_pause.confirm_yes
+  confirmNo:
+    key: ui_pause.confirm_no
   dimColor: {r: 0, g: 0, b: 0, a: 0.6}
   panelColor: {r: 0.08, g: 0.08, b: 0.11, a: 1}
   titleColor: {r: 1, g: 0.85, b: 0.4, a: 1}

@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c9daa6ebbd66e6f4bb0ef91821b3e3e0, type: 3}
+  m_Name: GameTextManifest
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.Core.GameTextManifest
+  defaultLanguage: zh_tw
+  languages:
+  - code: zh_tw
+    files:
+    - {fileID: 4900000, guid: fb659f694bbd465419d210c77e05c1e8, type: 3}
+    - {fileID: 4900000, guid: 11dcb0fd17a69aa4da3f8cded57cccee, type: 3}
+    - {fileID: 4900000, guid: 8b2bf16c5e6e1594998e956766b5619b, type: 3}
+    - {fileID: 4900000, guid: 31f1ae36ca6671f408e91f96a97303fd, type: 3}
+    - {fileID: 4900000, guid: 3c5c49d8838869b46bfbc231d444357b, type: 3}
+    - {fileID: 4900000, guid: 35ba191a82fbfd14891c43fa18497c29, type: 3}
+    - {fileID: 4900000, guid: 308bf668807f83240ac4d5aa6ad41001, type: 3}
+    - {fileID: 4900000, guid: 4164488d1dd2a3c48b610e91cd49a0f3, type: 3}
+    - {fileID: 4900000, guid: 1709002547612a844839bc51e69d3f50, type: 3}
+    - {fileID: 4900000, guid: d86979cc562df3a4183d340aeb3b2351, type: 3}
+    - {fileID: 4900000, guid: 73845a5d43dfab5489ee6c23c5641e26, type: 3}
+    - {fileID: 4900000, guid: 9f07a9fa01102ff4e9057e4af077c847, type: 3}
+    - {fileID: 4900000, guid: 4c6d31b541c993047b42973397385043, type: 3}
+    - {fileID: 4900000, guid: 93b23f262d72e084db21b9ea16f9599a, type: 3}
+    - {fileID: 4900000, guid: 54f1a8b3bf4b29c4c96397b6cb29ad7a, type: 3}
+    - {fileID: 4900000, guid: 81d1240895c341240bc330786dd894f0, type: 3}
+    - {fileID: 4900000, guid: 1bfa77707dc3e954c8e5aa6d8ee1992e, type: 3}

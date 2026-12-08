@@ -12,12 +12,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 594343deeef6f0440a308c3a6d32ca96, type: 3}
   m_Name: PhantomPounce
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.Moves.PhantomPounceData
-  displayName: "\u5E7B\u5F71\u5206\u8EAB"
+  displayName:
+    key: boss.moves.phase2.phantom_pounce.display_name
   phase: 2
   minDistance: 3
   maxDistance: 6
   cooldown: 5
   weight: 1
+  distanceWeights: 0
+  nearDistance: 0
+  nearWeight: 0
+  farWeight: 0
   telegraphTime: 1
   recoveryTime: 1.5
   damage: 20

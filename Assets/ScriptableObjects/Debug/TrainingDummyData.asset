@@ -13,14 +13,16 @@ MonoBehaviour:
   m_Name: TrainingDummyData
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.DebugTools.TrainingDummyData
   attacks:
-  - label: "\u767D\u5149\uFF1A\u53EF\u64CB\u3001\u53EF\u76FE\u53CD"
+  - label:
+      key: debug.training_dummy_data.attacks.0.label
     damage: 15
     canBlock: 1
     canParry: 1
     imbalance: 0
     telegraphTime: 1
     activeTime: 0.1
-  - label: "\u7D05\u5149\uFF1A\u4E0D\u53EF\u64CB\uFF0C\u7FFB\u6EFE\u9583\u958B"
+  - label:
+      key: debug.training_dummy_data.attacks.1.label
     damage: 20
     canBlock: 0
     canParry: 0

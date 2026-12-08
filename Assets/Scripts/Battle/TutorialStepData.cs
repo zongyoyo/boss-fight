@@ -1,3 +1,4 @@
+using BossFight.Core;
 using System;
 using BossFight.Boss;
 using BossFight.Cutscene;
@@ -12,7 +13,7 @@ namespace BossFight.Battle
     [Serializable]
     public class TutorialLine
     {
-        [Tooltip("菊花逐句台詞；空白 = 不講話，只執行動作")][TextArea] public string text;
+        [Tooltip("菊花逐句台詞；空白 = 不講話，只執行動作")][TextArea] public LocText text;
         [Tooltip("說這句時菊花的動作")] public DaisyGesture gesture;
         [Tooltip("說這句時小樹精的動作")] public SaplingGesture saplingGesture;
         [Tooltip("這句的鏡頭；None = 雙人鏡頭")] public TutorialShot shot;
@@ -23,15 +24,15 @@ namespace BossFight.Battle
     public class TutorialStepData : ScriptableObject
     {
         [Tooltip("步驟識別碼")] public string id;
-        [Tooltip("提示上方的步驟名稱（「2 / 7　啃骨頭」）")] public string title;
+        [Tooltip("提示上方的步驟名稱（「2 / 7　啃骨頭」）")] public LocText title;
         [Tooltip("先播完說明與動作才開放操作")] public TutorialLine[] opening;
-        [Tooltip("{0} 為目前裝置的按鍵")] public string hintFormat;
+        [Tooltip("{0} 為目前裝置的按鍵")] public LocText hintFormat;
         [Tooltip("Project-wide Action 路徑")] public string actionPath;
         [Tooltip("事件完成條件")] public TutorialCondition condition;
         [Min(0f), Tooltip("距離或成功次數")] public float target;
         [Tooltip("操作期間的小樹精模式")] public SaplingMode mode;
         [Tooltip("提前攻擊彈開")] public bool invulnerable = true;
-        [Tooltip("完成稱讚")][TextArea] public string praise;
+        [Tooltip("完成稱讚")][TextArea] public LocText praise;
         [Tooltip("說稱讚時菊花的動作")] public DaisyGesture praiseGesture;
     }
 }

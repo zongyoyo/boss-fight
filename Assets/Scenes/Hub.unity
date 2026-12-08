@@ -66695,7 +66695,8 @@ MonoBehaviour:
   chargeFullColor: {r: 1, g: 0.82, b: 0.35, a: 1}
   chargeEmptyColor: {r: 1, g: 1, b: 1, a: 0.18}
   iconEmptyColor: {r: 0.45, g: 0.45, b: 0.45, a: 1}
-  refillFormat: "\u88DC\u6EFF {0:0}"
+  refillFormat:
+    key: ui_hud.throwable.refill_format
   chargeSpacing: 22
 --- !u!1 &808458723
 GameObject:

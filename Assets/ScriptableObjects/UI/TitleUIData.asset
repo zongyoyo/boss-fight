@@ -12,31 +12,48 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5ea4457fe2a2e7c4b89b95babdeb0ecd, type: 3}
   m_Name: TitleUIData
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.UI.TitleUIData
-  gameTitle: "\u5200\u76FE\u72D7\u5927\u5192\u96AA"
+  gameTitle:
+    key: ui_title.game_title
   titleFontSize: 120
   titleColor: {r: 1, g: 0.85, b: 0.6, a: 1}
   titleShadowColor: {r: 0, g: 0, b: 0, a: 0.75}
   titleOffset: {x: 140, y: 150}
-  startLabel: "\u958B\u59CB\u904A\u6232"
-  settingsLabel: "\u8A2D\u5B9A"
-  quitLabel: "\u9000\u51FA\u904A\u6232"
+  startLabel:
+    key: ui_title.start_label
+  settingsLabel:
+    key: ui_title.settings_label
+  quitLabel:
+    key: ui_title.quit_label
   buttonSize: {x: 380, y: 76}
   buttonGap: 18
   buttonFontSize: 36
   buttonsOffset: {x: 140, y: 140}
-  slotsTitle: "\u9078\u64C7\u5B58\u6A94"
-  slotNameFormat: "\u5B58\u6A94 {0}"
-  emptySlotText: "\u7A7A\u5B58\u6A94"
-  corruptSlotText: "\u5B58\u6A94\u8B80\u53D6\u5931\u6557\uFF0C\u8F09\u5165\u5F8C\u6703\u5F9E\u65B0\u5B58\u6A94\u958B\u59CB"
-  slotSummaryFormat: "{0}\u3000\uFF5C\u3000{1}\u3000\uFF5C\u3000{2}"
-  progressPrologue: "\u5E8F\u7AE0"
-  progressHubFormat: "\u4F11\u606F\u5340\u30FB\u64CA\u6557 {0} \u96BB Boss"
-  timeFormat: yyyy/MM/dd HH:mm
-  noTimeText: "\u2014"
-  loadLabel: "\u8F09\u5165"
-  newGameLabel: "\u65B0\u904A\u6232"
-  deleteLabel: "\u522A\u9664"
-  backLabel: "\u8FD4\u56DE"
+  slotsTitle:
+    key: ui_title.slots_title
+  slotNameFormat:
+    key: ui_title.slot_name_format
+  emptySlotText:
+    key: ui_title.empty_slot_text
+  corruptSlotText:
+    key: ui_title.corrupt_slot_text
+  slotSummaryFormat:
+    key: ui_title.slot_summary_format
+  progressPrologue:
+    key: ui_title.progress_prologue
+  progressHubFormat:
+    key: ui_title.progress_hub_format
+  timeFormat:
+    key: ui_title.time_format
+  noTimeText:
+    key: ui_title.no_time_text
+  loadLabel:
+    key: ui_title.load_label
+  newGameLabel:
+    key: ui_title.new_game_label
+  deleteLabel:
+    key: ui_title.delete_label
+  backLabel:
+    key: ui_title.back_label
   slotsPanelSize: {x: 820, y: 620}
   slotsPanelOffset: {x: 110, y: 90}
   slotSize: {x: 740, y: 90}
@@ -45,7 +62,10 @@ MonoBehaviour:
   slotSummaryFontSize: 24
   chosenSlotColor: {r: 0.62, g: 0.45, b: 0.24, a: 0.75}
   actionButtonSize: {x: 220, y: 70}
-  deleteConfirmFormat: "\u522A\u9664\u5B58\u6A94 {0}\uFF1F\n\u9019\u4E00\u683C\u7684\u6240\u6709\u9032\u5EA6\u90FD\u6703\u6D88\u5931\uFF0C\u7121\u6CD5\u5FA9\u539F\u3002"
-  confirmYes: "\u522A\u9664"
-  confirmNo: "\u53D6\u6D88"
+  deleteConfirmFormat:
+    key: ui_title.delete_confirm_format
+  confirmYes:
+    key: ui_title.confirm_yes
+  confirmNo:
+    key: ui_title.confirm_no
   dimColor: {r: 0, g: 0, b: 0, a: 0.6}

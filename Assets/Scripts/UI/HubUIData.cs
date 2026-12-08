@@ -1,3 +1,4 @@
+using BossFight.Core;
 using System;
 using BossFight.Hub;
 using BossFight.Progression;
@@ -17,25 +18,25 @@ namespace BossFight.UI
         {
             public HubStationKind kind;
             [Tooltip("互動提示的動詞（按 [E] 之後的字）")]
-            public string verb;
+            public LocText verb;
             [Tooltip("站點面板的標題")]
-            public string title;
+            public LocText title;
         }
 
         [Header("互動提示")]
         [Tooltip("{0} = 互動鍵，{1} = 站點的動詞")]
-        public string promptFormat = "按 [{0}] {1}";
+        public LocText promptFormat = new LocText("ui_hub.prompt_format");
         public StationText[] stations =
         {
-            new StationText { kind = HubStationKind.Chief, verb = "對話", title = "村長" },
-            new StationText { kind = HubStationKind.Blacksmith, verb = "鍛造", title = "鐵匠鋪" },
-            new StationText { kind = HubStationKind.Campfire, verb = "休息", title = "營火" },
-            new StationText { kind = HubStationKind.Portal, verb = "出發", title = "選擇挑戰" },
+            new StationText { kind = HubStationKind.Chief, verb = new LocText("ui_hub.stations.chief.verb"), title = new LocText("ui_hub.stations.chief.title") },
+            new StationText { kind = HubStationKind.Blacksmith, verb = new LocText("ui_hub.stations.blacksmith.verb"), title = new LocText("ui_hub.stations.blacksmith.title") },
+            new StationText { kind = HubStationKind.Campfire, verb = new LocText("ui_hub.stations.campfire.verb"), title = new LocText("ui_hub.stations.campfire.title") },
+            new StationText { kind = HubStationKind.Portal, verb = new LocText("ui_hub.stations.portal.verb"), title = new LocText("ui_hub.stations.portal.title") },
         };
         [Tooltip("村長有任務可接時，提示改用這個動詞（「按 [E] 接任務」）")]
-        public string chiefNewQuestVerb = "接任務";
+        public LocText chiefNewQuestVerb = new LocText("ui_hub.chief_new_quest_verb");
         [Tooltip("村長有任務可回報時，提示改用這個動詞")]
-        public string chiefTurnInVerb = "回報任務";
+        public LocText chiefTurnInVerb = new LocText("ui_hub.chief_turn_in_verb");
         public Color promptColor = Color.white;
         [Range(10, 80)] public int promptFontSize = 34;
         [Tooltip("提示離畫面下緣多高（Canvas 單位，參考解析度 1920×1080）")]
@@ -43,8 +44,8 @@ namespace BossFight.UI
 
         [Header("站點面板")]
         [Tooltip("面板下方的返回提示（返回讀的是 UI/Cancel，顯示不出鍵名，所以寫成文字）")]
-        public string closeHintKeyboard = "Esc 返回";
-        public string closeHintGamepad = "B 返回";
+        public LocText closeHintKeyboard = new LocText("ui_hub.close_hint_keyboard");
+        public LocText closeHintGamepad = new LocText("ui_hub.close_hint_gamepad");
         public Color panelColor = new Color(0.08f, 0.07f, 0.06f, 0.92f);
         public Color titleColor = new Color(1f, 0.85f, 0.6f);
         public Color textColor = Color.white;
@@ -54,10 +55,10 @@ namespace BossFight.UI
 
         [Header("營火")]
         [Tooltip("頁籤的字")]
-        public string campfireCharactersTab = "角色";
-        public string campfireSkillTreeTab = "技能樹";
+        public LocText campfireCharactersTab = new LocText("ui_hub.campfire_characters_tab");
+        public LocText campfireSkillTreeTab = new LocText("ui_hub.campfire_skill_tree_tab");
         [Tooltip("角色清單裡目前角色那一列：{0} = 角色名稱")]
-        public string currentCharacterFormat = "{0}（目前）";
+        public LocText currentCharacterFormat = new LocText("ui_hub.current_character_format");
         [Tooltip("目前角色那一列的字色")]
         public Color currentCharacterColor = new Color(1f, 0.85f, 0.6f);
         [Tooltip("目前這一頁的頁籤底色")]
@@ -67,34 +68,34 @@ namespace BossFight.UI
 
         [Header("技能樹")]
         [Tooltip("右上的剩餘點數：{0} = 技能點池")]
-        public string skillPointsFormat = "剩餘技能點：{0}";
+        public LocText skillPointsFormat = new LocText("ui_hub.skill_points_format");
         [Tooltip("目前角色沒有技能樹：{0} = 角色名稱")]
-        public string noSkillTreeFormat = "{0}沒有技能樹";
+        public LocText noSkillTreeFormat = new LocText("ui_hub.no_skill_tree_format");
         [Tooltip("節點上的花費：{0} = 點數")]
-        public string skillCostFormat = "{0} 點";
+        public LocText skillCostFormat = new LocText("ui_hub.skill_cost_format");
         [Tooltip("學過的節點上的字（取代花費）")]
-        public string skillLearnedTag = "已學會";
+        public LocText skillLearnedTag = new LocText("ui_hub.skill_learned_tag");
         [Tooltip("說明框的狀態列")]
-        public string skillLearnedText = "已學會";
+        public LocText skillLearnedText = new LocText("ui_hub.skill_learned_text");
         [Tooltip("可以學：{0} = 花費")]
-        public string skillAvailableFormat = "花費 {0} 點，可以學習";
+        public LocText skillAvailableFormat = new LocText("ui_hub.skill_available_format");
         [Tooltip("前置沒學：{0} = 前置節點的名稱（用 skillNameSeparator 隔開）")]
-        public string skillMissingPrerequisiteFormat = "需要先學：{0}";
-        public string skillNameSeparator = "、";
+        public LocText skillMissingPrerequisiteFormat = new LocText("ui_hub.skill_missing_prerequisite_format");
+        public LocText skillNameSeparator = new LocText("ui_hub.skill_name_separator");
         [Tooltip("點數不夠：{0} = 花費，{1} = 剩餘點數")]
-        public string skillNotEnoughPointsFormat = "技能點不足（需要 {0} 點，剩 {1} 點）";
+        public LocText skillNotEnoughPointsFormat = new LocText("ui_hub.skill_not_enough_points_format");
         [Tooltip("差異預覽的開頭")]
-        public string learnPreviewHeader = "學習後：";
+        public LocText learnPreviewHeader = new LocText("ui_hub.learn_preview_header");
         [Tooltip("沒選節點時說明框的字")]
-        public string skillSelectHint = "選一個節點查看說明。";
-        public string learnButtonLabel = "學習";
-        public string resetSkillsLabel = "重置";
+        public LocText skillSelectHint = new LocText("ui_hub.skill_select_hint");
+        public LocText learnButtonLabel = new LocText("ui_hub.learn_button_label");
+        public LocText resetSkillsLabel = new LocText("ui_hub.reset_skills_label");
         [Tooltip("重置確認：{0} = 角色名稱，{1} = 退回的點數")]
-        public string resetSkillsConfirmFormat = "要重置{0}的技能嗎？\n會退回 {1} 點技能點。";
-        public string resetSkillsYes = "重置";
-        public string resetSkillsNo = "取消";
+        public LocText resetSkillsConfirmFormat = new LocText("ui_hub.reset_skills_confirm_format");
+        public LocText resetSkillsYes = new LocText("ui_hub.reset_skills_yes");
+        public LocText resetSkillsNo = new LocText("ui_hub.reset_skills_no");
         [Tooltip("Debug（開發者模式）按鈕：{0} = 一次給的點數")]
-        public string debugGiveSkillPointsFormat = "給 {0} 技能點（Debug）";
+        public LocText debugGiveSkillPointsFormat = new LocText("ui_hub.debug_give_skill_points_format");
         [Tooltip("節點的大小與格子間距（Canvas 單位；gridPosition 一格 = 間距）")]
         public Vector2 skillNodeSize = new Vector2(190f, 84f);
         public Vector2 skillNodeSpacing = new Vector2(220f, 140f);
@@ -116,7 +117,7 @@ namespace BossFight.UI
         {
             public PlayerStatId stat;
             [Tooltip("顯示名稱")]
-            public string label;
+            public LocText label;
             [Tooltip("數字格式（ToString）")]
             public string format = "0.##";
             [Tooltip("數值變小才是變好（例如翻滾耐力消耗）")]
@@ -125,32 +126,32 @@ namespace BossFight.UI
 
         [Header("鐵匠鋪")]
         [Tooltip("左邊欄位上方：{0} = 角色名稱")]
-        public string blacksmithCharacterFormat = "{0}的裝備";
+        public LocText blacksmithCharacterFormat = new LocText("ui_hub.blacksmith_character_format");
         [Tooltip("欄位空著時的字")]
-        public string emptySlotText = "（空）";
+        public LocText emptySlotText = new LocText("ui_hub.empty_slot_text");
         [Tooltip("選到空欄位時下方的說明")]
-        public string emptySlotHint = "從右邊選一件裝備穿上。";
+        public LocText emptySlotHint = new LocText("ui_hub.empty_slot_hint");
         [Tooltip("未解鎖裝備的名稱")]
-        public string lockedEquipmentName = "？？？";
+        public LocText lockedEquipmentName = new LocText("ui_hub.locked_equipment_name");
         [Tooltip("未解鎖裝備的來源提示：{0} = EquipmentData.sourceHint")]
-        public string equipmentSourceFormat = "來源：{0}";
+        public LocText equipmentSourceFormat = new LocText("ui_hub.equipment_source_format");
         [Tooltip("目前角色沒有放得下的欄位：{0} = 角色名稱，{1} = 欄位種類")]
-        public string noSlotFormat = "{0}沒有{1}欄，不能裝備。";
+        public LocText noSlotFormat = new LocText("ui_hub.no_slot_format");
         [Tooltip("放得下的欄位要學技能才有（Dec 4：投擲物欄）：{0} = 技能名稱，{1} = 欄位種類")]
-        public string slotLockedFormat = "在營火學會技能「{0}」後才有{1}欄。";
-        public string newBadgeText = "新";
-        public string equippedTagText = "裝備中";
+        public LocText slotLockedFormat = new LocText("ui_hub.slot_locked_format");
+        public LocText newBadgeText = new LocText("ui_hub.new_badge_text");
+        public LocText equippedTagText = new LocText("ui_hub.equipped_tag_text");
         [Tooltip("差異預覽的開頭")]
-        public string equipPreviewHeader = "穿上後：";
-        public string unequipPreviewHeader = "卸下後：";
-        public string noStatChangeText = "數值沒有變化";
+        public LocText equipPreviewHeader = new LocText("ui_hub.equip_preview_header");
+        public LocText unequipPreviewHeader = new LocText("ui_hub.unequip_preview_header");
+        public LocText noStatChangeText = new LocText("ui_hub.no_stat_change_text");
         [Tooltip("數值差異的一行：{0} = 名稱，{1} = 換裝前，{2} = 換裝後")]
-        public string statChangeFormat = "{0}　{1} → {2}";
+        public LocText statChangeFormat = new LocText("ui_hub.stat_change_format");
         [Tooltip("加上、拿掉的效果：{0} = PlayerEffect.displayName")]
-        public string effectAddedFormat = "＋ {0}";
-        public string effectRemovedFormat = "－ {0}";
+        public LocText effectAddedFormat = new LocText("ui_hub.effect_added_format");
+        public LocText effectRemovedFormat = new LocText("ui_hub.effect_removed_format");
         [Tooltip("Debug（開發者模式）按鈕")]
-        public string debugUnlockAllLabel = "解鎖全部裝備（Debug）";
+        public LocText debugUnlockAllLabel = new LocText("ui_hub.debug_unlock_all_label");
         [Tooltip("數值變好、變差的顏色")]
         public Color betterColor = new Color(0.45f, 0.95f, 0.45f);
         public Color worseColor = new Color(1f, 0.42f, 0.38f);
@@ -164,30 +165,30 @@ namespace BossFight.UI
         [Tooltip("差異預覽的數值名稱；沒列的用 PlayerStatId 的名字")]
         public StatLabel[] statLabels =
         {
-            new StatLabel { stat = PlayerStatId.MaxHealth, label = "最大血量", format = "0" },
-            new StatLabel { stat = PlayerStatId.MaxStamina, label = "最大耐力", format = "0" },
-            new StatLabel { stat = PlayerStatId.StaminaRegen, label = "耐力回復", format = "0.#" },
-            new StatLabel { stat = PlayerStatId.MoveSpeed, label = "跑速", format = "0.##" },
-            new StatLabel { stat = PlayerStatId.RollStaminaCost, label = "翻滾耐力消耗", format = "0.#", lowerIsBetter = true },
-            new StatLabel { stat = PlayerStatId.BlockDamageReduction, label = "格擋減傷", format = "0%" },
-            new StatLabel { stat = PlayerStatId.ParryWindow, label = "盾反判定時間", format = "0.00" },
-            new StatLabel { stat = PlayerStatId.ParryImbalance, label = "盾反失衡值", format = "0.#" },
-            new StatLabel { stat = PlayerStatId.BoneCapacity, label = "骨頭持有上限", format = "0" },
-            new StatLabel { stat = PlayerStatId.BoneHealAmount, label = "骨頭回血量", format = "0.#" },
-            new StatLabel { stat = PlayerStatId.LightAttackDamage, label = "輕攻擊傷害（第一段）", format = "0.#" },
-            new StatLabel { stat = PlayerStatId.HeavyAttackDamage, label = "重擊傷害", format = "0.#" },
-            new StatLabel { stat = PlayerStatId.ExecutionDamage, label = "處決傷害", format = "0.#" },
+            new StatLabel { stat = PlayerStatId.MaxHealth, label = new LocText("ui_hub.stat_labels.max_health.label"), format = "0" },
+            new StatLabel { stat = PlayerStatId.MaxStamina, label = new LocText("ui_hub.stat_labels.max_stamina.label"), format = "0" },
+            new StatLabel { stat = PlayerStatId.StaminaRegen, label = new LocText("ui_hub.stat_labels.stamina_regen.label"), format = "0.#" },
+            new StatLabel { stat = PlayerStatId.MoveSpeed, label = new LocText("ui_hub.stat_labels.move_speed.label"), format = "0.##" },
+            new StatLabel { stat = PlayerStatId.RollStaminaCost, label = new LocText("ui_hub.stat_labels.roll_stamina_cost.label"), format = "0.#", lowerIsBetter = true },
+            new StatLabel { stat = PlayerStatId.BlockDamageReduction, label = new LocText("ui_hub.stat_labels.block_damage_reduction.label"), format = "0%" },
+            new StatLabel { stat = PlayerStatId.ParryWindow, label = new LocText("ui_hub.stat_labels.parry_window.label"), format = "0.00" },
+            new StatLabel { stat = PlayerStatId.ParryImbalance, label = new LocText("ui_hub.stat_labels.parry_imbalance.label"), format = "0.#" },
+            new StatLabel { stat = PlayerStatId.BoneCapacity, label = new LocText("ui_hub.stat_labels.bone_capacity.label"), format = "0" },
+            new StatLabel { stat = PlayerStatId.BoneHealAmount, label = new LocText("ui_hub.stat_labels.bone_heal_amount.label"), format = "0.#" },
+            new StatLabel { stat = PlayerStatId.LightAttackDamage, label = new LocText("ui_hub.stat_labels.light_attack_damage.label"), format = "0.#" },
+            new StatLabel { stat = PlayerStatId.HeavyAttackDamage, label = new LocText("ui_hub.stat_labels.heavy_attack_damage.label"), format = "0.#" },
+            new StatLabel { stat = PlayerStatId.ExecutionDamage, label = new LocText("ui_hub.stat_labels.execution_damage.label"), format = "0.#" },
         };
 
         [Header("傳送門（T34 起有上鎖的列與自訂底色）")]
         [Tooltip("挑戰清單裡擊敗過的 Boss：{0} = BossDefinition.displayName")]
-        public string defeatedBossFormat = "{0}（已擊敗）";
+        public LocText defeatedBossFormat = new LocText("ui_hub.defeated_boss_format");
         [Tooltip("挑戰清單每列的間距（Canvas 單位）")]
         [Min(0f)] public float bossRowSpacing = 14f;
         [Tooltip("確認訊息：{0} = Boss 名稱")]
-        public string departConfirmFormat = "要出發挑戰 {0} 嗎？";
-        public string departYes = "出發";
-        public string departNo = "取消";
+        public LocText departConfirmFormat = new LocText("ui_hub.depart_confirm_format");
+        public LocText departYes = new LocText("ui_hub.depart_yes");
+        public LocText departNo = new LocText("ui_hub.depart_no");
         [Tooltip("自訂底色（BossDefinition.portalRowColor）的列：選到時往白色混多少")]
         [Range(0f, 1f)] public float customRowHighlightBlend = 0.3f;
         [Tooltip("上鎖的列：底色乘上這個顏色（不能選）")]
@@ -231,7 +232,7 @@ namespace BossFight.UI
         [Tooltip("逐字出現的速度（字/秒）")]
         [Min(1f)] public float dialogueCharsPerSecond = 30f;
         [Tooltip("一句顯示完時右下角的記號")]
-        public string dialogueContinueMark = "▼";
+        public LocText dialogueContinueMark = new LocText("ui_hub.dialogue_continue_mark");
         [Tooltip("記號上下跳動的幅度（Canvas 單位）與每秒次數")]
         [Min(0f)] public float dialogueContinueBob = 6f;
         [Min(0f)] public float dialogueContinueRate = 2f;
@@ -241,18 +242,18 @@ namespace BossFight.UI
         public float dialogueY = 60f;
         public Vector2 dialogueSize = new Vector2(1400f, 250f);
         [Tooltip("接任務的選項：任務名稱、獎勵；{0} = 任務名稱或獎勵")]
-        public string questTitleFormat = "任務：{0}";
-        public string questRewardsFormat = "獎勵：{0}";
+        public LocText questTitleFormat = new LocText("ui_hub.quest_title_format");
+        public LocText questRewardsFormat = new LocText("ui_hub.quest_rewards_format");
         [Tooltip("獎勵之間的分隔、技能點的寫法（{0} = 點數）")]
-        public string rewardSeparator = "、";
-        public string rewardSkillPointsFormat = "技能點 ×{0}";
-        public string acceptQuestLabel = "接受";
-        public string declineQuestLabel = "再想想";
+        public LocText rewardSeparator = new LocText("ui_hub.reward_separator");
+        public LocText rewardSkillPointsFormat = new LocText("ui_hub.reward_skill_points_format");
+        public LocText acceptQuestLabel = new LocText("ui_hub.accept_quest_label");
+        public LocText declineQuestLabel = new LocText("ui_hub.decline_quest_label");
 
         [Header("村長頭上的標記（T24）")]
         [Tooltip("有可接的任務、有可回報的任務")]
-        public string newQuestMarker = "!";
-        public string turnInMarker = "?";
+        public LocText newQuestMarker = new LocText("ui_hub.new_quest_marker");
+        public LocText turnInMarker = new LocText("ui_hub.turn_in_marker");
         public Color newQuestMarkerColor = new Color(1f, 0.85f, 0.2f);
         public Color turnInMarkerColor = new Color(0.55f, 0.9f, 1f);
         [Range(20, 200)] public int markerFontSize = 96;
@@ -264,16 +265,16 @@ namespace BossFight.UI
         public class PhotoHint
         {
             [Tooltip("鍵鼠的按鍵（拍照模式的鍵固定、不能改，所以寫成文字）")]
-            public string keyboard;
+            public LocText keyboard;
             [Tooltip("手把的按鍵")]
-            public string gamepad;
+            public LocText gamepad;
             [Tooltip("做什麼")]
-            public string label;
+            public LocText label;
             [Tooltip("相機移動啟用時改顯示這段字；空的 = 一直用 label")]
-            public string cameraOnLabel;
+            public LocText cameraOnLabel;
             [Tooltip("要先啟用相機移動才有作用（停止時這一列變淡）")]
             public bool needsCamera;
-            public PhotoHint(string keyboard, string gamepad, string label, bool needsCamera = false, string cameraOnLabel = null)
+            public PhotoHint(LocText keyboard, LocText gamepad, LocText label, bool needsCamera = false, LocText cameraOnLabel = default)
             {
                 this.keyboard = keyboard; this.gamepad = gamepad; this.label = label; this.needsCamera = needsCamera; this.cameraOnLabel = cameraOnLabel;
             }
@@ -281,7 +282,7 @@ namespace BossFight.UI
 
         [Header("拍照模式（Dec 4）")]
         [Tooltip("坐在營火時右下角的按鈕")]
-        public string photoButtonLabel = "拍照模式";
+        public LocText photoButtonLabel = new LocText("ui_hub.photo_button_label");
         [Tooltip("按鈕的大小與離右下角的距離（Canvas 單位）")]
         public Vector2 photoButtonSize = new Vector2(300f, 72f);
         public Vector2 photoButtonMargin = new Vector2(48f, 48f);
@@ -289,18 +290,18 @@ namespace BossFight.UI
         public Color photoKeyColor = new Color(1f, 0.85f, 0.6f, 1f);
         public Color photoKeyTextColor = new Color(0.1f, 0.08f, 0.06f, 1f);
         [Tooltip("拍照模式的按鍵說明（左上角），E／Y 切換")]
-        public string photoHintTitle = "拍照模式";
+        public LocText photoHintTitle = new LocText("ui_hub.photo_hint_title");
         public PhotoHint[] photoHints =
         {
-            new PhotoHint("Esc", "B／Start", "離開拍照模式"),
-            new PhotoHint("R", "A", "啟用相機移動", false, "停止相機移動"),
-            new PhotoHint("E", "Y", "顯示／隱藏 UI"),
-            new PhotoHint("F", "X", "顯示／隱藏村長"),
-            new PhotoHint("1／2", "LB／RB", "預設角度 1／2"),
-            new PhotoHint("WASD", "左搖桿", "移動鏡頭", true),
-            new PhotoHint("Ctrl／Space", "LT／RT", "鏡頭下降／上升", true),
-            new PhotoHint("滑鼠移動", "右搖桿", "轉動視角", true),
-            new PhotoHint("滑鼠滾輪", "十字鍵 ↑↓", "放大／縮小", true),
+            new PhotoHint(new LocText("ui_hub.photo_hints.0.keyboard"), new LocText("ui_hub.photo_hints.0.gamepad"), new LocText("ui_hub.photo_hints.0.label")),
+            new PhotoHint(new LocText("ui_hub.photo_hints.1.keyboard"), new LocText("ui_hub.photo_hints.1.gamepad"), new LocText("ui_hub.photo_hints.1.label"), false, new LocText("ui_hub.photo_hints.1.camera_on_label")),
+            new PhotoHint(new LocText("ui_hub.photo_hints.2.keyboard"), new LocText("ui_hub.photo_hints.2.gamepad"), new LocText("ui_hub.photo_hints.2.label")),
+            new PhotoHint(new LocText("ui_hub.photo_hints.3.keyboard"), new LocText("ui_hub.photo_hints.3.gamepad"), new LocText("ui_hub.photo_hints.3.label")),
+            new PhotoHint(new LocText("ui_hub.photo_hints.4.keyboard"), new LocText("ui_hub.photo_hints.4.gamepad"), new LocText("ui_hub.photo_hints.4.label")),
+            new PhotoHint(new LocText("ui_hub.photo_hints.5.keyboard"), new LocText("ui_hub.photo_hints.5.gamepad"), new LocText("ui_hub.photo_hints.5.label"), true),
+            new PhotoHint(new LocText("ui_hub.photo_hints.6.keyboard"), new LocText("ui_hub.photo_hints.6.gamepad"), new LocText("ui_hub.photo_hints.6.label"), true),
+            new PhotoHint(new LocText("ui_hub.photo_hints.7.keyboard"), new LocText("ui_hub.photo_hints.7.gamepad"), new LocText("ui_hub.photo_hints.7.label"), true),
+            new PhotoHint(new LocText("ui_hub.photo_hints.8.keyboard"), new LocText("ui_hub.photo_hints.8.gamepad"), new LocText("ui_hub.photo_hints.8.label"), true),
         };
         [Range(10, 60)] public int photoHintFontSize = 26;
         [Tooltip("說明的行高（Canvas 單位）與按鍵欄的寬度")]

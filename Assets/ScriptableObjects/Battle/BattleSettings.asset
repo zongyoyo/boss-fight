@@ -18,4 +18,9 @@ MonoBehaviour:
   victorySlowMotionTime: 0.8
   defeatResultDelay: 2
   resultMusicFadeTime: 2
-  balanceTargetTime: "4:00–5:00"
+  finisherSlowMotionScale: 0.3
+  finisherSlowMotionTime: 0.5
+  moonfallFreezeTime: 0
+  moonfallResultDelay: 2
+  balanceTargetTime:
+    key: debug.battle.battle_settings.balance_target_time

@@ -12,7 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 036559d47564e604887d5ee92b107c74, type: 3}
   m_Name: BackstepWave
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.Moves.BerserkerCatBladeWaveData
-  displayName: "\u5F8C\u64A4\u528D\u6C23"
+  displayName:
+    key: boss.berserker_cat.moves.phase2.backstep_wave.display_name
   phase: 2
   minDistance: 0
   maxDistance: Infinity

@@ -1,3 +1,4 @@
+using BossFight.Core;
 using System;
 using UnityEngine;
 
@@ -16,9 +17,9 @@ namespace BossFight.UI
         {
             [Tooltip("綁定路徑，大小寫不拘，例如 <Mouse>/leftButton")]
             public string path;
-            public string label;
+            public LocText label;
 
-            public Entry(string path, string label)
+            public Entry(string path, LocText label)
             {
                 this.path = path;
                 this.label = label;
@@ -28,33 +29,33 @@ namespace BossFight.UI
         [Tooltip("綁定路徑 → 顯示名稱")]
         public Entry[] names =
         {
-            new Entry("<Mouse>/leftButton", "滑鼠左鍵"),
-            new Entry("<Mouse>/rightButton", "滑鼠右鍵"),
-            new Entry("<Mouse>/middleButton", "滑鼠中鍵"),
-            new Entry("<Mouse>/forwardButton", "滑鼠側鍵（前）"),
-            new Entry("<Mouse>/backButton", "滑鼠側鍵（後）"),
-            new Entry("<Keyboard>/upArrow", "↑"),
-            new Entry("<Keyboard>/downArrow", "↓"),
-            new Entry("<Keyboard>/leftArrow", "←"),
-            new Entry("<Keyboard>/rightArrow", "→"),
-            new Entry("<Gamepad>/buttonSouth", "A"),
-            new Entry("<Gamepad>/buttonEast", "B"),
-            new Entry("<Gamepad>/buttonWest", "X"),
-            new Entry("<Gamepad>/buttonNorth", "Y"),
-            new Entry("<Gamepad>/leftShoulder", "LB"),
-            new Entry("<Gamepad>/rightShoulder", "RB"),
-            new Entry("<Gamepad>/leftTrigger", "LT"),
-            new Entry("<Gamepad>/rightTrigger", "RT"),
-            new Entry("<Gamepad>/leftStickPress", "L3（按下左搖桿）"),
-            new Entry("<Gamepad>/rightStickPress", "R3（按下右搖桿）"),
-            new Entry("<Gamepad>/dpad/up", "十字鍵 ↑"),
-            new Entry("<Gamepad>/dpad/down", "十字鍵 ↓"),
-            new Entry("<Gamepad>/dpad/left", "十字鍵 ←"),
-            new Entry("<Gamepad>/dpad/right", "十字鍵 →"),
-            new Entry("<Gamepad>/select", "View"),
+            new Entry("<Mouse>/leftButton", new LocText("ui_input.names.mouse_left_button.label")),
+            new Entry("<Mouse>/rightButton", new LocText("ui_input.names.mouse_right_button.label")),
+            new Entry("<Mouse>/middleButton", new LocText("ui_input.names.mouse_middle_button.label")),
+            new Entry("<Mouse>/forwardButton", new LocText("ui_input.names.mouse_forward_button.label")),
+            new Entry("<Mouse>/backButton", new LocText("ui_input.names.mouse_back_button.label")),
+            new Entry("<Keyboard>/upArrow", new LocText("ui_input.names.keyboard_up_arrow.label")),
+            new Entry("<Keyboard>/downArrow", new LocText("ui_input.names.keyboard_down_arrow.label")),
+            new Entry("<Keyboard>/leftArrow", new LocText("ui_input.names.keyboard_left_arrow.label")),
+            new Entry("<Keyboard>/rightArrow", new LocText("ui_input.names.keyboard_right_arrow.label")),
+            new Entry("<Gamepad>/buttonSouth", new LocText("ui_input.names.gamepad_button_south.label")),
+            new Entry("<Gamepad>/buttonEast", new LocText("ui_input.names.gamepad_button_east.label")),
+            new Entry("<Gamepad>/buttonWest", new LocText("ui_input.names.gamepad_button_west.label")),
+            new Entry("<Gamepad>/buttonNorth", new LocText("ui_input.names.gamepad_button_north.label")),
+            new Entry("<Gamepad>/leftShoulder", new LocText("ui_input.names.gamepad_left_shoulder.label")),
+            new Entry("<Gamepad>/rightShoulder", new LocText("ui_input.names.gamepad_right_shoulder.label")),
+            new Entry("<Gamepad>/leftTrigger", new LocText("ui_input.names.gamepad_left_trigger.label")),
+            new Entry("<Gamepad>/rightTrigger", new LocText("ui_input.names.gamepad_right_trigger.label")),
+            new Entry("<Gamepad>/leftStickPress", new LocText("ui_input.names.gamepad_left_stick_press.label")),
+            new Entry("<Gamepad>/rightStickPress", new LocText("ui_input.names.gamepad_right_stick_press.label")),
+            new Entry("<Gamepad>/dpad/up", new LocText("ui_input.names.gamepad_dpad_up.label")),
+            new Entry("<Gamepad>/dpad/down", new LocText("ui_input.names.gamepad_dpad_down.label")),
+            new Entry("<Gamepad>/dpad/left", new LocText("ui_input.names.gamepad_dpad_left.label")),
+            new Entry("<Gamepad>/dpad/right", new LocText("ui_input.names.gamepad_dpad_right.label")),
+            new Entry("<Gamepad>/select", new LocText("ui_input.names.gamepad_select.label")),
         };
         [Tooltip("沒有綁定時顯示")]
-        public string emptyLabel = "—";
+        public LocText emptyLabel = new LocText("ui_input.empty_label");
 
         public bool TryGet(string path, out string label)
         {

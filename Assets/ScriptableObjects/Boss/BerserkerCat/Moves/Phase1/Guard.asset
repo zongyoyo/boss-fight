@@ -12,7 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 13ae7598f2bcc6f4aa0e9dbd3e041d10, type: 3}
   m_Name: Guard
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.Moves.BerserkerCatGuardData
-  displayName: "\u67B6\u5200"
+  displayName:
+    key: boss.berserker_cat.moves.phase1.guard.display_name
   phase: 1
   minDistance: 0
   maxDistance: Infinity

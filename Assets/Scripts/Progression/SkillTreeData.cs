@@ -1,3 +1,4 @@
+using BossFight.Core;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -12,9 +13,9 @@ namespace BossFight.Progression
         [Tooltip("存檔用的 id：不能空、同一棵樹裡不能重複，存檔後不要改（Tools > Progression > Validate Game Database 檢查）")]
         public string id;
         [Tooltip("顯示名稱")]
-        public string displayName;
+        public LocText displayName;
         [Tooltip("說明（營火技能樹頁下方）；{Throw} 這類大括號裡的 Player 動作名稱會換成目前裝置的按鍵")]
-        [TextArea(2, 4)] public string description;
+        [TextArea(2, 4)] public LocText description;
         [Tooltip("圖示；留空時節點只顯示名稱")]
         public Sprite icon;
 

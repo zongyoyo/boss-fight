@@ -1,0 +1,16 @@
+{
+  "equipment.captured_oiia.display_name": "被捕捉的 OIIA",
+  "equipment.captured_oiia.description": "被捕捉的 OIIA 貓，被刀盾狗一頓胖揍後心態炸了。",
+  "equipment.captured_oiia.source_hint": "擊敗 OIIA 貓",
+  "equipment.counter_amulet.display_name": "反擊護符",
+  "equipment.counter_amulet.description": "刻著盾紋的護符。盾反成功時回復 5 HP。",
+  "equipment.counter_amulet.source_hint": "目前沒有取得方式",
+  "equipment.effect.parry_heal.display_name": "盾反成功時回 5 HP",
+  "equipment.slot.slot_amulet.display_name": "護符",
+  "equipment.slot.slot_collar.display_name": "項圈",
+  "equipment.slot.slot_throwable.display_name": "投擲物",
+  "equipment.thick_collar.display_name": "厚皮項圈",
+  "equipment.thick_collar.description": "厚實的皮革項圈，挨打也不怕。最大血量 +20。",
+  "equipment.thick_collar.source_hint": "目前沒有取得方式",
+  "equipment.throwable.captured_oiia.display_name": "被捕捉的 OIIA"
+}

@@ -15,7 +15,8 @@ MonoBehaviour:
   bossHealthTicks:
   - 0.5
   - 0.25
-  fallbackBossName: "\u72C2\u6230\u8C93"
+  fallbackBossName:
+    key: ui_battle.berserker_cat_battle_ui.fallback_boss_name
   trailDelay: 0.5
   trailSpeed: 0.8
   fillSpeed: 6
@@ -46,26 +47,38 @@ MonoBehaviour:
   boneColor: {r: 0.98, g: 0.93, b: 0.82, a: 1}
   boneUsedColor: {r: 0.3, g: 0.3, b: 0.3, a: 0.6}
   boneProgressColor: {r: 0.98, g: 0.8, b: 0.45, a: 1}
-  stunnedLabel: "\u982D\u6688\u4E2D\uFF01\u9760\u8FD1\u6309 {0} \u8655\u6C7A"
-  victoryTitle: "\u52DD\u5229"
-  victorySubtitle: "{0} \u8A0E\u4F10\u6210\u529F"
-  defeatTitle: "\u83DC"
-  defeatSubtitle: "\u5C31\u591A\u7DF4"
-  defeatHint: "\u771F\u6253\u4E0D\u904E\u6211\u5011\u9078\u55AE\u88E1\u6709\u7C21\u55AE\u6A21\u5F0F\u5594
-    :))"
-  defeatStatsSeparator: "\u3000\u3000"
-  victoryButton: "\u518D\u6311\u6230"
-  defeatButton: "\u91CD\u8A66"
-  returnToHubButton: "\u8FD4\u56DE\u4F11\u606F\u5340"
+  stunnedLabel:
+    key: ui_battle.stunned_label
+  victoryTitle:
+    key: ui_battle.victory_title
+  victorySubtitle:
+    key: ui_battle.victory_subtitle
+  defeatTitle:
+    key: ui_battle.defeat_title
+  defeatSubtitle:
+    key: ui_battle.defeat_subtitle
+  defeatHint:
+    key: ui_battle.defeat_hint
+  defeatStatsSeparator:
+    key: ui_battle.defeat_stats_separator
+  victoryButton:
+    key: ui_battle.victory_button
+  defeatButton:
+    key: ui_battle.defeat_button
+  returnToHubButton:
+    key: ui_battle.return_to_hub_button
   singleButtonX: 0
   victoryColor: {r: 1, g: 0.85, b: 0.4, a: 1}
   defeatTitleStartColor: {r: 1, g: 1, b: 1, a: 1}
   defeatColor: {r: 0.9, g: 0.12, b: 0.1, a: 1}
   defeatTextColor: {r: 1, g: 1, b: 1, a: 1}
   defeatHintColor: {r: 0.6, g: 0.6, b: 0.6, a: 1}
-  firstClearHeader: "\u9996\u6B21\u64CA\u6557\u734E\u52F5"
-  firstClearSkillPointsFormat: "\u6280\u80FD\u9EDE \xD7{0}"
-  firstClearSeparator: "\u3000\u3000"
+  firstClearHeader:
+    key: ui_battle.first_clear_header
+  firstClearSkillPointsFormat:
+    key: ui_battle.first_clear_skill_points_format
+  firstClearSeparator:
+    key: ui_battle.first_clear_separator
   firstClearHeaderColor: {r: 1, g: 0.85, b: 0.4, a: 1}
   firstClearColor: {r: 1, g: 1, b: 1, a: 1}
   firstClearHeaderSize: 32
@@ -82,3 +95,11 @@ MonoBehaviour:
   defeatSubtitleY: -44
   defeatStatsY: -240
   defeatHintY: -274
+  moonfallTitle:
+    key: ui_battle.moonfall_title
+  moonfallRetryButton:
+    key: ui_battle.moonfall_retry_button
+  moonfallColor: {r: 0.78, g: 0.06, b: 0.08, a: 1}
+  moonfallBackdropColor: {r: 0, g: 0, b: 0, a: 1}
+  moonfallTitleSize: 240
+  moonfallTitleY: 120

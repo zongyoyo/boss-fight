@@ -12,7 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9baa4e764c28dbf4bb3a557455290d6a, type: 3}
   m_Name: ClawCombo
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.Moves.BerserkerCatClawComboData
-  displayName: "\u8C93\u722A\u9023\u64CA"
+  displayName:
+    key: boss.berserker_cat.moves.phase1.claw_combo.display_name
   phase: 1
   minDistance: 0
   maxDistance: Infinity
@@ -33,10 +34,13 @@ MonoBehaviour:
   swordUse: 2
   damageMultiplier: 0.4
   blockImbalance: 4
+  phaseScaling: 1
   recoveryIsPunishWindow: 1
   bonusMoveIfBlocked: {fileID: 0}
   bonusWeightIfBlocked: 0
   tauntIfLaunched: 0
+  dizzyIfNoFollowUp: 0
+  mustFollowUp: 0
   swipeTime: 0.1
   secondWindup: 0.2
   pounceWindup: 0.25

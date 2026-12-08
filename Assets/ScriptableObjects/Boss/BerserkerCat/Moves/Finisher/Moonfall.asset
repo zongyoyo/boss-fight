@@ -12,7 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 37ac5865e07dee64c8b2ff3048701c28, type: 3}
   m_Name: Moonfall
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.Moves.BerserkerCatMoonfallData
-  displayName: "\u589C\u6708"
+  displayName:
+    key: boss.berserker_cat.moves.finisher.moonfall.display_name
   phase: 2
   minDistance: 0
   maxDistance: Infinity
@@ -39,6 +40,7 @@ MonoBehaviour:
   bonusWeightIfBlocked: 0
   tauntIfLaunched: 0
   dizzyIfNoFollowUp: 0
+  mustFollowUp: 0
   triggerHealthRatio: 0.25
   triggerPhase: 2
   retryFromPhase: 2
@@ -56,21 +58,27 @@ MonoBehaviour:
   slabCrumbleTime: 0.8
   moonHeight: 21
   lightHeight: 21
-  moonRimRadius: 0
-  patrolTime: 5.2
-  patrolEnterTime: 1
-  patrolSweep: 180
-  settleTime: 1
-  chestHeight: 1
-  countdownTime: 3
+  growDiameterRatio: 0.5
+  growTime: 8
+  maxGrowTime: 12
   reactionTime: 0.5
   reachGridStep: 0.5
-  maxCountdownTime: 6
-  strikeDelay: 0.15
-  strikeHitTime: 0.1
-  strikeSweepTime: 0.8
-  lethalDamage: 9999
+  leapTime: 0.6
+  leapClearance: 1.5
+  slashDelay: 0.15
+  dropTime: 0.45
+  dropDiameter: 1.2
+  collapseTime: 0.08
+  pointHoldTime: 0.12
+  ringTime: 0.6
+  blastHoldTime: 0.5
   fallTime: 0.6
+  chestHeight: 1
+  blastHeight: 1.3
+  lethalDamage: 9999
+  survivorEdgeMargin: 0.7
+  survivorPushTime: 0.6
+  survivorReaction: 3
   exposureTime: 1.5
   lurkRadius: 7
   lurkSpeed: 3

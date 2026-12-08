@@ -12,12 +12,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3af15218407e7ff409394ed81eb4093a, type: 3}
   m_Name: Tornado
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.Moves.TornadoData
-  displayName: "OIIA \u9F8D\u6372\u98A8"
+  displayName:
+    key: boss.moves.phase2.tornado.display_name
   phase: 2
   minDistance: 0
   maxDistance: Infinity
   cooldown: 12
   weight: 1
+  distanceWeights: 0
+  nearDistance: 0
+  nearWeight: 0
+  farWeight: 0
   telegraphTime: 1
   recoveryTime: 2.5
   damage: 10

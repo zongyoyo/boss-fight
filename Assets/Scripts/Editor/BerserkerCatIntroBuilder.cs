@@ -183,8 +183,8 @@ namespace BossFight.EditorTools
         {
             var shared = AssetDatabase.LoadAssetAtPath<IntroCutsceneSettings>(CutsceneSettingsPath);
             if (shared != null) s.skipHoldTime = shared.skipHoldTime;
-            s.title = "BOSS FIGHT";
-            s.bossName = "狂戰貓";
+            s.title = GameTextEditor.Ensure("cutscene.title", "BOSS FIGHT");
+            s.bossName = GameTextEditor.Ensure("cutscene.berserker_cat_intro_settings.boss_name", "狂戰貓");
         });
 
         // ---------- 鏡頭重點 ----------

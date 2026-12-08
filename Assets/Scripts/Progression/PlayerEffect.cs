@@ -1,3 +1,4 @@
+using BossFight.Core;
 using BossFight.Player;
 using UnityEngine;
 
@@ -11,7 +12,7 @@ namespace BossFight.Progression
     public abstract class PlayerEffect : ScriptableObject
     {
         [Tooltip("顯示名稱（裝備、技能的數值差異裡列成「＋ 名稱」）；留空 = 不列（例如投擲物）")]
-        public string displayName;
+        public LocText displayName;
 
         /// <summary>在角色上掛這個效果的元件。</summary>
         public abstract PlayerEffectBehaviour Attach(PlayerRig rig);

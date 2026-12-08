@@ -1,0 +1,19 @@
+{
+  "story_hub.chief_name": "村長",
+  "story_hub.intro_lines.0": "喔喔，你就是新來的冒險者吧？來得正好。",
+  "story_hub.intro_lines.1": "村子最近被一隻怪貓搞得雞犬不寧，我跟你說說那隻貓的事吧。",
+  "story_hub.knockdown_lines.0": "喔，你醒啦。昨天傍晚在森林邊撿到你，整個人倒在樹根堆裡。",
+  "story_hub.knockdown_lines.1": "看你這一身傷……該不會是去惹了大樹守衛吧？以你現在的本事，還打不過那傢伙的。",
+  "story_hub.knockdown_lines.2": "先在附近累積點實力吧。最近森林裡冒出一隻會轉圈的怪貓，正好拿牠來練練手。",
+  "story_hub.knockdown_lines.3": "我跟你說說那隻貓的事吧。",
+  "story_hub.victory_lines.0": "喔，你回來啦。剛才森林深處那陣地鳴……該不會是你搞出來的吧？",
+  "story_hub.victory_lines.1": "連大樹守衛都攔不住你，真了不起。",
+  "story_hub.victory_lines.2": "不過最近森林裡又冒出一隻會轉圈的怪貓，還得麻煩你走一趟。",
+  "story_hub.victory_lines.3": "我跟你說說那隻貓的事吧。",
+  "story_hub.idle_lines.0": "多虧了你，森林最近安靜多了。",
+  "story_hub.quest_accepted_format": "「{0}」就拜託你了。",
+  "story_hub.decline_lines.0": "好吧，等你準備好了，再來小屋前找我。",
+  "story_hub.reward_line_format": "（獲得：{0}）",
+  "story_hub.reward_separator": "、",
+  "story_hub.skill_points_format": "技能點 ×{0}"
+}

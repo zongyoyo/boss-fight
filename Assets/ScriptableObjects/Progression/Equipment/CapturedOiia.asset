@@ -13,10 +13,13 @@ MonoBehaviour:
   m_Name: CapturedOiia
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.Progression.EquipmentData
   id: captured_oiia
-  displayName: "\u88AB\u6355\u6349\u7684 OIIA"
-  description: "\u88AB\u6355\u6349\u7684 OIIA \u8C93\uFF0C\u88AB\u5200\u76FE\u72D7\u4E00\u9813\u80D6\u63CD\u5F8C\u5FC3\u614B\u70B8\u4E86\u3002"
+  displayName:
+    key: equipment.captured_oiia.display_name
+  description:
+    key: equipment.captured_oiia.description
   icon: {fileID: -8099212821365683488, guid: 7b8172b09e6c67f4c94658aa2d11a8b1, type: 3}
-  sourceHint: "\u64CA\u6557 OIIA \u8C93"
+  sourceHint:
+    key: equipment.captured_oiia.source_hint
   slotType: {fileID: 11400000, guid: 7f33cd43c0b64f347a75c53618a9f215, type: 2}
   allowedCharacters: []
   modifiers: []

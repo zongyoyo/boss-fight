@@ -16,13 +16,13 @@ namespace BossFight.Progression
         [Tooltip("存檔用的 id：不能空、不能跟其他裝備重複，存檔後不要改（Tools > Progression > Validate Game Database 檢查）")]
         public string id;
         [Tooltip("顯示名稱")]
-        public string displayName;
+        public LocText displayName;
         [Tooltip("說明（鐵匠鋪下方）")]
-        [TextArea(2, 4)] public string description;
+        [TextArea(2, 4)] public LocText description;
         [Tooltip("圖示；未解鎖時顯示成剪影")]
         public Sprite icon;
         [Tooltip("未解鎖時的來源提示（例如「擊敗 OIIA 貓」）")]
-        public string sourceHint;
+        public LocText sourceHint;
 
         [Header("裝備")]
         [Tooltip("放在哪一種欄位")]

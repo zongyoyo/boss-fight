@@ -12,4 +12,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b1c2cdc5fbac93542aa11f98c56e3910, type: 3}
   m_Name: Slot_Amulet
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.Progression.EquipmentSlotType
-  displayName: "\u8B77\u7B26"
+  displayName:
+    key: equipment.slot.slot_amulet.display_name

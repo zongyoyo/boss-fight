@@ -1,0 +1,6 @@
+{
+  "ui_tutorial.check_mark": "✓",
+  "ui_tutorial.progress_format": "  {0:0.#} / {1:0.#}",
+  "ui_tutorial.binding_separator": " / ",
+  "ui_tutorial.step_counter_format": "{0} / {1}　{2}"
+}
