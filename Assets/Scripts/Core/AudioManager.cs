@@ -38,6 +38,9 @@ namespace BossFight.Core
         public float MusicSpeed { get; private set; } = 1f;
         public bool IsMusicPlaying => musicSource != null && musicSource.isPlaying;
 
+        SoundTable table;
+        bool reportedMissingTable;
+        float musicEntryVolume = 1f; // 目前音樂那一列的音量
         bool reportedMissingMusic;
         float fadeTime, fadeElapsed;
         float musicLevel = 1f, sfxLevel = 1f;
@@ -50,6 +53,26 @@ namespace BossFight.Core
 
         // 淡出進度：1 = 沒有在淡出
         float FadeFactor => fadeTime > 0f ? 1f - Mathf.Clamp01(fadeElapsed / fadeTime) : 1f;
+
+        /// <summary>音效對照表（Resources/SoundTable）；第一次用到時讀。</summary>
+        public SoundTable Table
+        {
+            get
+            {
+                if (table == null)
+                {
+                    table = Resources.Load<SoundTable>(SoundTable.ResourcePath);
+                    if (table == null && !reportedMissingTable)
+                    {
+                        reportedMissingTable = true;
+                        Debug.LogWarning($"[Sound] 找不到音效對照表 Resources/{SoundTable.ResourcePath}，所有用 ID 播的聲音都不會響。", this);
+                    }
+                }
+                return table;
+            }
+        }
+
+        SoundEntry Entry(SoundId sound) => sound.IsEmpty ? null : Table != null ? Table.Find(sound) : null;
 
         void Awake()
         {
@@ -98,7 +121,7 @@ namespace BossFight.Core
 
         void ApplyMusicVolume()
         {
-            if (musicSource != null) musicSource.volume = musicVolume * musicLevel * FadeFactor;
+            if (musicSource != null) musicSource.volume = musicVolume * musicEntryVolume * musicLevel * FadeFactor;
         }
 
         void ApplySfxVolume()
@@ -129,6 +152,7 @@ namespace BossFight.Core
             if (musicSource.clip == battleMusic && musicSource.isPlaying && fadeTime <= 0f) return;
 
             fadeTime = 0f;
+            musicEntryVolume = 1f;
             musicSource.clip = battleMusic;
             musicSource.loop = true;
             ApplyMusicVolume();
@@ -147,7 +171,7 @@ namespace BossFight.Core
         public void PlayMusic(AudioClip clip)
         {
             if (musicSource == null || clip == null) return;
-            fadeTime = 0f; musicSource.clip = clip; musicSource.loop = true;
+            fadeTime = 0f; musicEntryVolume = 1f; musicSource.clip = clip; musicSource.loop = true;
             ApplyMusicVolume(); musicSource.pitch = MusicSpeed; musicSource.Play();
         }
 
@@ -211,7 +235,75 @@ namespace BossFight.Core
             source.Play();
         }
 
-        AudioSource NextSpatialSource()
+        // ---------- 用音效 ID 播（音效對照表） ----------
+
+        /// <summary>播一次音效（2D）：檔案、音量、音高照對照表的那一列，volumeScale 再乘在音量上。ID 空的或沒有檔案時忽略。</summary>
+        public void Play(SoundId sound, float volumeScale = 1f)
+        {
+            var entry = Entry(sound);
+            var clip = entry?.PickClip();
+            if (clip == null || sfxSource == null) return;
+            float volume = entry.volume * volumeScale;
+            float pitch = entry.PickPitch();
+            if (Mathf.Approximately(pitch, 1f))
+            {
+                sfxSource.PlayOneShot(clip, volume);
+                return;
+            }
+            // 要換音高的一次性音效用池子裡的 AudioSource（PlayOneShot 不能各自設音高）
+            var source = NextPooledSource(false);
+            source.pitch = pitch;
+            source.volume = Mathf.Clamp01(volume) * sfxBaseVolume * sfxLevel;
+            source.clip = clip;
+            source.Play();
+        }
+
+        /// <summary>
+        /// 在世界座標播一次 3D 音效：檔案、音量、音高、距離衰減照對照表那一列（Logarithmic，minDistance／maxDistance），pitchScale 再乘在音高上。
+        /// 音量算在音效裡、暫停時跟著停。ID 空的或沒有檔案時忽略。
+        /// </summary>
+        public void Play3D(SoundId sound, Vector3 position, float pitchScale = 1f)
+        {
+            var entry = Entry(sound);
+            var clip = entry?.PickClip();
+            if (clip == null) return;
+            PlaySfx3D(clip, position, entry.volume, entry.minDistance, entry.maxDistance, entry.PickPitch() * pitchScale);
+        }
+
+        /// <summary>播一次選單的音效（2D、暫停中也會響，音量算在音效裡）：照對照表那一列。ID 空的或沒有檔案時忽略。</summary>
+        public void PlayUi(SoundId sound)
+        {
+            var entry = Entry(sound);
+            var clip = entry?.PickClip();
+            var source = uiSource != null ? uiSource : sfxSource;
+            if (clip != null && source != null) source.PlayOneShot(clip, entry.volume);
+        }
+
+        /// <summary>循環播一段音樂（照對照表那一列的檔案與音量，速度照 MusicSpeed）。ID 空的或沒有檔案時什麼都不做。</summary>
+        public void PlayMusic(SoundId sound)
+        {
+            var entry = Entry(sound);
+            var clip = entry?.PickClip();
+            if (musicSource == null || clip == null) return;
+            fadeTime = 0f;
+            musicEntryVolume = entry.volume;
+            musicSource.clip = clip;
+            musicSource.loop = true;
+            ApplyMusicVolume();
+            musicSource.pitch = MusicSpeed;
+            musicSource.Play();
+        }
+
+        AudioSource NextSpatialSource() => NextPooledSource(true);
+
+        AudioSource NextPooledSource(bool spatial)
+        {
+            var picked = PickPooledSource();
+            picked.spatialBlend = spatial ? 1f : 0f;
+            return picked;
+        }
+
+        AudioSource PickPooledSource()
         {
             AudioSource oldest = null;
             float oldestStart = float.PositiveInfinity;
