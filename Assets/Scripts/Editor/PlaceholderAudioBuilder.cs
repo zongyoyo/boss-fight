@@ -1,3 +1,4 @@
+using BossFight.Core;
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
@@ -16,13 +17,14 @@ namespace BossFight.EditorTools
     {
         const int Rate = 44100;
 
+        /// <summary>演出 Timeline 用的音效 ID。</summary>
         public struct Result
         {
-            public AudioClip footsteps;
-            public AudioClip wind;
-            public AudioClip hum;
-            public AudioClip thunder;
-            public AudioClip scratch;
+            public SoundId footsteps;
+            public SoundId wind;
+            public SoundId hum;
+            public SoundId thunder;
+            public SoundId scratch;
         }
 
         [MenuItem("Tools/Audio/Build Placeholder Sounds")]
@@ -36,29 +38,29 @@ namespace BossFight.EditorTools
         /// <summary>演出的佔位音效（開場、轉階段）。</summary>
         public static Result Build()
         {
-            var thunder = BuildThunder();
             var r = new Result
             {
                 footsteps = Synth("sfx.oiia_cutscene.footsteps", Footsteps, 1f),
                 wind = Synth("amb.oiia_cutscene.wind", Wind, 1f),
                 hum = Synth("sfx.oiia_cutscene.circle_hum", Hum, 1f),
-                thunder = thunder,
+                thunder = SoundTableEditor.Ensure("sfx.oiia_cutscene.thunder", BuildThunder(), 1f),
                 scratch = Synth("sfx.oiia_cutscene.record_scratch", Scratch, 1f),
             };
-            SoundTableEditor.Ensure("sfx.oiia_cutscene.thunder", thunder, 1f);
+            SoundTableEditor.Save();
             Debug.Log("[Audio] OIIA 貓的演出佔位音效已建立並登記在音效對照表");
             return r;
         }
 
         // 雷聲：落雷（sfx.oiia_cat.lightning）與演出的雷（sfx.oiia_cutscene.thunder）共用一個檔案，放在落雷那裡
-        static AudioClip BuildThunder() => Synth("sfx.oiia_cat.lightning", Thunder, 0.55f);
-
-        static AudioClip Synth(string id, System.Func<float[]> make, float volume)
+        static AudioClip BuildThunder()
         {
-            var clip = SoundTableEditor.Synth(id, make, Rate);
-            SoundTableEditor.Ensure(id, clip, volume);
+            var clip = SoundTableEditor.Synth("sfx.oiia_cat.lightning", Thunder, Rate);
+            SoundTableEditor.Ensure("sfx.oiia_cat.lightning", clip, 0.55f);
             return clip;
         }
+
+        static SoundId Synth(string id, System.Func<float[]> make, float volume) =>
+            SoundTableEditor.Ensure(id, SoundTableEditor.Synth(id, make, Rate), volume);
 
         // ---------- 合成 ----------
 

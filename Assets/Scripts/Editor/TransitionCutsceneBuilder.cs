@@ -24,7 +24,7 @@ namespace BossFight.EditorTools
     /// 2. 場景物件 TransitionCutscene 每次刪掉重建：PlayableDirector、CutsceneDirector（跳過的秒數接開場的 IntroCutsceneSettings；沒有字卡）、
     ///    CutsceneStage（Stage 底下以貓為準的鏡頭、PlayerAnchor 底下的狗臉特寫、第 1 步的全景鏡頭）、白閃、煙霧、
     ///    場地邊緣的電光（ElectricArcs）、無傷害衝擊波（ExpandingRing）、Timeline 用的 AudioSource。
-    /// 3. 軌道依類型綁定，同類型有好幾條的（CurveTrack、AudioTrack、ElectricArcsTrack）依軌道名稱；Cinemachine 片段依片段名稱接到同名的鏡頭。
+    /// 3. 軌道依類型綁定，同類型有好幾條的（CurveTrack、SoundCueTrack〔音效軌，AudioTrack 的子類別〕、ElectricArcsTrack）依軌道名稱；Cinemachine 片段依片段名稱接到同名的鏡頭。
     /// 玩家：走位、被推開的軌道與狗臉特寫的位置都用 PlayerSpawner 底下的預覽模型；執行時 PlayerSpawner 把生成的角色交給 CutsceneDirector、CutsceneStage（BindPlayer）。
     /// 4. BattleManager 的 transition 接到這裡的 CutsceneDirector（BattleManager 會關掉 Boss 的 AutoCompleteTransition），並加進跳過提示（SkipPromptUI）的 sources。
     /// 跳過（T14，這次執行看過一次之後）時 CutsceneDirector 在結尾前 Evaluate 一次：音樂「Restart」與「Pushed Out」兩個片段設成 Hold，
@@ -401,7 +401,7 @@ namespace BossFight.EditorTools
             var music = tl.CreateTrack<MusicCueTrack>(null, "Music");
             var stop = IntroCutsceneBuilder.Clip<MusicCueClip>(music, "Stop", 1.0, 0.1);
             ((MusicCueClip)stop.asset).template.action = MusicCueAction.Stop;
-            IntroCutsceneBuilder.AudioClipAt(tl.CreateTrack<AudioTrack>(null, TrackScratch), sounds.scratch, 1.0, 0.55, false);
+            IntroCutsceneBuilder.SoundCueAt(tl.CreateTrack<SoundCueTrack>(null, TrackScratch), sounds.scratch, 1.0, 0.55, false);
 
             // 3. 法陣由紫轉紅、擴大到場地邊緣；邊緣冒出電光
             var color = tl.CreateTrack<MagicCircleTrack>(null, "Magic Circle Color");
@@ -412,7 +412,7 @@ namespace BossFight.EditorTools
             IntroCutsceneBuilder.Hold(IntroCutsceneBuilder.CurveClipAt(expand, "Expand", 2.0, 1.0, AnimationCurve.EaseInOut(0f, 0f, 1f, 1f), 1f));
             IntroCutsceneBuilder.CurveClipAt(tl.CreateTrack<ElectricArcsTrack>(null, TrackRimArcs), "Rim Sparks", 2.5, Duration - 2.5,
                                              new AnimationCurve(new Keyframe(0f, 0f), new Keyframe(0.15f, 1f), new Keyframe(0.75f, 1f), new Keyframe(1f, 0f)), 1f);
-            IntroCutsceneBuilder.AudioClipAt(tl.CreateTrack<AudioTrack>(null, TrackHum), sounds.hum, 2.0, 1.2, false);
+            IntroCutsceneBuilder.SoundCueAt(tl.CreateTrack<SoundCueTrack>(null, TrackHum), sounds.hum, 2.0, 1.2, false);
 
             // 4. 貓開始旋轉、身上纏繞紅色閃電；OIIA 音樂以第二階段的速度重新播放（BattleManager 演出開始時已排好速度）
             IntroCutsceneBuilder.Hold(IntroCutsceneBuilder.CurveClipAt(tl.CreateTrack<ElectricArcsTrack>(null, TrackAura), "Red Lightning", 3.2, Duration - 3.2,
@@ -421,8 +421,8 @@ namespace BossFight.EditorTools
                                              new AnimationCurve(new Keyframe(0f, 0f), new Keyframe(0.5f, 1f), new Keyframe(0.78f, 1f), new Keyframe(1f, 0f)), 1440f);
             var restart = IntroCutsceneBuilder.Hold(IntroCutsceneBuilder.Clip<MusicCueClip>(music, ClipRestart, 3.2, 0.1)); // Hold：跳過時在結尾補上重播
             ((MusicCueClip)restart.asset).template.action = MusicCueAction.Restart;
-            var thunder = tl.CreateTrack<AudioTrack>(null, TrackThunder);
-            IntroCutsceneBuilder.AudioClipAt(thunder, sounds.thunder, 2.5, 1.5, false);
+            var thunder = tl.CreateTrack<SoundCueTrack>(null, TrackThunder);
+            IntroCutsceneBuilder.SoundCueAt(thunder, sounds.thunder, 2.5, 1.5, false);
 
             // 5. 無傷害衝擊波把狗推到外圈（ArenaData.transitionPushRadius），鏡頭震動
             IntroCutsceneBuilder.CurveClipAt(tl.CreateTrack<CurveTrack>(null, TrackWave), "Wave", 4.2, 0.65, AnimationCurve.Linear(0f, 0.02f, 1f, 1f), 1f);
@@ -431,7 +431,7 @@ namespace BossFight.EditorTools
             var pb = ((ActorPushClip)push.asset).template;
             pb.center = center;
             pb.arena = arena;
-            IntroCutsceneBuilder.AudioClipAt(thunder, sounds.thunder, 4.2, 0.8, false);
+            IntroCutsceneBuilder.SoundCueAt(thunder, sounds.thunder, 4.2, 0.8, false);
 
             EditorUtility.SetDirty(tl);
             AssetDatabase.SaveAssets();

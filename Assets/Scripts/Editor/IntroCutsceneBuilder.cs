@@ -734,10 +734,10 @@ namespace BossFight.EditorTools
             Clip<MusicCueClip>(tl.CreateTrack<MusicCueTrack>(null, "Music"), "OIIA", 10.0, 4.5);
 
             // 聲音：腳步、風聲（第 5 鏡只剩它）、嗡鳴（第 4 鏡停）、雷聲（第 5 鏡前收完）
-            AudioClipAt(tl.CreateTrack<AudioTrack>(null, TrackFootsteps), sounds.footsteps, 0.0, 1.3, false);
-            AudioClipAt(tl.CreateTrack<AudioTrack>(null, TrackWind), sounds.wind, 0.0, 10.5, true).easeOutDuration = 0.5;
-            AudioClipAt(tl.CreateTrack<AudioTrack>(null, TrackHum), sounds.hum, 1.5, 4.0, false);
-            AudioClipAt(tl.CreateTrack<AudioTrack>(null, TrackThunder), sounds.thunder, 5.0, 1.5, false);
+            SoundCueAt(tl.CreateTrack<SoundCueTrack>(null, TrackFootsteps), sounds.footsteps, 0.0, 1.3, false);
+            SoundCueAt(tl.CreateTrack<SoundCueTrack>(null, TrackWind), sounds.wind, 0.0, 10.5, true).easeOutDuration = 0.5;
+            SoundCueAt(tl.CreateTrack<SoundCueTrack>(null, TrackHum), sounds.hum, 1.5, 4.0, false);
+            SoundCueAt(tl.CreateTrack<SoundCueTrack>(null, TrackThunder), sounds.thunder, 5.0, 1.5, false);
 
             // 第 7 鏡 13.0 字卡；跳過時跳到 12.95（字卡、音樂、戰鬥視角照常出現）
             tl.CreateMarkerTrack();
@@ -779,12 +779,16 @@ namespace BossFight.EditorTools
             return clip;
         }
 
-        internal static TimelineClip AudioClipAt(AudioTrack track, AudioClip audio, double start, double duration, bool loop)
+        /// <summary>在音效軌放一個音效 ID 片段（SoundCueClip）；片段名稱是 ID 的最後一段。</summary>
+        internal static TimelineClip SoundCueAt(SoundCueTrack track, SoundId sound, double start, double duration, bool loop)
         {
-            var clip = track.CreateClip(audio);
+            var clip = track.CreateClip<SoundCueClip>();
+            var asset = (SoundCueClip)clip.asset;
+            asset.sound = sound;
+            asset.loop = loop;
+            clip.displayName = sound.Id.Substring(sound.Id.LastIndexOf('.') + 1);
             clip.start = start;
             clip.duration = duration;
-            ((AudioPlayableAsset)clip.asset).loop = loop;
             return clip;
         }
 

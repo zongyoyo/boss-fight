@@ -71,14 +71,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4f10dd60657c6004587f237a7e90f8e4, type: 3}
-  m_Name: AudioPlayableAsset
-  m_EditorClassIdentifier: Unity.Timeline::UnityEngine.Timeline.AudioPlayableAsset
-  m_Clip: {fileID: 8300000, guid: 55ca123a925655c4ab570507dbcf4748, type: 3}
-  m_Loop: 1
-  m_bufferingTime: 0.1
-  m_ClipProperties:
-    volume: 1
+  m_Script: {fileID: 11500000, guid: 919e14c8b69fe8b4f960b0969991ccee, type: 3}
+  m_Name: SoundCueClip
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.Cutscene.SoundCueClip
+  sound:
+    id: sfx.prologue_cutscene.heartbeat
+  loop: 1
 --- !u!114 &-5951785330340222346
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -182,9 +180,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8b22792c3b570444eb18cb78c2af3a74, type: 3}
+  m_Script: {fileID: 11500000, guid: 442a95603c96b324e8ed4e018e794a6f, type: 3}
   m_Name: Audio_Heartbeat (1)
-  m_EditorClassIdentifier: Unity.Timeline::UnityEngine.Timeline.AudioTrack
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.Cutscene.SoundCueTrack
   m_Version: 3
   m_AnimClip: {fileID: 0}
   m_Locked: 0
@@ -278,14 +276,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4f10dd60657c6004587f237a7e90f8e4, type: 3}
-  m_Name: AudioPlayableAsset
-  m_EditorClassIdentifier: Unity.Timeline::UnityEngine.Timeline.AudioPlayableAsset
-  m_Clip: {fileID: 8300000, guid: 8f93b6e5093a80142a411b6aa4c4ec99, type: 3}
-  m_Loop: 0
-  m_bufferingTime: 0.1
-  m_ClipProperties:
-    volume: 1
+  m_Script: {fileID: 11500000, guid: 919e14c8b69fe8b4f960b0969991ccee, type: 3}
+  m_Name: SoundCueClip
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.Cutscene.SoundCueClip
+  sound:
+    id: sfx.prologue_cutscene.roar
+  loop: 0
 --- !u!114 &-3474746775356607378
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -922,9 +918,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8b22792c3b570444eb18cb78c2af3a74, type: 3}
+  m_Script: {fileID: 11500000, guid: 442a95603c96b324e8ed4e018e794a6f, type: 3}
   m_Name: Audio_Heartbeat
-  m_EditorClassIdentifier: Unity.Timeline::UnityEngine.Timeline.AudioTrack
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.Cutscene.SoundCueTrack
   m_Version: 3
   m_AnimClip: {fileID: 0}
   m_Locked: 0
@@ -1471,14 +1467,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4f10dd60657c6004587f237a7e90f8e4, type: 3}
-  m_Name: AudioPlayableAsset
-  m_EditorClassIdentifier: Unity.Timeline::UnityEngine.Timeline.AudioPlayableAsset
-  m_Clip: {fileID: 8300000, guid: 55ca123a925655c4ab570507dbcf4748, type: 3}
-  m_Loop: 1
-  m_bufferingTime: 0.1
-  m_ClipProperties:
-    volume: 1
+  m_Script: {fileID: 11500000, guid: 919e14c8b69fe8b4f960b0969991ccee, type: 3}
+  m_Name: SoundCueClip
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.Cutscene.SoundCueClip
+  sound:
+    id: sfx.prologue_cutscene.heartbeat
+  loop: 1
 --- !u!114 &8340213255482360102
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -1488,9 +1482,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8b22792c3b570444eb18cb78c2af3a74, type: 3}
+  m_Script: {fileID: 11500000, guid: 442a95603c96b324e8ed4e018e794a6f, type: 3}
   m_Name: Audio_Roar
-  m_EditorClassIdentifier: Unity.Timeline::UnityEngine.Timeline.AudioTrack
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.Cutscene.SoundCueTrack
   m_Version: 3
   m_AnimClip: {fileID: 0}
   m_Locked: 0

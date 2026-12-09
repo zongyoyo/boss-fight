@@ -398,9 +398,10 @@ namespace BossFight.EditorTools
         { tl.CreateMarkerTrack(); var m = tl.markerTrack.CreateMarker<CutsceneCueMarker>(at); m.kind = cue; }
         static TimelineClip Audio(TimelineAsset tl, string name, double at, double length)
         {
-            var track = tl.CreateTrack<AudioTrack>(null, "Audio_" + name);
-            var audio = SoundTableEditor.Get("sfx.prologue_cutscene." + Snake(name)).clips[0];
-            return IntroCutsceneBuilder.AudioClipAt(track, audio, at, length, length > audio.length);
+            var track = tl.CreateTrack<SoundCueTrack>(null, "Audio_" + name);
+            var sound = new SoundId("sfx.prologue_cutscene." + Snake(name));
+            var audio = SoundTableEditor.Get(sound.Id).clips[0];
+            return IntroCutsceneBuilder.SoundCueAt(track, sound, at, length, length > audio.length);
         }
         static string Snake(string name) => System.Text.RegularExpressions.Regex.Replace(name, "(?<=[a-z0-9])([A-Z])", "_$1").ToLowerInvariant();
         static void Move(TimelineAsset tl, string camera, double at, double length, Vector3 from, Vector3 to, bool local = false)
@@ -482,12 +483,12 @@ namespace BossFight.EditorTools
             {
                 var tl = AssetDatabase.LoadAssetAtPath<TimelineAsset>(TimelineDirectory + "/" + Names[i] + ".playable");
                 if (tl == null || Math.Abs(tl.fixedDuration - durations[i]) > 0.01) throw new InvalidOperationException("Timeline 長度不符：" + Names[i]);
-                if (!tl.GetOutputTracks().OfType<CinemachineTrack>().Any() || !tl.GetOutputTracks().OfType<AudioTrack>().Any() || !tl.GetOutputTracks().OfType<CinematicValueTrack>().Any()) throw new InvalidOperationException("缺少鏡頭／音軌／曲線：" + Names[i]);
+                if (!tl.GetOutputTracks().OfType<CinemachineTrack>().Any() || !tl.GetOutputTracks().OfType<SoundCueTrack>().Any() || !tl.GetOutputTracks().OfType<CinematicValueTrack>().Any()) throw new InvalidOperationException("缺少鏡頭／音軌／曲線：" + Names[i]);
                 if (tl.markerTrack == null || !tl.markerTrack.GetMarkers().OfType<CutsceneCueMarker>().Any(m => m.kind == CutsceneCue.SequenceEnd && m.time > tl.fixedDuration - 0.01)) throw new InvalidOperationException("缺正常結束標記：" + Names[i]);
                 foreach (var track in tl.GetOutputTracks()) foreach (var clip in track.GetClips())
                 {
                     if (clip.duration <= 0 || clip.end > tl.fixedDuration + 0.01) throw new InvalidOperationException("片段越界：" + clip.displayName);
-                    if (clip.asset is AudioPlayableAsset sound && (sound.clip == null || sound.clip.samples <= 0)) throw new InvalidOperationException("空音檔：" + clip.displayName);
+                    if (clip.asset is SoundCueClip cue && SoundTableEditor.Get(cue.sound.Id)?.HasClip != true) throw new InvalidOperationException("音效 ID 沒有檔案：" + clip.displayName + "（" + cue.sound + "）");
                     if (clip.asset is CinematicValueClip value && (value.template.curve == null || value.template.curve.length < 2)) throw new InvalidOperationException("空效果曲線");
                 }
             }

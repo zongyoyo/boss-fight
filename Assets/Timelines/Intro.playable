@@ -101,9 +101,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8b22792c3b570444eb18cb78c2af3a74, type: 3}
+  m_Script: {fileID: 11500000, guid: 442a95603c96b324e8ed4e018e794a6f, type: 3}
   m_Name: Wind
-  m_EditorClassIdentifier: Unity.Timeline::UnityEngine.Timeline.AudioTrack
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.Cutscene.SoundCueTrack
   m_Version: 3
   m_AnimClip: {fileID: 0}
   m_Locked: 0
@@ -197,9 +197,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8b22792c3b570444eb18cb78c2af3a74, type: 3}
+  m_Script: {fileID: 11500000, guid: 442a95603c96b324e8ed4e018e794a6f, type: 3}
   m_Name: Hum
-  m_EditorClassIdentifier: Unity.Timeline::UnityEngine.Timeline.AudioTrack
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.Cutscene.SoundCueTrack
   m_Version: 3
   m_AnimClip: {fileID: 0}
   m_Locked: 0
@@ -392,14 +392,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4f10dd60657c6004587f237a7e90f8e4, type: 3}
-  m_Name: AudioPlayableAsset
-  m_EditorClassIdentifier: Unity.Timeline::UnityEngine.Timeline.AudioPlayableAsset
-  m_Clip: {fileID: 8300000, guid: 147eece04be2d33429237d6ada82a3e2, type: 3}
-  m_Loop: 0
-  m_bufferingTime: 0.1
-  m_ClipProperties:
-    volume: 1
+  m_Script: {fileID: 11500000, guid: 919e14c8b69fe8b4f960b0969991ccee, type: 3}
+  m_Name: SoundCueClip
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.Cutscene.SoundCueClip
+  sound:
+    id: sfx.oiia_cutscene.circle_hum
+  loop: 0
 --- !u!114 &-6201422622698296364
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -809,14 +807,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4f10dd60657c6004587f237a7e90f8e4, type: 3}
-  m_Name: AudioPlayableAsset
-  m_EditorClassIdentifier: Unity.Timeline::UnityEngine.Timeline.AudioPlayableAsset
-  m_Clip: {fileID: 8300000, guid: 0b635dd2516363a4385a1555281ecc86, type: 3}
-  m_Loop: 0
-  m_bufferingTime: 0.1
-  m_ClipProperties:
-    volume: 1
+  m_Script: {fileID: 11500000, guid: 919e14c8b69fe8b4f960b0969991ccee, type: 3}
+  m_Name: SoundCueClip
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.Cutscene.SoundCueClip
+  sound:
+    id: sfx.oiia_cutscene.thunder
+  loop: 0
 --- !u!114 &-1484941627504645854
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -972,14 +968,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4f10dd60657c6004587f237a7e90f8e4, type: 3}
-  m_Name: AudioPlayableAsset
-  m_EditorClassIdentifier: Unity.Timeline::UnityEngine.Timeline.AudioPlayableAsset
-  m_Clip: {fileID: 8300000, guid: 71961e975966c5547972d70601501daf, type: 3}
-  m_Loop: 1
-  m_bufferingTime: 0.1
-  m_ClipProperties:
-    volume: 1
+  m_Script: {fileID: 11500000, guid: 919e14c8b69fe8b4f960b0969991ccee, type: 3}
+  m_Name: SoundCueClip
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.Cutscene.SoundCueClip
+  sound:
+    id: amb.oiia_cutscene.wind
+  loop: 1
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1076,9 +1070,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8b22792c3b570444eb18cb78c2af3a74, type: 3}
+  m_Script: {fileID: 11500000, guid: 442a95603c96b324e8ed4e018e794a6f, type: 3}
   m_Name: Footsteps
-  m_EditorClassIdentifier: Unity.Timeline::UnityEngine.Timeline.AudioTrack
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.Cutscene.SoundCueTrack
   m_Version: 3
   m_AnimClip: {fileID: 0}
   m_Locked: 0
@@ -2144,9 +2138,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8b22792c3b570444eb18cb78c2af3a74, type: 3}
+  m_Script: {fileID: 11500000, guid: 442a95603c96b324e8ed4e018e794a6f, type: 3}
   m_Name: Thunder
-  m_EditorClassIdentifier: Unity.Timeline::UnityEngine.Timeline.AudioTrack
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.Cutscene.SoundCueTrack
   m_Version: 3
   m_AnimClip: {fileID: 0}
   m_Locked: 0
@@ -2925,11 +2919,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4f10dd60657c6004587f237a7e90f8e4, type: 3}
-  m_Name: AudioPlayableAsset
-  m_EditorClassIdentifier: Unity.Timeline::UnityEngine.Timeline.AudioPlayableAsset
-  m_Clip: {fileID: 8300000, guid: 499e272a3a81304459d61eb4756075e8, type: 3}
-  m_Loop: 0
-  m_bufferingTime: 0.1
-  m_ClipProperties:
-    volume: 1
+  m_Script: {fileID: 11500000, guid: 919e14c8b69fe8b4f960b0969991ccee, type: 3}
+  m_Name: SoundCueClip
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.Cutscene.SoundCueClip
+  sound:
+    id: sfx.oiia_cutscene.footsteps
+  loop: 0
