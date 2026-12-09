@@ -13,8 +13,8 @@ namespace BossFight.EditorTools
 {
     /// <summary>
     /// Tools > Feedback > Build Combat Feedback（T11 打擊回饋）：
-    /// 1. 合成戰鬥佔位音效（PlaceholderAudioBuilder.BuildCombat），建立或更新 Assets/ScriptableObjects/Feedback/CombatFeedback.asset；
-    ///    資產已經存在時數值不動，音效只填空的或還是佔位音效（Assets/Audio/Placeholder）的欄位，換成正式音效後重建不會蓋掉。
+    /// 1. 合成戰鬥佔位音效並登記在音效對照表（PlaceholderAudioBuilder、PrologueAudioBuilder、BerserkerCatAudioBuilder；表裡已經有的列不動），
+    ///    建立或更新 Assets/ScriptableObjects/Feedback/CombatFeedback.asset；資產已經存在時數值不動，音效 ID 只填空的欄位（照 CombatFeedbackData 的預設 ID）。
     /// 2. 玩家（Characters/DaoDunDog.prefab）與 Boss（OiiaCat.prefab）加上 CinemachineImpulseSource、FeedbackEmitter 與 PlayerFeedback／BossImpactFeedback；
     ///    Boss 的場景實例另外接 AudioManager（場景物件，prefab 不能引用）；玩家是執行時生成的，AudioManager 由 PlayerSpawner 填（這裡最後跑 PlayerSpawnerBuilder.Wire）。
     ///    玩家的 PlayerFeedback 另外接刀光（HazardBuilder.BuildExtraFx）與成功閃避的火花；序章的大樹守衛、小樹精、菊花的佔位音由 PrologueAudioBuilder 合成，一起填進同一份資產。
@@ -51,12 +51,13 @@ namespace BossFight.EditorTools
             Wire(data);
         }
 
-        /// <summary>合成音效，建立或更新資產。</summary>
+        /// <summary>合成音效（登記在音效對照表），建立或更新資產。</summary>
         public static CombatFeedbackData BuildData()
         {
-            var clips = PlaceholderAudioBuilder.BuildCombat();
-            foreach (var pair in PrologueAudioBuilder.BuildCombatCues()) clips[pair.Key] = pair.Value; // 序章：大樹守衛招式、小樹精、菊花
-            foreach (var pair in BerserkerCatAudioBuilder.BuildCombatCues()) clips[pair.Key] = pair.Value; // 狂戰貓的持刀招式（T39）
+            PlaceholderAudioBuilder.BuildCombatSounds();
+            PrologueAudioBuilder.Build(); // 序章：大樹守衛招式、小樹精、菊花
+            BerserkerCatAudioBuilder.BuildCombatSounds(); // 狂戰貓（T39 起）
+            SoundTableEditor.Save();
 
             var data = AssetDatabase.LoadAssetAtPath<CombatFeedbackData>(DataPath);
             if (data == null)
@@ -66,38 +67,27 @@ namespace BossFight.EditorTools
                 AssetDatabase.CreateAsset(data, DataPath);
             }
 
+            // 空的音效 ID 照程式裡的預設 ID 補上（新加的欄位）
+            var defaults = ScriptableObject.CreateInstance<CombatFeedbackData>();
             var so = new SerializedObject(data);
+            var source = new SerializedObject(defaults);
             int filled = 0;
-            foreach (var pair in clips)
+            var it = source.GetIterator();
+            while (it.NextVisible(true))
             {
-                var cue = so.FindProperty(pair.Key);
-                if (cue == null)
-                {
-                    Debug.LogWarning($"[Feedback] CombatFeedbackData 沒有欄位 {pair.Key}，這組音效沒有填進去。");
-                    continue;
-                }
-                var list = cue.FindPropertyRelative("clips");
-                if (!IsEmptyOrPlaceholder(list)) continue;
-                list.arraySize = pair.Value.Length;
-                for (int i = 0; i < pair.Value.Length; i++)
-                    list.GetArrayElementAtIndex(i).objectReferenceValue = pair.Value[i];
+                if (it.propertyType != SerializedPropertyType.Generic || !it.propertyPath.EndsWith(".sound")) continue;
+                var id = it.FindPropertyRelative("id");
+                var target = so.FindProperty(it.propertyPath + ".id");
+                if (id == null || target == null || !string.IsNullOrEmpty(target.stringValue)) continue;
+                target.stringValue = id.stringValue;
                 filled++;
             }
+            Object.DestroyImmediate(defaults);
             so.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(data);
             AssetDatabase.SaveAssets();
-            Debug.Log($"[Feedback] {DataPath}：填入 {filled} 組佔位音效");
+            Debug.Log($"[Feedback] {DataPath}：補上 {filled} 個音效 ID");
             return data;
-        }
-
-        static bool IsEmptyOrPlaceholder(SerializedProperty list)
-        {
-            for (int i = 0; i < list.arraySize; i++)
-            {
-                var clip = list.GetArrayElementAtIndex(i).objectReferenceValue;
-                if (clip != null && !AssetDatabase.GetAssetPath(clip).StartsWith(PlaceholderAudioBuilder.Dir)) return false;
-            }
-            return true;
         }
 
         /// <summary>預兆的紅、白、安全區綠（TelegraphPaletteData）：沒有就建，回傳資產。</summary>

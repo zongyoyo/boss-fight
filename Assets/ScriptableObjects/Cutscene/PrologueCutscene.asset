@@ -55,6 +55,9 @@ MonoBehaviour:
     key: prologue.cutscene.farewell_line
   surpriseLine:
     key: prologue.cutscene.surprise_line
-  tutorialMusic: {fileID: 8300000, guid: d9cbf688b6eae08459d42bdae526e3c2, type: 3}
-  phase1Music: {fileID: 8300000, guid: 3fddd8a90741b0445948bbc4f9ea5a3c, type: 3}
-  phase2Music: {fileID: 8300000, guid: 772539142c916bc41bc3a41070c5b5fb, type: 3}
+  tutorialMusic:
+    id: music.prologue.tutorial
+  phase1Music:
+    id: music.prologue.guardian_phase1
+  phase2Music:
+    id: music.prologue.guardian_phase2

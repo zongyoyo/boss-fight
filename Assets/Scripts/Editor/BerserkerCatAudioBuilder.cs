@@ -1,99 +1,69 @@
-using System.Collections.Generic;
-using System.IO;
-using UnityEditor;
+using BossFight.Core;
 using UnityEngine;
 
 namespace BossFight.EditorTools
 {
     /// <summary>
-    /// 狂戰貓的佔位合成音（T39）：揮刀、上斬、上斬被擋、水平斬、刀尖刮地、刀刃反光；T40 加哈氣、跳斬落地、擲刃出手、刀插地、消失、劍氣與鈴鐺；T41 加爪擊、起撲、撲空滑行、踢開；T42 加怒吼；T43 加接刀、狂嵐旋斬一圈、刀身裂紋亮起；T44 加墜月的六種；T45 加低沉呼嚕、打哈欠。
-    /// 只在檔案不存在時生成（Assets/Audio/Placeholder/BerserkerCat），CombatFeedbackBuilder.BuildData 照 T11 的規則填進 CombatFeedbackData（只填空的或佔位的欄位）；
-    /// 鈴鐺（3D）由 BerserkerCatBuilder 填進 BerserkerCatData.bellClip（空的時候）。
+    /// 狂戰貓的佔位合成音（T39）：揮刀、上斬、上斬被擋、水平斬、刀尖刮地、刀刃反光；T40 加哈氣、跳斬落地、擲刃出手、刀插地、消失、劍氣與鈴鐺；T41 加爪擊、起撲、撲空滑行、踢開；T42 加怒吼；T43 加接刀、狂嵐旋斬一圈、刀身裂紋亮起；T44 加墜月的六種；T45 加低沉呼嚕、打哈欠；
+    /// 熔岩山頂（Dec 3）的遠雷與雨聲。Dec 9 起每個聲音都登記在音效對照表（SoundTableEditor.Ensure：表裡已經有檔案的列不動），
+    /// 檔案只在不存在時生成（位置照 ID：Assets/Audio/Sfx/BerserkerCat、Sfx/Weather、Ambient/LavaSummit）；換成正式音效後重跑不會蓋掉。
+    /// CombatFeedbackBuilder.BuildData、BerserkerCatBuilder（鈴鐺）、BerserkerCatSceneryBuilder（雷、雨）呼叫。
     /// </summary>
     public static class BerserkerCatAudioBuilder
     {
-        public const string DirectoryPath = PlaceholderAudioBuilder.Dir + "/BerserkerCat";
         const int Rate = 22050;
 
-        /// <summary>CombatFeedbackData 的欄位名稱 → 音效。</summary>
-        public static Dictionary<string, AudioClip[]> BuildCombatCues()
+        /// <summary>狂戰貓招式的聲音（CombatFeedbackData 的 berserker* 欄位用的 ID）：合成並登記，(ID, 合成用的名字, 長度, 音量)。</summary>
+        public static void BuildCombatSounds()
         {
-            DaoDunDogBuilder.EnsureFolder(DirectoryPath);
-            var clips = new Dictionary<string, AudioClip>();
-            foreach (var row in new[] { ("Slash", 0.35f), ("Upswing", 0.55f), ("Clash", 0.6f), ("Spin", 0.5f), ("Scrape", 0.45f), ("Glint", 0.4f),
-                                        ("Hiss", 0.6f), ("JumpLand", 0.9f), ("Throw", 0.4f), ("Stick", 0.45f), ("Vanish", 0.4f), ("Wave", 0.6f),
-                                        ("Claw", 0.25f), ("Pounce", 0.4f), ("Slide", 0.9f), ("Kick", 0.4f), ("Roar", 1.1f),
-                                        ("Catch", 0.35f), ("Whirl", 0.4f), ("Rage", 1.2f),
-                                        ("SlabRise", 0.9f), ("MoonRise", 1.6f), ("Heartbeat", 0.5f), ("Bonk", 0.4f), ("Moonfall", 1.6f), ("SlabBreak", 1.4f),
-                                        ("Purr", 1.4f), ("Yawn", 1.3f), ("Sidestep", 0.3f) })
-                clips.Add(row.Item1, GetClip(row.Item1, row.Item2));
-            return new Dictionary<string, AudioClip[]>
+            foreach (var row in new[]
             {
-                { "berserkerSlash", new[] { clips["Slash"] } },
-                { "berserkerUpswing", new[] { clips["Upswing"] } },
-                { "berserkerUpswingClash", new[] { clips["Clash"] } },
-                { "berserkerSpin", new[] { clips["Spin"] } },
-                { "berserkerScrape", new[] { clips["Scrape"] } },
-                { "berserkerGlint", new[] { clips["Glint"] } },
-                { "berserkerHiss", new[] { clips["Hiss"] } },
-                { "berserkerJumpLand", new[] { clips["JumpLand"] } },
-                { "berserkerThrow", new[] { clips["Throw"] } },
-                { "berserkerSwordStick", new[] { clips["Stick"] } },
-                { "berserkerVanish", new[] { clips["Vanish"] } },
-                { "berserkerBladeWave", new[] { clips["Wave"] } },
-                { "berserkerClaw", new[] { clips["Claw"] } },
-                { "berserkerPounce", new[] { clips["Pounce"] } },
-                { "berserkerPounceSlide", new[] { clips["Slide"] } },
-                { "berserkerKick", new[] { clips["Kick"] } },
-                { "berserkerRoar", new[] { clips["Roar"] } },
-                { "berserkerCatch", new[] { clips["Catch"] } },
-                { "berserkerWhirl", new[] { clips["Whirl"] } },
-                { "berserkerRage", new[] { clips["Rage"] } },
-                { "berserkerSlabRise", new[] { clips["SlabRise"] } },
-                { "berserkerMoonRise", new[] { clips["MoonRise"] } },
-                { "berserkerHeartbeat", new[] { clips["Heartbeat"] } },
-                { "berserkerSlabBonk", new[] { clips["Bonk"] } },
-                { "berserkerMoonfall", new[] { clips["Moonfall"] } },
-                { "berserkerSlabBreak", new[] { clips["SlabBreak"] } },
-                { "berserkerPurr", new[] { clips["Purr"] } },
-                { "berserkerYawn", new[] { clips["Yawn"] } },
-                { "berserkerSidestep", new[] { clips["Sidestep"] } },
-            };
-        }
-
-        /// <summary>鈴鐺（T40，3D 播放）：清脆的小鈴「叮鈴」。</summary>
-        public static AudioClip BuildBellClip()
-        {
-            DaoDunDogBuilder.EnsureFolder(DirectoryPath);
-            return GetClip("Bell", 0.5f);
-        }
-
-        /// <summary>熔岩山頂的遠雷（StormWeatherData.thunderClips）：三種長短與悶響不同的滾雷，只在檔案不存在時生成。</summary>
-        public static AudioClip[] BuildThunderClips()
-        {
-            DaoDunDogBuilder.EnsureFolder(DirectoryPath);
-            var clips = new AudioClip[3];
-            for (int i = 0; i < clips.Length; i++) clips[i] = GetCustomClip($"Thunder{i + 1}", () => DistantThunder(i));
-            return clips;
-        }
-
-        /// <summary>熔岩山頂的雨聲（循環播放，頭尾交叉淡化），只在檔案不存在時生成。</summary>
-        public static AudioClip BuildRainClip()
-        {
-            DaoDunDogBuilder.EnsureFolder(DirectoryPath);
-            return GetCustomClip("RainLoop", RainLoop);
-        }
-
-        static AudioClip GetCustomClip(string name, System.Func<float[]> synthesize)
-        {
-            string path = DirectoryPath + "/" + name + ".wav";
-            if (!File.Exists(path))
+                ("slash", "Slash", 0.35f, 0.7f), ("upswing", "Upswing", 0.55f, 0.9f), ("upswing_clash", "Clash", 0.6f, 1f), ("spin", "Spin", 0.5f, 0.85f),
+                ("scrape", "Scrape", 0.45f, 0.6f), ("glint", "Glint", 0.4f, 0.55f), ("hiss", "Hiss", 0.6f, 0.8f), ("jump_land", "JumpLand", 0.9f, 1f),
+                ("throw", "Throw", 0.4f, 0.7f), ("sword_stick", "Stick", 0.45f, 0.75f), ("vanish", "Vanish", 0.4f, 0.6f), ("blade_wave", "Wave", 0.6f, 0.85f),
+                ("claw", "Claw", 0.25f, 0.7f), ("pounce", "Pounce", 0.4f, 0.75f), ("pounce_slide", "Slide", 0.9f, 0.65f), ("kick", "Kick", 0.4f, 0.85f),
+                ("roar", "Roar", 1.1f, 0.9f), ("catch", "Catch", 0.35f, 0.7f), ("whirl", "Whirl", 0.4f, 0.8f), ("rage", "Rage", 1.2f, 0.9f),
+                ("slab_rise", "SlabRise", 0.9f, 0.85f), ("moon_rise", "MoonRise", 1.6f, 0.8f), ("heartbeat", "Heartbeat", 0.5f, 0.7f),
+                ("slab_bonk", "Bonk", 0.4f, 0.8f), ("moonfall", "Moonfall", 1.6f, 1f), ("slab_break", "SlabBreak", 1.4f, 1f),
+                ("purr", "Purr", 1.4f, 0.45f), ("yawn", "Yawn", 1.3f, 0.7f), ("sidestep", "Sidestep", 0.3f, 0.6f),
+            })
             {
-                Write(path, synthesize());
-                AssetDatabase.ImportAsset(path);
+                string id = "sfx.berserker_cat." + row.Item1;
+                SoundTableEditor.Ensure(id, GetClip(id, row.Item2, row.Item3), row.Item4);
             }
-            else if (AssetDatabase.LoadAssetAtPath<AudioClip>(path) == null) AssetDatabase.ImportAsset(path);
-            return AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+        }
+
+        /// <summary>鈴鐺（T40，3D 播放）：清脆的小鈴「叮鈴」。登記 sfx.berserker_cat.bell（音量 0.8、音高 ±8%、4–40 m）。</summary>
+        public static SoundId BuildBell()
+        {
+            const string id = "sfx.berserker_cat.bell";
+            return SoundTableEditor.Ensure(id, GetClip(id, "Bell", 0.5f), 0.8f, e =>
+            {
+                e.pitchMin = 0.92f;
+                e.pitchMax = 1.08f;
+                e.minDistance = 4f;
+                e.maxDistance = 40f;
+            });
+        }
+
+        /// <summary>熔岩山頂的遠雷（sfx.weather.thunder）：三種長短與悶響不同的滾雷，只在檔案不存在時生成。</summary>
+        public static SoundId BuildThunder()
+        {
+            const string id = "sfx.weather.thunder";
+            var clips = new AudioClip[3];
+            for (int i = 0; i < clips.Length; i++)
+            {
+                int variant = i;
+                clips[i] = SoundTableEditor.Synth(id, () => DistantThunder(variant), Rate, i, clips.Length, false);
+            }
+            return SoundTableEditor.Ensure(id, clips, 0.85f);
+        }
+
+        /// <summary>熔岩山頂的雨聲（amb.lava_summit.rain，循環播放，頭尾交叉淡化），只在檔案不存在時生成。</summary>
+        public static SoundId BuildRain()
+        {
+            const string id = "amb.lava_summit.rain";
+            return SoundTableEditor.Ensure(id, SoundTableEditor.Synth(id, RainLoop, Rate, 0, 1, false), 0.32f);
         }
 
         // 遠雷：沒有尖銳的炸裂，低通的轟隆聲忽大忽小地滾過去
@@ -152,17 +122,8 @@ namespace BossFight.EditorTools
             return samples;
         }
 
-        static AudioClip GetClip(string name, float duration)
-        {
-            string path = DirectoryPath + "/" + name + ".wav";
-            if (!File.Exists(path))
-            {
-                Write(path, Synthesize(name, duration));
-                AssetDatabase.ImportAsset(path);
-            }
-            else if (AssetDatabase.LoadAssetAtPath<AudioClip>(path) == null) AssetDatabase.ImportAsset(path);
-            return AssetDatabase.LoadAssetAtPath<AudioClip>(path);
-        }
+        static AudioClip GetClip(string id, string name, float duration) =>
+            SoundTableEditor.Synth(id, () => Synthesize(name, duration), Rate, 0, 1, false);
 
         static float[] Synthesize(string name, float duration)
         {
@@ -287,18 +248,6 @@ namespace BossFight.EditorTools
                 samples[i] = Mathf.Clamp(value * envelope, -0.85f, 0.85f);
             }
             return samples;
-        }
-
-        static void Write(string path, float[] samples)
-        {
-            using (var w = new BinaryWriter(File.Create(path)))
-            {
-                int bytes = samples.Length * 2;
-                w.Write(new[] { 'R', 'I', 'F', 'F' }); w.Write(36 + bytes); w.Write(new[] { 'W', 'A', 'V', 'E', 'f', 'm', 't', ' ' });
-                w.Write(16); w.Write((short)1); w.Write((short)1); w.Write(Rate); w.Write(Rate * 2); w.Write((short)2); w.Write((short)16);
-                w.Write(new[] { 'd', 'a', 't', 'a' }); w.Write(bytes);
-                foreach (float sample in samples) w.Write((short)(sample * short.MaxValue));
-            }
         }
     }
 }

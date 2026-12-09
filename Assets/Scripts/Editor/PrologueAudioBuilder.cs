@@ -1,50 +1,58 @@
 using System.Collections.Generic;
-using System.IO;
-using UnityEditor;
 using UnityEngine;
 namespace BossFight.EditorTools
 {
-    /// <summary>只在檔案不存在時生成序章專用合成音；不覆寫已調音檔或 OIIA。</summary>
+    /// <summary>
+    /// 序章、休息區的佔位合成音（演出、教學、大樹守衛、環境音、序章的三段音樂），只在檔案不存在時生成；換成正式音效後重跑不會蓋掉。
+    /// Dec 9 起每個聲音都登記在音效對照表（SoundTableEditor.Ensure：表裡已經有檔案的列不動），檔案位置照第一個用它的 ID。
+    /// Build 回傳「合成用的名字 → 音效 ID」，演出 Timeline、教學、序章演出資料用 ID。
+    /// </summary>
     public static class PrologueAudioBuilder
     {
-        public const string DirectoryPath = "Assets/Audio/Placeholder/Prologue";
         const int Rate = 22050;
-        public static Dictionary<string, AudioClip> Build()
+
+        // 合成用的名字、長度、放檔案的 ID（第一個用它的）
+        static readonly (string name, float duration, string id)[] Files =
         {
-            DaoDunDogBuilder.EnsureFolder(DirectoryPath);
-            var result = new Dictionary<string, AudioClip>();
-            foreach (var row in new[] { ("Giggle", 1f), ("Rumble", 4f), ("Crack", 1.5f), ("Eruption", 1.5f), ("Heartbeat", 0.65f),
-                ("Roar", 2f), ("Wave", 1f), ("Wither", 2.5f), ("Sink", 2.5f), ("Surprise", 0.6f), ("Fire", 4f), ("Birds", 4f),
-                ("Victory", 3f), ("Phase1", 8f), ("Phase2", 8f), ("Tutorial", 8f), ("Wind", 6f),
-                ("VineStrike", 0.45f), ("LeafBlade", 0.4f), ("RootBurst", 0.6f), ("SeedBlast", 0.7f), ("Summon", 1.2f),
-                ("WoodKnock", 0.25f), ("Chatter", 0.6f), ("Tremor", 1.6f), ("Toss", 0.35f) })
+            ("Giggle", 1f, "sfx.prologue_cutscene.giggle"), ("Rumble", 4f, "sfx.prologue_cutscene.rumble"), ("Crack", 1.5f, "sfx.prologue_cutscene.crack"),
+            ("Eruption", 1.5f, "sfx.prologue_cutscene.eruption"), ("Heartbeat", 0.65f, "sfx.prologue_cutscene.heartbeat"), ("Roar", 2f, "sfx.prologue_cutscene.roar"),
+            ("Wave", 1f, "sfx.prologue_cutscene.wave"), ("Wither", 2.5f, "sfx.prologue_cutscene.wither"), ("Sink", 2.5f, "sfx.prologue_cutscene.sink"),
+            ("Surprise", 0.6f, "sfx.prologue_cutscene.surprise"), ("Fire", 4f, "amb.hub.campfire"), ("Birds", 4f, "amb.prologue.birds"),
+            ("Victory", 3f, "sfx.prologue_cutscene.victory"), ("Phase1", 8f, "music.prologue.guardian_phase1"), ("Phase2", 8f, "music.prologue.guardian_phase2"),
+            ("Tutorial", 8f, "music.prologue.tutorial"), ("Wind", 6f, "amb.prologue.wind"),
+            ("VineStrike", 0.45f, "sfx.guardian.vine_strike"), ("LeafBlade", 0.4f, "sfx.guardian.leaf_blade"), ("RootBurst", 0.6f, "sfx.guardian.root_burst"),
+            ("SeedBlast", 0.7f, "sfx.guardian.seed_blast"), ("Summon", 1.2f, "sfx.guardian.summon"), ("WoodKnock", 0.25f, "sfx.guardian.bark_peel"),
+            ("Chatter", 0.6f, "sfx.tutorial.daisy_chatter"), ("Tremor", 1.6f, "sfx.tutorial.rumble"), ("Toss", 0.35f, "sfx.tutorial.bone_toss"),
+        };
+
+        // 其他用到同一個檔案的 ID：(ID, 檔案的名字, 音量)。上面那一列自己的音量也在這裡
+        static readonly (string id, string name, float volume)[] Sounds =
+        {
+            ("sfx.prologue_cutscene.giggle", "Giggle", 1f), ("sfx.prologue_cutscene.rumble", "Rumble", 1f), ("sfx.prologue_cutscene.crack", "Crack", 1f),
+            ("sfx.prologue_cutscene.eruption", "Eruption", 1f), ("sfx.prologue_cutscene.heartbeat", "Heartbeat", 1f), ("sfx.prologue_cutscene.roar", "Roar", 1f),
+            ("sfx.prologue_cutscene.wave", "Wave", 1f), ("sfx.prologue_cutscene.wither", "Wither", 1f), ("sfx.prologue_cutscene.sink", "Sink", 1f),
+            ("sfx.prologue_cutscene.surprise", "Surprise", 1f), ("sfx.prologue_cutscene.victory", "Victory", 1f),
+            ("sfx.prologue_cutscene.fire", "Fire", 1f), ("sfx.prologue_cutscene.birds", "Birds", 1f),
+            ("amb.hub.campfire", "Fire", 0.08f), ("amb.hub.birds", "Birds", 0.035f), ("amb.prologue.birds", "Birds", 0.035f), ("amb.prologue.wind", "Wind", 0.12f),
+            ("music.prologue.tutorial", "Tutorial", 1f), ("music.prologue.guardian_phase1", "Phase1", 1f), ("music.prologue.guardian_phase2", "Phase2", 1f),
+            ("sfx.guardian.vine_strike", "VineStrike", 0.75f), ("sfx.guardian.leaf_blade", "LeafBlade", 0.55f), ("sfx.guardian.root_burst", "RootBurst", 0.85f),
+            ("sfx.guardian.seed_blast", "SeedBlast", 0.8f), ("sfx.guardian.summon", "Summon", 0.8f), ("sfx.guardian.bark_peel", "WoodKnock", 0.6f),
+            ("sfx.tutorial.sapling_hurt", "WoodKnock", 0.7f), ("sfx.tutorial.daisy_chatter", "Chatter", 0.5f),
+            ("sfx.tutorial.rumble", "Tremor", 0.7f), ("sfx.tutorial.distant_roar", "Roar", 0.45f), ("sfx.tutorial.bone_toss", "Toss", 0.5f),
+        };
+
+        /// <summary>合成（只補不存在的檔案）並登記所有序章、休息區的聲音。</summary>
+        public static void Build()
+        {
+            var clips = new Dictionary<string, AudioClip>();
+            foreach (var f in Files)
             {
-                string path = DirectoryPath + "/" + row.Item1 + ".wav";
-                if (!File.Exists(path)) { Write(path, Synthesize(row.Item1, row.Item2)); AssetDatabase.ImportAsset(path); }
-                else if (AssetDatabase.LoadAssetAtPath<AudioClip>(path) == null) AssetDatabase.ImportAsset(path);
-                result.Add(row.Item1, AssetDatabase.LoadAssetAtPath<AudioClip>(path));
+                var row = f;
+                clips[row.name] = SoundTableEditor.Synth(row.id, () => Synthesize(row.name, row.duration), Rate, 0, 1, false);
             }
-            return result;
+            foreach (var sound in Sounds) SoundTableEditor.Ensure(sound.id, clips[sound.name], sound.volume);
         }
-        /// <summary>
-        /// 序章修正（A6、C4）的戰鬥佔位音：CombatFeedbackData 的欄位名稱 → 音效。CombatFeedbackBuilder.BuildData 照 T11 的規則填
-        /// （只填空的或佔位的欄位，換成正式音效後重建不會蓋掉）。
-        /// </summary>
-        public static Dictionary<string, AudioClip[]> BuildCombatCues()
-        {
-            var clips = Build();
-            return new Dictionary<string, AudioClip[]>
-            {
-                { "vineStrike", new[] { clips["VineStrike"] } },
-                { "leafBlade", new[] { clips["LeafBlade"] } },
-                { "rootBurst", new[] { clips["RootBurst"] } },
-                { "seedBlast", new[] { clips["SeedBlast"] } },
-                { "summon", new[] { clips["Summon"] } },
-                { "barkPeel", new[] { clips["WoodKnock"] } },
-                { "saplingHurt", new[] { clips["WoodKnock"] } },
-                { "daisyChatter", new[] { clips["Chatter"] } },
-            };
-        }
+
         static float[] Synthesize(string name, float duration)
         {
             var samples = new float[Mathf.RoundToInt(duration * Rate)];
@@ -104,17 +112,6 @@ namespace BossFight.EditorTools
                 samples[i] = Mathf.Clamp(value * envelope, -0.85f, 0.85f);
             }
             return samples;
-        }
-        static void Write(string path, float[] samples)
-        {
-            using (var w = new BinaryWriter(File.Create(path)))
-            {
-                int bytes = samples.Length * 2;
-                w.Write(new[] { 'R', 'I', 'F', 'F' }); w.Write(36 + bytes); w.Write(new[] { 'W', 'A', 'V', 'E', 'f', 'm', 't', ' ' });
-                w.Write(16); w.Write((short)1); w.Write((short)1); w.Write(Rate); w.Write(Rate * 2); w.Write((short)2); w.Write((short)16);
-                w.Write(new[] { 'd', 'a', 't', 'a' }); w.Write(bytes);
-                foreach (float sample in samples) w.Write((short)(sample * short.MaxValue));
-            }
         }
     }
 }

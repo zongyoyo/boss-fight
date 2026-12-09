@@ -215,7 +215,7 @@ namespace BossFight.EditorTools
             SetArray(stage, "lookPoints", looks);
             return stage;
         }
-        // 地鳴、低吼、丟骨頭的聲音與震動；佔位音只填空的欄位
+        // 地鳴、低吼、丟骨頭的聲音與震動；佔位音登記在音效對照表（只補沒有的），資料的音效 ID 空的才填
         static FeedbackEmitter BuildFeedback(GameObject root)
         {
             var emitter = root.AddComponent<FeedbackEmitter>();
@@ -223,10 +223,11 @@ namespace BossFight.EditorTools
             Set(emitter, "data", AssetDatabase.LoadAssetAtPath<CombatFeedbackData>(FeedbackPath));
             Set(emitter, "audioManager", Object.FindAnyObjectByType<AudioManager>()); Set(emitter, "impulse", impulse);
             var data = AssetDatabase.LoadAssetAtPath<TutorialData>(DataPath);
-            var sounds = PrologueAudioBuilder.Build();
-            if (data.rumble.clips == null || data.rumble.clips.Length == 0) data.rumble.clips = new[] { sounds["Tremor"] };
-            if (data.distantRoar.clips == null || data.distantRoar.clips.Length == 0) data.distantRoar.clips = new[] { sounds["Roar"] };
-            if (data.boneToss.clips == null || data.boneToss.clips.Length == 0) data.boneToss.clips = new[] { sounds["Toss"] };
+            PrologueAudioBuilder.Build();
+            SoundTableEditor.Save();
+            if (data.rumble.sound.IsEmpty) data.rumble.sound = new SoundId("sfx.tutorial.rumble");
+            if (data.distantRoar.sound.IsEmpty) data.distantRoar.sound = new SoundId("sfx.tutorial.distant_roar");
+            if (data.boneToss.sound.IsEmpty) data.boneToss.sound = new SoundId("sfx.tutorial.bone_toss");
             EditorUtility.SetDirty(data);
             return emitter;
         }
@@ -382,7 +383,10 @@ namespace BossFight.EditorTools
             var combat = AssetDatabase.LoadAssetAtPath<CombatFeedbackData>(FeedbackPath);
             foreach (var cue in new[] { combat.telegraphBlockable, combat.telegraphUnblockable, combat.swing, combat.heavySwing,
                 combat.hit, combat.hitDeflected, combat.executionHit, combat.hurt, combat.block, combat.parry, combat.evade, combat.roll, combat.stunned, combat.defeated })
-                if (cue.clips == null || cue.clips.Length == 0 || cue.clips.Any(c => c == null)) throw new InvalidOperationException("回饋音效有空引用。");
+            {
+                var entry = SoundTableEditor.Get(cue.sound.Id);
+                if (entry == null || !entry.HasClip || entry.clips.Any(c => c == null)) throw new InvalidOperationException("回饋音效有空引用：" + cue.sound);
+            }
             var spawner = Object.FindAnyObjectByType<PlayerSpawner>();
             var receivers = new SerializedObject(spawner).FindProperty("receivers");
             foreach (var expected in new MonoBehaviour[] { director, Object.FindAnyObjectByType<PlayerHudUI>(), Object.FindAnyObjectByType<LockOnMarkerUI>() })

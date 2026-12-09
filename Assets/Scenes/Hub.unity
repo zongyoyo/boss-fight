@@ -44105,7 +44105,8 @@ MonoBehaviour:
   - {fileID: 1566904938}
   - {fileID: 1566904937}
   ambientSources: []
-  battleMusic: {fileID: 0}
+  battleMusic:
+    id: 
   musicVolume: 0.8
   options: {fileID: 1859696191}
   musicIgnoresPause: 1
@@ -48022,6 +48023,7 @@ GameObject:
   - component: {fileID: 591795656}
   - component: {fileID: 591795655}
   - component: {fileID: 591795654}
+  - component: {fileID: 591795657}
   m_Layer: 0
   m_Name: Ambience_Fire
   m_TagString: Untagged
@@ -48065,8 +48067,8 @@ AudioSource:
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 0}
-  m_Resource: {fileID: 8300000, guid: 6f9d8bb821664c544ac96bf12f648e49, type: 3}
-  m_PlayOnAwake: 1
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
   m_Volume: 0.08
   m_Pitch: 1
   Loop: 1
@@ -48166,6 +48168,21 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1454660331}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &591795657
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 591795653}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b359d5b7bc6f0cb46b7582f7d08ddc02, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.Core.SoundLoop
+  sound:
+    id: amb.hub.campfire
+  playOnStart: 1
 --- !u!1 &593359185
 GameObject:
   m_ObjectHideFlags: 0
@@ -100091,6 +100108,7 @@ GameObject:
   - component: {fileID: 1190602912}
   - component: {fileID: 1190602911}
   - component: {fileID: 1190602910}
+  - component: {fileID: 1190602913}
   m_Layer: 0
   m_Name: Ambience_Birds
   m_TagString: Untagged
@@ -100134,8 +100152,8 @@ AudioSource:
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 0}
-  m_Resource: {fileID: 8300000, guid: ef53ee219fd991c4a9c44fa1bd891b07, type: 3}
-  m_PlayOnAwake: 1
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
   m_Volume: 0.035
   m_Pitch: 1
   Loop: 1
@@ -100235,6 +100253,21 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1454660331}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1190602913
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1190602909}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b359d5b7bc6f0cb46b7582f7d08ddc02, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.Core.SoundLoop
+  sound:
+    id: amb.hub.birds
+  playOnStart: 1
 --- !u!1 &1191043715
 GameObject:
   m_ObjectHideFlags: 0

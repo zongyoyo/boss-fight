@@ -59,10 +59,11 @@ namespace BossFight.EditorTools
         {
             foreach (string path in new[] { TimelineDirectory, "Assets/ScriptableObjects/Cutscene/Prologue", MaterialDirectory }) DaoDunDogBuilder.EnsureFolder(path);
             var d = Get<PrologueCutsceneData>(DataPath);
-            var sounds = PrologueAudioBuilder.Build();
-            if (d.tutorialMusic == null) d.tutorialMusic = sounds["Tutorial"];
-            if (d.phase1Music == null) d.phase1Music = sounds["Phase1"];
-            if (d.phase2Music == null) d.phase2Music = sounds["Phase2"];
+            PrologueAudioBuilder.Build(); // 佔位音登記在音效對照表（只補沒有的）
+            if (d.tutorialMusic.IsEmpty) d.tutorialMusic = new SoundId("music.prologue.tutorial");
+            if (d.phase1Music.IsEmpty) d.phase1Music = new SoundId("music.prologue.guardian_phase1");
+            if (d.phase2Music.IsEmpty) d.phase2Music = new SoundId("music.prologue.guardian_phase2");
+            SoundTableEditor.Save();
             EditorUtility.SetDirty(d); return d;
         }
         /// <summary>上游（守衛、教學）重建後，演出已經建過才接回；不遞迴執行上游 Builder。</summary>
@@ -79,12 +80,12 @@ namespace BossFight.EditorTools
             var tutorial = Object.FindAnyObjectByType<TutorialDirector>();
             var phase = Object.FindAnyObjectByType<GuardianPhaseTwo>();
             if (guardian == null || tutorial == null || phase == null) throw new InvalidOperationException("先建好序章場景、教學與守衛（Build Prologue → Build Teaching Actors → Build Tutorial → Build Guardian）。");
-            var d = Data(); var sounds = PrologueAudioBuilder.Build();
+            var d = Data();
             var old = GameObject.Find("PrologueCutscenes"); if (old != null) Object.DestroyImmediate(old);
             var root = new GameObject("PrologueCutscenes");
             var actor = guardian.Boss.transform;
             var stage = BuildStage(root.transform, d);
-            Ambient(root.transform, sounds["Wind"], 0.12f); Ambient(root.transform, sounds["Birds"], 0.035f);
+            Ambient(root.transform, "Wind", "amb.prologue.wind"); Ambient(root.transform, "Birds", "amb.prologue.birds");
             Set(stage, "guardianOrigin", actor); Set(stage, "guardianModel", actor.Find("Model")); Set(stage, "guardianCrown", actor.Find("Model/Crown"));
             Array(stage, "cracks", actor.GetComponentsInChildren<Renderer>(true).Where(r => r.name.StartsWith("Crack_")).ToArray());
             BuildGroundFx(stage, root.transform, actor.position);
@@ -116,11 +117,11 @@ namespace BossFight.EditorTools
             Add("V3_Flower", mentor.transform.position + new Vector3(0f, 0.8f, -2.2f), flower, 45f);
             Add("O1_Rise", new Vector3(1.3f, 0.7f, 1.9f), riseLook, 50f, playerStage, true);
             Add("O2_Sweep", new Vector3(0.8f, 1.8f, -2.6f), openingLook, 55f, playerStage, true);
-            var entrance = Sequence(root.transform, "GuardianEntrance", d.entranceShots.Sum(), stage, shots, sounds, tl => Entrance(tl, d));
-            var transition = Sequence(root.transform, "GuardianTransition", d.transitionDuration, stage, shots, sounds, tl => Transition(tl, d));
-            var knockdown = Sequence(root.transform, "Knockdown", d.knockdownDuration, stage, shots, sounds, tl => Knockdown(tl, d));
-            var victory = Sequence(root.transform, "GuardianVictory", d.victoryDuration, stage, shots, sounds, tl => Victory(tl, d));
-            var opening = Sequence(root.transform, "PrologueOpening", d.openingDuration, stage, shots, sounds, tl => Opening(tl, d));
+            var entrance = Sequence(root.transform, "GuardianEntrance", d.entranceShots.Sum(), stage, shots, tl => Entrance(tl, d));
+            var transition = Sequence(root.transform, "GuardianTransition", d.transitionDuration, stage, shots, tl => Transition(tl, d));
+            var knockdown = Sequence(root.transform, "Knockdown", d.knockdownDuration, stage, shots, tl => Knockdown(tl, d));
+            var victory = Sequence(root.transform, "GuardianVictory", d.victoryDuration, stage, shots, tl => Victory(tl, d));
+            var opening = Sequence(root.transform, "PrologueOpening", d.openingDuration, stage, shots, tl => Opening(tl, d));
             var flow = root.AddComponent<PrologueCutsceneFlow>();
             Set(flow, "tutorial", tutorial); Set(flow, "guardian", guardian); Set(flow, "phaseTwo", phase);
             Set(flow, "outcome", guardian.GetComponent<PrologueOutcome>()); Set(flow, "session", Object.FindAnyObjectByType<InputLockArbiter>());
@@ -141,7 +142,7 @@ namespace BossFight.EditorTools
         {
             Guard();
             var hub = Object.FindAnyObjectByType<HubManager>(); if (hub == null) throw new InvalidOperationException("需要 Hub 場景。");
-            var d = Data(); var sounds = PrologueAudioBuilder.Build();
+            var d = Data();
             var old = GameObject.Find("HubWakeCutscene"); if (old != null) Object.DestroyImmediate(old);
             var root = new GameObject("HubWakeCutscene");
             var chief = Object.FindAnyObjectByType<VillageChief>();
@@ -150,7 +151,7 @@ namespace BossFight.EditorTools
             Set(session, "sceneFlow", Object.FindAnyObjectByType<SceneFlow>());
             Set(hub, "inputLock", session);
             var stage = BuildStage(root.transform, d);
-            Ambient(root.transform, sounds["Fire"], 0.08f); Ambient(root.transform, sounds["Birds"], 0.035f);
+            Ambient(root.transform, "Fire", "amb.hub.campfire"); Ambient(root.transform, "Birds", "amb.hub.birds");
             var playerStage = Node(root.transform, "PlayerStage", PlayerSpawnerBuilder.Preview().transform.position); Set(stage, "playerStage", playerStage);
             var face = chief.transform.Find("WakeFace"); if (face == null) face = Node(chief.transform, "WakeFace", Vector3.zero); face.localPosition = Vector3.up * 2.2f;
             var shots = new Dictionary<string, CinemachineCamera>
@@ -158,7 +159,7 @@ namespace BossFight.EditorTools
                 { "W1_Eyes", Shot(playerStage, "W1_Eyes", new Vector3(0f, 0.5f, 0.1f), face, 65f, true, 4f) },
                 { "W2_TwoShot", chief.StationCamera },
             };
-            var wake = Sequence(root.transform, "HubWake", d.wakeDuration, stage, shots, sounds, tl => Wake(tl, d));
+            var wake = Sequence(root.transform, "HubWake", d.wakeDuration, stage, shots, tl => Wake(tl, d));
             var arrival = root.AddComponent<HubPrologueArrival>();
             Set(arrival, "sceneFlow", Object.FindAnyObjectByType<SceneFlow>()); Set(arrival, "flowData", AssetDatabase.LoadAssetAtPath<SceneFlowData>(SceneFlowBuilder.DataPath));
             Set(arrival, "hub", hub); Set(arrival, "chief", chief); Set(arrival, "session", session); Set(arrival, "stage", stage); Set(arrival, "wake", wake);
@@ -222,7 +223,7 @@ namespace BossFight.EditorTools
             noise.NoiseProfile = AssetDatabase.LoadAssetAtPath<NoiseSettings>("Packages/com.unity.cinemachine/Presets/Noise/6D Shake.asset");
             return c;
         }
-        static CutsceneDirector Sequence(Transform parent, string name, double duration, PrologueCinematicStage stage, Dictionary<string, CinemachineCamera> shots, Dictionary<string, AudioClip> sounds, Action<TimelineAsset> create)
+        static CutsceneDirector Sequence(Transform parent, string name, double duration, PrologueCinematicStage stage, Dictionary<string, CinemachineCamera> shots, Action<TimelineAsset> create)
         {
             string path = TimelineDirectory + "/" + name + ".playable";
             var tl = AssetDatabase.LoadAssetAtPath<TimelineAsset>(path);
@@ -398,9 +399,10 @@ namespace BossFight.EditorTools
         static TimelineClip Audio(TimelineAsset tl, string name, double at, double length)
         {
             var track = tl.CreateTrack<AudioTrack>(null, "Audio_" + name);
-            var audio = AssetDatabase.LoadAssetAtPath<AudioClip>(PrologueAudioBuilder.DirectoryPath + "/" + name + ".wav");
+            var audio = SoundTableEditor.Get("sfx.prologue_cutscene." + Snake(name)).clips[0];
             return IntroCutsceneBuilder.AudioClipAt(track, audio, at, length, length > audio.length);
         }
+        static string Snake(string name) => System.Text.RegularExpressions.Regex.Replace(name, "(?<=[a-z0-9])([A-Z])", "_$1").ToLowerInvariant();
         static void Move(TimelineAsset tl, string camera, double at, double length, Vector3 from, Vector3 to, bool local = false)
         {
             var track = tl.CreateTrack<CameraMoveTrack>(null, "Move_" + camera);
@@ -459,10 +461,12 @@ namespace BossFight.EditorTools
         }
         static Transform Node(Transform parent, string name, Vector3 world)
         { var t = new GameObject(name).transform; t.SetParent(parent, false); t.position = world; return t; }
-        static void Ambient(Transform parent, AudioClip clip, float volume)
+        // 循環的環境音：AudioSource 加 SoundLoop（檔案與音量在音效對照表）
+        static void Ambient(Transform parent, string name, string sound)
         {
-            var go = Node(parent, "Ambience_" + clip.name, Vector3.zero);
-            var source = go.gameObject.AddComponent<AudioSource>(); source.clip = clip; source.playOnAwake = true; source.loop = true; source.spatialBlend = 0f; source.volume = volume;
+            var go = Node(parent, "Ambience_" + name, Vector3.zero);
+            var source = go.gameObject.AddComponent<AudioSource>(); source.playOnAwake = false; source.loop = true; source.spatialBlend = 0f;
+            SoundTableEditor.SetSound(go.gameObject.AddComponent<SoundLoop>(), "sound", sound);
         }
         static T Get<T>(string path) where T : ScriptableObject
         { var a = AssetDatabase.LoadAssetAtPath<T>(path); if (a != null) return a; a = ScriptableObject.CreateInstance<T>(); AssetDatabase.CreateAsset(a, path); return a; }

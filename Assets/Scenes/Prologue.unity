@@ -196,6 +196,7 @@ GameObject:
   - component: {fileID: 4439997}
   - component: {fileID: 4439995}
   - component: {fileID: 4439996}
+  - component: {fileID: 4439998}
   m_Layer: 0
   m_Name: Ambience_Birds
   m_TagString: Untagged
@@ -214,8 +215,8 @@ AudioSource:
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 0}
-  m_Resource: {fileID: 8300000, guid: ef53ee219fd991c4a9c44fa1bd891b07, type: 3}
-  m_PlayOnAwake: 1
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
   m_Volume: 0.035
   m_Pitch: 1
   Loop: 1
@@ -340,6 +341,21 @@ Transform:
   m_Children: []
   m_Father: {fileID: 138574822}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &4439998
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4439994}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b359d5b7bc6f0cb46b7582f7d08ddc02, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.Core.SoundLoop
+  sound:
+    id: amb.prologue.birds
+  playOnStart: 1
 --- !u!1001 &4832059
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -73089,6 +73105,7 @@ GameObject:
   - component: {fileID: 1094621283}
   - component: {fileID: 1094621281}
   - component: {fileID: 1094621282}
+  - component: {fileID: 1094621284}
   m_Layer: 0
   m_Name: Ambience_Wind
   m_TagString: Untagged
@@ -73107,8 +73124,8 @@ AudioSource:
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 0}
-  m_Resource: {fileID: 8300000, guid: da7feb0011e4ce64c81c9cc5e3bc58d9, type: 3}
-  m_PlayOnAwake: 1
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
   m_Volume: 0.12
   m_Pitch: 1
   Loop: 1
@@ -73233,6 +73250,21 @@ Transform:
   m_Children: []
   m_Father: {fileID: 138574822}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1094621284
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1094621280}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b359d5b7bc6f0cb46b7582f7d08ddc02, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.Core.SoundLoop
+  sound:
+    id: amb.prologue.wind
+  playOnStart: 1
 --- !u!1001 &1095037017
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -87340,7 +87372,8 @@ MonoBehaviour:
   - {fileID: 1099369224}
   - {fileID: 1099369223}
   ambientSources: []
-  battleMusic: {fileID: 0}
+  battleMusic:
+    id: 
   musicVolume: 0.8
   options: {fileID: 1343227531}
   musicIgnoresPause: 1

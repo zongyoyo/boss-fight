@@ -702,7 +702,7 @@ namespace BossFight.UI
                 noticeText.text = data.developerUnlockedText;
                 noticeText.enabled = true;
             }
-            if (audioManager != null && data.developerUnlockSfx != null) audioManager.PlayUiSfx(data.developerUnlockSfx, data.developerUnlockVolume);
+            if (audioManager != null) audioManager.PlayUi(data.developerUnlockSound);
             ShowDeveloperOption();
             if (battle != null) battle.UnlockDeveloperOptions(); // 記在 BattleSession：重試後選單還是顯示開關
             if (hub != null) hub.UnlockDeveloperOptions();
@@ -725,9 +725,9 @@ namespace BossFight.UI
         void SetVolume(VolumeChannel channel, float value)
         {
             if (options != null) options.SetVolume(channel, value);
-            if (channel != VolumeChannel.Sfx || audioManager == null || data.sfxPreview == null || Time.unscaledTime < nextPreviewTime) return;
+            if (channel != VolumeChannel.Sfx || audioManager == null || data.sfxPreview.IsEmpty || Time.unscaledTime < nextPreviewTime) return;
             nextPreviewTime = Time.unscaledTime + data.sfxPreviewInterval;
-            audioManager.PlayUiSfx(data.sfxPreview, data.sfxPreviewVolume);
+            audioManager.PlayUi(data.sfxPreview);
         }
 
         void HandleVolumeChanged(VolumeChannel channel, float value)

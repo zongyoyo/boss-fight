@@ -30,8 +30,6 @@ namespace BossFight.EditorTools
         const string OiiaPrefabPath = "Assets/Prefabs/OiiaCat.prefab";
         const string IconPath = "Assets/Models/UI/Equipment/Icon_CapturedOiia.png";
         const string ExplosionFxPath = "Assets/Prefabs/Hazards/Fx_BerserkerBlast.prefab";
-        const string ThrowClipPath = "Assets/Audio/Placeholder/BerserkerCat/Throw.wav";
-        const string ExplodeClipPath = "Assets/Audio/Placeholder/BerserkerCat/SlabBreak.wav";
         const string ThrowableNodeId = "throwable";
         // 改版的獎勵（使用者決定）；之後在資產調
         const int QuestSkillPoints = 1;
@@ -68,8 +66,11 @@ namespace BossFight.EditorTools
             if (data.icon == null) data.icon = icon;
             data.projectilePrefab = projectile;
             if (data.explosionFx == null) data.explosionFx = AssetDatabase.LoadAssetAtPath<TimedFx>(ExplosionFxPath);
-            FillClip(ref data.throwCue, ThrowClipPath);
-            FillClip(ref data.explodeCue, ExplodeClipPath);
+            // 聲音：佔位借狂戰貓的擲刃與岩板炸碎（同一個檔案，自己的音效 ID 與音量）
+            BerserkerCatAudioBuilder.BuildCombatSounds();
+            FillSound(ref data.throwCue, "sfx.throwable.throw", "sfx.berserker_cat.throw", 0.7f);
+            FillSound(ref data.explodeCue, "sfx.throwable.explode", "sfx.berserker_cat.slab_break", 0.9f);
+            SoundTableEditor.Save();
             EditorUtility.SetDirty(data);
 
             var effect = LoadOrCreate<ThrowableEffect>(EffectPath);
@@ -238,11 +239,11 @@ namespace BossFight.EditorTools
             return asset;
         }
 
-        static void FillClip(ref FeedbackCue cue, string path)
+        // 登記音效 ID（表裡沒有時借 borrow 那一列的檔案），資料的 ID 空的才填
+        static void FillSound(ref FeedbackCue cue, string id, string borrow, float volume)
         {
-            if (cue.clips != null && cue.clips.Length > 0 && cue.clips[0] != null) return;
-            var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
-            if (clip != null) cue.clips = new[] { clip };
+            SoundTableEditor.Ensure(id, SoundTableEditor.Get(borrow)?.clips, volume);
+            if (cue.sound.IsEmpty) cue.sound = new SoundId(id);
         }
 
         // ---------- 佔位圖示：躺平的 OIIA 貓頭與速度線（只在不存在時產生） ----------

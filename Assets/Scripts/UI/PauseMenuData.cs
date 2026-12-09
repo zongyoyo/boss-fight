@@ -134,9 +134,8 @@ namespace BossFight.UI
         public LocText sfxLabel = new LocText("ui_pause.sfx_label");
         [Tooltip("{0} = 0..100")]
         public LocText percentFormat = new LocText("ui_pause.percent_format");
-        [Tooltip("調音效音量時播的試聽音效")]
-        public AudioClip sfxPreview;
-        [Range(0f, 1f)] public float sfxPreviewVolume = 0.8f;
+        [Tooltip("調音效音量時播的試聽音效（音效 ID）")]
+        public SoundId sfxPreview = new SoundId("ui.menu.sfx_preview");
         [Tooltip("試聽最短間隔（秒，真實時間）：拖動滑桿時不會連續響")]
         [Min(0f)] public float sfxPreviewInterval = 0.2f;
 
@@ -161,9 +160,8 @@ namespace BossFight.UI
         [Tooltip("提示顯示幾秒（真實時間），最後 noticeFadeTime 秒淡出")]
         [Min(0f)] public float noticeTime = 2.5f;
         [Min(0.01f)] public float noticeFadeTime = 0.5f;
-        [Tooltip("解鎖時播的音效")]
-        public AudioClip developerUnlockSfx;
-        [Range(0f, 1f)] public float developerUnlockVolume = 0.9f;
+        [Tooltip("解鎖時播的音效（音效 ID）")]
+        public SoundId developerUnlockSound = new SoundId("ui.menu.developer_unlock");
 
         [Header("確認")]
         public LocText retryConfirm = new LocText("ui_pause.retry_confirm");

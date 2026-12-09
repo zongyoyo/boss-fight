@@ -46,6 +46,7 @@ namespace BossFight.EditorTools
     /// </summary>
     public static partial class BerserkerCatBuilder
     {
+        public const string MusicId = "music.berserker_cat.battle";
         const string RootName = "BerserkerCat";
         const string BattleName = "BattleManager";
         const string PrefabPath = "Assets/Prefabs/BerserkerCat.prefab";
@@ -116,11 +117,18 @@ namespace BossFight.EditorTools
             if (hurtLayer < 0) throw new System.InvalidOperationException($"找不到 Layer「{DaoDunDogBuilder.HurtboxLayer}」。");
 
             var data = GetOrCreate<BerserkerCatData>(DataPath, _ => { });
-            if (data.bellClip == null)
+            var bell = BerserkerCatAudioBuilder.BuildBell(); // 鈴鐺的佔位音（T40）登記在音效對照表（只補沒有的）
+            if (data.bellSound.IsEmpty)
             {
-                data.bellClip = BerserkerCatAudioBuilder.BuildBellClip(); // 鈴鐺的佔位音（T40）只填空的
+                data.bellSound = bell;
                 EditorUtility.SetDirty(data);
             }
+            // 戰鬥音樂（音效 ID music.berserker_cat.battle；檔案還沒有，放進來後在音效對照表指定）
+            SoundTableEditor.Ensure(MusicId, (AudioClip)null, 1f, e => e.placeholder = false);
+            var sceneAudio = Object.FindAnyObjectByType<AudioManager>(FindObjectsInactive.Include);
+            if (sceneAudio != null && string.IsNullOrEmpty(new SerializedObject(sceneAudio).FindProperty("battleMusic.id").stringValue))
+                SoundTableEditor.SetSound(sceneAudio, "battleMusic", MusicId);
+            SoundTableEditor.Save();
             var stats = GetStats();
             var arena = GetArena();
             var settings = GetBattleSettings();

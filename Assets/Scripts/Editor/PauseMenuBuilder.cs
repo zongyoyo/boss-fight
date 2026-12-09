@@ -37,8 +37,6 @@ namespace BossFight.EditorTools
         const string InputNamesPath = "Assets/ScriptableObjects/UI/InputNameData.asset";
         const string OptionsDataPath = "Assets/ScriptableObjects/Options/GameOptionsData.asset";
         const string DifficultyPath = "Assets/ScriptableObjects/Options/Difficulty.asset";
-        const string PreviewClipPath = "Assets/Audio/Placeholder/Sfx_Combat_Block.wav";
-        const string UnlockClipPath = "Assets/Audio/Placeholder/Sfx_Combat_BoneEarned.wav";
         const string MenuName = "PauseMenu";
         const string OptionsName = "GameOptions";
         const string UiSourceName = "Ui";
@@ -83,16 +81,12 @@ namespace BossFight.EditorTools
             int undoGroup = Undo.GetCurrentGroup();
 
             data = GetOrCreate<PauseMenuData>(DataPath);
-            if (data.sfxPreview == null)
-            {
-                data.sfxPreview = AssetDatabase.LoadAssetAtPath<AudioClip>(PreviewClipPath);
-                EditorUtility.SetDirty(data);
-            }
-            if (data.developerUnlockSfx == null)
-            {
-                data.developerUnlockSfx = AssetDatabase.LoadAssetAtPath<AudioClip>(UnlockClipPath);
-                EditorUtility.SetDirty(data);
-            }
+            // 試聽與秘技解鎖的聲音：佔位借格擋與湊滿骨頭的檔案（自己的音效 ID 與音量），ID 空的才填
+            SoundTableEditor.Ensure("ui.menu.sfx_preview", SoundTableEditor.Get("sfx.player.block")?.clips, 0.8f);
+            SoundTableEditor.Ensure("ui.menu.developer_unlock", SoundTableEditor.Get("sfx.player.bone_earned")?.clips, 0.9f);
+            SoundTableEditor.Save();
+            if (data.sfxPreview.IsEmpty) { data.sfxPreview = new SoundId("ui.menu.sfx_preview"); EditorUtility.SetDirty(data); }
+            if (data.developerUnlockSound.IsEmpty) { data.developerUnlockSound = new SoundId("ui.menu.developer_unlock"); EditorUtility.SetDirty(data); }
             GetOrCreate<DifficultyData>(DifficultyPath);
             var inputNames = GetOrCreate<InputNameData>(InputNamesPath);
             var optionsData = GetOrCreate<GameOptionsData>(OptionsDataPath);

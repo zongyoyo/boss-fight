@@ -1,21 +1,19 @@
 using System.Collections.Generic;
-using System.IO;
 using UnityEditor;
 using UnityEngine;
 
 namespace BossFight.EditorTools
 {
     /// <summary>
-    /// 程序合成演出用的佔位音效（44.1 kHz 單聲道 16-bit WAV），放在 Assets/Audio/Placeholder，每次重建覆寫：
-    /// 腳步（沙地 4 步，1.3 秒）、風聲（8 秒無縫循環）、法陣嗡鳴（4 秒，前 2.5 秒漸強）、雷聲（1.5 秒，炸裂聲接低頻悶雷）、
-    /// 唱片刮擦（0.55 秒，轉階段音樂中斷）。
-    /// 之後有正式音效時，直接在 Timeline 的 Audio Track 換掉片段即可。選單 Tools > Audio > Build Placeholder Sounds；IntroCutsceneBuilder 也會呼叫。
-    /// 戰鬥的打擊回饋音效（T11，BuildCombat）：揮刀、命中、格擋、盾反、受擊、預兆、Boss 的撞牆與落地…，檔名 Sfx_Combat_*；
-    /// 由 CombatFeedbackBuilder 填進 CombatFeedbackData（只填空的或還是佔位音效的欄位，換成正式音效後重建不會蓋掉）。
+    /// 程序合成 OIIA 貓的佔位音效（44.1 kHz 單聲道 16-bit WAV）：
+    /// 演出用的腳步（沙地 4 步，1.3 秒）、風聲（8 秒無縫循環）、法陣嗡鳴（4 秒，前 2.5 秒漸強）、雷聲（1.5 秒，炸裂聲接低頻悶雷）、唱片刮擦（0.55 秒，轉階段音樂中斷）；
+    /// 戰鬥的打擊回饋（T11，BuildCombatSounds）：揮刀、命中、格擋、盾反、受擊、預兆、Boss 的撞牆與落地…。
+    /// Dec 9 起每個聲音都登記在音效對照表（SoundTableEditor.Ensure：表裡已經有的列不動），檔案位置照 ID（Assets/Audio/Sfx/Player、Sfx/OiiaCat…）；
+    /// 檔案每次重建覆寫，但只覆寫還標著佔位的列在用的檔案（換成正式音效、取消佔位後重建不會蓋掉）。
+    /// 選單 Tools > Audio > Build Placeholder Sounds；IntroCutsceneBuilder、CombatFeedbackBuilder 也會呼叫。
     /// </summary>
     public static class PlaceholderAudioBuilder
     {
-        public const string Dir = "Assets/Audio/Placeholder";
         const int Rate = 44100;
 
         public struct Result
@@ -28,21 +26,38 @@ namespace BossFight.EditorTools
         }
 
         [MenuItem("Tools/Audio/Build Placeholder Sounds")]
-        public static void BuildFromMenu() => Build();
+        public static void BuildFromMenu()
+        {
+            Build();
+            BuildCombatSounds();
+            SoundTableEditor.Save();
+        }
 
+        /// <summary>演出的佔位音效（開場、轉階段）。</summary>
         public static Result Build()
         {
-            DaoDunDogBuilder.EnsureFolder(Dir);
+            var thunder = BuildThunder();
             var r = new Result
             {
-                footsteps = Save("Sfx_Footsteps", Footsteps()),
-                wind = Save("Amb_Wind", Wind()),
-                hum = Save("Sfx_CircleHum", Hum()),
-                thunder = Save("Sfx_Thunder", Thunder()),
-                scratch = Save("Sfx_RecordScratch", Scratch()),
+                footsteps = Synth("sfx.oiia_cutscene.footsteps", Footsteps, 1f),
+                wind = Synth("amb.oiia_cutscene.wind", Wind, 1f),
+                hum = Synth("sfx.oiia_cutscene.circle_hum", Hum, 1f),
+                thunder = thunder,
+                scratch = Synth("sfx.oiia_cutscene.record_scratch", Scratch, 1f),
             };
-            Debug.Log($"[Audio] 佔位音效已建立：{Dir}");
+            SoundTableEditor.Ensure("sfx.oiia_cutscene.thunder", thunder, 1f);
+            Debug.Log("[Audio] OIIA 貓的演出佔位音效已建立並登記在音效對照表");
             return r;
+        }
+
+        // 雷聲：落雷（sfx.oiia_cat.lightning）與演出的雷（sfx.oiia_cutscene.thunder）共用一個檔案，放在落雷那裡
+        static AudioClip BuildThunder() => Synth("sfx.oiia_cat.lightning", Thunder, 0.55f);
+
+        static AudioClip Synth(string id, System.Func<float[]> make, float volume)
+        {
+            var clip = SoundTableEditor.Synth(id, make, Rate);
+            SoundTableEditor.Ensure(id, clip, volume);
+            return clip;
         }
 
         // ---------- 合成 ----------
@@ -158,71 +173,77 @@ namespace BossFight.EditorTools
 
         // ---------- 戰鬥音效（T11） ----------
 
-        /// <summary>合成戰鬥音效，回傳「CombatFeedbackData 的欄位名稱 → 音效（變化版）」；落雷沿用 Sfx_Thunder。</summary>
-        public static Dictionary<string, AudioClip[]> BuildCombat()
+        /// <summary>合成戰鬥音效並登記在音效對照表（玩家 sfx.player.*、Boss 共通 sfx.boss.*、OIIA 貓的招式 sfx.oiia_cat.*）；落雷跟演出的雷共用一個檔案。</summary>
+        public static void BuildCombatSounds()
         {
-            DaoDunDogBuilder.EnsureFolder(Dir);
-            var thunder = AssetDatabase.LoadAssetAtPath<AudioClip>($"{Dir}/Sfx_Thunder.wav");
-            if (thunder == null) thunder = Save("Sfx_Thunder", Thunder());
-
-            var r = new Dictionary<string, AudioClip[]>
+            BuildThunder();
+            var r = new Dictionary<string, System.Func<AudioClip[]>>
             {
-                ["swing"] = Variants("Swing", 3, v => Whoosh(101 + v, 0.18f + 0.02f * v, 500f * (1f + 0.08f * v), 2600f * (1f - 0.06f * v), 0.45f, 0.6f)),
-                ["heavySwing"] = One("SwingHeavy", Whoosh(111, 0.38f, 250f, 1600f, 0.55f, 0.7f)),
-                ["hit"] = Variants("Hit", 3, v => Thud(121 + v, 0.16f, 180f * (1f + 0.07f * v), 70f, 0.8f, 22f, 0.85f)),
-                ["comboFinisherHit"] = One("HitFinisher", Thud(131, 0.26f, 160f, 55f, 1f, 14f, 0.9f)),
-                ["heavyHit"] = One("HitHeavy", Mix(0.95f, (Thud(141, 0.45f, 140f, 40f, 1.2f, 8f, 1f), 0f, 1f),
+                ["swing"] = () => Variants("sfx.player.swing", 0.45f, 3, v => Whoosh(101 + v, 0.18f + 0.02f * v, 500f * (1f + 0.08f * v), 2600f * (1f - 0.06f * v), 0.45f, 0.6f)),
+                ["heavySwing"] = () => One("sfx.player.heavy_swing", 0.6f, () => Whoosh(111, 0.38f, 250f, 1600f, 0.55f, 0.7f)),
+                ["hit"] = () => Variants("sfx.player.hit", 0.7f, 3, v => Thud(121 + v, 0.16f, 180f * (1f + 0.07f * v), 70f, 0.8f, 22f, 0.85f)),
+                ["comboFinisherHit"] = () => One("sfx.player.combo_finisher_hit", 0.85f, () => Thud(131, 0.26f, 160f, 55f, 1f, 14f, 0.9f)),
+                ["heavyHit"] = () => One("sfx.player.heavy_hit", 1f, () => Mix(0.95f, (Thud(141, 0.45f, 140f, 40f, 1.2f, 8f, 1f), 0f, 1f),
                                                          (Metal(142, 0.3f, new[] { 900f, 1340f }, 18f, 0f, 1f), 0f, 0.25f))),
-                ["executionHit"] = One("Execution", Mix(0.98f, (Thud(151, 0.8f, 120f, 30f, 1.4f, 5f, 1f), 0f, 1f),
+                ["executionHit"] = () => One("sfx.player.execution_hit", 1f, () => Mix(0.98f, (Thud(151, 0.8f, 120f, 30f, 1.4f, 5f, 1f), 0f, 1f),
                                                               (Metal(152, 0.9f, new[] { 660f, 990f, 1485f }, 4f, 0f, 1f), 0.02f, 0.35f))),
-                ["hitDeflected"] = One("Deflect", Metal(161, 0.25f, new[] { 2200f, 3300f, 4700f }, 25f, 0.4f, 0.5f)),
-                ["hurt"] = One("Hurt", Mix(0.9f, (Thud(171, 0.3f, 220f, 60f, 1.3f, 12f, 1f), 0f, 1f), (Tone(0.14f, 900f, 480f, 0f, 1f), 0.03f, 0.3f))),
+                ["hitDeflected"] = () => One("sfx.player.hit_deflected", 0.5f, () => Metal(161, 0.25f, new[] { 2200f, 3300f, 4700f }, 25f, 0.4f, 0.5f)),
+                ["hurt"] = () => One("sfx.player.hurt", 0.9f, () => Mix(0.9f, (Thud(171, 0.3f, 220f, 60f, 1.3f, 12f, 1f), 0f, 1f), (Tone(0.14f, 900f, 480f, 0f, 1f), 0.03f, 0.3f))),
                 // 試玩回饋 1：格擋與盾反改成刀碰撞的高頻聲（高頻泛音＋短促的刮擦噪音），沒有低頻悶響
-                ["block"] = One("Block", Mix(1f, (Metal(181, 0.45f, new[] { 2794f, 4186f, 5588f, 7458f }, 11f, 0.35f, 1f), 0f, 1f),
+                ["block"] = () => One("sfx.player.block", 1f, () => Mix(1f, (Metal(181, 0.45f, new[] { 2794f, 4186f, 5588f, 7458f }, 11f, 0.35f, 1f), 0f, 1f),
                                                 (Whoosh(182, 0.06f, 5000f, 9000f, 0.05f, 1f), 0f, 0.45f))),
-                ["guardBreak"] = One("GuardBreak", Mix(0.95f, (Metal(191, 0.7f, new[] { 400f, 950f, 1600f }, 6f, 1f, 1f), 0f, 0.8f),
+                ["guardBreak"] = () => One("sfx.player.guard_break", 1f, () => Mix(0.95f, (Metal(191, 0.7f, new[] { 400f, 950f, 1600f }, 6f, 1f, 1f), 0f, 0.8f),
                                                              (Thud(192, 0.6f, 120f, 35f, 1.5f, 6f, 1f), 0f, 1f),
                                                              (Whoosh(193, 0.4f, 3000f, 300f, 0.1f, 1f), 0.05f, 0.4f))),
-                ["parry"] = One("Parry", Mix(1f, (Metal(201, 1.1f, new[] { 3520f, 4699f, 6272f, 8372f }, 3.2f, 0.4f, 1f), 0f, 1f),
+                ["parry"] = () => One("sfx.player.parry", 1f, () => Mix(1f, (Metal(201, 1.1f, new[] { 3520f, 4699f, 6272f, 8372f }, 3.2f, 0.4f, 1f), 0f, 1f),
                                                 (Whoosh(202, 0.08f, 6000f, 10000f, 0.05f, 1f), 0f, 0.5f),
                                                 (Metal(203, 0.7f, new[] { 5274f, 7040f }, 5f, 0f, 1f), 0.05f, 0.45f))),
-                ["evade"] = One("Evade", Whoosh(211, 0.22f, 1200f, 4000f, 0.3f, 0.45f)),
-                ["roll"] = One("Roll", Mix(0.5f, (Whoosh(221, 0.32f, 200f, 900f, 0.4f, 1f), 0f, 1f), (Thud(222, 0.08f, 120f, 70f, 0.6f, 40f, 1f), 0.25f, 0.4f))),
-                ["jump"] = One("Jump", Thud(231, 0.12f, 140f, 260f, 0.6f, 25f, 0.45f)),
-                ["heal"] = One("Heal", Mix(0.6f, (Thud(241, 0.12f, 300f, 120f, 1.5f, 30f, 1f), 0.05f, 1f),
+                ["evade"] = () => One("sfx.player.evade", 0.5f, () => Whoosh(211, 0.22f, 1200f, 4000f, 0.3f, 0.45f)),
+                ["roll"] = () => One("sfx.player.roll", 0.4f, () => Mix(0.5f, (Whoosh(221, 0.32f, 200f, 900f, 0.4f, 1f), 0f, 1f), (Thud(222, 0.08f, 120f, 70f, 0.6f, 40f, 1f), 0.25f, 0.4f))),
+                ["jump"] = () => One("sfx.player.jump", 0.35f, () => Thud(231, 0.12f, 140f, 260f, 0.6f, 25f, 0.45f)),
+                ["heal"] = () => One("sfx.player.heal", 0.6f, () => Mix(0.6f, (Thud(241, 0.12f, 300f, 120f, 1.5f, 30f, 1f), 0.05f, 1f),
                                                  (Thud(242, 0.12f, 280f, 110f, 1.5f, 30f, 1f), 0.4f, 0.9f),
                                                  (Thud(243, 0.12f, 320f, 120f, 1.5f, 30f, 1f), 0.75f, 1f))),
-                ["boneEarned"] = One("BoneEarned", Mix(0.55f, (Metal(244, 0.25f, new[] { 1319f, 2637f }, 14f, 0f, 1f), 0f, 0.8f),
+                ["boneEarned"] = () => One("sfx.player.bone_earned", 0.55f, () => Mix(0.55f, (Metal(244, 0.25f, new[] { 1319f, 2637f }, 14f, 0f, 1f), 0f, 0.8f),
                                                              (Metal(245, 0.45f, new[] { 1976f, 3951f }, 8f, 0f, 1f), 0.09f, 1f))),
-                ["telegraphBlockable"] = One("TelegraphWhite", Metal(251, 0.5f, new[] { 1760f, 2640f, 3520f }, 7f, 0f, 0.6f)),
-                ["telegraphUnblockable"] = One("TelegraphRed", Buzz(0.45f, 200f, 0.18f, 0.05f, 0.7f)),
-                ["pawSwipe"] = One("PawSwipe", Mix(0.6f, (Whoosh(261, 0.25f, 300f, 1800f, 0.5f, 1f), 0f, 1f), (Thud(262, 0.2f, 120f, 50f, 0.8f, 18f, 1f), 0.12f, 0.8f))),
-                ["pawFinisher"] = One("PawFinisher", Mix(0.85f, (Whoosh(271, 0.3f, 300f, 1800f, 0.5f, 1f), 0f, 0.8f), (Zap(272, 0.5f, 1f), 0.12f, 0.8f),
+                ["telegraphBlockable"] = () => One("sfx.boss.telegraph_blockable", 0.6f, () => Metal(251, 0.5f, new[] { 1760f, 2640f, 3520f }, 7f, 0f, 0.6f)),
+                ["telegraphUnblockable"] = () => One("sfx.boss.telegraph_unblockable", 0.75f, () => Buzz(0.45f, 200f, 0.18f, 0.05f, 0.7f)),
+                ["pawSwipe"] = () => One("sfx.oiia_cat.paw_swipe", 0.6f, () => Mix(0.6f, (Whoosh(261, 0.25f, 300f, 1800f, 0.5f, 1f), 0f, 1f), (Thud(262, 0.2f, 120f, 50f, 0.8f, 18f, 1f), 0.12f, 0.8f))),
+                ["pawFinisher"] = () => One("sfx.oiia_cat.paw_finisher", 0.85f, () => Mix(0.85f, (Whoosh(271, 0.3f, 300f, 1800f, 0.5f, 1f), 0f, 0.8f), (Zap(272, 0.5f, 1f), 0.12f, 0.8f),
                                                                (Thud(273, 0.35f, 110f, 40f, 1f, 10f, 1f), 0.12f, 1f))),
-                ["wallSlam"] = One("WallSlam", Mix(1f, (Thud(281, 1f, 90f, 28f, 1.6f, 4f, 1f), 0f, 1f), (Whoosh(282, 0.8f, 1200f, 150f, 0.05f, 1f), 0.02f, 0.5f))),
-                ["pounceLanding"] = One("PounceLanding", Thud(291, 0.5f, 110f, 35f, 1.2f, 8f, 0.85f)),
-                ["phantomLanding"] = One("PhantomLanding", Mix(0.55f, (Thud(301, 0.35f, 160f, 60f, 0.6f, 12f, 1f), 0f, 1f),
+                ["wallSlam"] = () => One("sfx.oiia_cat.wall_slam", 1f, () => Mix(1f, (Thud(281, 1f, 90f, 28f, 1.6f, 4f, 1f), 0f, 1f), (Whoosh(282, 0.8f, 1200f, 150f, 0.05f, 1f), 0.02f, 0.5f))),
+                ["pounceLanding"] = () => One("sfx.oiia_cat.pounce_landing", 0.85f, () => Thud(291, 0.5f, 110f, 35f, 1.2f, 8f, 0.85f)),
+                ["phantomLanding"] = () => One("sfx.oiia_cat.phantom_landing", 0.55f, () => Mix(0.55f, (Thud(301, 0.35f, 160f, 60f, 0.6f, 12f, 1f), 0f, 1f),
                                                                     (Metal(302, 0.5f, new[] { 1200f, 1800f }, 6f, 0f, 1f), 0f, 0.3f))),
-                ["shockwave"] = One("Shockwave", Mix(0.85f, (Thud(311, 0.4f, 100f, 40f, 1f, 8f, 1f), 0f, 1f), (Whoosh(312, 0.8f, 1500f, 200f, 0.15f, 1f), 0f, 0.7f))),
-                ["lightning"] = new[] { thunder },
-                ["tornado"] = One("Tornado", Whoosh(321, 1.4f, 200f, 700f, 0.6f, 0.75f)),
-                ["grandSpinLanding"] = One("GrandSpinLanding", Mix(1f, (Thud(331, 1.6f, 70f, 22f, 2f, 2.5f, 1f), 0f, 1f),
+                ["shockwave"] = () => One("sfx.oiia_cat.shockwave", 0.85f, () => Mix(0.85f, (Thud(311, 0.4f, 100f, 40f, 1f, 8f, 1f), 0f, 1f), (Whoosh(312, 0.8f, 1500f, 200f, 0.15f, 1f), 0f, 0.7f))),
+                ["tornado"] = () => One("sfx.oiia_cat.tornado", 0.75f, () => Whoosh(321, 1.4f, 200f, 700f, 0.6f, 0.75f)),
+                ["grandSpinLanding"] = () => One("sfx.oiia_cat.grand_spin_landing", 1f, () => Mix(1f, (Thud(331, 1.6f, 70f, 22f, 2f, 2.5f, 1f), 0f, 1f),
                                                                      (Whoosh(332, 1.2f, 2000f, 150f, 0.05f, 1f), 0f, 0.6f),
                                                                      (Metal(333, 1.5f, new[] { 180f, 270f }, 2f, 0f, 1f), 0f, 0.2f))),
-                ["stunned"] = One("Stunned", Mix(0.8f, (Tone(0.8f, 900f, 400f, 8f, 1f), 0f, 1f), (Tone(0.08f, 2400f, 3000f, 0f, 1f), 0.15f, 0.4f),
+                ["stunned"] = () => One("sfx.boss.stunned", 0.8f, () => Mix(0.8f, (Tone(0.8f, 900f, 400f, 8f, 1f), 0f, 1f), (Tone(0.08f, 2400f, 3000f, 0f, 1f), 0.15f, 0.4f),
                                                       (Tone(0.08f, 2600f, 3200f, 0f, 1f), 0.45f, 0.4f))),
-                ["defeated"] = One("BossDefeated", Mix(1f, (Thud(341, 1.4f, 80f, 25f, 1.5f, 3f, 1f), 0f, 1f), (Tone(1.2f, 500f, 100f, 5f, 1f), 0.1f, 0.3f))),
+                ["defeated"] = () => One("sfx.boss.defeated", 1f, () => Mix(1f, (Thud(341, 1.4f, 80f, 25f, 1.5f, 3f, 1f), 0f, 1f), (Tone(1.2f, 500f, 100f, 5f, 1f), 0.1f, 0.3f))),
             };
-            Debug.Log($"[Audio] 戰鬥佔位音效已建立：{Dir}/Sfx_Combat_*");
-            return r;
+            foreach (var make in r.Values) make();
+            Debug.Log("[Audio] 戰鬥佔位音效已建立並登記在音效對照表");
         }
 
-        static AudioClip[] One(string name, float[] samples) => new[] { Save("Sfx_Combat_" + name, samples) };
+        static AudioClip[] One(string id, float volume, System.Func<float[]> make)
+        {
+            var clips = new[] { SoundTableEditor.Synth(id, make, Rate) };
+            SoundTableEditor.Ensure(id, clips, volume);
+            return clips;
+        }
 
-        static AudioClip[] Variants(string name, int count, System.Func<int, float[]> make)
+        static AudioClip[] Variants(string id, float volume, int count, System.Func<int, float[]> make)
         {
             var clips = new AudioClip[count];
-            for (int v = 0; v < count; v++) clips[v] = Save($"Sfx_Combat_{name}_{v + 1}", make(v));
+            for (int v = 0; v < count; v++)
+            {
+                int variant = v;
+                clips[v] = SoundTableEditor.Synth(id, () => make(variant), Rate, v, count);
+            }
+            SoundTableEditor.Ensure(id, clips, volume);
             return clips;
         }
 
@@ -360,32 +381,6 @@ namespace BossFight.EditorTools
             float k = peak / max;
             for (int i = 0; i < s.Length; i++) s[i] *= k;
             return s;
-        }
-
-        static AudioClip Save(string name, float[] samples)
-        {
-            string path = $"{Dir}/{name}.wav";
-            string full = Path.Combine(Directory.GetCurrentDirectory(), path);
-            using (var fs = new FileStream(full, FileMode.Create, FileAccess.Write))
-            using (var w = new BinaryWriter(fs))
-            {
-                int dataBytes = samples.Length * 2;
-                w.Write(new[] { 'R', 'I', 'F', 'F' });
-                w.Write(36 + dataBytes);
-                w.Write(new[] { 'W', 'A', 'V', 'E', 'f', 'm', 't', ' ' });
-                w.Write(16);
-                w.Write((short)1);      // PCM
-                w.Write((short)1);      // 單聲道
-                w.Write(Rate);
-                w.Write(Rate * 2);      // byte rate
-                w.Write((short)2);      // block align
-                w.Write((short)16);     // bits
-                w.Write(new[] { 'd', 'a', 't', 'a' });
-                w.Write(dataBytes);
-                foreach (float v in samples) w.Write((short)Mathf.RoundToInt(Mathf.Clamp(v, -1f, 1f) * short.MaxValue));
-            }
-            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
-            return AssetDatabase.LoadAssetAtPath<AudioClip>(path);
         }
     }
 }

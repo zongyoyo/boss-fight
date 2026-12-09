@@ -139,7 +139,5 @@ namespace BossFight.Core
         [Tooltip("雨被風吹的水平速度 (m/s，往東為正)")]
         public float rainWind = 2.5f;
         public Color rainColor = new Color(0.72f, 0.76f, 0.88f, 0.32f);
-        [Tooltip("雨聲音量")]
-        [Range(0f, 1f)] public float rainVolume = 0.32f;
     }
 }

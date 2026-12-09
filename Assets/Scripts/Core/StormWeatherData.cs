@@ -59,9 +59,7 @@ namespace BossFight.Core
         [Min(0f)] public float thunderDelayMin = 0.9f;
         [Tooltip("閃電之後最長幾秒才打雷")]
         [Min(0f)] public float thunderDelayMax = 2.2f;
-        [Tooltip("雷聲（隨機挑一個）")]
-        public AudioClip[] thunderClips = new AudioClip[0];
-        [Tooltip("雷聲音量")]
-        [Range(0f, 1f)] public float thunderVolume = 0.85f;
+        [Tooltip("雷聲（音效 ID；三種滾雷與音量在音效對照表）")]
+        public SoundId thunderSound = new SoundId("sfx.weather.thunder");
     }
 }

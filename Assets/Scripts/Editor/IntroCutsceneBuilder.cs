@@ -48,6 +48,7 @@ namespace BossFight.EditorTools
         const string BossPrefabPath = "Assets/Prefabs/OiiaCat.prefab";
         const string NoisePath = "Packages/com.unity.cinemachine/Presets/Noise/6D Shake.asset";
         const string MusicKeyword = "oiia_bgm";
+        public const string MusicId = "music.oiia_cat.battle";
 
         // 場景物件
         const string IntroName = "IntroCutscene";
@@ -149,11 +150,9 @@ namespace BossFight.EditorTools
             Undo.SetCurrentGroupName("Build Intro Cutscene");
             int undoGroup = Undo.GetCurrentGroup();
 
-            // 重建前記下已經指定的音樂
-            AudioClip music = null;
-            var oldAudio = Object.FindAnyObjectByType<AudioManager>();
-            if (oldAudio != null) music = new SerializedObject(oldAudio).FindProperty("battleMusic").objectReferenceValue as AudioClip;
-            if (music == null) music = FindMusic();
+            // 戰鬥音樂是音效 ID music.oiia_cat.battle；那一列還沒有檔案時找路徑含 oiia_bgm 的音檔填進去
+            var music = SoundTableEditor.Ensure(MusicId, FindMusic(), 1f, e => e.placeholder = false);
+            SoundTableEditor.Save();
 
             foreach (var name in new[] { IntroName, CircleName, AtmosphereName, AudioName, UiName, BattleName })
             {
@@ -231,7 +230,7 @@ namespace BossFight.EditorTools
             AssetDatabase.SaveAssets();
             EditorSceneManager.MarkSceneDirty(root.scene);
             Debug.Log($"[Cutscene] 開場動畫已建立：{TimelinePath}（{timeline.duration:0.0} 秒），" +
-                      $"戰鬥音樂 {(music != null ? AssetDatabase.GetAssetPath(music) : "還沒有（AudioManager.battleMusic 留空）")}");
+                      $"戰鬥音樂 {(SoundTableEditor.Get(MusicId)?.HasClip == true ? MusicId : MusicId + " 還沒有檔案")}");
             return root;
         }
 
@@ -508,7 +507,7 @@ namespace BossFight.EditorTools
             return atmosphere;
         }
 
-        internal static AudioManager BuildAudioManager(AudioClip music)
+        internal static AudioManager BuildAudioManager(SoundId music)
         {
             var root = new GameObject(AudioName);
             Undo.RegisterCreatedObjectUndo(root, "Build Intro Cutscene");
@@ -528,7 +527,7 @@ namespace BossFight.EditorTools
             var so = new SerializedObject(audio);
             so.FindProperty("musicSource").objectReferenceValue = musicSource;
             so.FindProperty("sfxSource").objectReferenceValue = sfxSource;
-            so.FindProperty("battleMusic").objectReferenceValue = music;
+            so.FindProperty("battleMusic.id").stringValue = music.Id;
             so.ApplyModifiedPropertiesWithoutUndo();
             return audio;
         }

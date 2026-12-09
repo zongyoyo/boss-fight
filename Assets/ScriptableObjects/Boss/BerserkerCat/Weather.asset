@@ -33,8 +33,5 @@ MonoBehaviour:
   finisherScale: 0.4
   thunderDelayMin: 0.9
   thunderDelayMax: 2.2
-  thunderClips:
-  - {fileID: 8300000, guid: 9d41b040b9a2207419b8b59a54ead932, type: 3}
-  - {fileID: 8300000, guid: 5ee7b1297bab2ca4fb50e690b1fb687e, type: 3}
-  - {fileID: 8300000, guid: 79240d45a252d8b4d9116fe34b1280e4, type: 3}
-  thunderVolume: 0.85
+  thunderSound:
+    id: sfx.weather.thunder

@@ -90,20 +90,17 @@ MonoBehaviour:
   endingPause: 1
   rumbleTime: 1.2
   rumble:
-    clips:
-    - {fileID: 8300000, guid: b6a2bda5f16306c4aaf7f36cd75cf982, type: 3}
-    volume: 0.7
+    sound:
+      id: sfx.tutorial.rumble
     shake: 0.35
     shakeDuration: 0
   distantRoar:
-    clips:
-    - {fileID: 8300000, guid: 8f93b6e5093a80142a411b6aa4c4ec99, type: 3}
-    volume: 0.45
+    sound:
+      id: sfx.tutorial.distant_roar
     shake: 0.12
     shakeDuration: 0
   boneToss:
-    clips:
-    - {fileID: 8300000, guid: 2ba7286bded45ad4cbaeba787ca29ae3, type: 3}
-    volume: 0.5
+    sound:
+      id: sfx.tutorial.bone_toss
     shake: 0
     shakeDuration: 0

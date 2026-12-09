@@ -67,7 +67,7 @@ namespace BossFight.Player
         [Min(0f)] public float explosionSize = 1.4f;
 
         [Header("音效與震動")]
-        public FeedbackCue throwCue = new FeedbackCue(0.7f, 0f);
-        public FeedbackCue explodeCue = new FeedbackCue(0.9f, 0.35f);
+        public FeedbackCue throwCue = new FeedbackCue("sfx.throwable.throw", 0f);
+        public FeedbackCue explodeCue = new FeedbackCue("sfx.throwable.explode", 0.35f);
     }
 }

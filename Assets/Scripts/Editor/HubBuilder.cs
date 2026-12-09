@@ -127,7 +127,7 @@ namespace BossFight.EditorTools
 
             // 設定、音效、玩家、鏡頭
             var options = PauseMenuBuilder.EnsureOptions(AssetDatabase.LoadAssetAtPath<GameOptionsData>(OptionsDataPath), out var pause);
-            IntroCutsceneBuilder.BuildAudioManager(null);
+            IntroCutsceneBuilder.BuildAudioManager(default);
             var spawner = PlayerSpawnerBuilder.Build(start.position, start.rotation, (flowData.startArrival, start), (flowData.portalArrival, portalSpawn), (flowData.wakeArrival, wake));
             SetRefillThrowables(spawner);
             var cameraController = CameraRigBuilder.Build(PlayerSpawnerBuilder.Preview().Controller); // 也會接打擊回饋（CombatFeedbackBuilder.Wire）

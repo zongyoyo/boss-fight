@@ -70,11 +70,13 @@ namespace BossFight.EditorTools
         {
             var data = GetOrCreate<LavaSummitData>(DataPath);
             var weather = GetOrCreate<StormWeatherData>(WeatherPath);
-            if (weather.thunderClips == null || weather.thunderClips.Length == 0 || weather.thunderClips.Any(c => c == null))
+            var thunder = BerserkerCatAudioBuilder.BuildThunder(); // 雷聲登記在音效對照表（只補沒有的）
+            if (weather.thunderSound.IsEmpty)
             {
-                weather.thunderClips = BerserkerCatAudioBuilder.BuildThunderClips();
+                weather.thunderSound = thunder;
                 EditorUtility.SetDirty(weather);
             }
+            SoundTableEditor.Save();
             var voidFall = GetOrCreate<VoidFallData>(VoidFallPath);
 
             foreach (var name in new[] { LevelName, "AfternoonVolume", WeatherName, VoidFallName })
@@ -144,16 +146,18 @@ namespace BossFight.EditorTools
 
             if (audioManager != null)
             {
-                var data = AssetDatabase.LoadAssetAtPath<LavaSummitData>(DataPath);
                 var rainSource = audioManager.transform.Find(RainSourceName);
                 if (rainSource == null) rainSource = new GameObject(RainSourceName, typeof(AudioSource)).transform;
                 rainSource.SetParent(audioManager.transform, false);
                 var source = rainSource.GetComponent<AudioSource>();
-                source.clip = BerserkerCatAudioBuilder.BuildRainClip();
+                source.clip = null; // 檔案與音量在音效對照表（amb.lava_summit.rain），SoundLoop 在 Awake 填
                 source.loop = true;
-                source.playOnAwake = true;
+                source.playOnAwake = false; // SoundLoop 填好檔案才播
                 source.spatialBlend = 0f;
-                source.volume = data != null ? data.rainVolume : 0.3f;
+                var loop = rainSource.GetComponent<SoundLoop>();
+                if (loop == null) loop = rainSource.gameObject.AddComponent<SoundLoop>();
+                SoundTableEditor.SetSound(loop, "sound", BerserkerCatAudioBuilder.BuildRain().Id);
+                SoundTableEditor.Save();
                 var so = new SerializedObject(audioManager);
                 var list = so.FindProperty("ambientSources");
                 list.arraySize = 1;

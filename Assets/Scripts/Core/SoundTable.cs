@@ -72,6 +72,9 @@ namespace BossFight.Core
 
         public IReadOnlyList<SoundEntry> Entries => entries;
 
+        /// <summary>讀對照表（Resources.Load；Unity 會快取）。AudioManager、SoundLoop 與演出的音效片段用。</summary>
+        public static SoundTable Load() => Resources.Load<SoundTable>(ResourcePath);
+
         Dictionary<string, SoundEntry> lookup;
         readonly HashSet<string> reported = new HashSet<string>();
 

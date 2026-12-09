@@ -7,8 +7,9 @@ namespace BossFight.Core
     /// 之後一直播到戰鬥結束；換階段時 BattleManager 用 SetMusicSpeed 改速度（第二階段 1.2、狂暴 1.3）。
     /// 轉階段演出先 StopMusic（唱片刮擦後靜音），再由 Timeline 的 MusicCue 用 RestartBattleMusic 以新的速度從頭播；
     /// BattleManager 在演出開始時用 SetMusicSpeed(speed, false) 先排好速度，重播時才套用，演出前段的音樂不會先變快。
-    /// 還沒指定音樂（Assets/Audio/oiia_bgm 還沒放進來）時只在 Console 寫一行一般訊息，不報錯，開場與戰鬥照常進行；
-    /// 檔案放進來後在 Inspector 的 battleMusic 指定即可。勝利時 BattleManager 用 FadeOutMusic 淡出（失敗時照播）。開場的腳步、風聲、嗡鳴、雷聲是 Timeline 自己的 Audio Track，不經過這裡。
+    /// 戰鬥音樂是 battleMusic 這個音效 ID（BossArena 是 music.oiia_cat.battle、狂戰貓是 music.berserker_cat.battle）；對照表那一列還沒有檔案時只在 Console 寫一行一般訊息，
+    /// 不報錯，開場與戰鬥照常進行，檔案放進 Assets/Audio/Music 後在音效對照表那一列指定即可。勝利時 BattleManager 用 FadeOutMusic 淡出（失敗時照播）。
+    /// 所有聲音都用音效 ID 播（Dec 9）：Play（2D）、Play3D、PlayUi、PlayMusic 查音效對照表（Resources/SoundTable）。演出 Timeline 的音效片段（SoundCueTrack）綁 cutsceneSources，不經過這裡。
     /// 音量訂閱 GameOptions（ESC 選單的音量設定）：主音量是 AudioListener.volume；音樂乘在 musicVolume 上；音效套到音效、選單試聽與演出 Timeline 音軌的 AudioSource（乘在各自原本的音量上）。
     /// 暫停（GamePause 的 AudioListener.pause）時音效停住；音樂與選單試聽設成不受暫停影響。
     /// </summary>
@@ -25,8 +26,8 @@ namespace BossFight.Core
         [SerializeField] AudioSource[] cutsceneSources = new AudioSource[0];
         [Tooltip("環境聲的循環 AudioSource（狂戰貓場景的雨聲）：音量算在音效裡、暫停時停住")]
         [SerializeField] AudioSource[] ambientSources = new AudioSource[0];
-        [Tooltip("OIIA 戰鬥音樂。檔案放進 Assets/Audio/oiia_bgm 後在這裡指定；留空時沒有音樂，其他照常")]
-        [SerializeField] AudioClip battleMusic;
+        [Tooltip("這個場景的戰鬥音樂（音效 ID）；對照表那一列沒有檔案時沒有音樂，其他照常")]
+        [SerializeField] SoundId battleMusic;
         [Tooltip("音樂音量（玩家設定的音樂音量乘在這上面）")]
         [Range(0f, 1f)] [SerializeField] float musicVolume = 0.8f;
         [Tooltip("玩家設定的音量；留空時都當作 1")]
@@ -61,7 +62,7 @@ namespace BossFight.Core
             {
                 if (table == null)
                 {
-                    table = Resources.Load<SoundTable>(SoundTable.ResourcePath);
+                    table = SoundTable.Load();
                     if (table == null && !reportedMissingTable)
                     {
                         reportedMissingTable = true;
@@ -138,22 +139,24 @@ namespace BossFight.Core
             }
         }
 
-        /// <summary>從頭開始播戰鬥音樂（循環）；已經在播就不重來。沒有指定音樂時什麼都不做。</summary>
+        /// <summary>從頭開始播戰鬥音樂（循環）；已經在播就不重來。對照表那一列沒有檔案時什麼都不做。</summary>
         public void PlayBattleMusic()
         {
             if (musicSource == null) return;
-            if (battleMusic == null)
+            var entry = Entry(battleMusic);
+            var clip = entry?.PickClip();
+            if (clip == null)
             {
                 if (!reportedMissingMusic)
-                    Debug.Log("[Audio] 還沒指定戰鬥音樂（AudioManager.battleMusic），這次沒有音樂。放進 Assets/Audio/oiia_bgm 後在 Inspector 指定即可。", this);
+                    Debug.Log($"[Audio] 戰鬥音樂「{battleMusic}」在音效對照表裡還沒有檔案，這次沒有音樂。放進 Assets/Audio/Music 後在 Tools > Audio > Sound Table 指定即可。", this);
                 reportedMissingMusic = true;
                 return;
             }
-            if (musicSource.clip == battleMusic && musicSource.isPlaying && fadeTime <= 0f) return;
+            if (musicSource.clip == clip && musicSource.isPlaying && fadeTime <= 0f) return;
 
             fadeTime = 0f;
-            musicEntryVolume = 1f;
-            musicSource.clip = battleMusic;
+            musicEntryVolume = entry.volume;
+            musicSource.clip = clip;
             musicSource.loop = true;
             ApplyMusicVolume();
             musicSource.pitch = MusicSpeed;
@@ -165,14 +168,6 @@ namespace BossFight.Core
         {
             StopMusic();
             PlayBattleMusic();
-        }
-
-        /// <summary>劇情指定的場景音樂；保留既有戰鬥音樂入口與音量設定。</summary>
-        public void PlayMusic(AudioClip clip)
-        {
-            if (musicSource == null || clip == null) return;
-            fadeTime = 0f; musicEntryVolume = 1f; musicSource.clip = clip; musicSource.loop = true;
-            ApplyMusicVolume(); musicSource.pitch = MusicSpeed; musicSource.Play();
         }
 
         /// <summary>
@@ -212,17 +207,9 @@ namespace BossFight.Core
             if (fadeElapsed >= fadeTime) StopMusic();
         }
 
-        /// <summary>播一次音效（2D）。clip 為 null 時忽略。</summary>
-        public void PlaySfx(AudioClip clip, float volume = 1f)
-        {
-            if (clip != null && sfxSource != null) sfxSource.PlayOneShot(clip, volume);
-        }
-
-        /// <summary>
-        /// 在世界座標播一次 3D 音效（T40：狂戰貓的鈴鐺與刀的飛行聲；專案其他音效維持 2D）。從一小池 3D AudioSource 挑一個沒在播的（都在播就用最早的），
-        /// 音量算在音效裡、暫停時跟著停；距離衰減照 minDistance／maxDistance（Logarithmic）。clip 為 null 時忽略。
-        /// </summary>
-        public void PlaySfx3D(AudioClip clip, Vector3 position, float volume, float minDistance, float maxDistance, float pitch = 1f)
+        // 在世界座標播一次 3D 音效（T40：狂戰貓的鈴鐺與刀的飛行聲；專案其他音效維持 2D）。從一小池 AudioSource 挑一個沒在播的（都在播就用最早的），
+        // 音量算在音效裡、暫停時跟著停；距離衰減照 minDistance／maxDistance（Logarithmic）
+        void PlaySfx3D(AudioClip clip, Vector3 position, float volume, float minDistance, float maxDistance, float pitch = 1f)
         {
             if (clip == null) return;
             var source = NextSpatialSource();
@@ -332,11 +319,5 @@ namespace BossFight.Core
             return oldest;
         }
 
-        /// <summary>播一次選單的音效（2D、暫停中也會響，音量算在音效裡）。clip 為 null 時忽略。</summary>
-        public void PlayUiSfx(AudioClip clip, float volume = 1f)
-        {
-            var source = uiSource != null ? uiSource : sfxSource;
-            if (clip != null && source != null) source.PlayOneShot(clip, volume);
-        }
     }
 }

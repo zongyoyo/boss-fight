@@ -81679,7 +81679,8 @@ MonoBehaviour:
   - {fileID: 1091307000}
   - {fileID: 1934167041}
   ambientSources: []
-  battleMusic: {fileID: 0}
+  battleMusic:
+    id: music.oiia_cat.battle
   musicVolume: 0.8
   options: {fileID: 394135888}
   musicIgnoresPause: 1

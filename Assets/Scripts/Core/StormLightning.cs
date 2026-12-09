@@ -168,9 +168,7 @@ namespace BossFight.Core
 
         void Thunder()
         {
-            if (audioManager == null || data.thunderClips == null || data.thunderClips.Length == 0) return;
-            var clip = data.thunderClips[Random.Range(0, data.thunderClips.Length)];
-            if (clip != null) audioManager.PlaySfx(clip, data.thunderVolume);
+            if (audioManager != null) audioManager.Play(data.thunderSound);
         }
     }
 }

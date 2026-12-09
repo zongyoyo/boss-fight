@@ -80,7 +80,7 @@ namespace BossFight.EditorTools
             Anchor(actors, "Guardian", data.guardianPosition);
 
             PauseMenuBuilder.EnsureOptions(AssetDatabase.LoadAssetAtPath<GameOptionsData>(OptionsPath), out _);
-            IntroCutsceneBuilder.BuildAudioManager(null);
+            IntroCutsceneBuilder.BuildAudioManager(default);
             PlayerSpawnerBuilder.Build(start.position, start.rotation, ("Start", start));
             var camera = CameraRigBuilder.Build(PlayerSpawnerBuilder.Preview().Controller);
             UnityEngine.Camera.main.GetUniversalAdditionalCameraData().renderPostProcessing = true;

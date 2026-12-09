@@ -87,6 +87,16 @@ namespace BossFight.EditorTools
         public static SoundId Ensure(string id, AudioClip clip, float volume = 1f, Action<SoundEntry> init = null) =>
             Ensure(id, clip != null ? new[] { clip } : null, volume, init);
 
+        /// <summary>把元件或資產上的 SoundId 欄位設成 id（field 是欄位名稱，可以是 a.b 的巢狀路徑）。</summary>
+        public static void SetSound(UnityEngine.Object target, string field, string id)
+        {
+            var so = new SerializedObject(target);
+            var prop = so.FindProperty(field + ".id");
+            if (prop == null) throw new ArgumentException($"[Sound] {target.GetType().Name} 沒有 SoundId 欄位 {field}");
+            prop.stringValue = id;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
         /// <summary>改表之後存檔（Builder 結束時呼叫；Ensure 只標 dirty）。</summary>
         public static void Save()
         {
@@ -127,7 +137,11 @@ namespace BossFight.EditorTools
         /// 寫一個合成的佔位音（單聲道 16-bit PCM WAV）並回傳 AudioClip。路徑：這個 ID 那一列已經有第 variant 個檔案就用它的路徑，否則用 DefaultPath。
         /// 只在檔案不存在，或 overwrite 而且引用這個檔案的列全都還是佔位時才寫（正式音效不會被蓋掉）。
         /// </summary>
-        public static AudioClip Synth(string id, float[] samples, int rate, int variant = 0, int count = 1, bool overwrite = true)
+        public static AudioClip Synth(string id, float[] samples, int rate, int variant = 0, int count = 1, bool overwrite = true) =>
+            Synth(id, () => samples, rate, variant, count, overwrite);
+
+        /// <summary>同上；make 只在真的要寫檔時才呼叫（合成比較花時間的用這個）。</summary>
+        public static AudioClip Synth(string id, Func<float[]> make, int rate, int variant = 0, int count = 1, bool overwrite = true)
         {
             string path = DefaultPath(id, variant, count);
             var entry = Get(id);
@@ -137,7 +151,7 @@ namespace BossFight.EditorTools
             if (!exists || (overwrite && OnlyPlaceholdersUse(path)))
             {
                 DaoDunDogBuilder.EnsureFolder(Path.GetDirectoryName(path).Replace('\\', '/'));
-                WriteWav(path, samples, rate);
+                WriteWav(path, make(), rate);
                 AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
             }
             else if (AssetDatabase.LoadAssetAtPath<AudioClip>(path) == null) AssetDatabase.ImportAsset(path);

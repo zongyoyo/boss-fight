@@ -6238,6 +6238,7 @@ GameObject:
   m_Component:
   - component: {fileID: 534326758}
   - component: {fileID: 534326757}
+  - component: {fileID: 534326759}
   m_Layer: 0
   m_Name: Ambient_Rain
   m_TagString: Untagged
@@ -6256,8 +6257,8 @@ AudioSource:
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 0}
-  m_Resource: {fileID: 8300000, guid: 7a3a797e576e234458a6d578c29e16c8, type: 3}
-  m_PlayOnAwake: 1
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
   m_Volume: 0.32
   m_Pitch: 1
   Loop: 1
@@ -6357,6 +6358,21 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1399612354}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &534326759
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 534326756}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b359d5b7bc6f0cb46b7582f7d08ddc02, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.Core.SoundLoop
+  sound:
+    id: amb.lava_summit.rain
+  playOnStart: 1
 --- !u!1 &541672245
 GameObject:
   m_ObjectHideFlags: 0
@@ -22450,7 +22466,8 @@ MonoBehaviour:
   cutsceneSources: []
   ambientSources:
   - {fileID: 534326757}
-  battleMusic: {fileID: 0}
+  battleMusic:
+    id: music.berserker_cat.battle
   musicVolume: 0.8
   options: {fileID: 1343227531}
   musicIgnoresPause: 1

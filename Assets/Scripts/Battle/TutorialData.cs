@@ -45,8 +45,8 @@ namespace BossFight.Battle
         [Min(0f), Tooltip("地鳴（Rumble 動作）持續多久才播下一句（秒）")] public float rumbleTime = 1.2f;
 
         [Header("大樹守衛的伏筆（H7）")]
-        [Tooltip("教學中段的地鳴：聲音與鏡頭震動")] public FeedbackCue rumble = new FeedbackCue(0.7f, 0.35f);
-        [Tooltip("處決小樹精後，北方傳來的低吼")] public FeedbackCue distantRoar = new FeedbackCue(0.45f, 0.12f);
-        [Tooltip("菊花丟骨頭的聲音")] public FeedbackCue boneToss = new FeedbackCue(0.5f, 0f);
+        [Tooltip("教學中段的地鳴：聲音與鏡頭震動")] public FeedbackCue rumble = new FeedbackCue("sfx.tutorial.rumble", 0.35f);
+        [Tooltip("處決小樹精後，北方傳來的低吼")] public FeedbackCue distantRoar = new FeedbackCue("sfx.tutorial.distant_roar", 0.12f);
+        [Tooltip("菊花丟骨頭的聲音")] public FeedbackCue boneToss = new FeedbackCue("sfx.tutorial.bone_toss", 0f);
     }
 }

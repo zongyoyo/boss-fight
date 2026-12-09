@@ -1,0 +1,1049 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b30958ee9b69fa54cb84bd4131cf6544, type: 3}
+  m_Name: SoundTable
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.Core.SoundTable
+  entries:
+  - id: amb.hub.birds
+    clips:
+    - {fileID: 8300000, guid: ef53ee219fd991c4a9c44fa1bd891b07, type: 3}
+    volume: 0.035
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: amb.hub.campfire
+    clips:
+    - {fileID: 8300000, guid: 6f9d8bb821664c544ac96bf12f648e49, type: 3}
+    volume: 0.08
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: amb.lava_summit.rain
+    clips:
+    - {fileID: 8300000, guid: 7a3a797e576e234458a6d578c29e16c8, type: 3}
+    volume: 0.32
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: amb.oiia_cutscene.wind
+    clips:
+    - {fileID: 8300000, guid: 71961e975966c5547972d70601501daf, type: 3}
+    volume: 1
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: amb.prologue.birds
+    clips:
+    - {fileID: 8300000, guid: ef53ee219fd991c4a9c44fa1bd891b07, type: 3}
+    volume: 0.035
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: amb.prologue.wind
+    clips:
+    - {fileID: 8300000, guid: da7feb0011e4ce64c81c9cc5e3bc58d9, type: 3}
+    volume: 0.12
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: music.berserker_cat.battle
+    clips: []
+    volume: 1
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 0
+    note: 
+  - id: music.oiia_cat.battle
+    clips: []
+    volume: 1
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 0
+    note: 
+  - id: music.prologue.guardian_phase1
+    clips:
+    - {fileID: 8300000, guid: 3fddd8a90741b0445948bbc4f9ea5a3c, type: 3}
+    volume: 1
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: music.prologue.guardian_phase2
+    clips:
+    - {fileID: 8300000, guid: 772539142c916bc41bc3a41070c5b5fb, type: 3}
+    volume: 1
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: music.prologue.tutorial
+    clips:
+    - {fileID: 8300000, guid: d9cbf688b6eae08459d42bdae526e3c2, type: 3}
+    volume: 1
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.berserker_cat.bell
+    clips:
+    - {fileID: 8300000, guid: a49b89921f74ea04cb83d0ed3d53dc90, type: 3}
+    volume: 0.8
+    pitchMin: 0.92
+    pitchMax: 1.08
+    minDistance: 4
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.berserker_cat.blade_wave
+    clips:
+    - {fileID: 8300000, guid: 4e892c86e1c565847863694c41e1e296, type: 3}
+    volume: 0.85
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.berserker_cat.catch
+    clips:
+    - {fileID: 8300000, guid: 08cb4b13eb108b7479648549530fe52d, type: 3}
+    volume: 0.7
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.berserker_cat.claw
+    clips:
+    - {fileID: 8300000, guid: c4dafe0e22a17574a979e680bdcbad69, type: 3}
+    volume: 0.7
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.berserker_cat.glint
+    clips:
+    - {fileID: 8300000, guid: f830b237836087e418479470d3f11f3d, type: 3}
+    volume: 0.55
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.berserker_cat.heartbeat
+    clips:
+    - {fileID: 8300000, guid: f5f00bb7bf701bb42975dbf6b8af0b71, type: 3}
+    volume: 0.7
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.berserker_cat.hiss
+    clips:
+    - {fileID: 8300000, guid: a8969bbf71445684bbdc77ed03235702, type: 3}
+    volume: 0.8
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.berserker_cat.jump_land
+    clips:
+    - {fileID: 8300000, guid: d90bfa2866b525a4190d76dde308b0fc, type: 3}
+    volume: 1
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.berserker_cat.kick
+    clips:
+    - {fileID: 8300000, guid: e5510711eb631e045a5bdb2fb34c7a7e, type: 3}
+    volume: 0.85
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.berserker_cat.moon_rise
+    clips:
+    - {fileID: 8300000, guid: 5c98c1969afd6004298803ffe52b1757, type: 3}
+    volume: 0.8
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.berserker_cat.moonfall
+    clips:
+    - {fileID: 8300000, guid: 49afc47df28f6874d90117743f008b88, type: 3}
+    volume: 1
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.berserker_cat.pounce
+    clips:
+    - {fileID: 8300000, guid: 67315e7a0252c8544b866f4e2729e46f, type: 3}
+    volume: 0.75
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.berserker_cat.pounce_slide
+    clips:
+    - {fileID: 8300000, guid: f87acb352f49e0f4cac2f8282cb45ece, type: 3}
+    volume: 0.65
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.berserker_cat.purr
+    clips:
+    - {fileID: 8300000, guid: 882fa5585457f094fb9624c9012db192, type: 3}
+    volume: 0.45
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.berserker_cat.rage
+    clips:
+    - {fileID: 8300000, guid: c50c877fafc7fcc48a368db276f39b36, type: 3}
+    volume: 0.9
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.berserker_cat.roar
+    clips:
+    - {fileID: 8300000, guid: 12198d19df6b6fa40944ca560a57817e, type: 3}
+    volume: 0.9
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.berserker_cat.scrape
+    clips:
+    - {fileID: 8300000, guid: cbac6794477d2ee498d36b1fd13391a1, type: 3}
+    volume: 0.6
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.berserker_cat.sidestep
+    clips:
+    - {fileID: 8300000, guid: e4284482ba8f5874390f1dc84f9e1611, type: 3}
+    volume: 0.6
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.berserker_cat.slab_bonk
+    clips:
+    - {fileID: 8300000, guid: f9a3da8f62dbfbe48971d86ceb174149, type: 3}
+    volume: 0.8
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.berserker_cat.slab_break
+    clips:
+    - {fileID: 8300000, guid: a59ecbce99300a84397be0050485240d, type: 3}
+    volume: 1
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.berserker_cat.slab_rise
+    clips:
+    - {fileID: 8300000, guid: cb92148ec7ef034459414874b5d15475, type: 3}
+    volume: 0.85
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.berserker_cat.slash
+    clips:
+    - {fileID: 8300000, guid: 3416a84d8abf9a94bb178c7b8f836c77, type: 3}
+    volume: 0.7
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.berserker_cat.spin
+    clips:
+    - {fileID: 8300000, guid: 9b45d159e1b684f418d328ae381b4a50, type: 3}
+    volume: 0.85
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.berserker_cat.sword_stick
+    clips:
+    - {fileID: 8300000, guid: 5c226391c28ec444690d55d3aa9f4036, type: 3}
+    volume: 0.75
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.berserker_cat.throw
+    clips:
+    - {fileID: 8300000, guid: 07cf99f0a2c527343915634b66dddee0, type: 3}
+    volume: 0.7
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.berserker_cat.upswing
+    clips:
+    - {fileID: 8300000, guid: acb6a28a046788b4a84e1536e12a4032, type: 3}
+    volume: 0.9
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.berserker_cat.upswing_clash
+    clips:
+    - {fileID: 8300000, guid: 747baf7e546b5d74f866a36d966500ea, type: 3}
+    volume: 1
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.berserker_cat.vanish
+    clips:
+    - {fileID: 8300000, guid: d73f89e5f27cf794bba2dde43f6b1b67, type: 3}
+    volume: 0.6
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.berserker_cat.whirl
+    clips:
+    - {fileID: 8300000, guid: f6fe29d7b3e94e14cab2948a6646c5b5, type: 3}
+    volume: 0.8
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.berserker_cat.yawn
+    clips:
+    - {fileID: 8300000, guid: 5130226cc96d53d48badcb99954fe05b, type: 3}
+    volume: 0.7
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.boss.defeated
+    clips:
+    - {fileID: 8300000, guid: 0a88e62ef268f5a49a5d093ace607ab9, type: 3}
+    volume: 1
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.boss.stunned
+    clips:
+    - {fileID: 8300000, guid: 8a07af6525d38ba4fa98648a48016e42, type: 3}
+    volume: 0.8
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.boss.telegraph_blockable
+    clips:
+    - {fileID: 8300000, guid: bc50ea6d0b8f51743a51e07a17d87267, type: 3}
+    volume: 0.6
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.boss.telegraph_unblockable
+    clips:
+    - {fileID: 8300000, guid: 52ab3ca15717f994e8af49337fbab5f8, type: 3}
+    volume: 0.75
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.guardian.bark_peel
+    clips:
+    - {fileID: 8300000, guid: 7fe9c5f063fe8354390f2ec28350155a, type: 3}
+    volume: 0.6
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.guardian.leaf_blade
+    clips:
+    - {fileID: 8300000, guid: 12ff7826d43df2b46a9ff6d95af86fe1, type: 3}
+    volume: 0.55
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.guardian.root_burst
+    clips:
+    - {fileID: 8300000, guid: 661d69e0203eb9544a7400474ece5e25, type: 3}
+    volume: 0.85
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.guardian.seed_blast
+    clips:
+    - {fileID: 8300000, guid: d31ce06774738514886df2598013285e, type: 3}
+    volume: 0.8
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.guardian.summon
+    clips:
+    - {fileID: 8300000, guid: 4c9d04cc30140c345b1411c47b29148a, type: 3}
+    volume: 0.8
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.guardian.vine_strike
+    clips:
+    - {fileID: 8300000, guid: d81ed7086fb2ccf479eb984c4e1bca9e, type: 3}
+    volume: 0.75
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.oiia_cat.grand_spin_landing
+    clips:
+    - {fileID: 8300000, guid: 48fee8670043dab439b826060d5c8fbc, type: 3}
+    volume: 1
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.oiia_cat.lightning
+    clips:
+    - {fileID: 8300000, guid: 0b635dd2516363a4385a1555281ecc86, type: 3}
+    volume: 0.55
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.oiia_cat.paw_finisher
+    clips:
+    - {fileID: 8300000, guid: 7ad1d8b3716315c459dd12d11577bc36, type: 3}
+    volume: 0.85
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.oiia_cat.paw_swipe
+    clips:
+    - {fileID: 8300000, guid: 7e582e8b0bc5a8f41830d3703719f01b, type: 3}
+    volume: 0.6
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.oiia_cat.phantom_landing
+    clips:
+    - {fileID: 8300000, guid: 7804a846e1cb7154d909e901f2d6949b, type: 3}
+    volume: 0.55
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.oiia_cat.pounce_landing
+    clips:
+    - {fileID: 8300000, guid: 4e8fa7c14bbd84a43bd0ac520abdef05, type: 3}
+    volume: 0.85
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.oiia_cat.shockwave
+    clips:
+    - {fileID: 8300000, guid: 38311df3904a31b4e854851b8437f2eb, type: 3}
+    volume: 0.85
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.oiia_cat.tornado
+    clips:
+    - {fileID: 8300000, guid: 9f39feef31297f848b917ba9e35ff3f1, type: 3}
+    volume: 0.75
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.oiia_cat.wall_slam
+    clips:
+    - {fileID: 8300000, guid: 62768984de67b10448d07a35fb50983e, type: 3}
+    volume: 1
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.oiia_cutscene.circle_hum
+    clips:
+    - {fileID: 8300000, guid: 147eece04be2d33429237d6ada82a3e2, type: 3}
+    volume: 1
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.oiia_cutscene.footsteps
+    clips:
+    - {fileID: 8300000, guid: 499e272a3a81304459d61eb4756075e8, type: 3}
+    volume: 1
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.oiia_cutscene.record_scratch
+    clips:
+    - {fileID: 8300000, guid: 0322b826fb2d61c40b2299da679336af, type: 3}
+    volume: 1
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.oiia_cutscene.thunder
+    clips:
+    - {fileID: 8300000, guid: 0b635dd2516363a4385a1555281ecc86, type: 3}
+    volume: 1
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.player.block
+    clips:
+    - {fileID: 8300000, guid: 5f22d42bb927ea4499bbfdbca69a06e8, type: 3}
+    volume: 1
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.player.bone_earned
+    clips:
+    - {fileID: 8300000, guid: 12b67ea5f9a7e3d4fb06c5267f4c5277, type: 3}
+    volume: 0.55
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.player.combo_finisher_hit
+    clips:
+    - {fileID: 8300000, guid: 8f3e12c9701b95f439a3f00aa45357e7, type: 3}
+    volume: 0.85
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.player.evade
+    clips:
+    - {fileID: 8300000, guid: cf18defd10a37704ea3d75cbcb7e1fa8, type: 3}
+    volume: 0.5
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.player.execution_hit
+    clips:
+    - {fileID: 8300000, guid: 0e9a14c088236d242a0316278b28c752, type: 3}
+    volume: 1
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.player.guard_break
+    clips:
+    - {fileID: 8300000, guid: 19ab2b7b557f60c4cb271c4903bca171, type: 3}
+    volume: 1
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.player.heal
+    clips:
+    - {fileID: 8300000, guid: fbcd4d63d17709f44adfe22afe70e619, type: 3}
+    volume: 0.6
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.player.heavy_hit
+    clips:
+    - {fileID: 8300000, guid: b57156cf4b563864ea483b653df270a5, type: 3}
+    volume: 1
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.player.heavy_swing
+    clips:
+    - {fileID: 8300000, guid: 793690edac3a98547915eadb697b3ce3, type: 3}
+    volume: 0.6
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.player.hit
+    clips:
+    - {fileID: 8300000, guid: 0c3f6a46d1ad4344e983e673dac538d4, type: 3}
+    - {fileID: 8300000, guid: 655b859dfbeb14a4887a5366b9497985, type: 3}
+    - {fileID: 8300000, guid: 2fe42b45c2b11ad45bf0fc58dd0d984f, type: 3}
+    volume: 0.7
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.player.hit_deflected
+    clips:
+    - {fileID: 8300000, guid: 98510ff5382f57a42b3b6dda0b4c1b98, type: 3}
+    volume: 0.5
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.player.hurt
+    clips:
+    - {fileID: 8300000, guid: d0984f0108c37fa488d5e87c94369a6d, type: 3}
+    volume: 0.9
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.player.jump
+    clips:
+    - {fileID: 8300000, guid: 7e5d48068b8fb8d44bd68715d21f5c43, type: 3}
+    volume: 0.35
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.player.parry
+    clips:
+    - {fileID: 8300000, guid: 62117a306e2695047a9c8409f3dd4e21, type: 3}
+    volume: 1
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.player.roll
+    clips:
+    - {fileID: 8300000, guid: ad50be2153e9fd14f8dc33b46972aecb, type: 3}
+    volume: 0.4
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.player.swing
+    clips:
+    - {fileID: 8300000, guid: a0209ea27c04aa7488a75cba837da503, type: 3}
+    - {fileID: 8300000, guid: 898c2ed19fa6f6a47b45b158c68b44d9, type: 3}
+    - {fileID: 8300000, guid: 0b2c9a3b79d154d49a9243be402c284c, type: 3}
+    volume: 0.45
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.prologue_cutscene.birds
+    clips:
+    - {fileID: 8300000, guid: ef53ee219fd991c4a9c44fa1bd891b07, type: 3}
+    volume: 1
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.prologue_cutscene.crack
+    clips:
+    - {fileID: 8300000, guid: 2bc4b3b243049904da22c0a726e47f5e, type: 3}
+    volume: 1
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.prologue_cutscene.eruption
+    clips:
+    - {fileID: 8300000, guid: c010618fc5708774c8a32d7c3aecc4de, type: 3}
+    volume: 1
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.prologue_cutscene.fire
+    clips:
+    - {fileID: 8300000, guid: 6f9d8bb821664c544ac96bf12f648e49, type: 3}
+    volume: 1
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.prologue_cutscene.giggle
+    clips:
+    - {fileID: 8300000, guid: e612497fb6cb9854d94fb63d855f7ef2, type: 3}
+    volume: 1
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.prologue_cutscene.heartbeat
+    clips:
+    - {fileID: 8300000, guid: 55ca123a925655c4ab570507dbcf4748, type: 3}
+    volume: 1
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.prologue_cutscene.roar
+    clips:
+    - {fileID: 8300000, guid: 8f93b6e5093a80142a411b6aa4c4ec99, type: 3}
+    volume: 1
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.prologue_cutscene.rumble
+    clips:
+    - {fileID: 8300000, guid: e97d397563f00e14e820717abb62f619, type: 3}
+    volume: 1
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.prologue_cutscene.sink
+    clips:
+    - {fileID: 8300000, guid: eb09c4e4f73f0d749aa408015777790b, type: 3}
+    volume: 1
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.prologue_cutscene.surprise
+    clips:
+    - {fileID: 8300000, guid: 7e4936a7bd9d6dc43b3dca2853d967aa, type: 3}
+    volume: 1
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.prologue_cutscene.victory
+    clips:
+    - {fileID: 8300000, guid: f9eaac13950ba9a4aaa59c520600b3b9, type: 3}
+    volume: 1
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.prologue_cutscene.wave
+    clips:
+    - {fileID: 8300000, guid: 985c0b52a705af34f90af8dfcc2bf2bb, type: 3}
+    volume: 1
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.prologue_cutscene.wither
+    clips:
+    - {fileID: 8300000, guid: 376f7c81d627b0e4e97948a023e7be9f, type: 3}
+    volume: 1
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.throwable.explode
+    clips:
+    - {fileID: 8300000, guid: a59ecbce99300a84397be0050485240d, type: 3}
+    volume: 0.9
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.throwable.throw
+    clips:
+    - {fileID: 8300000, guid: 07cf99f0a2c527343915634b66dddee0, type: 3}
+    volume: 0.7
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.tutorial.bone_toss
+    clips:
+    - {fileID: 8300000, guid: 2ba7286bded45ad4cbaeba787ca29ae3, type: 3}
+    volume: 0.5
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.tutorial.daisy_chatter
+    clips:
+    - {fileID: 8300000, guid: 0c8fc311d139eea448d368d48fa3cce6, type: 3}
+    volume: 0.5
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.tutorial.distant_roar
+    clips:
+    - {fileID: 8300000, guid: 8f93b6e5093a80142a411b6aa4c4ec99, type: 3}
+    volume: 0.45
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.tutorial.rumble
+    clips:
+    - {fileID: 8300000, guid: b6a2bda5f16306c4aaf7f36cd75cf982, type: 3}
+    volume: 0.7
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.tutorial.sapling_hurt
+    clips:
+    - {fileID: 8300000, guid: 7fe9c5f063fe8354390f2ec28350155a, type: 3}
+    volume: 0.7
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.weather.thunder
+    clips:
+    - {fileID: 8300000, guid: 9d41b040b9a2207419b8b59a54ead932, type: 3}
+    - {fileID: 8300000, guid: 5ee7b1297bab2ca4fb50e690b1fb687e, type: 3}
+    - {fileID: 8300000, guid: 79240d45a252d8b4d9116fe34b1280e4, type: 3}
+    volume: 0.85
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: ui.menu.developer_unlock
+    clips:
+    - {fileID: 8300000, guid: 12b67ea5f9a7e3d4fb06c5267f4c5277, type: 3}
+    volume: 0.9
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: ui.menu.sfx_preview
+    clips:
+    - {fileID: 8300000, guid: 5f22d42bb927ea4499bbfdbca69a06e8, type: 3}
+    volume: 0.8
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 

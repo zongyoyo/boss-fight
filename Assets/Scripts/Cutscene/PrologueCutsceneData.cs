@@ -46,8 +46,8 @@ namespace BossFight.Cutscene
         [Tooltip("守衛告別台詞（說話者是 GuardianBattleData.guardianName）")][TextArea] public LocText farewellLine = new LocText("prologue.cutscene.farewell_line");
         [Tooltip("小花勝利台詞（說話者是 TutorialData.speaker）")][TextArea] public LocText surpriseLine = new LocText("prologue.cutscene.surprise_line");
         [Header("專用佔位音樂")]
-        [Tooltip("教學音樂") ] public AudioClip tutorialMusic;
-        [Tooltip("守衛一階段音樂") ] public AudioClip phase1Music;
-        [Tooltip("守衛二階段音樂") ] public AudioClip phase2Music;
+        [Tooltip("教學音樂（音效 ID）")] public SoundId tutorialMusic = new SoundId("music.prologue.tutorial");
+        [Tooltip("守衛一階段音樂（音效 ID）")] public SoundId phase1Music = new SoundId("music.prologue.guardian_phase1");
+        [Tooltip("守衛二階段音樂（音效 ID）")] public SoundId phase2Music = new SoundId("music.prologue.guardian_phase2");
     }
 }

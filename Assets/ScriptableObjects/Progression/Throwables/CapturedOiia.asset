@@ -38,14 +38,12 @@ MonoBehaviour:
   explosionColor: {r: 4, g: 1.8, b: 0.5, a: 1}
   explosionSize: 1.4
   throwCue:
-    clips:
-    - {fileID: 8300000, guid: 07cf99f0a2c527343915634b66dddee0, type: 3}
-    volume: 0.7
+    sound:
+      id: sfx.throwable.throw
     shake: 0
     shakeDuration: 0
   explodeCue:
-    clips:
-    - {fileID: 8300000, guid: a59ecbce99300a84397be0050485240d, type: 3}
-    volume: 0.9
+    sound:
+      id: sfx.throwable.explode
     shake: 0.35
     shakeDuration: 0

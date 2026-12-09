@@ -4,7 +4,7 @@ using UnityEngine;
 namespace BossFight.Core
 {
     /// <summary>
-    /// 播一個 FeedbackCue：音效經 AudioManager（2D），鏡頭震動用同一物件上的 CinemachineImpulseSource 在事件位置發出
+    /// 播一個 FeedbackCue：聲音經 AudioManager 用音效 ID 查對照表播（2D），鏡頭震動用同一物件上的 CinemachineImpulseSource 在事件位置發出
     /// （鏡頭上要有 CinemachineImpulseListener，CameraRigBuilder 會加；開場與轉階段的演出鏡頭沒有，所以演出中不震）。
     /// 震動只動鏡頭，不動角色；離鏡頭越遠震得越小（CombatFeedbackData 的 shakeDistance／shakeSpread）。
     /// 玩家（PlayerFeedback）與 Boss（BossImpactFeedback）各掛一個；CombatFeedbackBuilder 接線。
@@ -24,7 +24,7 @@ namespace BossFight.Core
         public void SetAudioManager(AudioManager value) => audioManager = value;
 
         // 同一幀同一組回饋只播一次：一波落雷 3–5 道同時劈下，聲音與震動不疊成好幾倍
-        AudioClip[] lastClips;
+        string lastSound;
         int lastFrame = -1;
 
         void Awake()
@@ -38,16 +38,15 @@ namespace BossFight.Core
             def.DissipationRate = data.shakeSpread;
         }
 
-        /// <summary>播一次：隨機挑一個音效，並在 position 發出 cue.shake × shakeScale 的震動。同一幀重複的同一組只算第一次。</summary>
+        /// <summary>播一次：cue.sound 的聲音（對照表隨機挑一個檔案），並在 position 發出 cue.shake × shakeScale 的震動。同一幀重複的同一個聲音只算第一次。</summary>
         public void Play(in FeedbackCue cue, Vector3 position)
         {
-            var clips = cue.clips;
-            if (clips != null && clips == lastClips && Time.frameCount == lastFrame) return;
-            lastClips = clips;
+            string sound = cue.sound.Id;
+            if (!string.IsNullOrEmpty(sound) && sound == lastSound && Time.frameCount == lastFrame) return;
+            lastSound = sound;
             lastFrame = Time.frameCount;
 
-            if (audioManager != null && clips != null && clips.Length > 0)
-                audioManager.PlaySfx(clips[Random.Range(0, clips.Length)], cue.volume);
+            if (audioManager != null) audioManager.Play(cue.sound);
 
             float strength = data != null ? cue.shake * data.shakeScale : 0f;
             if (impulse == null || strength <= 0f) return;

@@ -195,8 +195,8 @@ MonoBehaviour:
     key: ui_pause.sfx_label
   percentFormat:
     key: ui_pause.percent_format
-  sfxPreview: {fileID: 8300000, guid: 5f22d42bb927ea4499bbfdbca69a06e8, type: 3}
-  sfxPreviewVolume: 0.8
+  sfxPreview:
+    id: ui.menu.sfx_preview
   sfxPreviewInterval: 0.2
   hardLabel:
     key: ui_pause.hard_label
@@ -211,8 +211,8 @@ MonoBehaviour:
     key: ui_pause.developer_unlocked_text
   noticeTime: 2.5
   noticeFadeTime: 0.5
-  developerUnlockSfx: {fileID: 8300000, guid: 12b67ea5f9a7e3d4fb06c5267f4c5277, type: 3}
-  developerUnlockVolume: 0.9
+  developerUnlockSound:
+    id: ui.menu.developer_unlock
   retryConfirm:
     key: ui_pause.retry_confirm
   quitConfirm:
