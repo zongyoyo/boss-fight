@@ -56,4 +56,5 @@ MonoBehaviour:
   launchHitStop: 0.15
   slowMotionScale: 0.3
   slowMotionTime: 0.3
+  launchHangTime: 0.5
   sparkInterval: 0.06

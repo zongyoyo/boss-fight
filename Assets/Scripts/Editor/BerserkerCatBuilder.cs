@@ -507,6 +507,7 @@ namespace BossFight.EditorTools
             d.launchHitStop = 0.15f;
             d.slowMotionScale = 0.3f;
             d.slowMotionTime = 0.3f;
+            d.launchHangTime = 0.5f; // Dec 11：接跳劈追擊時在最高點滯空
             d.bonusWeightIfBlocked = 20f;
             d.tauntIfLaunched = true;
         }
@@ -538,18 +539,21 @@ namespace BossFight.EditorTools
             d.phaseScaling = false;
         }
 
-        // 跳劈追擊（Dec 11，使用者決定）：上斬命中擊飛後立刻起跳 0.3 → 劈下 0.12 → 落地 0.3 → 後搖 0.5；
+        // 跳劈追擊（Dec 11，使用者決定）：上斬命中擊飛、玩家在最高點滯空 → 起跳到比玩家高 2.2 m 0.45 → 上方停 0.15 → 俯衝劈下 0.15（0.06 開判定）→ 落地 0.3 → 後搖 0.5；
         // 不可格擋、不可盾反、不理受擊後無敵；跳斬的一半 = 1.0 倍（14.4）；擊落；不累積失衡、不計入連段、不套階段倍率；結束架式落地
         static void InitLaunchChase(BerserkerCatLaunchChaseData d)
         {
-            var sp = Spec("LaunchChase", "跳劈追擊", S(BerserkerCatStance.Overhead), BerserkerCatStance.Landed, 0.3f, 0.42f, 0.5f, block: false, combo: false);
-            InitCommon(d, sp, 0.3f, 0.5f, 1f, 0f);
+            var sp = Spec("LaunchChase", "跳劈追擊", S(BerserkerCatStance.Overhead), BerserkerCatStance.Landed, 0.45f, 0.45f, 0.5f, block: false, combo: false);
+            InitCommon(d, sp, 0.45f, 0.5f, 1f, 0f);
             d.phaseScaling = false;
-            d.chopTime = 0.12f;
+            d.topPause = 0.15f;
+            d.chopTime = 0.15f;
+            d.chopHitDelay = 0.06f;
+            d.chopEndHeight = -0.4f;
             d.fallTime = 0.3f;
-            d.backOffset = 1.4f;
-            d.heightAbove = 0.6f;
-            d.arcHeight = 1.2f;
+            d.backOffset = 1.0f;
+            d.heightAbove = 2.2f;
+            d.arcHeight = 0f; // 不拱：直接升到玩家上方（拱起來會先衝過頭再往下沉，看起來像飄）
             d.hitRadius = 1.4f;
             d.hitHeight = 3f;
             d.reaction = HitReaction.Slam;

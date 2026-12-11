@@ -67,6 +67,8 @@ namespace BossFight.Core
         public readonly int strikes;
         /// <summary>打死時灰飛煙滅（狂戰貓的墜月：模型化成灰，被打方的外觀自己處理）。一般攻擊為 false。</summary>
         public readonly bool disintegrate;
+        /// <summary>擊飛（極大、地面擊飛）時在最高點停在空中幾秒（Dec 11：狂戰貓上斬接跳劈追擊時讓玩家滯空）；被別的攻擊打到就結束。一般攻擊為 0。</summary>
+        public readonly float airHangTime;
 
         public DamageInfo(float damage, bool canBlock, bool canParry, float imbalance,
                           Vector3 sourcePosition = default, GameObject source = null, float blockStaminaMultiplier = 1f,
@@ -74,7 +76,7 @@ namespace BossFight.Core
                           float pushDistance = 0f, float pushDuration = 0f,
                           HitReaction reaction = HitReaction.Default, float blockPushDistance = 0f, HitStopSpec hitStop = default,
                           bool heavy = false, bool ignoreHitInvulnerability = false, float flinchTime = 0f, int strikes = 1,
-                          bool disintegrate = false)
+                          bool disintegrate = false, float airHangTime = 0f)
         {
             this.damage = damage;
             this.canBlock = canBlock;
@@ -96,44 +98,51 @@ namespace BossFight.Core
             this.flinchTime = flinchTime;
             this.strikes = Mathf.Max(1, strikes);
             this.disintegrate = disintegrate;
+            this.airHangTime = Mathf.Max(0f, airHangTime);
         }
 
         /// <summary>換掉來源位置與物件，其他不變。</summary>
         public DamageInfo WithSource(Vector3 position, GameObject sourceObject) =>
             new DamageInfo(damage, canBlock, canParry, imbalance, position, sourceObject, blockStaminaMultiplier, isExecution,
-                           ignoreInvulnerability, ignoreDefense, pushDistance, pushDuration, reaction, blockPushDistance, hitStop, heavy, ignoreHitInvulnerability, flinchTime, strikes, disintegrate);
+                           ignoreInvulnerability, ignoreDefense, pushDistance, pushDuration, reaction, blockPushDistance, hitStop, heavy, ignoreHitInvulnerability, flinchTime, strikes, disintegrate, airHangTime);
 
         /// <summary>換掉受擊反應等級與格擋推開距離（0 = 不覆寫），其他不變。</summary>
         public DamageInfo WithReaction(HitReaction value, float blockPush = 0f) =>
             new DamageInfo(damage, canBlock, canParry, imbalance, sourcePosition, source, blockStaminaMultiplier, isExecution,
-                           ignoreInvulnerability, ignoreDefense, pushDistance, pushDuration, value, blockPush, hitStop, heavy, ignoreHitInvulnerability, flinchTime, strikes, disintegrate);
+                           ignoreInvulnerability, ignoreDefense, pushDistance, pushDuration, value, blockPush, hitStop, heavy, ignoreHitInvulnerability, flinchTime, strikes, disintegrate, airHangTime);
 
         /// <summary>換掉要被打方播的畫面停頓，其他不變。</summary>
         public DamageInfo WithHitStop(in HitStopSpec value) =>
             new DamageInfo(damage, canBlock, canParry, imbalance, sourcePosition, source, blockStaminaMultiplier, isExecution,
-                           ignoreInvulnerability, ignoreDefense, pushDistance, pushDuration, reaction, blockPushDistance, value, heavy, ignoreHitInvulnerability, flinchTime, strikes, disintegrate);
+                           ignoreInvulnerability, ignoreDefense, pushDistance, pushDuration, reaction, blockPushDistance, value, heavy, ignoreHitInvulnerability, flinchTime, strikes, disintegrate, airHangTime);
 
         /// <summary>改成不理會受擊後的無敵，其他不變。</summary>
         public DamageInfo WithIgnoreHitInvulnerability(bool value) =>
             new DamageInfo(damage, canBlock, canParry, imbalance, sourcePosition, source, blockStaminaMultiplier, isExecution,
-                           ignoreInvulnerability, ignoreDefense, pushDistance, pushDuration, reaction, blockPushDistance, hitStop, heavy, value, flinchTime, strikes, disintegrate);
+                           ignoreInvulnerability, ignoreDefense, pushDistance, pushDuration, reaction, blockPushDistance, hitStop, heavy, value, flinchTime, strikes, disintegrate, airHangTime);
 
         /// <summary>換掉打中 Boss 的硬直秒數與「算幾次普攻」，其他不變。</summary>
         public DamageInfo WithFlinch(float seconds, int strikeCount) =>
             new DamageInfo(damage, canBlock, canParry, imbalance, sourcePosition, source, blockStaminaMultiplier, isExecution,
                            ignoreInvulnerability, ignoreDefense, pushDistance, pushDuration, reaction, blockPushDistance, hitStop, heavy, ignoreHitInvulnerability,
-                           seconds, strikeCount, disintegrate);
+                           seconds, strikeCount, disintegrate, airHangTime);
 
         /// <summary>改成打死時灰飛煙滅，其他不變。</summary>
         public DamageInfo WithDisintegrate(bool value) =>
             new DamageInfo(damage, canBlock, canParry, imbalance, sourcePosition, source, blockStaminaMultiplier, isExecution,
                            ignoreInvulnerability, ignoreDefense, pushDistance, pushDuration, reaction, blockPushDistance, hitStop, heavy, ignoreHitInvulnerability,
-                           flinchTime, strikes, value);
+                           flinchTime, strikes, value, airHangTime);
+
+        /// <summary>換掉擊飛時在最高點滯空的秒數，其他不變。</summary>
+        public DamageInfo WithAirHang(float seconds) =>
+            new DamageInfo(damage, canBlock, canParry, imbalance, sourcePosition, source, blockStaminaMultiplier, isExecution,
+                           ignoreInvulnerability, ignoreDefense, pushDistance, pushDuration, reaction, blockPushDistance, hitStop, heavy, ignoreHitInvulnerability,
+                           flinchTime, strikes, disintegrate, seconds);
 
         /// <summary>換掉格擋時的耐力倍率，其他不變。</summary>
         public DamageInfo WithBlockStaminaMultiplier(float multiplier) =>
             new DamageInfo(damage, canBlock, canParry, imbalance, sourcePosition, source, multiplier, isExecution,
-                           ignoreInvulnerability, ignoreDefense, pushDistance, pushDuration, reaction, blockPushDistance, hitStop, heavy, ignoreHitInvulnerability, flinchTime, strikes, disintegrate);
+                           ignoreInvulnerability, ignoreDefense, pushDistance, pushDuration, reaction, blockPushDistance, hitStop, heavy, ignoreHitInvulnerability, flinchTime, strikes, disintegrate, airHangTime);
     }
 
     /// <summary>被打方結算一次攻擊的結果，會回報給攻擊方（例如 Boss 被盾反時加失衡）。</summary>

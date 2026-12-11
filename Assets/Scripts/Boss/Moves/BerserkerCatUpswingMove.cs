@@ -37,7 +37,9 @@ namespace BossFight.Boss.Moves
         protected override void StartSwing() =>
             Poser.Swing(followPose, Sword.swingTime, BerserkerCatMovePose.UpswingThrough, 0.45f);
 
-        protected override DamageInfo BuildDamage() => base.BuildDamage().WithHitStop(Upswing.HitStop);
+        // 接了跳劈追擊時，擊飛的玩家在最高點滯空，讓 Boss 跳到比玩家高再劈下（Dec 11）
+        protected override DamageInfo BuildDamage() =>
+            base.BuildDamage().WithHitStop(Upswing.HitStop).WithAirHang(CatData.followUpIfLaunched != null ? Upswing.launchHangTime : 0f);
 
         protected override void SpawnSlashFx(Vector3 origin, Vector3 forward)
         {

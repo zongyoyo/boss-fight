@@ -143,6 +143,7 @@ namespace BossFight.Player
         InputAction moveAction, jumpAction, rollAction, blockAction, attackAction, healAction, executeAction, lockOnAction, throwAction;
         Vector3 planarVelocity;
         float verticalVelocity;
+        float airHangRemaining;
         float rollTime, rollTravelled;
         float blockStartTime;
         float actionTime, healed;
@@ -351,7 +352,13 @@ namespace BossFight.Player
                     verticalVelocity = Mathf.Sqrt(2f * Mathf.Abs(stats.gravity) * stats.jumpHeight);
                     OnJumped?.Invoke();
                 }
-                verticalVelocity += stats.gravity * dt;
+                // 擊飛的滯空（Dec 11）：到最高點後停在空中 airHangTime 秒（被別的攻擊打到換了動作就結束）
+                if (airHangRemaining > 0f && Action == PlayerAction.Launched && !IsGrounded && verticalVelocity <= 0f)
+                {
+                    airHangRemaining = Mathf.Max(0f, airHangRemaining - dt);
+                    verticalVelocity = 0f;
+                }
+                else verticalVelocity += stats.gravity * dt;
 
                 Vector3 beforeMove = transform.position;
                 cc.Move(delta + Vector3.up * (verticalVelocity * dt));
@@ -872,6 +879,7 @@ namespace BossFight.Player
                 verticalVelocity = Mathf.Max(verticalVelocity, Mathf.Sqrt(2f * Mathf.Abs(stats.gravity) * lift));
             launchDuration = Mathf.Max(0.01f, duration);
             launchKnockdown = knockdown;
+            airHangRemaining = 0f;
             SetAction(PlayerAction.Launched);
             actionTime = 0f; // 空中再被打飛時重新算空翻
         }
@@ -882,7 +890,8 @@ namespace BossFight.Player
             float g = Mathf.Max(0.01f, Mathf.Abs(stats.gravity));
             float flight = height > 0f ? 2f * Mathf.Sqrt(2f * height / g) : stats.heavyReactionTime;
             SetPush(info, distance, flight, true);
-            Launch(height, flight, true);
+            Launch(height, flight + info.airHangTime, true);
+            airHangRemaining = info.airHangTime;
         }
 
         // 中（T38）：硬直 mediumStaggerTime，不能移動、不能出動作、不能舉盾；揮刀、蓄力、啃骨頭都中斷

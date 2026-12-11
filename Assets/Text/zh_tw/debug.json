@@ -789,5 +789,9 @@
   "debug.balance_panel.add_berserker_cat_move_knobs.101": "追到玩家後方",
   "debug.balance_panel.add_berserker_cat_move_knobs.102": "比玩家高",
   "debug.balance_panel.add_berserker_cat_move_knobs.103": "起跳弧線高",
-  "debug.balance_panel.add_berserker_cat_move_knobs.104": "判定半徑"
+  "debug.balance_panel.add_berserker_cat_move_knobs.104": "判定半徑",
+  "debug.balance_panel.add_berserker_cat_move_knobs.105": "接追擊時滯空",
+  "debug.balance_panel.add_berserker_cat_move_knobs.106": "上方停頓",
+  "debug.balance_panel.add_berserker_cat_move_knobs.107": "俯衝後開判定",
+  "debug.balance_panel.add_berserker_cat_move_knobs.108": "俯衝結束高度"
 }

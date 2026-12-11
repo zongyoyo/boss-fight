@@ -20,6 +20,8 @@ namespace BossFight.Boss.Moves
         [Range(0.05f, 1f)] public float slowMotionScale = 0.3f;
         [Tooltip("慢動作持續（秒，真實時間）")]
         [Min(0f)] public float slowMotionTime = 0.3f;
+        [Tooltip("命中擊飛而且接了追擊（followUpIfLaunched，跳劈追擊）時，玩家飛到最高點後停在空中幾秒（Dec 11）；被追擊打到就結束")]
+        [Min(0f)] public float launchHangTime = 0.5f;
         [Tooltip("預兆期間刀尖每隔幾秒噴一次火花")]
         [Min(0.02f)] public float sparkInterval = 0.06f;
 

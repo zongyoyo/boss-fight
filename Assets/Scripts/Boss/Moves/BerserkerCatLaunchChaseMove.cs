@@ -6,9 +6,9 @@ namespace BossFight.Boss.Moves
 {
     /// <summary>
     /// 跳劈追擊（Dec 11）：上斬命中擊飛後由選擇器立刻出。數值讀 BerserkerCatLaunchChaseData。
-    /// 預兆 = 起跳：從地上沿弧線追向空中的玩家（每幀追著玩家，停在玩家後方 backOffset、高 heightAbove），雙手把刀舉到頭後方（JumpAir）；
-    /// 不可格擋，所以 BossController 照慣例送紅光與紅色預兆聲。沒有地面範圍（不可避，躲不掉也不用躲）。
-    /// 出招：劈下（JumpChop）chopTime 秒，判定是套在玩家身上的圓柱（子物件每幀擺到玩家身上，attacker 是 Boss 根物件），反應擊落；
+    /// 預兆 = 起跳：從地上沿弧線追向空中滯空的玩家（每幀追著玩家，到玩家後方 backOffset、比玩家高 heightAbove），雙手把刀舉到頭後方（JumpAir），
+    /// 到了在上方停 topPause；不可格擋，所以 BossController 照慣例送紅光與紅色預兆聲。沒有地面範圍（不可避，躲不掉也不用躲）。
+    /// 出招：往下俯衝劈下（JumpChop）chopTime 秒、衝到比玩家高 chopEndHeight，chopHitDelay 秒後開判定（套在玩家身上的圓柱，子物件每幀擺到玩家身上，attacker 是 Boss 根物件），反應擊落；
     /// 接著 fallTime 秒落回地面：強烈震動（BerserkerJumpLand）、裂痕、煙塵、衝擊環。空中關掉本體碰撞。結束架式落地（之後照跳斬拔刀 → 右後）。
     /// 這裡的數字（特效大小、顏色）是純視覺參數；玩法數值都在資料。
     /// </summary>
@@ -44,7 +44,7 @@ namespace BossFight.Boss.Moves
         const float TurnRate = 14f;
 
         float timer;
-        bool hitOpen, airborne, landed;
+        bool hitOpen, hitDone, airborne, landed, falling;
         Vector3 start, chaseDir, chopFrom, landSpot;
 
         /// <summary>落回地面了（背景驗收讀）。</summary>
@@ -52,8 +52,9 @@ namespace BossFight.Boss.Moves
         /// <summary>判定開著。</summary>
         public bool HitOpen => hitOpen;
 
-        // 「立刻」：起跳時間不套階段倍率、預兆倍率與簡單模式的加值
-        public override float TelegraphTime => Data.telegraphTime;
+        // 「立刻」：起跳與上方停頓不套階段倍率、預兆倍率與簡單模式的加值
+        public override float TelegraphTime => Data.telegraphTime + (Chase != null ? Chase.topPause : 0f);
+        float LeapTime => Mathf.Max(0.01f, Data.telegraphTime);
 
         void Awake()
         {
@@ -73,25 +74,29 @@ namespace BossFight.Boss.Moves
         public override void BeginTelegraph()
         {
             timer = 0f;
-            hitOpen = false;
-            landed = false;
+            hitOpen = hitDone = false;
+            landed = falling = false;
             start = Boss.transform.position;
             var target = Boss.Target;
             chaseDir = target != null ? Flat(target.position - start) : Vector3.zero;
             chaseDir = chaseDir.sqrMagnitude > 1e-4f ? chaseDir.normalized : Flat(Boss.transform.forward).normalized;
             Boss.SetBodyCollision(false);
             airborne = true;
-            Poser.Swing(BerserkerCatMovePose.JumpAir, Mathf.Max(0.01f, TelegraphTime));
+            Poser.Swing(BerserkerCatMovePose.JumpAir, LeapTime);
         }
 
         // 不呼叫 base（FaceTarget）：朝向跟著追的方向
         public override void TickTelegraph(float dt)
         {
             timer += dt;
-            float s = Mathf.Clamp01(timer / Mathf.Max(0.01f, TelegraphTime));
-            float eased = s * s * (3f - 2f * s);
-            Vector3 to = ChasePoint();
-            Boss.transform.position = Vector3.Lerp(start, to, eased) + Vector3.up * (Chase.arcHeight * Mathf.Sin(Mathf.PI * s));
+            Vector3 to = ChasePoint(Chase.heightAbove);
+            if (timer < LeapTime)
+            {
+                float s = Mathf.Clamp01(timer / LeapTime);
+                float eased = 1f - (1f - s) * (1f - s); // 起跳先快後慢，到了玩家上方剛好放慢
+                Boss.transform.position = Vector3.Lerp(start, to, eased) + Vector3.up * (Chase.arcHeight * Mathf.Sin(Mathf.PI * s));
+            }
+            else Boss.transform.position = to; // 在玩家上方停一下舉刀
             Face(dt);
         }
 
@@ -100,6 +105,41 @@ namespace BossFight.Boss.Moves
             timer = 0f;
             chopFrom = Boss.transform.position;
             Poser.Swing(BerserkerCatMovePose.JumpChop, Chase.chopTime);
+        }
+
+        public override bool TickActive(float dt)
+        {
+            var c = Chase;
+            timer += dt;
+            Face(dt);
+            if (timer < c.chopTime)
+            {
+                // 往下俯衝：從玩家上方衝到 chopEndHeight（先慢後快），刀揮到玩家時開判定
+                float u = Mathf.Clamp01(timer / c.chopTime);
+                Boss.transform.position = Vector3.Lerp(chopFrom, ChasePoint(c.chopEndHeight), u * u);
+                if (!hitDone && timer >= c.chopHitDelay) OpenHit();
+                if (hitOpen) PlaceHitbox();
+                return false;
+            }
+            if (!hitDone) OpenHit(); // 很短的俯衝也一定判定一次
+            CloseHit();
+            if (!falling)
+            {
+                falling = true;
+                timer = c.chopTime;
+                chopFrom = Boss.transform.position;
+                landSpot = OnGround(Boss.ClampToArena(Boss.transform.position));
+            }
+            float v = Mathf.Clamp01((timer - c.chopTime) / c.fallTime);
+            Boss.transform.position = Vector3.Lerp(chopFrom, landSpot, v * v);
+            if (v < 1f) return false;
+            Land();
+            return true;
+        }
+
+        void OpenHit()
+        {
+            hitDone = true;
             var c = Chase;
             if (hitbox != null)
             {
@@ -114,30 +154,6 @@ namespace BossFight.Boss.Moves
             if (slashPrefab != null)
                 TimedFx.Spawn(slashPrefab, hitPoint, Quaternion.LookRotation(chaseDir) * Quaternion.Euler(0f, 0f, 90f), slashColor, slashSize);
             Impact(BossImpactKind.BerserkerSlash, hitPoint);
-        }
-
-        public override bool TickActive(float dt)
-        {
-            var c = Chase;
-            timer += dt;
-            Face(dt);
-            if (timer < c.chopTime)
-            {
-                // 劈的時候跟著往下壓一點、判定跟著玩家
-                if (hitOpen) PlaceHitbox();
-                return false;
-            }
-            CloseHit();
-            if (!landed && timer - dt < c.chopTime)
-            {
-                chopFrom = Boss.transform.position;
-                landSpot = OnGround(Boss.ClampToArena(Boss.transform.position));
-            }
-            float v = Mathf.Clamp01((timer - c.chopTime) / c.fallTime);
-            Boss.transform.position = Vector3.Lerp(chopFrom, landSpot, v * v);
-            if (v < 1f) return false;
-            Land();
-            return true;
         }
 
         public override void BeginRecovery() => CloseHit();
@@ -187,13 +203,13 @@ namespace BossFight.Boss.Moves
             return feet + Vector3.up * TargetCenterHeight;
         }
 
-        // 玩家後方（靠 Boss 這一側）backOffset、腳底高 heightAbove；不出場地
-        Vector3 ChasePoint()
+        // 玩家後方（靠 Boss 這一側）backOffset、腳底比玩家高 height；不出場地、不低於地面
+        Vector3 ChasePoint(float height)
         {
             var target = Boss.Target;
             Vector3 feet = target != null ? target.position : start + chaseDir * Chase.backOffset;
             Vector3 p = Boss.ClampToArena(feet - chaseDir * Chase.backOffset);
-            p.y = Mathf.Max(GroundY, feet.y + Chase.heightAbove);
+            p.y = Mathf.Max(GroundY, feet.y + height);
             return p;
         }
 
