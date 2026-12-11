@@ -779,5 +779,15 @@
   "debug.berserker_cat_camera.handle_finisher_cue.0": "墜月歸位：拉遠到全場",
   "debug.berserker_cat_camera.handle_finisher_cue.1": "墜月升月：仰拍",
   "debug.berserker_cat_camera.handle_finisher_cue.2": "墜月全程：拉遠、看得到月亮",
-  "debug.berserker_cat_camera.handle_finisher_cue.3": "墜月躍起：仰拍月亮"
+  "debug.berserker_cat_camera.handle_finisher_cue.3": "墜月躍起：仰拍月亮",
+  "debug.berserker_cat_tools.test_names.7": "擊落（在地上等於大）",
+  "debug.berserker_cat_selector.choose.launch_chase": "上斬命中擊飛，立刻追擊",
+  "debug.balance_panel.build_knobs.109": "擊落：往下砸的初速",
+  "debug.balance_panel.build_knobs.110": "擊落：推開距離",
+  "debug.balance_panel.add_berserker_cat_move_knobs.99": "劈下時間",
+  "debug.balance_panel.add_berserker_cat_move_knobs.100": "落回地面時間",
+  "debug.balance_panel.add_berserker_cat_move_knobs.101": "追到玩家後方",
+  "debug.balance_panel.add_berserker_cat_move_knobs.102": "比玩家高",
+  "debug.balance_panel.add_berserker_cat_move_knobs.103": "起跳弧線高",
+  "debug.balance_panel.add_berserker_cat_move_knobs.104": "判定半徑"
 }

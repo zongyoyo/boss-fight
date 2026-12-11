@@ -642,6 +642,8 @@ namespace BossFight.DebugTools
                 AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.106"), playerStats, nameof(PlayerStats.groundLaunchHeight), 0f, 4f, 0.1f);
                 AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.107"), playerStats, nameof(PlayerStats.groundLaunchDistance), 0f, 8f, 0.1f);
                 AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.108"), playerStats, nameof(PlayerStats.pinMaxTime), 0.1f, 10f, 0.1f);
+                AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.109"), playerStats, nameof(PlayerStats.slamFallSpeed), 0f, 40f, 0.5f);
+                AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.110"), playerStats, nameof(PlayerStats.slamPushDistance), 0f, 4f, 0.05f);
                 for (int i = first; i < s.knobs.Count; i++)
                 {
                     var field = s.knobs[i].field;
@@ -708,6 +710,16 @@ namespace BossFight.DebugTools
                     AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.30"), jump, nameof(BerserkerCatJumpSlashData.areaRadius), 0f, 6f, 0.05f);
                     AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.31"), jump, nameof(BerserkerCatJumpSlashData.landOffset), 0f, 4f, 0.05f);
                     AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.13"), jump, nameof(BerserkerCatJumpSlashData.reaction), 0f, 6f, 1f);
+                    break;
+                // 跳劈追擊（Dec 11）：起跳追上的時間在後面共通的「預兆」
+                case BerserkerCatLaunchChaseData chase:
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.99"), chase, nameof(BerserkerCatLaunchChaseData.chopTime), 0.01f, 1f, 0.01f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.100"), chase, nameof(BerserkerCatLaunchChaseData.fallTime), 0.01f, 1f, 0.01f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.101"), chase, nameof(BerserkerCatLaunchChaseData.backOffset), 0f, 4f, 0.05f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.102"), chase, nameof(BerserkerCatLaunchChaseData.heightAbove), -2f, 4f, 0.05f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.103"), chase, nameof(BerserkerCatLaunchChaseData.arcHeight), 0f, 6f, 0.1f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.104"), chase, nameof(BerserkerCatLaunchChaseData.hitRadius), 0.1f, 4f, 0.05f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.13"), chase, nameof(BerserkerCatLaunchChaseData.reaction), 0f, 7f, 1f);
                     break;
                 case BerserkerCatSwordThrowData thrown:
                     AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.32"), thrown, nameof(BerserkerCatSwordThrowData.flightSpeed), 1f, 40f, 0.5f);

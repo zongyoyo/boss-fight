@@ -765,6 +765,15 @@ namespace BossFight.Player
                     case HitReaction.Launch:
                         LaunchByReaction(info, stats.groundLaunchHeight, stats.groundLaunchDistance);
                         return;
+                    case HitReaction.Slam:
+                        // 擊落（Dec 11）：在空中就停止往上、往下砸，落地後倒地（倒地的躺著計時本來就等落地）；在地上等於大
+                        if (!IsGrounded)
+                        {
+                            EnterKnockdown(info, stats.slamPushDistance, stats.heavyReactionTime);
+                            verticalVelocity = -stats.slamFallSpeed;
+                        }
+                        else EnterKnockdown(info, stats.heavyReactionDistance, stats.heavyReactionTime);
+                        return;
                     case HitReaction.Heavy:
                         // 攻擊自己帶擊退距離時用攻擊的（墜月的衝擊波：推到場地邊緣）
                         if (info.pushDistance > 0f)

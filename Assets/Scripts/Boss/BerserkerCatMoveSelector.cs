@@ -16,7 +16,8 @@ namespace BossFight.Boss
     /// 擲刃每次連段一次；丟出中做完一個空手動作後必定取刀；連段第 2 招起每多一招「收刀／不派生」權重 +holdBonusPerMove。
     /// 暈眩打斷時連段歸零，暈眩結束進入回整（必定怒吼 → 無）；轉階段時連段歸零、回到無。
     /// 派生（T39）：招式被格擋或盾反後，下一次抽選時它的 bonusMoveIfBlocked 權重 +bonusWeightIfBlocked（上斬 → 跳斬 +20）；
-    /// tauntIfLaunched 的招命中擊飛（直接命中或破防）後不接攻擊，tauntChance 的機率理毛嘲諷 tauntTime 秒後回到無，否則立刻收刀；
+    /// 命中擊飛（直接命中或破防）後：資料接了 followUpIfLaunched 的招（上斬，Dec 11）不經權重表立刻出那一招追擊（跳劈追擊）；
+    /// 其餘 tauntIfLaunched 的招命中擊飛（直接命中或破防）後不接攻擊，tauntChance 的機率理毛嘲諷 tauntTime 秒後回到無，否則立刻收刀；
     /// 玩家在近距離補血（BossController.TargetHealing）時 healPunishMove（斜砍）權重 +healPunishBonus。命中結果從 BossController.OnMoveHit 拿。
     /// 姿勢交給同物件的 BerserkerCatPoser（架式、踱步）；招式自己的肢體提示由招式處理。
     /// 距離分級從狂戰貓的身體表面（BossController.BodyRadius）量到玩家中心。
@@ -147,6 +148,8 @@ namespace BossFight.Boss
         float paceSign = 1f;
         // 派生（T39）：這一招的命中結果、下一次抽選的加權、命中擊飛後的理毛或收刀
         bool moveBlocked, moveLaunched, launchFollowUp;
+        // 命中擊飛後立刻出的追擊（上斬 → 跳劈追擊，Dec 11）
+        BerserkerCatMoveData pendingLaunchChase;
         BerserkerCatMoveData pendingBonusMove, activeBonusMove;
         float pendingDizzy, activeDizzy; // 上一招沒派生時要頭暈搖晃幾秒（狂嵐旋斬，T43）
         bool followUpRequired; // 上一招是 mustFollowUp（架刀）：這個架式裡出下一招之前不收刀／不派生（Dec 4）
@@ -326,6 +329,24 @@ namespace BossFight.Boss
             // 沒派生的頭暈（狂嵐旋斬）只看這一次抽選
             activeDizzy = pendingDizzy;
             pendingDizzy = 0f;
+
+            // 命中擊飛而且接了追擊：不經權重表、不看連段上限，立刻出（Dec 11）
+            if (pendingLaunchChase != null)
+            {
+                var chase = pendingLaunchChase;
+                pendingLaunchChase = null;
+                move = FindMove(chase);
+                if (move != null)
+                {
+                    candidateCount = 1;
+                    candidates.Add(new CandidateView(chase.displayName, 100f, 100f, GameText.Get("debug.berserker_cat_selector.choose.launch_chase"), true));
+                    LastChoice = chase.displayName;
+                    SetActivity(Activity.Attacking, 0f);
+                    return true;
+                }
+                Debug.LogError($"[狂戰貓] 追擊 {chase.name} 沒有掛在 Boss 上，改照原本的理毛或收刀。", this);
+                launchFollowUp = true;
+            }
 
             // 命中擊飛：不接攻擊，理毛嘲諷或收刀
             if (launchFollowUp)
@@ -685,7 +706,8 @@ namespace BossFight.Boss
             LastMoveBlocked = moveBlocked;
             LastMoveLaunched = moveLaunched;
             pendingDizzy = d.dizzyIfNoFollowUp;
-            if (moveLaunched && d.tauntIfLaunched) launchFollowUp = true;
+            if (moveLaunched && d.followUpIfLaunched != null) pendingLaunchChase = d.followUpIfLaunched;
+            else if (moveLaunched && d.tauntIfLaunched) launchFollowUp = true;
             else if (moveBlocked && d.bonusMoveIfBlocked != null)
             {
                 pendingBonusMove = d.bonusMoveIfBlocked;
@@ -721,6 +743,7 @@ namespace BossFight.Boss
         void ClearDerivation()
         {
             launchFollowUp = false;
+            pendingLaunchChase = null;
             followUpRequired = false;
             attackRequired = false;
             backstepPending = false;

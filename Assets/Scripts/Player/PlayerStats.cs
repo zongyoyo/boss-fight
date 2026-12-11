@@ -192,6 +192,10 @@ namespace BossFight.Player
         [Min(0f)] public float groundLaunchDistance = 2.7f;
         [Tooltip("壓制：攻擊方多久沒再打（壓制的攻擊）就自己起身（秒）；保險用，正常由攻擊方踢開或放手")]
         [Min(0.1f)] public float pinMaxTime = 3f;
+        [Tooltip("擊落（Dec 11，狂戰貓的跳劈追擊）：在空中被打到時往下砸的初速 (m/s)，之後照重力加速；落地後倒地")]
+        [Min(0f)] public float slamFallSpeed = 14f;
+        [Tooltip("擊落：順便往遠離攻擊的方向推開的水平距離 (m)；推開時間照「大」")]
+        [Min(0f)] public float slamPushDistance = 0.6f;
 
         [Header("處決（Boss 頭暈時按 F）")]
         [Tooltip("可以處決的水平距離 (m)，從角色中心量到目標中心")]

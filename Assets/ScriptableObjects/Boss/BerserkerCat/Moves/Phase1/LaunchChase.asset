@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ab002f27a2dd40249aee30f946815031, type: 3}
+  m_Name: LaunchChase
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.Moves.BerserkerCatLaunchChaseData
+  displayName:
+    key: boss.berserker_cat.moves.phase1.launch_chase.display_name
+  phase: 1
+  minDistance: 0
+  maxDistance: Infinity
+  cooldown: 0
+  weight: 0
+  distanceWeights: 0
+  nearDistance: 0
+  nearWeight: 0
+  farWeight: 0
+  telegraphTime: 0.3
+  recoveryTime: 0.5
+  damage: 0
+  canBlock: 0
+  canParry: 0
+  startStances: 03000000
+  endStance: 5
+  countsTowardCombo: 0
+  swordUse: 0
+  damageMultiplier: 1
+  blockImbalance: 0
+  phaseScaling: 0
+  recoveryIsPunishWindow: 0
+  bonusMoveIfBlocked: {fileID: 0}
+  bonusWeightIfBlocked: 0
+  tauntIfLaunched: 0
+  followUpIfLaunched: {fileID: 0}
+  dizzyIfNoFollowUp: 0
+  mustFollowUp: 0
+  chopTime: 0.12
+  fallTime: 0.3
+  backOffset: 1.4
+  heightAbove: 0.6
+  arcHeight: 1.2
+  hitRadius: 1.4
+  hitHeight: 3
+  reaction: 7
+  ignoreHitInvulnerability: 1

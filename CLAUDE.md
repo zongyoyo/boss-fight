@@ -558,6 +558,9 @@ ScriptableObject 的「類別」寫在 `Scripts/` 對應的系統資料夾，「
   - 後撤墊步（Dec 4，使用者決定）：第 `backstepMinPhase`（2）階段起墊步有 `backstepChance` 30% 改成直線遠離玩家 `backstepDistance` 2.7 m（`backstepTime` 0.25 秒、不出場地），墊完（含後搖）選擇器不經權重表直接出 `backstepMove` = 後撤劍氣（`Moves/Phase2/BackstepWave.asset`：`BerserkerCatBladeWaveData.fromHand`，瞬刃劍氣類別的拿刀版：不消失、不找場上的刀，預兆一開始朝玩家鎖定方向、擺握柄姿勢，白色長方形從身體表面往外 16.2 × 2.7 m，握柄 0.25 秒後劍氣 0.5 秒推到底，傷害 1.3 倍、中、可格擋可盾反、失衡 15，結束架式右後、計入連段、不套階段倍率）。BerserkerCatBuilder 只在不存在時建立並接到 `Stances.asset`。F12「架式（狂戰貓）」能調墊步與往後墊的值，招式頁有「後撤劍氣」。
   - 背景驗收（試玩回饋 3）：編輯模式直接對 Boss prefab 的失衡規則呼叫 `FromMoveHit`（格擋斜砍 3、盾反 17.5，上斬 6／35）；權重表的模擬是 `run_script` 跑的蒙地卡羅（每格 20000 次連段）；Play 模式自然打鬥 75 秒沒有錯誤、看得到「左上 —收刀→ 無」。
 
+- 跳劈追擊（Dec 11，使用者決定，取代企劃書「上斬命中擊飛不接攻擊」）：上斬命中擊飛（直接命中或破防）後，上斬不留後搖，選擇器不經權重表、不看連段上限立刻出 `Moves/Phase1/LaunchChase.asset`（`BerserkerCatLaunchChaseMove`／`Data`；`BerserkerCatMoveData.followUpIfLaunched`，接了就取代 tauntIfLaunched 的理毛或收刀）：起跳 0.3 秒每幀追向空中的玩家（停在玩家後方 1.4 m、高 0.6 m）→ 劈下 0.12 秒（判定套在玩家身上，14.4 = 跳斬的一半，不可格擋、不可盾反、不理受擊後無敵；翻滾無敵與 F2 照常）→ 0.3 秒落回地面（強烈震動、裂痕、煙塵）→ 後搖 0.5，結束架式落地。不套階段倍率、預兆倍率與簡單模式加值；不計入連段、不累積失衡。玩家的反應是新的 `HitReaction.Slam`（擊落，往後加）：在空中時往下砸（PlayerStats `slamFallSpeed` 14、推開 `slamPushDistance` 0.6）落地倒地，在地上等於大。背景驗收：上斬 0.48 秒命中擊飛 → 0.92 秒在 2.8 m 高劈中 → 落地倒地、約 2.4 秒起身；F2 時上斬閃過、不追擊。F12 招式頁與「刀盾狗」頁能調。
+- 背景驗收注意（Dec 11）：Unity 讀到的存檔資料夾是舊的快照（只有 `save_editor_slot2.json`、`save_slot1.json`），但寫檔會寫進真的資料夾。進 Play 前用 shell 對真的資料夾算 md5，結束前用反射把 `ProfileStore.data` 設成 null（離開 Play 時就不會寫回欄位），結束後再比對 md5。
+
 ## 熔岩山頂場景（Dec 3，使用者決定）
 
 - 規格（使用者決定）：狂戰貓場景換成有熔岩裂痕的黑紅色山頂，外圍沒有空氣牆而是懸崖，天氣是雷雨，遠處天空不時閃電；掉進虛空扣最大血量的 25%，過程中鏡頭停在懸崖上方看著玩家消失，然後把玩家傳送回離邊緣一段距離的地方。扣到 0 就摔死，鏡頭照樣停在懸崖上方、接一般的戰敗畫面（菜）。Boss 在玩家掉下去時照常行動。入口是南側伸出的一塊岩台（出生點與登場不變）。墜月期間閃電照常打，只是暗一點。

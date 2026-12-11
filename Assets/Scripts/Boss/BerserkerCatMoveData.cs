@@ -53,6 +53,8 @@ namespace BossFight.Boss
         [Min(0f)] public float bonusWeightIfBlocked;
         [Tooltip("這招命中擊飛（直接命中或破防）後不接攻擊，改成理毛嘲諷或收刀（上斬、拔刃斬）；機率與時間在 BerserkerCatStanceData")]
         public bool tauntIfLaunched;
+        [Tooltip("這招命中擊飛（直接命中或破防）後立刻出這招追擊，取代 tauntIfLaunched 的理毛或收刀，這招自己的後搖也省掉（Dec 11 使用者決定：上斬 → 跳劈追擊）；留空 = 沒有")]
+        public BerserkerCatMoveData followUpIfLaunched;
         [Tooltip("這招之後沒派生（選了收刀／不派生或連段達上限）時，改成頭暈搖晃這麼多秒（懲罰窗口）再回到無，取代「維持 → 收刀」（T43：狂嵐旋斬 1.2）；0 = 沒有")]
         [Min(0f)] public float dizzyIfNoFollowUp;
         [Tooltip("這招之後一定接下一刀：結束後在 endStance 抽選時不收刀／不派生（架刀：放刀前的反光預告了快速斜砍，1.1.1 起左上有收刀，抽到時會舉刀反光卻不砍；Dec 4 修）。玩家在遠距離時照表先逼近")]

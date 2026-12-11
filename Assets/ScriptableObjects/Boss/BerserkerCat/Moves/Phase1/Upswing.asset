@@ -39,6 +39,7 @@ MonoBehaviour:
   bonusMoveIfBlocked: {fileID: 11400000, guid: eef2b23beac7fb54c8059a717766650c, type: 2}
   bonusWeightIfBlocked: 20
   tauntIfLaunched: 1
+  followUpIfLaunched: {fileID: 11400000, guid: a2a2466bb97435d429fcc2308afd11df, type: 2}
   dizzyIfNoFollowUp: 0
   mustFollowUp: 0
   swingTime: 0.12

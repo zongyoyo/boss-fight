@@ -38,8 +38,8 @@ namespace BossFight.DebugTools
         [Min(0.01f)] [SerializeField] float pinInterval = 0.35f;
 
         static readonly HitReaction[] TestReactions =
-            { HitReaction.Light, HitReaction.Medium, HitReaction.Heavy, HitReaction.Extreme, HitReaction.Launch, HitReaction.Pin, HitReaction.Default };
-        static string[] TestNames => new[] { GameText.Get("debug.berserker_cat_tools.test_names.0"), GameText.Get("debug.berserker_cat_tools.test_names.1"), GameText.Get("debug.berserker_cat_tools.test_names.2"), GameText.Get("debug.berserker_cat_tools.test_names.3"), GameText.Get("debug.berserker_cat_tools.test_names.4"), GameText.Get("debug.berserker_cat_tools.test_names.5"), GameText.Get("debug.berserker_cat_tools.test_names.6") };
+            { HitReaction.Light, HitReaction.Medium, HitReaction.Heavy, HitReaction.Extreme, HitReaction.Launch, HitReaction.Pin, HitReaction.Default, HitReaction.Slam };
+        static string[] TestNames => new[] { GameText.Get("debug.berserker_cat_tools.test_names.0"), GameText.Get("debug.berserker_cat_tools.test_names.1"), GameText.Get("debug.berserker_cat_tools.test_names.2"), GameText.Get("debug.berserker_cat_tools.test_names.3"), GameText.Get("debug.berserker_cat_tools.test_names.4"), GameText.Get("debug.berserker_cat_tools.test_names.5"), GameText.Get("debug.berserker_cat_tools.test_names.6"), GameText.Get("debug.berserker_cat_tools.test_names.7") };
         PlayerRig rig;
         int testIndex;
         Coroutine pinRoutine;

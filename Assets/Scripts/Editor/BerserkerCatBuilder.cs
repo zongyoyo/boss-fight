@@ -422,6 +422,14 @@ namespace BossFight.EditorTools
                 upswing.bonusMoveIfBlocked = jump;
                 EditorUtility.SetDirty(upswing);
             }
+            // 跳劈追擊（Dec 11）：上斬命中擊飛後由選擇器立刻出，不在權重表上；只在還沒接的時候接
+            var chase = GetOrCreate<BerserkerCatLaunchChaseData>($"{MoveDir}/LaunchChase.asset", InitLaunchChase);
+            list.Add(chase);
+            if (upswing != null && upswing.followUpIfLaunched == null)
+            {
+                upswing.followUpIfLaunched = chase;
+                EditorUtility.SetDirty(upswing);
+            }
             AddFinisherData(list); // T44：墜月的歸位與墜月（不在權重表裡）
             return list;
         }
@@ -528,6 +536,24 @@ namespace BossFight.EditorTools
             d.chainTrackTime = 0.4f; // T43：連續跳斬的第二次追蹤 0.4、鎖定不變
             d.startStances = S(BerserkerCatStance.Overhead, BerserkerCatStance.Landed);
             d.phaseScaling = false;
+        }
+
+        // 跳劈追擊（Dec 11，使用者決定）：上斬命中擊飛後立刻起跳 0.3 → 劈下 0.12 → 落地 0.3 → 後搖 0.5；
+        // 不可格擋、不可盾反、不理受擊後無敵；跳斬的一半 = 1.0 倍（14.4）；擊落；不累積失衡、不計入連段、不套階段倍率；結束架式落地
+        static void InitLaunchChase(BerserkerCatLaunchChaseData d)
+        {
+            var sp = Spec("LaunchChase", "跳劈追擊", S(BerserkerCatStance.Overhead), BerserkerCatStance.Landed, 0.3f, 0.42f, 0.5f, block: false, combo: false);
+            InitCommon(d, sp, 0.3f, 0.5f, 1f, 0f);
+            d.phaseScaling = false;
+            d.chopTime = 0.12f;
+            d.fallTime = 0.3f;
+            d.backOffset = 1.4f;
+            d.heightAbove = 0.6f;
+            d.arcHeight = 1.2f;
+            d.hitRadius = 1.4f;
+            d.hitHeight = 3f;
+            d.reaction = HitReaction.Slam;
+            d.ignoreHitInvulnerability = true;
         }
 
         // 擲刃：（中）後仰 0.45 ＋（小）停頓 0.25 →（快）擲出；每秒 18 m、最遠 7.2 m；被格擋插在玩家前方 1.8 m；中；1.2 倍；失衡 15；後仰回正 0.5
@@ -1087,6 +1113,7 @@ namespace BossFight.EditorTools
                     break;
                 case BerserkerCatSwordData _: move = go.AddComponent<BerserkerCatSwordMove>(); break; // 反手斬
                 case BerserkerCatJumpSlashData _: move = go.AddComponent<BerserkerCatJumpSlashMove>(); break;
+                case BerserkerCatLaunchChaseData _: move = go.AddComponent<BerserkerCatLaunchChaseMove>(); break;
                 case BerserkerCatSwordThrowData _: move = go.AddComponent<BerserkerCatSwordThrowMove>(); break;
                 case BerserkerCatDrawSlashData _: move = go.AddComponent<BerserkerCatDrawSlashMove>(); break;
                 case BerserkerCatBladeWaveData _: move = go.AddComponent<BerserkerCatBladeWaveMove>(); break;
@@ -1117,6 +1144,14 @@ namespace BossFight.EditorTools
                 case BerserkerCatJumpSlashMove _:
                     so.FindProperty("hitbox").objectReferenceValue = OwnHitbox(go);
                     so.FindProperty("telegraphPrefab").objectReferenceValue = LoadFx<GroundTelegraph>(TelegraphPath);
+                    so.FindProperty("crackPrefab").objectReferenceValue = parts.fx.crack;
+                    so.FindProperty("dustPrefab").objectReferenceValue = parts.fx.dust;
+                    so.FindProperty("ringPrefab").objectReferenceValue = LoadFx<TimedFx>(RingFxPath);
+                    break;
+                case BerserkerCatLaunchChaseMove _:
+                    // 判定每幀擺到玩家身上，放在自己的子物件上
+                    so.FindProperty("hitbox").objectReferenceValue = OwnHitbox(DaoDunDogBuilder.Node(go.transform, "ChaseHitbox", Vector3.zero).gameObject);
+                    so.FindProperty("slashPrefab").objectReferenceValue = LoadFx<TimedFx>(SlashFxPath);
                     so.FindProperty("crackPrefab").objectReferenceValue = parts.fx.crack;
                     so.FindProperty("dustPrefab").objectReferenceValue = parts.fx.dust;
                     so.FindProperty("ringPrefab").objectReferenceValue = LoadFx<TimedFx>(RingFxPath);

@@ -57,5 +57,6 @@
   "boss.tree_guardian.display_name": "大樹守衛",
   "boss.tree_guardian.portal_description": "序章森林裡的古老守衛。被吵醒的大樹，再去會會它吧。",
   "boss.angry_sapling.display_name": "憤怒的小樹精",
-  "boss.training_sapling.display_name": "小樹精"
+  "boss.training_sapling.display_name": "小樹精",
+  "boss.berserker_cat.moves.phase1.launch_chase.display_name": "跳劈追擊"
 }

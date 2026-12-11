@@ -21,5 +21,7 @@ namespace BossFight.Core
         Launch,
         /// <summary>壓制（飛撲壓制）：命中後壓在地上不能操作，由攻擊方接著打（連抓）；換成別的等級的攻擊（踢開）或 IPinnable.ReleasePin 才放開。</summary>
         Pin,
+        /// <summary>擊落（Dec 11，狂戰貓上斬命中擊飛後的跳劈追擊）：在空中時不再往上、以被打方的擊落速度砸回地面，落地倒地；在地上照大。</summary>
+        Slam,
     }
 }

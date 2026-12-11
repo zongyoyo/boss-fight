@@ -146,9 +146,16 @@ namespace BossFight.Boss.Moves
 
         // ---------- 流程 ----------
 
+        /// <summary>這一刀把玩家打飛了（直接命中或破防）。</summary>
+        protected bool LaunchedTarget { get; private set; }
+
+        // 命中擊飛而且資料接了追擊（上斬 → 跳劈追擊，Dec 11）：不留後搖，立刻交給選擇器出追擊
+        public override float RecoveryTime => LaunchedTarget && CatData != null && CatData.followUpIfLaunched != null ? 0f : base.RecoveryTime;
+
         public override void BeginTelegraph()
         {
             timer = 0f;
+            LaunchedTarget = false;
             lungeTotal = 0f;
             hitOpen = false;
             OnTelegraphStart();
@@ -230,6 +237,7 @@ namespace BossFight.Boss.Moves
 
         void HandleHit(HitReport report)
         {
+            if (report.result == DamageResult.Hit || report.result == DamageResult.GuardBroken) LaunchedTarget = true;
             ReportHit(report);
             OnHitReported(report);
         }
