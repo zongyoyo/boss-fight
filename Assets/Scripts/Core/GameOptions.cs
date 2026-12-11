@@ -64,7 +64,7 @@ namespace BossFight.Core
         }
 
         public bool SkipPrologue { get; private set; }
-        /// <summary>正式版不接受開發者略過；開發者模式關閉時保留偏好但不生效。</summary>
+        /// <summary>正式版不接受開發者略過。開發者模式每次開或關都把「略過序章」清成關（Dec 11 使用者決定：打開開發者模式時不預設略過）。</summary>
         public bool CanSkipPrologue
         {
             get
@@ -92,6 +92,12 @@ namespace BossFight.Core
                 volumes[(int)channel] = Mathf.Clamp01(PlayerPrefs.GetFloat(VolumeKey(channel), DefaultVolume(channel)));
             DeveloperMode = PlayerPrefs.GetInt(DeveloperModeKey, data != null && data.defaultDeveloperMode ? 1 : 0) != 0;
             SkipPrologue = PlayerPrefs.GetInt(SkipPrologueKey, data != null && data.defaultSkipPrologue ? 1 : 0) != 0;
+            if (!DeveloperMode && SkipPrologue)
+            {
+                // 舊版在開發者模式關掉時保留了「略過序章」：清掉，下次打開開發者模式時才不會直接略過
+                SkipPrologue = false;
+                PlayerPrefs.SetInt(SkipPrologueKey, 0);
+            }
             BerserkerBellSound = PlayerPrefs.GetInt(BerserkerBellKey, data != null && data.defaultBerserkerBellSound ? 1 : 0) != 0;
             int difficulty = PlayerPrefs.GetInt(DifficultyKey, (int)(data != null ? data.defaultDifficulty : Difficulty.Hard));
             Difficulty = Enum.IsDefined(typeof(Difficulty), difficulty) ? (Difficulty)difficulty : Difficulty.Hard;
@@ -121,6 +127,7 @@ namespace BossFight.Core
         public void SetDeveloperMode(bool on)
         {
             if (DeveloperMode == on) return;
+            SetSkipPrologue(false); // Dec 11：開關開發者模式時「略過序章」回到關（在換模式之前，序章不會因為打開開發者模式就被送回休息區）
             DeveloperMode = on;
             PlayerPrefs.SetInt(DeveloperModeKey, on ? 1 : 0);
             OnDeveloperModeChanged?.Invoke(on);

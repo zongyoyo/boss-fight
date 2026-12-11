@@ -62,7 +62,7 @@ namespace BossFight.Progression
             options.OnDeveloperModeChanged -= HandleSkipOption;
         }
 
-        // 序章裡在 ESC 選單勾「略過序章」（或開著它打開開發者模式）時直接回休息區
+        // 序章裡在 ESC 選單勾「略過序章」時直接回休息區（Dec 11 起打開開發者模式時「略過序章」會先清成關，不會因此回休息區）
         void HandleSkipOption(bool _)
         {
             if (prologueSkippable) SkipPrologue();

@@ -17,7 +17,7 @@ namespace BossFight.Core
         [Header("開發者模式")]
         [Tooltip("沒有存檔時開發者模式（F1–F7、F12、Debug 面板）是否開啟；關著時選單裡的開關也藏起來，要在選單輸入秘技才出現。沒有 Debug 程式的 build（見 BOSSFIGHT_DEV_TOOLS）這個值沒有作用")]
         public bool defaultDeveloperMode;
-        [Tooltip("開發者模式開啟時略過序章；不會寫入序章完成紀錄")]
+        [Tooltip("開發者模式開啟時略過序章；不會寫入序章完成紀錄。Dec 11 起開關開發者模式時一律清成關，這個值只在沒有 PlayerPrefs 時、而且開發者模式預設開著時有作用")]
         public bool defaultSkipPrologue;
         [Tooltip("開發者模式開啟時播狂戰貓的刀柄鈴聲（測試，試玩回饋 1：預設關）；沒有 Debug 程式的 build 一律不響")]
         public bool defaultBerserkerBellSound;
