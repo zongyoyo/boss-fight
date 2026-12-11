@@ -18,6 +18,7 @@ namespace BossFight.UI
     /// 學了之後的數值差異（Campfire.PreviewNode）與「學習」按鈕（按下就學，Campfire.Learn）。「重置」先跳確認框（Campfire.ResetSkills）。
     /// 開發者模式開著時多一個「給 10 技能點」（Campfire.DebugGiveSkillPoints）。
     /// 返回讀 UI/Cancel（Esc、手把 B）：確認框開著時關確認框，否則 HubManager.CloseStation。面板下方的返回提示依 InputHintDevice 換鍵鼠或手把的字。
+    /// 功能引導（Dec 11）：「技能樹」頁籤與節點右上角的黃色「!」照 HubGuide.OnBadgesChanged 開關，點了就 HubGuide.Acknowledge。
     /// 文字與顏色在 HubUIData 的「營火」「技能樹」。由 HubUIBuilder 建立與接線。
     /// </summary>
     [DisallowMultipleComponent]
@@ -33,6 +34,8 @@ namespace BossFight.UI
         [SerializeField] InputHintDevice hintDevice;
         [Tooltip("按鍵顯示名稱（技能說明裡的 {Throw} 這類按鍵）")]
         [SerializeField] InputNameData inputNames;
+        [Tooltip("功能引導（Dec 11）：技能樹頁籤與節點上的黃色「!」，點了就拿掉；留空時沒有「!」")]
+        [SerializeField] HubGuide guide;
         [Tooltip("整個面板")]
         [SerializeField] CanvasGroup group;
         [SerializeField] Text closeHint;
@@ -40,6 +43,8 @@ namespace BossFight.UI
         [Header("頁籤")]
         [SerializeField] Button charactersTab;
         [SerializeField] Button skillTreeTab;
+        [Tooltip("「技能樹」頁籤右上角功能引導的黃色「!」（Dec 11）")]
+        [SerializeField] GameObject skillTreeTabBadge;
         [SerializeField] GameObject charactersPage;
         [SerializeField] GameObject skillTreePage;
 
@@ -90,13 +95,19 @@ namespace BossFight.UI
         InputAction cancelAction;
         bool visible, onCharacters = true, confirming;
         int currentRow = -1;
+        readonly HashSet<string> guideBadges = new HashSet<string>();
 
         void Awake()
         {
             var actions = InputSystem.actions;
             if (actions != null) cancelAction = actions.FindAction("UI/Cancel", false);
             charactersTab.onClick.AddListener(() => ShowPage(true));
-            skillTreeTab.onClick.AddListener(() => ShowPage(false));
+            skillTreeTab.onClick.AddListener(() =>
+            {
+                if (guide != null) guide.Acknowledge(HubGuide.SkillTreeTabBadge); // 點過「!」就拿掉（Dec 11）
+                ShowPage(false);
+            });
+            if (skillTreeTabBadge != null) skillTreeTabBadge.SetActive(false);
             rowTemplate.gameObject.SetActive(false);
             nodeTemplate.gameObject.SetActive(false);
             lineTemplate.gameObject.SetActive(false);
@@ -137,6 +148,7 @@ namespace BossFight.UI
             }
             if (photoMode != null) photoMode.OnActiveChanged += HandlePhotoModeChanged;
             if (hintDevice != null) hintDevice.OnDeviceChanged += HandleDeviceChanged;
+            if (guide != null) guide.OnBadgesChanged += HandleGuideBadgesChanged;
         }
 
         void OnDisable()
@@ -153,6 +165,17 @@ namespace BossFight.UI
             }
             if (photoMode != null) photoMode.OnActiveChanged -= HandlePhotoModeChanged;
             if (hintDevice != null) hintDevice.OnDeviceChanged -= HandleDeviceChanged;
+            if (guide != null) guide.OnBadgesChanged -= HandleGuideBadgesChanged;
+        }
+
+        // 功能引導的「!」（Dec 11）：頁籤直接開關，節點在排版時照這份開關
+        void HandleGuideBadgesChanged(IReadOnlyCollection<string> badges)
+        {
+            guideBadges.Clear();
+            foreach (var badge in badges) guideBadges.Add(badge);
+            if (skillTreeTabBadge != null) skillTreeTabBadge.SetActive(guideBadges.Contains(HubGuide.SkillTreeTabBadge));
+            for (int i = 0; i < nodeCells.Count && i < skillEntries.Count; i++)
+                nodeCells[i].SetGuideBadge(guideBadges.Contains(HubGuide.SkillNodeBadge(skillEntries[i].node.id)));
         }
 
         void Start()
@@ -293,7 +316,11 @@ namespace BossFight.UI
             {
                 var cell = Instantiate(nodeTemplate, nodeContainer);
                 int index = nodeCells.Count;
-                cell.Button.onClick.AddListener(() => Focus(index));
+                cell.Button.onClick.AddListener(() =>
+                {
+                    if (guide != null && index < skillEntries.Count) guide.Acknowledge(HubGuide.SkillNodeBadge(skillEntries[index].node.id)); // Dec 11
+                    Focus(index);
+                });
                 cell.OnFocused += HandleNodeFocused;
                 nodeCells.Add(cell);
             }
@@ -316,6 +343,7 @@ namespace BossFight.UI
                 cell.Rect.sizeDelta = size;
                 cell.Rect.anchoredPosition = NodeCenter(entry.node, left, top);
                 FillNode(cell, entry);
+                cell.SetGuideBadge(guideBadges.Contains(HubGuide.SkillNodeBadge(entry.node.id)));
 
                 foreach (var id in entry.node.prerequisites)
                 {

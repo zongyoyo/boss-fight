@@ -51,6 +51,8 @@ namespace BossFight.Hub
         public event Action<DialogueView> OnDialogue;
         /// <summary>頭上的標記換了（Start 時也送一次）；Transform 是標記的位置（會跟著村長走）。</summary>
         public event Action<QuestMarker, Transform> OnMarkerChanged;
+        /// <summary>回報完一個任務（獎勵已發、已存檔；Dec 11 的功能引導用）。</summary>
+        public event Action<QuestData> OnQuestTurnedIn;
 
         /// <summary>存檔還沒看過開場劇情。</summary>
         public bool WantsIntro => !ProfileStore.StoryIntroSeen;
@@ -266,6 +268,7 @@ namespace BossFight.Hub
                 AddLines(turnIn.turnInLines);
                 if (granted.Count > 0 && story != null) view.lines.Add(string.Format(story.rewardLineFormat, DescribeRewards(granted)));
                 RefreshMarker();
+                OnQuestTurnedIn?.Invoke(turnIn);
             }
             else if (Find(QuestState.Available) is QuestData offer)
             {

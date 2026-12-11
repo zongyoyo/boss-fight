@@ -16,6 +16,7 @@ namespace BossFight.UI
     /// 角色穿不了的變淡；新解鎖的標「新」、穿著的標「裝備中」），內容照 Blacksmith.OnViewChanged 送來的清單（樣板複製、重複使用）。
     /// 下方是選到（鍵盤、手把導覽或滑鼠移上去）的那一格的說明與換裝前後的數值差異（Blacksmith.PreviewItem／PreviewUnequip；綠變好、紅變差），
     /// 未解鎖的顯示來源提示。開發者模式開著時右上角有「解鎖全部裝備」（Blacksmith.DebugUnlockAll）。
+    /// 功能引導（Dec 11）：裝備格右上角的黃色「!」照 HubGuide.OnBadgesChanged 開關（有「!」時不顯示「新」），點了就 HubGuide.Acknowledge。
     /// 返回讀 UI/Cancel（Esc、手把 B）→ HubManager.CloseStation。文字與顏色在 HubUIData 的「鐵匠鋪」。由 HubUIBuilder 建立與接線。
     /// </summary>
     [DisallowMultipleComponent]
@@ -27,6 +28,8 @@ namespace BossFight.UI
         [SerializeField] EventSystem eventSystem;
         [Tooltip("目前用鍵鼠還是手把（返回提示）；留空時一律鍵鼠")]
         [SerializeField] InputHintDevice hintDevice;
+        [Tooltip("功能引導（Dec 11）：裝備格上的黃色「!」，點了就拿掉；留空時沒有「!」")]
+        [SerializeField] HubGuide guide;
         [Tooltip("整個面板")]
         [SerializeField] CanvasGroup group;
         [SerializeField] Text closeHint;
@@ -60,6 +63,7 @@ namespace BossFight.UI
         InputAction cancelAction;
         EquipmentCellUI focused;
         bool visible;
+        readonly HashSet<string> guideBadges = new HashSet<string>();
 
         void Awake()
         {
@@ -85,6 +89,7 @@ namespace BossFight.UI
             }
             if (blacksmith != null) blacksmith.OnViewChanged += HandleViewChanged;
             if (hintDevice != null) hintDevice.OnDeviceChanged += HandleDeviceChanged;
+            if (guide != null) guide.OnBadgesChanged += HandleGuideBadgesChanged;
         }
 
         void OnDisable()
@@ -96,6 +101,15 @@ namespace BossFight.UI
             }
             if (blacksmith != null) blacksmith.OnViewChanged -= HandleViewChanged;
             if (hintDevice != null) hintDevice.OnDeviceChanged -= HandleDeviceChanged;
+            if (guide != null) guide.OnBadgesChanged -= HandleGuideBadgesChanged;
+        }
+
+        // 功能引導的「!」（Dec 11）：記下來，下次填格子時用；已經有內容就重畫
+        void HandleGuideBadgesChanged(IReadOnlyCollection<string> badges)
+        {
+            guideBadges.Clear();
+            foreach (var badge in badges) guideBadges.Add(badge);
+            for (int i = 0; i < itemCells.Count && i < items.Count; i++) FillItem(itemCells[i], items[i]);
         }
 
         void Start()
@@ -208,7 +222,8 @@ namespace BossFight.UI
             var color = data.textColor;
             color.a *= alpha;
             cell.Label.color = color;
-            cell.SetMarks(entry.unlocked && entry.isNew, entry.equippedSlot >= 0, data.equippedColor);
+            bool guideBadge = entry.unlocked && guideBadges.Contains(HubGuide.EquipmentBadge(item.id));
+            cell.SetMarks(entry.unlocked && entry.isNew, entry.equippedSlot >= 0, data.equippedColor, guideBadge);
             cell.name = "Item_" + item.id;
         }
 
@@ -219,7 +234,9 @@ namespace BossFight.UI
 
         void HandleItemClicked(int index)
         {
-            if (blacksmith != null && index < items.Count) blacksmith.Toggle(items[index].item);
+            if (index >= items.Count) return;
+            if (guide != null && items[index].unlocked) guide.Acknowledge(HubGuide.EquipmentBadge(items[index].item.id)); // 點過「!」就拿掉（Dec 11）
+            if (blacksmith != null) blacksmith.Toggle(items[index].item);
         }
 
         // 滑鼠移上去也選起來，鍵盤、手把接著從這一格導覽

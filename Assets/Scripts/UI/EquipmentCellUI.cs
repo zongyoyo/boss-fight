@@ -21,6 +21,8 @@ namespace BossFight.UI
         [SerializeField] GameObject equippedTag;
         [Tooltip("裝備中的邊框")]
         [SerializeField] Outline frame;
+        [Tooltip("功能引導的黃色「!」（Dec 11，跟「新」同一個角落：有「!」時不顯示「新」；欄位沒有）")]
+        [SerializeField] GameObject guideBadge;
 
         /// <summary>被選到或滑鼠移上去。</summary>
         public event Action<EquipmentCellUI> OnFocused;
@@ -33,10 +35,11 @@ namespace BossFight.UI
 
         public void OnPointerEnter(PointerEventData eventData) => OnFocused?.Invoke(this);
 
-        /// <summary>「新」標記、「裝備中」標籤與邊框（highlight：邊框顏色）。</summary>
-        public void SetMarks(bool isNew, bool equipped, Color highlight)
+        /// <summary>「新」標記、「裝備中」標籤與邊框（highlight：邊框顏色）；guide = 功能引導的黃色「!」（Dec 11，有的時候取代「新」）。</summary>
+        public void SetMarks(bool isNew, bool equipped, Color highlight, bool guide = false)
         {
-            if (newBadge != null) newBadge.SetActive(isNew);
+            if (guideBadge != null) guideBadge.SetActive(guide);
+            if (newBadge != null) newBadge.SetActive(isNew && !(guide && guideBadge != null));
             if (equippedTag != null) equippedTag.SetActive(equipped);
             if (frame != null)
             {

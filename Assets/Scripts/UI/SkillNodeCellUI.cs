@@ -20,6 +20,8 @@ namespace BossFight.UI
         [SerializeField] Outline frame;
         [Tooltip("不能學時整格變暗")]
         [SerializeField] CanvasGroup group;
+        [Tooltip("功能引導的黃色「!」（Dec 11，右上角）")]
+        [SerializeField] GameObject guideBadge;
 
         /// <summary>被選到。</summary>
         public event Action<SkillNodeCellUI> OnFocused;
@@ -28,6 +30,12 @@ namespace BossFight.UI
         public RectTransform Rect => (RectTransform)transform;
 
         public void OnSelect(BaseEventData eventData) => OnFocused?.Invoke(this);
+
+        /// <summary>功能引導的黃色「!」開關（Dec 11）。</summary>
+        public void SetGuideBadge(bool on)
+        {
+            if (guideBadge != null) guideBadge.SetActive(on);
+        }
 
         /// <summary>填內容：text 是名稱與花費（rich text），background／textColor 是底色與字色，frameColor 為 null 時不畫外框，alpha 是整格的不透明度。</summary>
         public void Set(Sprite sprite, string text, Color background, Color textColor, Color? frameColor, float alpha)

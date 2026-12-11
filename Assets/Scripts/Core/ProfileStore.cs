@@ -63,6 +63,10 @@ namespace BossFight.Core
         public List<string> completedQuests = new List<string>();
         [Tooltip("傳送門清單播過解鎖演出（鎖鏈碎裂）的 Boss（id，T34）")]
         public List<string> portalUnlocksSeen = new List<string>();
+        [Tooltip("開始過的功能引導（id，Dec 11）：開始那一刻就記下，之後不再出現")]
+        public List<string> guidesSeen = new List<string>();
+        [Tooltip("還沒點過的黃色「!」（id，Dec 11）：介面按鈕上的引導標記，點過才拿掉")]
+        public List<string> guideBadges = new List<string>();
         [Tooltip("最後一次存檔的本機時間（ISO 8601，標題畫面的存檔欄位顯示，T31）")]
         public string lastSaved = "";
     }
@@ -525,6 +529,42 @@ namespace BossFight.Core
             return true;
         }
 
+        // ---------- 功能引導（Dec 11） ----------
+
+        /// <summary>開始過這個引導。</summary>
+        public static bool IsGuideSeen(string id) => !string.IsNullOrEmpty(id) && Data.guidesSeen.Contains(id);
+
+        /// <summary>開始一個引導：記住開始過，並加上它的黃色「!」（已經有的不重複），存檔。已經開始過時不做事、回傳 false。</summary>
+        public static bool BeginGuide(string id, IEnumerable<string> badges)
+        {
+            if (string.IsNullOrEmpty(id) || IsGuideSeen(id)) return false;
+            Data.guidesSeen.Add(id);
+            if (badges != null)
+            {
+                foreach (var badge in badges)
+                {
+                    if (!string.IsNullOrEmpty(badge) && !Data.guideBadges.Contains(badge)) Data.guideBadges.Add(badge);
+                }
+            }
+            Save();
+            return true;
+        }
+
+        /// <summary>還沒點過的黃色「!」（id，唯讀）。</summary>
+        public static IReadOnlyList<string> GuideBadges => Data.guideBadges;
+
+        /// <summary>這個黃色「!」還沒點過。</summary>
+        public static bool HasGuideBadge(string id) => !string.IsNullOrEmpty(id) && Data.guideBadges.Contains(id);
+
+        /// <summary>點過這個黃色「!」：拿掉並存檔；沒有時不做事、回傳 false。</summary>
+        public static bool ClearGuideBadge(string id)
+        {
+            if (!HasGuideBadge(id)) return false;
+            Data.guideBadges.Remove(id);
+            Save();
+            return true;
+        }
+
         // ---------- 整份存檔 ----------
 
         /// <summary>清空目前欄位的存檔（ESC 選單的「重置存檔」）並寫檔。</summary>
@@ -611,6 +651,8 @@ namespace BossFight.Core
             if (loaded.acceptedQuests == null) loaded.acceptedQuests = new List<string>();
             if (loaded.completedQuests == null) loaded.completedQuests = new List<string>();
             if (loaded.portalUnlocksSeen == null) loaded.portalUnlocksSeen = new List<string>();
+            if (loaded.guidesSeen == null) loaded.guidesSeen = new List<string>();
+            if (loaded.guideBadges == null) loaded.guideBadges = new List<string>();
             if (loaded.lastSaved == null) loaded.lastSaved = string.Empty;
             return loaded;
         }

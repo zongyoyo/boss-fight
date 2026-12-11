@@ -104,5 +104,6 @@
   "ui_hub.photo_hints.8.keyboard": "滑鼠滾輪",
   "ui_hub.photo_hints.8.gamepad": "十字鍵 ↑↓",
   "ui_hub.photo_hints.8.label": "放大／縮小",
-  "ui_hub.equipped_name_format": "{0}（{1}）"
+  "ui_hub.equipped_name_format": "{0}（{1}）",
+  "ui_hub.guide_badge_text": "!"
 }

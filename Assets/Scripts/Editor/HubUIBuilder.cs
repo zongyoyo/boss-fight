@@ -30,6 +30,7 @@ namespace BossFight.EditorTools
         const string PadlockPath = UiArtDir + "/Ui_Padlock.png";
         const string ChainPath = UiArtDir + "/Ui_ChainLink.png";
         const string ShardPath = UiArtDir + "/Ui_Shard.png";
+        const string GuideBadgePath = UiArtDir + "/Ui_GuideBadge.png";
 
         // 版面（Canvas 單位，參考解析度 1920×1080）
         static readonly Vector2 PanelSize = new Vector2(760f, 640f); // Dec 4：清單固定三列（OIIA 貓、狂戰貓、大樹守衛），說明放在第三列下面
@@ -314,6 +315,7 @@ namespace BossFight.EditorTools
             Place(charactersTab.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(-120f, -125f), TabSize);
             var skillTreeTab = MenuButton("Tab_SkillTree", panel.transform, data.campfireSkillTreeTab, Vector2.zero, TabSize);
             Place(skillTreeTab.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(120f, -125f), TabSize);
+            var skillTreeTabBadge = GuideBadge(skillTreeTab.transform);
             var hint = Label("Hint", panel.transform, data.closeHintKeyboard, 24, FontStyle.Normal, data.hintColor, TextAnchor.MiddleCenter);
             Place(hint.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 29f), new Vector2(size.x - 80f, 30f));
             var pageSize = new Vector2(size.x - 80f, size.y - 265f);
@@ -406,6 +408,8 @@ namespace BossFight.EditorTools
             so.FindProperty("closeHint").objectReferenceValue = hint;
             so.FindProperty("charactersTab").objectReferenceValue = charactersTab;
             so.FindProperty("skillTreeTab").objectReferenceValue = skillTreeTab;
+            so.FindProperty("skillTreeTabBadge").objectReferenceValue = skillTreeTabBadge;
+            so.FindProperty("guide").objectReferenceValue = Object.FindAnyObjectByType<HubGuide>();
             so.FindProperty("charactersPage").objectReferenceValue = charactersPage.gameObject;
             so.FindProperty("skillTreePage").objectReferenceValue = skillTreePage.gameObject;
             so.FindProperty("rowTemplate").objectReferenceValue = template;
@@ -467,6 +471,7 @@ namespace BossFight.EditorTools
             so.FindProperty("label").objectReferenceValue = label;
             so.FindProperty("frame").objectReferenceValue = frame;
             so.FindProperty("group").objectReferenceValue = canvasGroup;
+            so.FindProperty("guideBadge").objectReferenceValue = GuideBadge(image.transform);
             so.ApplyModifiedPropertiesWithoutUndo();
             image.gameObject.SetActive(false);
             return cell;
@@ -560,6 +565,7 @@ namespace BossFight.EditorTools
             so.FindProperty("detailBody").objectReferenceValue = detailBody;
             so.FindProperty("detailDiff").objectReferenceValue = detailDiff;
             so.FindProperty("debugUnlockButton").objectReferenceValue = debug;
+            so.FindProperty("guide").objectReferenceValue = Object.FindAnyObjectByType<HubGuide>();
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
@@ -585,7 +591,7 @@ namespace BossFight.EditorTools
             var icon = Img("Icon", image.transform, null, Color.white);
             icon.preserveAspect = true;
             Text label;
-            GameObject badge = null, equipped = null;
+            GameObject badge = null, equipped = null, guideBadge = null;
             if (item)
             {
                 Place(icon.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -12f), new Vector2(88f, 88f));
@@ -603,6 +609,7 @@ namespace BossFight.EditorTools
                 equipped = tag.gameObject;
                 badge.SetActive(false);
                 equipped.SetActive(false);
+                guideBadge = GuideBadge(image.transform);
             }
             else
             {
@@ -619,9 +626,35 @@ namespace BossFight.EditorTools
             so.FindProperty("newBadge").objectReferenceValue = badge;
             so.FindProperty("equippedTag").objectReferenceValue = equipped;
             so.FindProperty("frame").objectReferenceValue = frame;
+            so.FindProperty("guideBadge").objectReferenceValue = guideBadge;
             so.ApplyModifiedPropertiesWithoutUndo();
             image.gameObject.SetActive(false);
             return cell;
+        }
+
+        // 功能引導的黃色「!」（Dec 11，停用）：圓心在按鈕右上角往外 guideBadgeOffset，蓋在按鈕內容上面；開關由介面程式決定
+        static GameObject GuideBadge(Transform button)
+        {
+            var sprite = GetUiSprite(GuideBadgePath, 64, 64, DrawGuideBadge);
+            var circle = Img("GuideBadge", button, sprite, data.guideBadgeColor);
+            Place(circle.rectTransform, new Vector2(1f, 1f), data.guideBadgeOffset, Vector2.one * data.guideBadgeSize);
+            circle.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            circle.rectTransform.anchoredPosition = data.guideBadgeOffset;
+            var shadow = circle.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0f, 0f, 0f, 0.5f);
+            shadow.effectDistance = new Vector2(2f, -2f);
+            var mark = Label("Text", circle.transform, data.guideBadgeText, data.guideBadgeFontSize, FontStyle.Bold, data.guideBadgeTextColor, TextAnchor.MiddleCenter);
+            Stretch(mark.rectTransform);
+            var pulse = circle.gameObject.AddComponent<GuideBadgeUI>();
+            DaoDunDogBuilder.SetReference(pulse, "data", data);
+            circle.gameObject.SetActive(false);
+            return circle.gameObject;
+        }
+
+        static Color DrawGuideBadge(Vector2 p)
+        {
+            float d = (p - new Vector2(32f, 32f)).magnitude - 30f;
+            return new Color(1f, 1f, 1f, Edge(d));
         }
 
         static void Stretch(RectTransform rt)

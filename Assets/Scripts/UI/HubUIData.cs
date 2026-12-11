@@ -312,6 +312,20 @@ namespace BossFight.UI
         [Tooltip("相機移動停止時，要先啟用才有作用的那幾列的不透明度")]
         [Range(0f, 1f)] public float photoHintDisabledAlpha = 0.35f;
 
+        [Header("功能引導的黃色「!」（Dec 11）")]
+        [Tooltip("按鈕右上角的標記：點過就消失（營火的技能樹頁籤與節點、鐵匠鋪的裝備）")]
+        public LocText guideBadgeText = new LocText("ui_hub.guide_badge_text");
+        public Color guideBadgeColor = new Color(1f, 0.82f, 0.1f, 1f);
+        public Color guideBadgeTextColor = new Color(0.15f, 0.1f, 0.02f, 1f);
+        [Tooltip("圓的直徑（Canvas 單位）與「!」的字級")]
+        [Min(8f)] public float guideBadgeSize = 38f;
+        [Range(10, 80)] public int guideBadgeFontSize = 30;
+        [Tooltip("圓心離按鈕右上角往外的偏移（Canvas 單位，往右上為正）")]
+        public Vector2 guideBadgeOffset = new Vector2(-6f, -6f);
+        [Tooltip("一閃一閃的放大幅度（0 = 不動）與每秒次數")]
+        [Min(0f)] public float guideBadgePulse = 0.12f;
+        [Min(0f)] public float guideBadgePulseRate = 1.5f;
+
         /// <summary>這項數值的顯示設定；沒列時 null。</summary>
         public StatLabel GetStat(PlayerStatId stat)
         {
