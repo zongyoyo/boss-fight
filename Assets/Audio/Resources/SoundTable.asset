@@ -184,7 +184,7 @@ MonoBehaviour:
   - id: sfx.berserker_cat.hiss
     clips:
     - {fileID: 8300000, guid: a8969bbf71445684bbdc77ed03235702, type: 3}
-    volume: 0.8
+    volume: 0.55
     pitchMin: 1
     pitchMax: 1
     minDistance: 1
@@ -454,7 +454,7 @@ MonoBehaviour:
   - id: sfx.boss.telegraph_unblockable
     clips:
     - {fileID: 8300000, guid: 52ab3ca15717f994e8af49337fbab5f8, type: 3}
-    volume: 0.75
+    volume: 0.45
     pitchMin: 1
     pitchMax: 1
     minDistance: 1

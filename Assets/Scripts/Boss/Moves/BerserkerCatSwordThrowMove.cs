@@ -95,6 +95,8 @@ namespace BossFight.Boss.Moves
                 area.MoveRect(OnGround(Boss.transform.position), aimDir, plan.distance, t.hitRadius * 2f);
                 area.SetFill(1f);
                 area.Strike();
+                // 試玩回饋 4：出手就淡出，飛行中的刀本身就是提示（留到插地會擋住視線）
+                area.Hide();
             }
             Impact(BossImpactKind.BerserkerThrow, Poser.GripPosition);
             if (FieldSword == null)

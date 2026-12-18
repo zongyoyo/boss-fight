@@ -21,7 +21,7 @@ MonoBehaviour:
   lockOnPitch: 15
   lockOnDistance: 0
   baseDamage: 14.4
-  telegraphScale: 1
+  telegraphScale: 1.3
   punishLightImbalance: 5
   punishHeavyImbalance: 15
   blockImbalanceMultiplier: 0.3

@@ -47,6 +47,6 @@ MonoBehaviour:
   leapToCenter: 0
   leapTime: 0.5
   leapHeight: 1.5
-  pushRadius: 5.4
+  pushRadius: 3.6
   hitHeight: 3
   reaction: 3

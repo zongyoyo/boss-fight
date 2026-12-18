@@ -28,8 +28,8 @@ MonoBehaviour:
   damage: 10
   canBlock: 0
   canParry: 0
-  duration: 5
-  chaseSpeed: 4
+  duration: 3
+  chaseSpeed: 3
   tickInterval: 0.5
   hitRadius: 1.8
   hitHeight: 4

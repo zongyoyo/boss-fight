@@ -130,10 +130,16 @@ namespace BossFight.Player
         [Min(0f)] public float blockStaminaPerDamage = 1f;
         [Tooltip("舉盾時耐力被打到 0 的破防硬直（秒），期間不能移動、舉盾、攻擊")]
         [Min(0f)] public float guardBreakDuration = 1f;
+        [Tooltip("後判定：沒舉盾、正面被可格擋的攻擊直接打中（站在地上、小／中／大或沒指定的反應）後這麼多秒內按下舉盾，改算格擋（退回傷害、取消受擊反應）；0 = 關")]
+        [Min(0f)] public float lateBlockWindow = 0.12f;
 
         [Header("盾反")]
         [Tooltip("命中前這麼多秒內舉盾，且攻擊可盾反，就算盾反")]
         [Min(0f)] public float parryWindow = 0.15f;
+        [Tooltip("連按懲罰：這次舉盾跟上一次舉盾的間隔比這個短（秒）就算連按")]
+        [Min(0f)] public float parrySpamInterval = 0.4f;
+        [Tooltip("連按懲罰：每連按一次，盾反判定時間 × 這個倍率；盾反成功或間隔夠長就恢復")]
+        [Range(0f, 1f)] public float parrySpamFactor = 0.6f;
         [Tooltip("盾反成功的畫面停頓（秒，真實時間）")]
         [Min(0f)] public float parryHitStop = 0.1f;
         [Tooltip("盾反成功時給攻擊方的失衡值（跟著 PlayerHealth.OnParry 送出）")]
@@ -176,8 +182,10 @@ namespace BossFight.Player
         [Min(0.01f)] public float heavyReactionTime = 0.45f;
         [Tooltip("倒地：推開停下（或擊飛落地）後再躺多久才開始起身（秒）")]
         [Min(0f)] public float knockdownLieTime = 0.2f;
-        [Tooltip("倒地：起身時間（秒），期間不能操作；倒地不另外給無敵（只有受擊後的無敵）")]
+        [Tooltip("倒地：起身時間（秒），期間不能操作（起身中可以按舉盾中斷）")]
         [Min(0.05f)] public float knockdownGetUpTime = 0.8f;
+        [Tooltip("倒地：從倒下（推開、躺著）到起身開始後這麼多秒內無敵，防止被壓起身；0 = 倒地不另外無敵")]
+        [Min(0f)] public float getUpInvulnerableTime = 0.5f;
         [Tooltip("極大：被格擋時往後滑的距離 (m)（4 身位）；攻擊自己帶格擋推開距離時（DamageInfo.blockPushDistance）改用攻擊的")]
         [Min(0f)] public float extremeBlockSlide = 3.6f;
         [Tooltip("極大：格擋後滑的時間（秒），期間不能移動，動作照常可以按")]

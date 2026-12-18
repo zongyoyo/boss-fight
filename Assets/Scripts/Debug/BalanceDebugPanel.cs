@@ -644,6 +644,13 @@ namespace BossFight.DebugTools
                 AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.108"), playerStats, nameof(PlayerStats.pinMaxTime), 0.1f, 10f, 0.1f);
                 AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.109"), playerStats, nameof(PlayerStats.slamFallSpeed), 0f, 40f, 0.5f);
                 AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.110"), playerStats, nameof(PlayerStats.slamPushDistance), 0f, 4f, 0.05f);
+                AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.111"), playerStats, nameof(PlayerStats.parryWindow), 0f, 0.6f, 0.01f);
+                AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.112"), playerStats, nameof(PlayerStats.parrySpamInterval), 0f, 1.5f, 0.05f);
+                AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.113"), playerStats, nameof(PlayerStats.parrySpamFactor), 0f, 1f, 0.05f);
+                AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.114"), playerStats, nameof(PlayerStats.lateBlockWindow), 0f, 0.5f, 0.01f);
+                AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.115"), playerStats, nameof(PlayerStats.blockDamageReduction), 0f, 1f, 0.05f);
+                AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.116"), playerStats, nameof(PlayerStats.guardBreakDuration), 0f, 4f, 0.1f);
+                AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.117"), playerStats, nameof(PlayerStats.getUpInvulnerableTime), 0f, 2f, 0.05f);
                 for (int i = first; i < s.knobs.Count; i++)
                 {
                     var field = s.knobs[i].field;

@@ -793,5 +793,12 @@
   "debug.balance_panel.add_berserker_cat_move_knobs.105": "接追擊時滯空",
   "debug.balance_panel.add_berserker_cat_move_knobs.106": "上方停頓",
   "debug.balance_panel.add_berserker_cat_move_knobs.107": "俯衝後開判定",
-  "debug.balance_panel.add_berserker_cat_move_knobs.108": "俯衝結束高度"
+  "debug.balance_panel.add_berserker_cat_move_knobs.108": "俯衝結束高度",
+  "debug.balance_panel.build_knobs.111": "盾反判定時間 (s)",
+  "debug.balance_panel.build_knobs.112": "連按懲罰：間隔 (s)",
+  "debug.balance_panel.build_knobs.113": "連按懲罰：每次倍率",
+  "debug.balance_panel.build_knobs.114": "格擋後判定 (s)",
+  "debug.balance_panel.build_knobs.115": "格擋減傷比例",
+  "debug.balance_panel.build_knobs.116": "破防硬直 (s)",
+  "debug.balance_panel.build_knobs.117": "倒地起身無敵 (s)"
 }

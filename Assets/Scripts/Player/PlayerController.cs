@@ -26,7 +26,7 @@ namespace BossFight.Player
         Launched,
         /// <summary>被「中」的攻擊直接打中（T38）：mediumStaggerTime 內不能移動、不能出動作、不能舉盾。</summary>
         Staggered,
-        /// <summary>倒地（T38，「大」、擊飛落地、壓制被踢開）：躺著被推開，停下後 knockdownLieTime，再起身 knockdownGetUpTime；不另外無敵。</summary>
+        /// <summary>倒地（T38，「大」、擊飛落地、壓制被踢開）：躺著被推開，停下後 knockdownLieTime，再起身 knockdownGetUpTime；倒下到起身開始後 getUpInvulnerableTime 無敵（試玩回饋 4）。</summary>
         KnockedDown,
         /// <summary>被壓制（T38，飛撲壓制）：躺在地上不能操作，由攻擊方接著打；換成別的等級的攻擊、攻擊方放手或 pinMaxTime 沒再被打才結束。</summary>
         Pinned,
@@ -88,8 +88,14 @@ namespace BossFight.Player
         public bool IsRolling => Action == PlayerAction.Roll;
         public bool IsExecuting => Action == PlayerAction.Execute;
         public bool IsDead => Action == PlayerAction.Dead;
-        /// <summary>翻滾開始後的 rollInvulnerableTime（加上難度修正）秒內、處決中（executeInvulnerable）無敵；受擊後的無敵在 PlayerHealth。</summary>
-        public bool IsInvulnerable => (IsRolling && rollTime < stats.rollInvulnerableTime + Difficulty.rollInvulnerableBonus) || (IsExecuting && stats.executeInvulnerable);
+        /// <summary>
+        /// 翻滾開始後的 rollInvulnerableTime（加上難度修正）秒內、處決中（executeInvulnerable）、倒地到起身開始後 getUpInvulnerableTime 秒內（試玩回饋 4：防止被壓起身）無敵；
+        /// 受擊後的無敵在 PlayerHealth。
+        /// </summary>
+        public bool IsInvulnerable => (IsRolling && rollTime < stats.rollInvulnerableTime + Difficulty.rollInvulnerableBonus) || (IsExecuting && stats.executeInvulnerable)
+                                      || (IsKnockedDown && (!gettingUp || knockdownTimer < stats.getUpInvulnerableTime) && stats.getUpInvulnerableTime > 0f);
+        /// <summary>連按懲罰（試玩回饋 4）：盾反判定時間要乘的倍率，parrySpamFactor 的連按次數次方；盾反成功或間隔夠長歸 1。</summary>
+        public float ParryWindowScale => parrySpamCount > 0 ? Mathf.Pow(stats.parrySpamFactor, parrySpamCount) : 1f;
         /// <summary>難度修正（BattleManager 開場前用 SetDifficulty 設定）；翻滾無敵與 PlayerHealth 的盾反判定讀數值時加上去。</summary>
         public DifficultyModifiers Difficulty { get; private set; } = DifficultyModifiers.None;
         /// <summary>正在處決的目標；沒有處決時為 null。</summary>
@@ -145,7 +151,8 @@ namespace BossFight.Player
         float verticalVelocity;
         float airHangRemaining;
         float rollTime, rollTravelled;
-        float blockStartTime;
+        float blockStartTime = float.NegativeInfinity;
+        int parrySpamCount;
         float actionTime, healed;
         bool jumpRequested, bufferedAttack, bufferedRoll, bufferedExecute;
         Vector3 scriptedTarget, scriptedFace;
@@ -217,6 +224,7 @@ namespace BossFight.Player
         {
             moveAction?.actionMap.Enable();
             health.OnDamageTaken += HandleDamageTaken;
+            health.OnLateBlock += HandleLateBlock;
             health.OnDied += HandleDied;
         }
 
@@ -226,6 +234,7 @@ namespace BossFight.Player
             hitStunTime = 0f;
             if (IsLaunched || IsStaggered || IsKnockedDown || IsPinned || Action == PlayerAction.Throw) SetAction(PlayerAction.None);
             health.OnDamageTaken -= HandleDamageTaken;
+            health.OnLateBlock -= HandleLateBlock;
             health.OnDied -= HandleDied;
             ReleaseExecutionTarget();
         }
@@ -292,12 +301,20 @@ namespace BossFight.Player
 
             bool stunned = hitStunTime > 0f;
             if (!IsDead && !InputLocked) HandleActionInput(wishDir);
+            bool blockPressed = !IsDead && !InputLocked && blockAction.WasPressedThisFrame();
+            // 試玩回饋 4：剛被直接打中的小窗口內按舉盾 → 改算格擋（PlayerHealth 退回傷害、送 OnLateBlock，這裡的 HandleLateBlock 取消受擊反應）
+            if (blockPressed) health.TryLateBlock();
             // 試玩回饋 1：按下舉盾的那一幀就能中斷大部分的動作與後搖（CanBlockCancel），盾反的計時從這一幀開始
-            if (!IsDead && !InputLocked && blockAction.WasPressedThisFrame() && CanBlockCancel()) CancelForBlock();
+            if (blockPressed && CanBlockCancel()) CancelForBlock();
 
             // 試玩回饋 1：空中也能舉盾（原本要站在地上）
             bool blocking = !InputLocked && Action == PlayerAction.None && blockAction.IsPressed();
-            if (blocking && !IsBlocking) blockStartTime = Time.time;
+            if (blocking && !IsBlocking)
+            {
+                // 連按懲罰：跟上一次舉盾的間隔太短就累計，盾反判定時間縮短（ParryWindowScale）
+                parrySpamCount = Time.time - blockStartTime < stats.parrySpamInterval ? parrySpamCount + 1 : 0;
+                blockStartTime = Time.time;
+            }
             IsBlocking = blocking;
             stamina.Regenerate(dt, IsBlocking, BlockHeldTime);
 
@@ -750,6 +767,7 @@ namespace BossFight.Player
             var result = report.result;
             var reaction = info.reaction;
             bool hurt = result == DamageResult.Hit || result == DamageResult.GuardBroken;
+            if (result == DamageResult.Parried) parrySpamCount = 0;
 
             // 壓制中：壓制的攻擊（連抓）只延長壓制；換成別的等級（踢開）就照下面那個等級放開
             if (IsPinned && reaction == HitReaction.Pin)
@@ -805,6 +823,19 @@ namespace BossFight.Player
             else if (result == DamageResult.Hit && reaction == HitReaction.Medium) EnterStagger();
             else if (result == DamageResult.Hit && Action == PlayerAction.Charge) SetAction(PlayerAction.None); // 蓄力中被打會中斷
             else if (result == DamageResult.GuardBroken) SetAction(PlayerAction.GuardBreak);
+        }
+
+        // 後判定改算格擋（試玩回饋 4）：取消直接命中造成的反應（推開鎖移動、硬直、倒地），改成格擋的推開；接著這一幀照常舉盾
+        void HandleLateBlock(PlayerDamageReport report)
+        {
+            if (IsDead || IsExecuting || IsPinned) return;
+            if (Action == PlayerAction.Attack) attack.Stop();
+            jumpRequested = bufferedAttack = bufferedRoll = bufferedExecute = false;
+            planarVelocity = Vector3.zero;
+            hitStunTime = 0f;
+            damagePushDistance = 0f;
+            SetAction(PlayerAction.None);
+            StartKnockback(report.info, DamageResult.Blocked, false);
         }
 
         // 被打退：空中受擊 > 受擊（含破防）> 格擋 > 盾反；閃過、沒作用不推。攻擊自己帶擊退距離時，地上受擊改用攻擊的。

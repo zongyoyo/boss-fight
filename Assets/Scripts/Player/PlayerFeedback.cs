@@ -82,6 +82,7 @@ namespace BossFight.Player
             if (health != null)
             {
                 health.OnDamageTaken += HandleDamageTaken;
+                health.OnLateBlock += HandleDamageTaken; // 後判定改算格擋：照格擋播藍圈與格擋聲
                 health.OnBoneEarned += HandleBoneEarned;
                 health.OnDodgeSucceeded += HandleDodgeSucceeded;
             }
@@ -103,6 +104,7 @@ namespace BossFight.Player
             if (health != null)
             {
                 health.OnDamageTaken -= HandleDamageTaken;
+                health.OnLateBlock -= HandleDamageTaken;
                 health.OnBoneEarned -= HandleBoneEarned;
                 health.OnDodgeSucceeded -= HandleDodgeSucceeded;
             }

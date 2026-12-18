@@ -34,7 +34,7 @@ MonoBehaviour:
   approachTimeout: 3
   sidestepGap: 0.9
   sidestepDistance: 2.7
-  sidestepTime: 0.2
+  sidestepTime: 0.35
   sidestepStandRatio: 0.5
   backstepMinPhase: 2
   backstepChance: 0.3

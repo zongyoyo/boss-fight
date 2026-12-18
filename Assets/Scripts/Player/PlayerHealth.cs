@@ -29,7 +29,8 @@ namespace BossFight.Player
     /// <summary>
     /// 刀盾狗的血量、受傷結算與骨頭次數。數值讀 PlayerStats；目前血量、無敵時間、剩餘骨頭存在元件自己身上。
     /// 身上的 Hurtbox 把攻擊轉到 TakeDamage，依序判斷：
-    /// 無敵（強制無敵、翻滾前段、受擊後）→ 盾反（舉盾、正面、可盾反、舉盾不到 parryWindow，加上難度修正）→ 格擋（舉盾、正面、可擋）→ 直接命中。
+    /// 無敵（強制無敵、翻滾前段、受擊後、倒地）→ 盾反（舉盾、正面、可盾反、舉盾不到 parryWindow，加上難度修正、乘連按懲罰）→ 格擋（舉盾、正面、可擋）→ 直接命中。
+    /// 後判定（TryLateBlock）：可以後判定的直接命中先不扣血，lateBlockWindow 秒內按舉盾就改算格擋，過了才扣（CommitLateBlock）；回報的 lost 是預定要扣的量。
     /// 格擋只吃 (1 − blockDamageReduction) 的傷害、耐力扣原傷害 × blockStaminaPerDamage × 攻擊的 blockStaminaMultiplier，扣到 0 就破防；
     /// 盾反完全免傷、畫面停頓 parryHitStop 秒並送出 OnParry；給攻擊方的失衡值 parryImbalance 放在回傳的 DamageOutcome，
     /// 經 Hitbox 的 HitReport 回到攻擊方（Boss 的 BossStagger 從 BossController.OnMoveHit 拿）；
@@ -62,6 +63,11 @@ namespace BossFight.Player
         public event Action OnBoneEarned;
         /// <summary>真正的成功閃避（同一次翻滾只送一次）；參數是被閃過的攻擊。</summary>
         public event Action<DamageInfo> OnDodgeSucceeded;
+        /// <summary>
+        /// 後判定（試玩回饋 4）：剛被直接打中的 lateBlockWindow 秒內按舉盾，那一下改算格擋；結果是 Blocked、lost 是格擋吃的傷害。
+        /// 那一下直接命中的血本來就等窗口過了才扣，所以不會先扣再退；PlayerController 取消受擊反應、PlayerFeedback 播格擋回饋。攻擊方收到的仍是 Hit（失衡值、派生不重算）。
+        /// </summary>
+        public event Action<PlayerDamageReport> OnLateBlock;
 
         public float Current { get; private set; }
         public float Max => stats.maxHealth;
@@ -94,6 +100,10 @@ namespace BossFight.Player
         bool boneGainEnabled = true;
         // 第幾次翻滾、哪一次已經算過成功閃避：翻滾結束後才收到的回報仍算在最後一次翻滾上
         int rollCount, creditedRoll;
+        // 後判定：還沒扣血、可以改算格擋的直接命中與截止時間
+        bool lateBlockPending;
+        DamageInfo lateBlockInfo;
+        float lateBlockUntil;
 
         /// <summary>設定暫時持有量；教學與開戰補給共用，不改 SO 或存檔。</summary>
         public void SetBones(int count, bool clearProgress = true)
@@ -198,7 +208,7 @@ namespace BossFight.Player
                 // 翻滾無敵閃過才算成功閃避；強制無敵、受擊後無敵不算
                 if (controller.IsRolling && !ForcedInvulnerable && !hitInvulnerable) CreditDodge(info);
             }
-            else if (guarded && info.canParry && held <= stats.parryWindow + ParryWindowBonus)
+            else if (guarded && info.canParry && held <= (stats.parryWindow + ParryWindowBonus) * controller.ParryWindowScale)
             {
                 result = DamageResult.Parried;
             }
@@ -215,7 +225,18 @@ namespace BossFight.Player
                 hitInvulnerableUntil = Time.time + stats.hitInvulnerableTime;
             }
 
-            float lost = -SetHealth(Current - healthLoss);
+            // 還在等後判定的上一下：新的攻擊（不是閃過）結算前先扣掉
+            if (result != DamageResult.Evaded) CommitLateBlock();
+            float lost;
+            if (result == DamageResult.Hit && CanLateBlock(info))
+            {
+                // 後判定：這一下的血等 lateBlockWindow 過了才扣（Update → CommitLateBlock），期間按舉盾就改算格擋、不扣；回報的是預定要扣的量
+                lateBlockPending = true;
+                lateBlockInfo = info;
+                lateBlockUntil = Time.time + stats.lateBlockWindow;
+                lost = Mathf.Min(healthLoss, Current);
+            }
+            else lost = -SetHealth(Current - healthLoss);
             OnDamageTaken?.Invoke(new PlayerDamageReport(info, result, lost, staminaLoss, held));
             if (result == DamageResult.Hit || result == DamageResult.Blocked || result == DamageResult.GuardBroken)
                 AddBoneProgress(stats.boneGainWhenHurt);
@@ -231,6 +252,59 @@ namespace BossFight.Player
             PlayAttackHitStop(info.hitStop, result);
             if (IsDead) OnDied?.Invoke();
             return new DamageOutcome(result, result == DamageResult.Parried ? stats.parryImbalance : 0f);
+        }
+
+        // 後判定只給「站在地上、正面、可格擋、反應是沒指定／小／中／大」的直接命中：
+        // 擊飛、壓制、擊落會讓攻擊方接後續（跳劈追擊、連抓），倒回去會跟攻擊方的狀態對不上
+        bool CanLateBlock(in DamageInfo info)
+        {
+            if (stats.lateBlockWindow <= 0f || IsDead || info.ignoreDefense || !info.canBlock) return false;
+            if (controller == null || !controller.IsGrounded || controller.IsPinned || controller.IsExecuting) return false;
+            switch (info.reaction)
+            {
+                case HitReaction.Default:
+                case HitReaction.Light:
+                case HitReaction.Medium:
+                case HitReaction.Heavy:
+                    return IsInFront(info.sourcePosition);
+                default:
+                    return false;
+            }
+        }
+
+        /// <summary>
+        /// 舉盾按下的那一幀（PlayerController）呼叫：直接命中還在 lateBlockWindow 內（血還沒扣）就把那一下改算格擋——不扣那一下的血、改扣格擋的血與耐力、清掉受擊後無敵，送 OnLateBlock。
+        /// 扣完耐力會破防時不改，馬上照被打中扣血。回傳有沒有改。
+        /// </summary>
+        public bool TryLateBlock()
+        {
+            if (!lateBlockPending || IsDead) return false;
+            if (Time.time > lateBlockUntil) { CommitLateBlock(); return false; }
+            var info = lateBlockInfo;
+            float cost = info.damage * stats.blockStaminaPerDamage * info.blockStaminaMultiplier;
+            if (stamina.Current - cost <= 0f) { CommitLateBlock(); return false; }
+            lateBlockPending = false;
+            float staminaLoss = stamina.Drain(cost);
+            float lost = -SetHealth(Current - info.damage * (1f - stats.blockDamageReduction));
+            hitInvulnerableUntil = float.NegativeInfinity;
+            OnLateBlock?.Invoke(new PlayerDamageReport(info, DamageResult.Blocked, lost, staminaLoss, 0f));
+            if (IsDead) OnDied?.Invoke();
+            return true;
+        }
+
+        // 後判定的窗口過了（或要結算下一下、按舉盾但耐力不夠）：扣掉那一下直接命中的血
+        void CommitLateBlock()
+        {
+            if (!lateBlockPending) return;
+            lateBlockPending = false;
+            if (IsDead) return;
+            SetHealth(Current - lateBlockInfo.damage);
+            if (IsDead) OnDied?.Invoke();
+        }
+
+        void Update()
+        {
+            if (lateBlockPending && Time.time > lateBlockUntil) CommitLateBlock();
         }
 
         // 攻擊要求的畫面停頓（T39 狂戰貓上斬）：擋下停 blocked；直接命中或破防停 hit 再接慢動作。盾反只播自己的 parryHitStop

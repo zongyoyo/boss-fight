@@ -63,7 +63,7 @@ MonoBehaviour:
     lungeDistance: 0
     lungeStart: 0
     lungeEnd: 0
-    reach: 1.8
+    reach: 2.4
     width: 1.6
   - damage: 10
     imbalance: 3
@@ -74,7 +74,7 @@ MonoBehaviour:
     lungeDistance: 0
     lungeStart: 0
     lungeEnd: 0
-    reach: 1.8
+    reach: 2.4
     width: 1.6
   - damage: 16
     imbalance: 3
@@ -85,7 +85,7 @@ MonoBehaviour:
     lungeDistance: 0.8
     lungeStart: 0.05
     lungeEnd: 0.3
-    reach: 1.8
+    reach: 2.4
     width: 1.6
   heavyChargeTime: 0.8
   heavyStaminaCost: 30
@@ -99,14 +99,14 @@ MonoBehaviour:
     lungeDistance: 0
     lungeStart: 0
     lungeEnd: 0
-    reach: 2
+    reach: 2.6
     width: 2
   attackHitboxHeight: 1.6
   blockAngle: 120
-  blockDamageReduction: 0.8
+  blockDamageReduction: 1
   blockStaminaPerDamage: 1
-  guardBreakDuration: 1
-  parryWindow: 0.15
+  guardBreakDuration: 1.5
+  parryWindow: 0.25
   parryHitStop: 0.1
   parryImbalance: 25
   executeRange: 3
