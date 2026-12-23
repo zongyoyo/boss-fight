@@ -35,8 +35,8 @@ MonoBehaviour:
   cameraRoll: 10
   darkLightColor: {r: 0.8, g: 0.08, b: 0.045, a: 1}
   darkLightIntensity: 0.25
-  darkSaturation: -45
-  darkColorFilter: {r: 1, g: 0.45, b: 0.38, a: 1}
+  darkSaturation: -24
+  darkColorFilter: {r: 1, g: 0.66, b: 0.58, a: 1}
   darkFog: {r: 0.16, g: 0.035, b: 0.025, a: 1}
   darkFogDensity: 0.035
   lowPassFrequency: 550
@@ -44,10 +44,14 @@ MonoBehaviour:
   blurAperture: 1
   blurFocalLength: 70
   blurStartFocus: 10
-  witherScale: {x: 0.4, y: 0.2, z: 0.4}
-  witherTilt: 35
+  witherScale: {x: 0.92, y: 0.82, z: 0.92}
+  witherTilt: 18
   waveHeight: 0.12
   vignetteIntensity: 0.85
+  guardianKeyColor: {r: 1, g: 0.86, b: 0.7, a: 1}
+  guardianKeyIntensity: 750
+  guardianRimColor: {r: 1, g: 0.45, b: 0.25, a: 1}
+  guardianRimIntensity: 700
   battleVignette: 0.22
   title:
     key: prologue.cutscene.title

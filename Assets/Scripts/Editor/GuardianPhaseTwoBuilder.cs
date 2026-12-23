@@ -248,13 +248,19 @@ namespace BossFight.EditorTools
                 SetArray(prefab.GetComponent<BossController>(), "moves", prefab.GetComponentsInChildren<BossMove>(true));
                 var seedMove = prefab.GetComponentInChildren<SeedBombMove>();
                 Set(seedMove, "seedPrefab", seed);
-                Set(seedMove, "launchPoint", prefab.transform.Find("Model/Crown"));
+                Set(seedMove, "launchPoint", prefab.transform.Find(GuardianBuilder.CrownPath));
 
                 var visual = DaoDunDogBuilder.GetOrAdd<GuardianFullPowerVisual>(prefab);
                 Set(visual, "health", prefab.GetComponent<BossHealth>());
                 Set(visual, "barkPrefab", bark);
                 SetArray(visual, "crown", prefab.GetComponentsInChildren<Renderer>().Where(r => r.name.StartsWith("Leaves_")).ToArray());
-                SetArray(visual, "cracks", GuardianBuilder.GlowParts(prefab.transform));
+                SetArray(visual, "cracks", GuardianBuilder.GlowParts(prefab.transform, true));
+                var crownNode = prefab.transform.Find(GuardianBuilder.CrownPath);
+                Set(visual, "poser", prefab.GetComponent<GuardianPoser>());
+                Set(visual, "leafFallPrefab", BuildLeafFall());
+                Set(visual, "liveAntlers", crownNode.Find("Antlers"));
+                Set(visual, "crownLeaves", crownNode.Find("Leaves_Crown"));
+                Set(visual, "deadAntlers", crownNode.Find("DeadAntlers"));
                 PrefabUtility.SaveAsPrefabAsset(prefab, GuardianBuilder.PrefabPath);
             }
             finally
@@ -324,6 +330,76 @@ namespace BossFight.EditorTools
             var saved = PrefabUtility.SaveAsPrefabAsset(go, SeedPath);
             Object.DestroyImmediate(go);
             return saved.GetComponent<SeedBombVisual>();
+        }
+
+        /// <summary>二階段頭頂的葉子掉光：一次灑出一大把枯葉，慢慢打轉落地（每次覆寫）。</summary>
+        static ParticleSystem BuildLeafFall()
+        {
+            const string MeshPath = "Assets/Models/Guardian/Meshes/FallenLeaf.asset", MaterialPath = "Assets/Models/Guardian/Materials/LeafFallen.mat";
+            DaoDunDogBuilder.EnsureFolder("Assets/Models/Guardian/Meshes");
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(MeshPath);
+            if (mesh == null)
+            {
+                mesh = new Mesh { name = "FallenLeaf" };
+                // 一片菱形葉、中間微凸，正反兩面各自的頂點（平面著色）
+                Vector3 a = new Vector3(0f, 0f, -0.5f), l = new Vector3(-0.32f, 0f, -0.12f), r = new Vector3(0.32f, 0f, -0.12f), t = new Vector3(0f, 0f, 0.55f), c = new Vector3(0f, 0.1f, 0f);
+                var vertices = new[] { a, l, c, l, t, c, t, r, c, r, a, c, a, c, l, l, c, t, t, c, r, r, c, a };
+                mesh.vertices = vertices;
+                mesh.triangles = Enumerable.Range(0, vertices.Length).ToArray();
+                mesh.RecalculateNormals();
+                AssetDatabase.CreateAsset(mesh, MeshPath);
+            }
+            var material = AssetDatabase.LoadAssetAtPath<Material>(MaterialPath);
+            if (material == null)
+            {
+                material = new Material(AssetDatabase.LoadAssetAtPath<Material>("Assets/Models/Guardian/Materials/LeafGreen.mat"));
+                material.SetColor("_BaseColor", new Color(0.62f, 0.2f, 0.06f));
+                AssetDatabase.CreateAsset(material, MaterialPath);
+            }
+            var go = new GameObject("Fx_GuardianLeafFall");
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main;
+            main.duration = 1f;
+            main.loop = false;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(3.5f, 5.5f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.8f, 4f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.45f, 0.95f);
+            main.startRotation3D = true;
+            main.startRotationX = main.startRotationY = main.startRotationZ = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            main.gravityModifier = 0.16f;
+            main.maxParticles = 200;
+            main.stopAction = ParticleSystemStopAction.Destroy;
+            var emission = ps.emission;
+            emission.rateOverTime = 45f;
+            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, (short)70) });
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Sphere;
+            shape.radius = 2f;
+            shape.scale = new Vector3(1.5f, 0.6f, 0.9f);
+            var limit = ps.limitVelocityOverLifetime;
+            limit.enabled = true;
+            limit.limit = 2.2f;
+            limit.dampen = 0.12f;
+            var spin = ps.rotationOverLifetime;
+            spin.enabled = true;
+            spin.separateAxes = true;
+            spin.x = spin.y = spin.z = new ParticleSystem.MinMaxCurve(-3f, 3f);
+            var noise = ps.noise;
+            noise.enabled = true;
+            noise.strength = 0.6f;
+            noise.frequency = 0.4f;
+            var size = ps.sizeOverLifetime;
+            size.enabled = true;
+            size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(0.85f, 1f), new Keyframe(1f, 0f)));
+            var renderer = ps.GetComponent<ParticleSystemRenderer>();
+            renderer.renderMode = ParticleSystemRenderMode.Mesh;
+            renderer.mesh = mesh;
+            renderer.sharedMaterial = material;
+            var saved = PrefabUtility.SaveAsPrefabAsset(go, "Assets/Prefabs/Hazards/Fx_GuardianLeafFall.prefab");
+            Object.DestroyImmediate(go);
+            return saved.GetComponent<ParticleSystem>();
         }
 
         static ParticleSystem BuildBark()

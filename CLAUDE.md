@@ -681,8 +681,11 @@ ScriptableObject 的「類別」寫在 `Scripts/` 對應的系統資料夾，「
 ## 大樹守衛的模型（Dec 23，使用者決定）
 
 - 角色模型只有大樹守衛換成正式模型，其他角色維持佔位模型（使用者決定：有特色）。模型照草圖做，腳本 `Art/Blender/assets/char/CH_TreeGuardian.py`（`blender -b --factory-startup -P <腳本>` 會重出預覽圖、.blend 與 FBX），部件與節點在 `docs/Art/CHARACTER_INTERFACE.md` 第 5 節。
-- 改模型：跑腳本 → Unity 匯入 → Tools > Prologue > Build Guardian（部件的軸心寫在 prefab 裡，只改網格形狀時不用重建）→ Validate Prologue。FBX 第一次出現時 ArtLibrary 要先登錄（`ArtLibrary.Sync`），不然 Build Guardian 會停在「找不到模型」。
-- `GuardianPoser` 的藤蔓靜止姿勢是節點存的旋轉與縮放；姿勢只改外觀，招式判定、碰撞、數值都沒動。
+- 改模型：跑腳本（加 `-- --dead` 出二階段預覽圖）→ Unity 匯入 → Tools > Prologue > Build Guardian→ Validate Prologue。FBX 第一次出現時 ArtLibrary 要先登錄（`ArtLibrary.Sync`），不然 Build Guardian 會停在「找不到模型」。
+- 動作（`GuardianPoser`，使用者決定：每招的動作要分得出來）：上半身（`Torso`）、頭、肩甲與四條藤一起動，每招各有自己的蓄力與出手姿勢（掃擊、砸地、飛葉、落葉風暴、樹根突刺、樹根環、萬根、種子炸彈、呼喚孩子，另有頭暈垂下與二階段的咆哮）。手臂是 8 根骨頭的蒙皮藤條，後面的骨頭跟著前面的甩；肩甲照 `shoulderFollow` 的比例跟著手臂轉，不會跟藤條裂開。一次放出很多顆的招，衝擊間隔短於 `streamGap` 時不重做出手動作。姿勢只改外觀，招式判定、碰撞、數值都沒動。
+- 藤條的蒙皮網格在 `Models/Guardian/Meshes`，由 Build Guardian 從 FBX 複製加上權重（每次覆寫內容）：改了手臂或背藤的形狀要重跑 Build Guardian，只匯入 FBX 不會更新。
+- 二階段（使用者決定）：`GuardianFullPowerVisual.SetFullPower` 讓頭頂的葉子掉光（`Fx_GuardianLeafFall`）、樹枝換成帶裂縫光的枯枝角 `DeadAntlers`、呼叫 `GuardianPoser.SetFury`；身上與手臂的葉子照舊轉紅。
+- 戰鬥亮度（使用者嫌偏暗）：守衛身上有兩盞只照自己的燈（`Lights/KeyLight`、`RimLight`，渲染層 6「Light Layer 6」，不投影子，不照地面與玩家），`PrologueCinematicStage` 跟著暗紅天色的進度開。燈的亮度與暗紅天色的濾色、飽和度都在 `PrologueCutsceneData`；這些值只在 `Apply(CinematicValue.Darkness, …)` 時套用一次，執行中改資產要再呼叫一次才看得到。
 - 登場時符文的顏色讀材質 `Models/Guardian/Materials/Crack.mat`，換色只改材質。
 
 ## 工作流程

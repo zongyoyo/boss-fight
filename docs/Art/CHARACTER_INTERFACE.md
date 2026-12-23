@@ -93,19 +93,22 @@ Oct 30, 2026 · Phase 0 產出（量測自 `claude/prologue-fixes` alpha-3.0.0 �
 
 ## 5. 大樹守衛（`Prefabs/TreeGuardian.prefab`，GuardianBuilder）
 
-模型 `CH_TreeGuardian`（一個 FBX、23 個部件），`GuardianBuilder.BuildModel` 依部件名稱掛到下面的節點；部件的軸心就是節點位置。改了藤蔓的位置或靜止姿勢，要同時改 `GuardianBuilder.Vines` 與腳本的 `REST`（腳本那份只用來出預覽圖）。
+模型 `CH_TreeGuardian`（一個 FBX），`GuardianBuilder.BuildModel` 依部件名稱掛到下面的節點；部件的軸心就是節點位置。改了藤蔓的位置或靜止姿勢，要同時改 `GuardianBuilder.Limbs` 與腳本的 `REST`（腳本那份只用來出預覽圖）。
 
 | 節點 | pivot 位置 | 誰動它、怎麼動 | 部件 |
 | --- | --- | --- | --- |
-| `Model` | (0, 0, 0) | PrologueCinematicStage 上下移動（登場破土） | `Body`、`Leaves_Body`、`Crack_0..7` 直接放在底下，不動 |
-| `Head` | (0, 7.2, −0.05) | GuardianPoser：跟著樹冠點頭（× 0.6） | `Head`、`Eye_L`、`Eye_R` |
-| `Crown` | (0, 8.32, 0.23) | GuardianPoser：繞 X ±25°、Y／Z 小幅擺動，縮放 0.85–1.18，位置跟著頭；種子炸彈從這裡發射 | `Antlers`、`Leaves_Crown` |
-| `Vine` ×4 | 手臂 (±1.75, 6.75, 0)、背藤 (±0.75, 5.7, −0.75) | GuardianPoser：節點存的旋轉與 Z 縮放就是靜止姿勢（下垂）；預兆抬起，出手時甩到招式的位置再放回去；砸地與掃擊的角度、長度由軸心高度算，尖端剛好落在招式距離的地面 | `Arm_L/R`、`BackVine_L/R` 與各自的 `Leaves_*`；沿 +Z 伸出、全長 5.5 m |
+| `Model` | (0, 0, 0) | PrologueCinematicStage 上下移動（登場破土） | `Base`、`Leaves_Base`、`Crack_1`、`Crack_4`、`Crack_5`、`Crack_7` 直接放在底下，不動 |
+| `Torso` | (0, 4.95, −0.05) | GuardianPoser：繞腰扭轉、前傾後仰；以下節點除了 `Stars`、`AimPoint`、`LockAim` 都在它底下 | `Torso`、`Leaves_Torso`、`Crack_0`、`Crack_6` |
+| `Torso/Shoulder_L`、`_R` | (∓1.75, 6.75, 0) | GuardianPoser：照比例跟著同一邊的手臂轉 | `Shoulder_*`、`Leaves_Shoulder_*`、`Crack_2`（左）、`Crack_3`（右） |
+| `Torso/Head` | (0, 7.2, −0.05) | GuardianPoser：各招的低頭、抬頭 | `Head`、`Eye_L`、`Eye_R` |
+| `Torso/Crown` | (0, 8.32, 0.23) | GuardianPoser 擺動；PrologueCinematicStage 在勝利時壓垮；種子炸彈從這裡發射 | `Antlers`、`Leaves_Crown`；子節點 `DeadAntlers`（平時關閉，二階段長出）放 `Antlers_Dead`、`Crack_Antlers` |
+| `Torso/Vine_*` ×4 | 手臂 (∓1.75, 6.75, 0)、背藤 (∓0.75, 5.7, −0.75) | GuardianPoser：轉動、拉長 `Bone_0..7`；砸地與掃擊的角度、長度由軸心高度算，尖端落在招式距離的地面 | `Arm_L/R`、`BackVine_L/R` 與各自的 `Leaves_*`，Build Guardian 蒙皮到骨頭上；沿 +Z 伸出、全長 5.5 m |
 | `Stars` | (0, 4.9, 0)，平時關閉 | GuardianPoser 開關並旋轉；繞在腰間（頭在 8 m，貼近鎖定時看不到） | `SM_DizzyStar` ×5 |
 | `AimPoint` | (0, 1.4, 0.8) | 處決標記 | 正面的樹洞 |
 | `LockAim` | (0, 4, 0) | 鎖定鏡頭看的點 | — |
 
-- 發光部件（`GuardianBuilder.GlowParts`：符文，最後是眼睛）登場時依序點亮、二階段變熾白，不參與預兆閃光；預兆閃光只閃木頭，亮度 0.6。
+- 發光部件（`GuardianBuilder.GlowParts`：符文，最後是眼睛）登場時依序點亮、二階段變熾白，不參與預兆閃光；預兆閃光只閃木頭，亮度 0.42。`Crack_Antlers` 只在二階段亮。
+- `Lights/KeyLight`、`Lights/RimLight` 只照守衛（渲染層 6），所有部件的 Renderer 都要在這一層，由 `GuardianBuilder.BuildModel` 設定。
 - 碰撞照舊是半徑 1.1、高 2 的膠囊，樹根外伸到半徑約 3 的部分沒有碰撞。
 
 ## 6. 菊花老師（`Prefabs/Prologue/DaisyMentor.prefab`，PrologueActorsBuilder）

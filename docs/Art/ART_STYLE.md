@@ -239,7 +239,8 @@ Phase 6 與 7 互不相依，可依開發進度對調（Nov 5 使用者決定：
 ### 大樹守衛（序章 Boss，Dec 23 完成）
 
 - **造型**：照草圖 `Art/草圖/大樹守衛/`（使用者決定重做，取代「樹幹上有臉」的舊設定）：披木甲的樹人。扭轉的樹根當下半身，角面木甲（胸、腰、三層肩甲、腿側、背）包住暗色樹芯，尖臉面具、鹿角狀樹枝與葉叢，藤蔓扭成的手臂；正面樹根之間 1.4 m 高有樹洞（處決標記指的位置）。
-- **腳本**：`Art/Blender/assets/char/CH_TreeGuardian.py` → `Assets/Art/Models/Char/CH_TreeGuardian.fbx`，約 7,900 面。
+- **二階段**（使用者決定）：頭頂的葉子掉光，樹枝變成更大、更尖、帶裂縫光的枯枝角；身上的葉子不掉、轉紅。預覽圖 `Art/Blender/preview/CH_TreeGuardian_Phase2.png`。
+- **腳本**：`Art/Blender/assets/char/CH_TreeGuardian.py` → `Assets/Art/Models/Char/CH_TreeGuardian.fbx`，約 8,900 面（含二階段的枯枝角）。
 - **拆件**：頭、樹冠、兩條手臂、兩條背藤各自獨立（軸心在接點）；符文 8 組與眼睛是獨立的 `Crack` 材質（一階段橘色、二階段熾白）；軀幹、木甲與樹根是一整塊。
 - **換色**：所有葉子（`Leaves_*`）用 `LeafGreen`、`LeafGreenDark` 兩個材質槽，二階段由 `GuardianFullPowerVisual` 整組換紅。
 - **驗收**：站在序章森林裡明顯比一般樹大、一眼看出是敵人。

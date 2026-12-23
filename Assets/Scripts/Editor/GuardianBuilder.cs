@@ -12,6 +12,7 @@ using Unity.Cinemachine;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
@@ -44,15 +45,23 @@ namespace BossFight.EditorTools
         static readonly Vector3 StarsPosition = new Vector3(0f, 4.9f, 0f);  // 繞著腰：頭在 8 m，鎖定視角貼近時看不到
         const float StarScale = 2.2f;
         const float StarRadius = 1.8f;
-        const float FlashIntensity = 0.6f;
+        const float FlashIntensity = 0.42f;
 
-        /// <summary>藤蔓的軸心與靜止姿勢（寫進節點的旋轉與 Z 縮放，GuardianPoser 在 Awake 記下來當靜止值）；要跟 CH_TreeGuardian.py 的 REST 一致。</summary>
-        static readonly (string mesh, Vector3 position, Vector3 rest, float length)[] Vines =
+        const string ArmMeshes = "Assets/Models/Guardian/Meshes";
+        const int LimbBones = 8;
+        const float VineLength = 5.5f;
+        /// <summary>守衛專用燈光的渲染層（URP Light Layers）：只照守衛，不照地面與玩家。</summary>
+        const int GuardianLightLayer = 6;
+        /// <summary>樹冠節點：演出（枯萎）與種子炸彈的發射點都用它。</summary>
+        public const string CrownPath = "Model/Torso/Crown";
+
+        /// <summary>藤蔓的軸心、靜止角度（x 往下、y 往外）與長度，順序跟 GuardianPoser.limbs 一樣；要跟 CH_TreeGuardian.py 的 REST 一致。</summary>
+        static readonly (string mesh, string shoulder, Vector3 position, Vector2 rest, float stretch)[] Limbs =
         {
-            ("Arm_L", new Vector3(-1.75f, 6.75f, 0f), new Vector3(74f, -62f, 0f), 1f),
-            ("Arm_R", new Vector3(1.75f, 6.75f, 0f), new Vector3(74f, 62f, 0f), 1f),
-            ("BackVine_L", new Vector3(-0.75f, 5.7f, -0.75f), new Vector3(62f, -152f, 0f), 0.62f),
-            ("BackVine_R", new Vector3(0.75f, 5.7f, -0.75f), new Vector3(62f, 152f, 0f), 0.62f),
+            ("Arm_L", "Shoulder_L", new Vector3(-1.75f, 6.75f, 0f), new Vector2(74f, 62f), 1f),
+            ("Arm_R", "Shoulder_R", new Vector3(1.75f, 6.75f, 0f), new Vector2(74f, 62f), 1f),
+            ("BackVine_L", null, new Vector3(-0.75f, 5.7f, -0.75f), new Vector2(62f, 152f), 0.62f),
+            ("BackVine_R", null, new Vector3(0.75f, 5.7f, -0.75f), new Vector2(62f, 152f), 0.62f),
         };
 
         [MenuItem("Tools/Prologue/Build Guardian")]
@@ -416,7 +425,8 @@ namespace BossFight.EditorTools
             body.center = Vector3.up * battle.hurtHeight * 0.5f;
 
             var model = Node("Model", root.transform, Vector3.zero);
-            BuildModel(model, out var head, out var crown, out var vines);
+            BuildModel(model);
+            BuildLights(root.transform);
             var stars = Node("Stars", model, StarsPosition);
             var gold = Mat("StunGold", new Color(1f, 0.8f, 0.1f));
             for (int i = 0; i < 5; i++)
@@ -466,7 +476,7 @@ namespace BossFight.EditorTools
             Set(flash, "boss", boss);
             Set(flash, "palette", CombatFeedbackBuilder.EnsureTelegraphPalette());
             // 只閃木頭：符文與眼睛自己發光；身體很大，亮度比其他 Boss 低，閃的時候還看得到木甲的切面
-            SetArray(flash, "renderers", model.GetComponentsInChildren<Renderer>(true).Except(GlowParts(model)).Where(r => !r.name.StartsWith("Leaves_")).ToArray());
+            SetArray(flash, "renderers", model.GetComponentsInChildren<Renderer>(true).Except(GlowParts(model, true)).Where(r => !r.name.StartsWith("Leaves_")).ToArray());
             var flashObject = new SerializedObject(flash);
             flashObject.FindProperty("peakIntensity").floatValue = FlashIntensity;
             flashObject.ApplyModifiedPropertiesWithoutUndo();
@@ -485,10 +495,11 @@ namespace BossFight.EditorTools
             var poser = root.AddComponent<GuardianPoser>();
             Set(poser, "boss", boss);
             Set(poser, "stagger", stagger);
-            Set(poser, "crown", crown);
-            Set(poser, "head", head);
+            Set(poser, "torso", model.Find("Torso"));
+            Set(poser, "head", model.Find("Torso/Head"));
+            Set(poser, "crown", root.transform.Find(CrownPath));
+            WireLimbs(poser, model);
             Set(poser, "stars", stars);
-            SetArray(poser, "vines", vines.ToArray());
 
             var prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             Object.DestroyImmediate(root);
@@ -643,12 +654,16 @@ namespace BossFight.EditorTools
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        /// <summary>會發光的部件，照點亮的順序：符文 Crack_0..7，最後是眼睛。</summary>
-        public static Renderer[] GlowParts(Transform actor) => actor.GetComponentsInChildren<Renderer>(true)
-            .Where(r => r.name.StartsWith("Crack_") || r.name.StartsWith("Eye_")).OrderBy(r => r.name, StringComparer.Ordinal).ToArray();
+        /// <summary>會發光的部件，照點亮的順序：符文 Crack_0..7，最後是眼睛；antlers 再加上枯枝角的裂縫。</summary>
+        public static Renderer[] GlowParts(Transform actor, bool antlers = false) => actor.GetComponentsInChildren<Renderer>(true)
+            .Where(r => r.name.StartsWith("Crack_") && (antlers || r.name != "Crack_Antlers") || r.name.StartsWith("Eye_"))
+            .OrderBy(r => r.name, StringComparer.Ordinal).ToArray();
 
-        /// <summary>把 CH_TreeGuardian 的部件掛到程式要的節點上：Head、Crown（樹枝與葉）、Vine ×4 會動，其他（Body、葉子、符文 Crack_0..7）直接放在 Model 底下。</summary>
-        static void BuildModel(Transform model, out Transform head, out Transform crown, out List<Transform> vines)
+        /// <summary>
+        /// 把 CH_TreeGuardian 的部件掛成會動的階層：Model/Torso（繞腰）底下是 Head、Crown、肩甲與四條藤，其他（Base、葉子、下半身的符文）不動。
+        /// 節點放在部件自己的軸心（模型空間）。
+        /// </summary>
+        static void BuildModel(Transform model)
         {
             Mat("LeafGreen", new Color(0.5f, 0.63f, 0.22f));
             Mat("LeafGreenDark", new Color(0.36f, 0.5f, 0.18f));
@@ -658,10 +673,9 @@ namespace BossFight.EditorTools
             PrefabUtility.UnpackPrefabInstance(source, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
             var parts = source.transform.Cast<Transform>().ToDictionary(t => t.name);
 
-            // 節點放在部件自己的軸心，部件歸零掛進去
-            Transform Pivot(string node, Vector3 position, params string[] names)
+            Transform Pivot(string node, Transform parent, Vector3 position, params string[] names)
             {
-                var pivot = Node(node, model, position);
+                var pivot = Node(node, parent, position - (parent == model ? Vector3.zero : parent.localPosition));
                 foreach (var n in names)
                 {
                     parts[n].SetParent(pivot, false);
@@ -670,19 +684,151 @@ namespace BossFight.EditorTools
                 }
                 return pivot;
             }
-            head = Pivot("Head", parts["Head"].localPosition, "Head", "Eye_L", "Eye_R");
-            crown = Pivot("Crown", parts["Antlers"].localPosition, "Antlers", "Leaves_Crown");
-            vines = new List<Transform>();
-            foreach (var v in Vines)
+            var torso = Pivot("Torso", model, parts["Torso"].localPosition, "Torso", "Leaves_Torso", "Crack_0", "Crack_6");
+            Pivot("Shoulder_L", torso, parts["Shoulder_L"].localPosition, "Shoulder_L", "Leaves_Shoulder_L", "Crack_2");
+            Pivot("Shoulder_R", torso, parts["Shoulder_R"].localPosition, "Shoulder_R", "Leaves_Shoulder_R", "Crack_3");
+            Pivot("Head", torso, parts["Head"].localPosition, "Head", "Eye_L", "Eye_R");
+            var crown = Pivot("Crown", torso, parts["Antlers"].localPosition, "Antlers", "Leaves_Crown");
+            // 二階段的枯枝角：平時關著，GuardianFullPowerVisual 長出來
+            var dead = Node("DeadAntlers", crown, Vector3.zero);
+            foreach (var n in new[] { "Antlers_Dead", "Crack_Antlers" })
             {
-                var vine = Pivot("Vine", v.position, v.mesh, "Leaves_" + v.mesh);
-                vine.localRotation = Quaternion.Euler(v.rest);
-                vine.localScale = new Vector3(1f, 1f, v.length);
-                vines.Add(vine);
+                parts[n].SetParent(dead, false);
+                parts[n].localPosition = Vector3.zero;
+                parts.Remove(n);
+            }
+            dead.gameObject.SetActive(false);
+            foreach (var l in Limbs)
+            {
+                var vine = Pivot("Vine_" + l.mesh, torso, l.position, l.mesh, "Leaves_" + l.mesh);
+                BuildLimb(vine, l.stretch);
             }
             foreach (var part in parts.Values) part.SetParent(model, false);
             Object.DestroyImmediate(source);
+
+            uint layer = 1u << GuardianLightLayer;
+            foreach (var r in model.GetComponentsInChildren<Renderer>(true)) r.renderingLayerMask |= layer;
         }
+
+        /// <summary>把一條藤底下的網格蒙皮到沿 +Z 的一串骨頭上（第 0 根就是 vine 節點底下的 Bone_0）。</summary>
+        static void BuildLimb(Transform vine, float stretch)
+        {
+            float segment = VineLength / (LimbBones - 1);
+            var bones = new Transform[LimbBones];
+            for (int i = 0; i < LimbBones; i++) bones[i] = Node("Bone_" + i, i == 0 ? vine : bones[i - 1], i == 0 ? Vector3.zero : Vector3.forward * segment);
+            var bind = new Matrix4x4[LimbBones];
+            for (int i = 0; i < LimbBones; i++) bind[i] = Matrix4x4.Translate(Vector3.back * (segment * i));
+            foreach (var filter in vine.GetComponentsInChildren<MeshFilter>())
+            {
+                var mesh = SkinnedCopy(filter.sharedMesh, segment, bind);
+                var go = filter.gameObject;
+                var materials = go.GetComponent<MeshRenderer>().sharedMaterials;
+                Object.DestroyImmediate(go.GetComponent<MeshRenderer>());
+                Object.DestroyImmediate(filter);
+                var skin = go.AddComponent<SkinnedMeshRenderer>();
+                skin.sharedMesh = mesh;
+                skin.sharedMaterials = materials;
+                skin.bones = bones;
+                skin.rootBone = bones[0];
+                skin.localBounds = new Bounds(Vector3.zero, Vector3.one * 30f); // 掃擊時拉長到 12 m 以上
+            }
+        }
+
+        /// <summary>匯入的網格不能讀寫，所以從 MeshData 複製一份加上骨頭權重存成資產（每次覆寫內容，GUID 不變）。</summary>
+        static Mesh SkinnedCopy(Mesh source, float segment, Matrix4x4[] bind)
+        {
+            string path = ArmMeshes + "/" + source.name + ".asset";
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (mesh == null)
+            {
+                DaoDunDogBuilder.EnsureFolder(ArmMeshes);
+                mesh = new Mesh { name = source.name };
+                AssetDatabase.CreateAsset(mesh, path);
+            }
+            else mesh.Clear();
+            using (var array = MeshUtility.AcquireReadOnlyMeshData(source))
+            {
+                var data = array[0];
+                int count = data.vertexCount;
+                using var vertices = new Unity.Collections.NativeArray<Vector3>(count, Unity.Collections.Allocator.Temp);
+                using var normals = new Unity.Collections.NativeArray<Vector3>(count, Unity.Collections.Allocator.Temp);
+                using var uv = new Unity.Collections.NativeArray<Vector2>(count, Unity.Collections.Allocator.Temp);
+                data.GetVertices(vertices);
+                data.GetNormals(normals);
+                data.GetUVs(0, uv);
+                mesh.SetVertices(vertices);
+                mesh.SetNormals(normals);
+                mesh.SetUVs(0, uv);
+                mesh.subMeshCount = data.subMeshCount;
+                for (int s = 0; s < data.subMeshCount; s++)
+                {
+                    using var indices = new Unity.Collections.NativeArray<int>(data.GetSubMesh(s).indexCount, Unity.Collections.Allocator.Temp);
+                    data.GetIndices(indices, s);
+                    mesh.SetIndices(indices, MeshTopology.Triangles, s);
+                }
+                var weights = new BoneWeight[count];
+                for (int i = 0; i < count; i++)
+                {
+                    float at = Mathf.Clamp(vertices[i].z / segment, 0f, bind.Length - 1);
+                    int bone = Mathf.Min((int)at, bind.Length - 2);
+                    weights[i] = new BoneWeight { boneIndex0 = bone, weight0 = 1f - (at - bone), boneIndex1 = bone + 1, weight1 = at - bone };
+                }
+                mesh.boneWeights = weights;
+            }
+            mesh.bindposes = bind;
+            mesh.RecalculateBounds();
+            EditorUtility.SetDirty(mesh);
+            return mesh;
+        }
+
+        static void WireLimbs(GuardianPoser poser, Transform model)
+        {
+            var so = new SerializedObject(poser);
+            var limbs = so.FindProperty("limbs");
+            limbs.arraySize = Limbs.Length;
+            for (int i = 0; i < Limbs.Length; i++)
+            {
+                var vine = model.Find("Torso/Vine_" + Limbs[i].mesh);
+                var p = limbs.GetArrayElementAtIndex(i);
+                var bones = p.FindPropertyRelative("bones");
+                bones.arraySize = LimbBones;
+                var bone = vine;
+                for (int b = 0; b < LimbBones; b++)
+                {
+                    bone = bone.Find("Bone_" + b);
+                    bones.GetArrayElementAtIndex(b).objectReferenceValue = bone;
+                }
+                p.FindPropertyRelative("shoulder").objectReferenceValue = Limbs[i].shoulder == null ? null : model.Find("Torso/" + Limbs[i].shoulder);
+                p.FindPropertyRelative("rest").vector2Value = Limbs[i].rest;
+                p.FindPropertyRelative("restStretch").floatValue = Limbs[i].stretch;
+            }
+            so.FindProperty("vineLength").floatValue = VineLength;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>
+        /// 只照守衛的兩盞燈（渲染層 GuardianLightLayer，不投影子）：正面的主光與背後的輪廓光。暗紅天色時守衛才看得清楚；
+        /// 顏色與亮度在 PrologueCutsceneData，PrologueCinematicStage 跟著天色變暗的進度開，平常是 0。
+        /// </summary>
+        static void BuildLights(Transform root)
+        {
+            var parent = Node("Lights", root, Vector3.zero);
+            void Spot(string name, Vector3 position, Vector3 target, float angle)
+            {
+                var light = Node(name, parent, position).gameObject.AddComponent<Light>();
+                light.transform.localRotation = Quaternion.LookRotation(target - position);
+                light.type = LightType.Spot;
+                light.spotAngle = angle;
+                light.innerSpotAngle = angle * 0.7f;
+                light.range = 30f;
+                light.intensity = 0f;
+                light.shadows = LightShadows.None;
+                light.GetUniversalAdditionalLightData().renderingLayers = 1u << GuardianLightLayer;
+            }
+            Spot(KeyLight, new Vector3(-5f, 9.5f, 12f), new Vector3(0f, 5.5f, 0f), 75f);
+            Spot(RimLight, new Vector3(5.5f, 11f, -9f), new Vector3(0f, 7f, 0f), 80f);
+        }
+        public const string KeyLight = "KeyLight", RimLight = "RimLight";
 
         // ---------- 小工具 ----------
 

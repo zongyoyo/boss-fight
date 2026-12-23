@@ -3,9 +3,10 @@
 
 披木甲的樹人：扭轉的樹根當下半身，角面木甲（胸甲、腰甲、肩甲、腿側甲、背甲）包住暗色樹芯，尖臉面具、鹿角狀樹枝與葉叢，藤蔓扭成的手臂。
 一個 FBX 多個物件，GuardianBuilder 依名稱取網格掛到程式要的節點上（物件原點 = 節點的軸心）：
-    Body（樹芯、木甲、樹根，不動）、Head（面具，繞脖子點頭）、Antlers（樹枝，樹冠節點底下）、
-    Arm_L／Arm_R、BackVine_L／BackVine_R（藤蔓，沿 −Y = Unity +Z 伸出，全長 REACH）、
-    Leaves_*（葉子：獨立純色材質 LeafGreen，二階段整組換紅）、Crack_0..7（符文：獨立材質 Crack）、Eye_L／Eye_R（Crack）。
+    Base（樹根、腿、腰甲，不動）、Torso（腰以上，繞 WAIST 前俯後仰與扭轉）、Shoulder_L／_R（肩甲，跟著手臂轉）、
+    Head（面具，繞脖子點頭）、Antlers（樹枝，樹冠節點底下）、Antlers_Dead（二階段的枯枝角，平時關閉）、
+    Arm_L／Arm_R、BackVine_L／BackVine_R（藤蔓，沿 −Y = Unity +Z 伸出，全長 REACH；GuardianBuilder 會蒙皮成一串骨頭）、
+    Leaves_*（葉子：獨立純色材質 LeafGreen，二階段整組換紅；Leaves_Crown 掉光）、Crack_0..7、Crack_Antlers（符文：獨立材質 Crack）、Eye_L／Eye_R（Crack）。
 _L／_R 是 Unity 裡的左右（−X／+X）；Blender 的 X 跟 Unity 相反。
 正面樹根之間 1.4 m 高有樹洞（處決標記 GuardianBattleData.markerOffset 的位置）。
 REST 要跟 GuardianBuilder 的節點位置、GuardianPoser 的靜止姿勢一致（這裡只用來組預覽圖）。
@@ -31,7 +32,10 @@ importlib.reload(kit)
 NAME = "CH_TreeGuardian"
 ARMOR = "guardian_bark"
 WOOD = "bark"
+DEAD = "dead_wood"
 REACH = 5.5                       # 藤蔓全長（GuardianPoser.vineModelReach）
+WAIST = Vector((0, 0.05, 4.95))   # 上半身的軸心
+SHOULDER = Vector((1.75, 0, 6.75))  # 肩甲與手臂的軸心（x 分左右）
 NECK = Vector((0, 0.05, 7.2))     # 頭的軸心
 HEAD_PITCH = 14                   # 低頭看玩家（度）
 CROWN = Vector((0, 0.05, 8.35))   # 樹冠的軸心（低頭前）
@@ -57,6 +61,8 @@ def tier(normal, group):
         t = "d"
     else:
         t = rng.choices("lmd", (0.24, 0.6, 0.16))[0]
+    if group == DEAD:
+        return kit.cell_index({"l": "dead_wood.m", "m": rng.choice(("bark_dark.m", "dead_wood.d")), "d": "dark.m"}[t])
     if group == WOOD:
         return kit.cell_index({"l": f"{ARMOR}.m", "m": rng.choice((f"{ARMOR}.d", "bark.m")), "d": "bark.d"}[t])
     return kit.cell_index(f"{group}.{t}")
@@ -190,11 +196,21 @@ def leaf_row(bm, z, rx, ry, cy, a0, a1, count, length, tilt):
 # ---------------------------------------------------------------- 身體
 
 def build_body():
-    bm = kit.new_bmesh()
-    # 樹芯：腿根 → 腰 → 胸 → 脖子
-    loft(bm, [(-0.1, 1.0, 0.95, 0.05), (1.0, 0.9, 0.85, 0.05), (2.2, 0.82, 0.78, 0.05), (3.4, 1.0, 0.82, 0.05), (4.3, 1.02, 0.78, 0.05),
-              (5.0, 0.7, 0.58, 0.05), (5.6, 0.98, 0.72, 0.05), (6.4, 1.35, 0.82, 0.05), (6.95, 1.0, 0.66, 0.05), (7.25, 0.42, 0.42, 0.05), (7.6, 0.3, 0.32, 0.0)],
+    """回傳 (下半身, 上半身, {1: +X 側肩甲, −1: −X 側肩甲})。"""
+    bm, top, pads = kit.new_bmesh(), kit.new_bmesh(), {1: kit.new_bmesh(), -1: kit.new_bmesh()}
+    # 樹芯：下半身到腰上面一點、上半身從腰下面一點開始，前俯後仰時接縫藏在腰甲裡
+    loft(bm, [(-0.1, 1.0, 0.95, 0.05), (1.0, 0.9, 0.85, 0.05), (2.2, 0.82, 0.78, 0.05), (3.4, 1.0, 0.82, 0.05), (4.3, 1.02, 0.78, 0.05), (4.85, 0.74, 0.62, 0.05), (5.2, 0.5, 0.42, 0.05)],
          9, "bark_dark", twist=9, jitter=0.05)
+    loft(top, [(4.6, 0.5, 0.42, 0.05), (4.95, 0.76, 0.64, 0.05), (5.6, 0.98, 0.72, 0.05), (6.4, 1.35, 0.82, 0.05), (6.95, 1.0, 0.66, 0.05), (7.25, 0.42, 0.42, 0.05), (7.6, 0.3, 0.32, 0.0)],
+         9, "bark_dark", twist=9, jitter=0.05)
+    # 肩關節：木頭球，手臂抬起來時肩甲底下不會空
+    for s in (-1, 1):
+        before = set(top.faces)
+        kit.add_icosphere(top, 0.62, subdivisions=1, location=(SHOULDER.x * s * 0.94, 0.02, SHOULDER.z), cell="bark.m", jitter=0.05, rng=rng)
+        for f in top.faces:
+            if f not in before:
+                f.normal_update()
+                f[kit._layer(top)] = tier(f.normal, WOOD)
 
     # 樹根：從腰間往下扭轉、到地面攤開，末端分叉。正面 0 度留給樹洞
     # (落地的角度, 往上到腰扭轉多少)：正面兩條幾乎不扭，樹洞兩側才不會被擋住
@@ -250,8 +266,8 @@ def build_body():
         shield(bm, 1.15, 1.65, 0.26, (0.74 * s, -0.5, 4.5), 48 * s, -9, roll=-6 * s)
         shield(bm, 1.1, 1.75, 0.26, (0.68 * s, 0.68, 4.45), 140 * s, -11)
         # 腹部兩側的小甲片
-        shield(bm, 0.62, 0.75, 0.13, (0.46 * s, -0.5, 5.5), 26 * s, -4)
-        shield(bm, 0.6, 0.7, 0.13, (0.72 * s, -0.1, 5.55), 78 * s, -6)
+        shield(top, 0.62, 0.75, 0.13, (0.46 * s, -0.5, 5.5), 26 * s, -4)
+        shield(top, 0.6, 0.7, 0.13, (0.72 * s, -0.1, 5.55), 78 * s, -6)
     shield(bm, 1.2, 1.9, 0.28, (0, 0.85, 4.6), 180, -9)
 
     # 腰甲：盾形，尖角往下
@@ -264,25 +280,26 @@ def build_body():
     v, t = mirrored([(0, -0.95, 6.62), (0.6, -0.66, 7.2), (1.28, -0.5, 6.95), (1.62, -0.36, 6.3), (1.3, -0.56, 5.72), (0.62, -0.9, 5.3), (0, -1.02, 4.92),
                      (0, -1.3, 6.1), (0.62, -1.2, 6.45), (0.74, -1.08, 5.88)],
                     [(0, 8, 1), (1, 8, 2), (2, 8, 3), (8, 9, 3), (3, 9, 4), (4, 9, 5), (0, 7, 8), (7, 9, 8), (7, 6, 9), (6, 5, 9)])
-    plate(bm, v, [(c, b, a) for a, b, c in t], 0.26)
+    plate(top, v, [(c, b, a) for a, b, c in t], 0.26)
 
     # 背甲
-    shield(bm, 2.3, 2.3, 0.42, (0, 0.72, 7.05), 180, -4, thickness=0.2)
+    shield(top, 2.3, 2.3, 0.42, (0, 0.72, 7.05), 180, -4, thickness=0.2)
     for s in (-1, 1):
-        shield(bm, 1.2, 1.5, 0.25, (0.95 * s, 0.6, 6.75), 142 * s, -8)
+        shield(top, 1.2, 1.5, 0.25, (0.95 * s, 0.6, 6.75), 142 * s, -8)
         # 肩甲三層：上層蓋住肩頭，下層往外翹（草圖裡最寬的一段）
-        shield(bm, 1.5, 1.45, 0.34, (1.86 * s, -0.02, 6.35), 82 * s, -22, thickness=0.18)
-        shield(bm, 2.05, 1.7, 0.5, (1.66 * s, 0.0, 7.0), 84 * s, -38, thickness=0.2)
-        shield(bm, 1.75, 1.4, 0.44, (1.08 * s, 0.05, 7.48), 88 * s, -60, thickness=0.18)
+        shield(pads[s], 1.5, 1.45, 0.34, (1.86 * s, -0.02, 6.35), 82 * s, -22, thickness=0.18)
+        shield(pads[s], 2.05, 1.7, 0.5, (1.66 * s, 0.0, 7.0), 84 * s, -38, thickness=0.2)
+        shield(top, 1.75, 1.4, 0.44, (1.08 * s, 0.05, 7.48), 88 * s, -60, thickness=0.18)
     # 左肩長出來的樹枝（草圖）
-    strand(bm, [V(1.3, 0.35, 6.9), V(1.75, 0.6, 7.6), V(2.35, 0.7, 8.0), V(2.75, 0.55, 8.5)], [0.17, 0.13, 0.09, 0.0], 5)
-    strand(bm, [V(1.75, 0.6, 7.6), V(1.8, 0.85, 8.2), V(1.65, 0.95, 8.6)], [0.1, 0.07, 0.0], 5)
-    strand(bm, [V(-1.3, 0.4, 6.9), V(-1.8, 0.7, 7.45), V(-2.3, 0.75, 7.75)], [0.15, 0.1, 0.0], 5)
-    return bm
+    strand(top, [V(1.3, 0.35, 6.9), V(1.75, 0.6, 7.6), V(2.35, 0.7, 8.0), V(2.75, 0.55, 8.5)], [0.17, 0.13, 0.09, 0.0], 5)
+    strand(top, [V(1.75, 0.6, 7.6), V(1.8, 0.85, 8.2), V(1.65, 0.95, 8.6)], [0.1, 0.07, 0.0], 5)
+    strand(top, [V(-1.3, 0.4, 6.9), V(-1.8, 0.7, 7.45), V(-2.3, 0.75, 7.75)], [0.15, 0.1, 0.0], 5)
+    return bm, top, pads
 
 
 def build_body_leaves(tree):
-    bm = kit.new_bmesh()
+    """回傳 (下半身, 上半身, {±1: 肩甲}) 的葉子。"""
+    low, bm, pads = kit.new_bmesh(), kit.new_bmesh(), {1: kit.new_bmesh(), -1: kit.new_bmesh()}
     for s in (-1, 1):
         # 肩甲上的葉披：由上往下打射線，葉子貼著木甲往外、往下蓋；外緣露出木甲
         for x, count in ((0.55, 5), (0.95, 6), (1.35, 6), (1.75, 5)):
@@ -295,22 +312,22 @@ def build_body_leaves(tree):
                 out = V(s, (y - 0.1) * 0.9, 0).normalized()
                 slope = (out - normal * out.dot(normal)).normalized()
                 size = rng.uniform(0.75, 1.0)
-                leaf(bm, hit + normal * 0.05, (slope + normal * rng.uniform(0.1, 0.28)).normalized(), normal, size, size * 0.72)
+                leaf(pads[s] if abs(hit.x) > 1.3 else bm, hit + normal * 0.05, (slope + normal * rng.uniform(0.1, 0.28)).normalized(), normal, size, size * 0.72)
         # 肩膀的葉披：從脖子往外蓋，前面讓出胸甲的領口
         leaf_row(bm, 7.62, 0.5, 0.42, 0.1, 40 * s, 170 * s, 7, 0.95, 66)
         leaf_row(bm, 6.55, 1.62, 0.78, 0.1, 104 * s, 150 * s, 5, 0.95, 26)
         # 腰側的葉裙：三排互相蓋住，貼著臀甲
-        leaf_row(bm, 5.2, 0.86, 0.7, 0.05, 44 * s, 140 * s, 7, 0.95, 36)
-        leaf_row(bm, 4.75, 1.12, 0.88, 0.05, 40 * s, 142 * s, 7, 1.0, 26)
-        leaf_row(bm, 4.1, 1.26, 1.0, 0.05, 44 * s, 140 * s, 6, 1.0, 14)
+        leaf_row(low, 5.2, 0.86, 0.7, 0.05, 44 * s, 140 * s, 7, 0.95, 36)
+        leaf_row(low, 4.75, 1.12, 0.88, 0.05, 40 * s, 142 * s, 7, 1.0, 26)
+        leaf_row(low, 4.1, 1.26, 1.0, 0.05, 44 * s, 140 * s, 6, 1.0, 14)
         # 腿甲下緣露出來的長葉（貼著樹根，不往外翹）
-        leaf_row(bm, 3.2, 0.98, 0.96, 0.05, 26 * s, 150 * s, 6, 1.05, 9)
-    leaf_row(bm, 5.4, 0.8, 0.78, 0.05, 140, 220, 6, 0.95, 26)
+        leaf_row(low, 3.2, 0.98, 0.96, 0.05, 26 * s, 150 * s, 6, 1.05, 9)
+    leaf_row(low, 5.4, 0.8, 0.78, 0.05, 140, 220, 6, 0.95, 26)
     leaf_row(bm, 7.5, 0.7, 0.9, 0.05, 140, 220, 6, 1.0, 44)
     leaf_row(bm, 6.95, 0.9, 1.1, 0.05, 140, 220, 6, 0.95, 26)
     for c, size, n in ((V(2.75, 0.55, 8.45), 0.85, 10), (V(1.66, 0.95, 8.55), 0.7, 8), (V(2.2, 0.72, 7.95), 0.55, 6), (V(-2.3, 0.75, 7.75), 0.8, 10)):
         cluster(bm, c, size, n)
-    return bm
+    return low, bm, pads
 
 
 # ---------------------------------------------------------------- 頭與樹冠
@@ -409,6 +426,57 @@ def build_antlers():
     return wood, leaves
 
 
+DEAD_ANTLER = {  # x ≥ 0 的一側：主角往外撐開、尖端往前勾，其餘是往前、往外、往上的刺
+    "main": ([V(0.25, 0.05, 8.15), V(0.85, 0.12, 8.7), V(1.65, 0.2, 9.1), V(2.5, 0.12, 9.75), V(3.0, -0.2, 10.65), V(2.9, -0.7, 11.5), V(2.45, -1.15, 12.1)], [0.34, 0.33, 0.29, 0.24, 0.17, 0.1, 0.0]),
+    "front": ([V(1.6, 0.18, 9.05), V(1.85, -0.4, 9.55), V(1.75, -1.05, 10.25)], [0.2, 0.13, 0.0]),
+    "out": ([V(2.45, 0.12, 9.7), V(3.25, 0.2, 9.8), V(4.0, 0.1, 10.35)], [0.19, 0.12, 0.0]),
+    "inner": ([V(0.8, 0.12, 8.65), V(0.95, 0.4, 9.6), V(0.7, 0.42, 10.6), V(0.32, 0.2, 11.4)], [0.22, 0.17, 0.11, 0.0]),
+    "back": ([V(1.2, 0.16, 8.9), V(1.7, 0.85, 9.35), V(1.95, 1.3, 10.2)], [0.18, 0.11, 0.0]),
+    "brow": ([V(0.42, -0.2, 8.3), V(0.85, -0.65, 8.65), V(0.95, -1.1, 9.2)], [0.15, 0.1, 0.0]),
+}
+
+
+def build_dead_antlers():
+    """二階段：葉子掉光、又粗又尖的枯枝角，主角上有發光的裂縫。回傳 (木頭, 裂縫)。"""
+    wood, glow = kit.new_bmesh(), kit.new_bmesh()
+    for s in (-1, 1):
+        for key, (pts, radii) in DEAD_ANTLER.items():
+            path = [V(p.x * s, p.y, p.z) + V(*(rng.uniform(-0.07, 0.07) for _ in range(3))) * (i > 0) for i, p in enumerate(pts)]
+            r = list(radii)
+            if key == "out" and s < 0:  # 一側的外枝斷過，左右不完全對稱
+                path, r = path[:2] + [path[1].lerp(path[2], 0.3)], [0.19, 0.13, 0.05]
+            strand(wood, path, r, 6 if key == "main" else 5, group=DEAD, jitter=0.12)
+            # 沿枝條的短刺
+            for i in range(1, len(path) - 1):
+                for _ in range(3 if key == "main" else 1):
+                    base = path[i].lerp(path[i + 1], rng.random() * 0.8)
+                    along = (path[i + 1] - path[i]).normalized()
+                    out = (V(rng.uniform(-1, 1), rng.uniform(-1, 0.6), rng.uniform(-0.1, 1)) + along * 0.6).normalized()
+                    strand(wood, [base, base + out * (r[i] + rng.uniform(0.22, 0.5))], [r[i] * 0.42 + 0.02, 0.0], 4, group=DEAD, jitter=0.05)
+            if key == "main":
+                tree = BVHTree.FromBMesh(wood)
+                line = []
+                for a, b in zip(path[:5], path[1:6]):
+                    for k in range(3):
+                        q = a.lerp(b, k / 3) + V(0, 0, rng.uniform(-0.05, 0.05))
+                        hit = tree.ray_cast(V(q.x, q.y - 1.2, q.z), V(0, 1, 0))[0]
+                        if hit is not None:
+                            line.append(hit + V(0, -0.015, 0))
+                kit.add_tube(glow, line[1:], [0.045] * (len(line) - 2) + [0.0], sides=4, cell="crack.m")
+    return wood, glow
+
+
+def joined_tree(*meshes):
+    """幾塊網格合成一棵 BVH（符文與葉子的射線要打到整個身體）。"""
+    verts, faces = [], []
+    for bm in meshes:
+        bm.verts.index_update()
+        n = len(verts)
+        verts += [v.co.copy() for v in bm.verts]
+        faces += [[n + v.index for v in f.verts] for f in bm.faces]
+    return BVHTree.FromPolygons(verts, faces)
+
+
 # ---------------------------------------------------------------- 藤蔓
 
 def build_vine(side, strands, root, spiral, turns, bow, leaf_count, leaf_size):
@@ -452,6 +520,10 @@ def rest_matrix(name):
 
 # ---------------------------------------------------------------- 組裝
 
+# 每組符文掛在哪一塊上：胸、背 → 上半身；左右肩 → 肩甲；其他 → 下半身
+RUNE_PIVOTS = [WAIST, V(0, 0, 0), V(SHOULDER.x, 0, SHOULDER.z), V(-SHOULDER.x, 0, SHOULDER.z), V(0, 0, 0), V(0, 0, 0), WAIST, V(0, 0, 0)]
+
+
 def build():
     col = kit.begin(NAME)
     objs = {}
@@ -472,8 +544,8 @@ def build():
 
     kit.special_material("Crack", (1.0, 0.42, 0.1))
 
-    body = build_body()
-    body_tree = BVHTree.FromBMesh(body)
+    base, torso, pads = build_body()
+    body_tree = joined_tree(base, torso, *pads.values())
     # 符文 8 組：胸、腰、左右肩、左右腿側、背、背下
     runes = [(diamond(0, 6.1, 0.42, 0.46, 0.35), "front"), (diamond(0, 4.25, 0.36, 0.44, 0.5), "front"),
              ([[(-0.05, 6.75), (0.05, 6.1), (-0.12, 5.75)], [(0.02, 6.4), (0.32, 6.62)], [(0.05, 6.1), (-0.3, 6.32)]], "right"),
@@ -482,9 +554,17 @@ def build():
              ([[(0.1, 4.1), (0.1, 3.0)], [(0.1, 3.75), (0.38, 4.0)], [(0.1, 3.45), (-0.18, 3.7)]], "left"),
              (diamond(0, 6.1, 0.42, 0.48, 0.5), "back"), ([[(0, 4.4), (0, 3.1)], [(0, 3.95), (0.3, 4.2)], [(0, 3.95), (-0.3, 4.2)]], "back")]
     for i, (lines, side) in enumerate(runes):
-        add(f"Crack_{i}", rune(body_tree, lines, side), material="Crack")
-    add("Body", body)
-    add("Leaves_Body", build_body_leaves(body_tree), material="LeafGreen")
+        add(f"Crack_{i}", rune(body_tree, lines, side), RUNE_PIVOTS[i], "Crack")
+    low, high, pad_leaves = build_body_leaves(body_tree)
+    add("Base", base)
+    add("Leaves_Base", low, material="LeafGreen")
+    add("Torso", torso, WAIST)
+    add("Leaves_Torso", high, WAIST, "LeafGreen")
+    for side, bm in pads.items():
+        name = "Shoulder_L" if side > 0 else "Shoulder_R"
+        origin = V(SHOULDER.x * side, SHOULDER.y, SHOULDER.z)
+        add(name, bm, origin)
+        add("Leaves_" + name, pad_leaves[side], origin, "LeafGreen")
 
     # 頭：眼睛照低頭前的臉投影，再整組低頭
     pitch = Matrix.Translation(NECK) @ Matrix.Rotation(math.radians(HEAD_PITCH), 4, "X") @ Matrix.Translation(-NECK)
@@ -514,13 +594,21 @@ def build():
         add("Leaves_" + name, leaves, material="LeafGreen")
         vines += [name, "Leaves_" + name]
 
+    # 枯枝角跟樹枝同一個軸心
+    for name, bm, mat in zip(("Antlers_Dead", "Crack_Antlers"), build_dead_antlers(), (None, "Crack")):
+        bmesh.ops.transform(bm, matrix=pitch, verts=bm.verts[:])
+        add(name, bm, crown, mat)
+    dead_look = "--dead" in sys.argv
     everything = list(objs.values())
-    report = kit.check(everything, budget=(3000, 9000))
+    report = kit.check(everything, budget=(3000, 11000))
     report["objects"] = {k: v["tris"] for k, v in report.get("objects", {}).items()}
     # 預覽：藤蔓擺成靜止姿勢；匯出前轉回原點
     for n in vines:
         objs[n].matrix_world = rest_matrix(n.replace("Leaves_", ""))
-    report["sheet"] = kit.contact_sheet(everything, NAME, size=1500)
+    hidden = ("Antlers", "Leaves_Crown") if dead_look else ("Antlers_Dead", "Crack_Antlers")
+    for n in hidden:
+        objs[n].hide_render = True
+    report["sheet"] = kit.contact_sheet([o for o in everything if not o.hide_render], NAME + ("_Phase2" if dead_look else ""), size=1500)
     report["blend"] = kit.save_blend(NAME)
     for n in vines:
         objs[n].matrix_world = Matrix()

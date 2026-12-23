@@ -22,6 +22,8 @@ namespace BossFight.Cutscene
         [SerializeField] Transform guardianCrown;
         [SerializeField] Transform guardianOrigin;
         [SerializeField] Renderer[] cracks = new Renderer[0];
+        [Tooltip("只照守衛的燈（正面主光、背後輪廓光），跟著天色變暗的進度開；顏色與亮度在 PrologueCutsceneData")]
+        [SerializeField] Light guardianKeyLight, guardianRimLight;
         [SerializeField] Light sun;
         [SerializeField] Volume volume;
         [SerializeField] CanvasGroup redFlash, whiteFlash, black, title;
@@ -92,6 +94,8 @@ namespace BossFight.Cutscene
                     if (sun != null) { sun.color = Color.Lerp(sunColor, data.darkLightColor, t); sun.intensity = Mathf.Lerp(sunIntensity, data.darkLightIntensity, t); }
                     RenderSettings.fogColor = Color.Lerp(fogColor, data.darkFog, t);
                     RenderSettings.fogDensity = Mathf.Lerp(fogDensity, data.darkFogDensity, t);
+                    SetLight(guardianKeyLight, data.guardianKeyColor, data.guardianKeyIntensity * t);
+                    SetLight(guardianRimLight, data.guardianRimColor, data.guardianRimIntensity * t);
                     if (darkLayer != null) { darkColors.saturation.Override(data.darkSaturation); darkColors.colorFilter.Override(data.darkColorFilter); darkLayer.weight = t; }
                     break;
                 case CinematicValue.Rise:
@@ -157,6 +161,8 @@ namespace BossFight.Cutscene
                 r.GetPropertyBlock(block); block.SetColor("_BaseColor", r.sharedMaterial.GetColor("_BaseColor") * brightness); block.SetColor("_EmissionColor", r.sharedMaterial.GetColor("_EmissionColor") * brightness); r.SetPropertyBlock(block);
             }
         }
+        static void SetLight(Light light, Color color, float intensity)
+        { if (light == null) return; light.color = color; light.intensity = intensity; }
         static void Set(CanvasGroup g, float t) { if (g != null) { g.alpha = t; g.blocksRaycasts = false; } }
         static void Toggle(ParticleSystem ps, bool on, ref bool was)
         { if (on == was) return; was = on; if (ps == null) return; if (on) ps.Play(); else ps.Stop(true, ParticleSystemStopBehavior.StopEmitting); }
