@@ -177,24 +177,24 @@ namespace BossFight.EditorTools
 
             // ---------- 設定 ----------
             // 執行時 PauseMenuUI 重排：重置存檔一律顯示、移到第 3 格，開發者模式開關移到第 4 格；沒顯示的列由「返回」往上補
-            // 試玩回饋 1：多一列「狂戰貓鈴聲音效（測試）」，視窗加高一列、整組往上半列
-            float settingsTop = 130f + ButtonGap * 1.5f;
-            var settings = Window("Settings", root.transform, new Vector2(620f, 600f + ButtonGap * 3f), data.settingsLabel);
-            var settingButtons = ButtonColumn(settings, settingsTop, data.controlsLabel, data.volumeLabel,
+            float settingsTop = 130f + ButtonGap * 2f;
+            var settings = Window("Settings", root.transform, new Vector2(620f, 600f + ButtonGap * 4f), data.settingsLabel);
+            var settingButtons = ButtonColumn(settings, settingsTop, data.controlsLabel, data.volumeLabel, data.displayLabel,
                                               string.Format(data.developerModeFormat, data.onText), data.resetSaveLabel, data.backLabel);
             // 多兩列真正的勾選框；關閉開發者模式時沿用原本的返回按鈕補位。
-            var skip = BuildSkipToggle(settings, new Vector2(0f, settingsTop - ButtonGap * 4f), "SkipPrologue", data.skipPrologueLabel, 34);
+            var skip = BuildSkipToggle(settings, new Vector2(0f, settingsTop - ButtonGap * 5f), "SkipPrologue", data.skipPrologueLabel, 34);
             so.FindProperty("skipPrologueToggle").objectReferenceValue = skip;
-            var bellToggle = BuildSkipToggle(settings, new Vector2(0f, settingsTop - ButtonGap * 5f), "BerserkerBell", data.berserkerBellLabel, 28);
+            var bellToggle = BuildSkipToggle(settings, new Vector2(0f, settingsTop - ButtonGap * 6f), "BerserkerBell", data.berserkerBellLabel, 28);
             so.FindProperty("berserkerBellToggle").objectReferenceValue = bellToggle;
-            ((RectTransform)settingButtons[4].transform).anchoredPosition -= Vector2.up * ButtonGap * 2f;
+            ((RectTransform)settingButtons[5].transform).anchoredPosition -= Vector2.up * ButtonGap * 2f;
             so.FindProperty("settingsPage").objectReferenceValue = settings.gameObject;
             Set(so, "controlsButton", settingButtons[0]);
             Set(so, "volumeButton", settingButtons[1]);
-            Set(so, "developerButton", settingButtons[2]);
-            so.FindProperty("developerLabel").objectReferenceValue = settingButtons[2].GetComponentInChildren<Text>();
-            Set(so, "resetSaveButton", settingButtons[3]);
-            Set(so, "settingsBackButton", settingButtons[4]);
+            Set(so, "displayButton", settingButtons[2]);
+            Set(so, "developerButton", settingButtons[3]);
+            so.FindProperty("developerLabel").objectReferenceValue = settingButtons[3].GetComponentInChildren<Text>();
+            Set(so, "resetSaveButton", settingButtons[4]);
+            Set(so, "settingsBackButton", settingButtons[5]);
 
             // ---------- 按鍵設定 ----------
             var controls = Window("Controls", root.transform, new Vector2(620f, 510f), data.controlsLabel);
@@ -209,10 +209,13 @@ namespace BossFight.EditorTools
             // ---------- 音量設定 ----------
             var volume = Window("Volume", root.transform, new Vector2(900f, 560f), data.volumeLabel);
             so.FindProperty("volumePage").objectReferenceValue = volume.gameObject;
-            VolumeRow(so, volume, 120f, "Master", data.masterLabel, "masterSlider", "masterValue");
-            VolumeRow(so, volume, 30f, "Music", data.musicLabel, "musicSlider", "musicValue");
-            VolumeRow(so, volume, -60f, "Sfx", data.sfxLabel, "sfxSlider", "sfxValue");
+            SliderRow(so, volume, 120f, "Master", data.masterLabel, "masterSlider", "masterValue");
+            SliderRow(so, volume, 30f, "Music", data.musicLabel, "musicSlider", "musicValue");
+            SliderRow(so, volume, -60f, "Sfx", data.sfxLabel, "sfxSlider", "sfxValue");
             Set(so, "volumeBackButton", MenuButton("Back", volume, data.backLabel, new Vector2(0f, -170f), ButtonSize));
+
+            // ---------- 畫面與鏡頭 ----------
+            so.FindProperty("displayPage").objectReferenceValue = BuildDisplayPage(root.transform, options);
 
             // ---------- 難度（休息區沒有） ----------
             // 兩排（困難／簡單、返回），間距同按鍵設定頁
@@ -245,6 +248,9 @@ namespace BossFight.EditorTools
                 if (page != dim.transform && page != notice.transform) page.gameObject.SetActive(false);
             }
 
+            // 標題畫面的「設定」按鈕開的是這個選單：單獨重建選單時接回新的
+            foreach (var titleMenu in Object.FindObjectsByType<TitleMenuUI>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                DaoDunDogBuilder.SetReference(titleMenu, "pauseMenu", ui);
             Wire();
 
             Undo.CollapseUndoOperations(undoGroup);
@@ -288,6 +294,12 @@ namespace BossFight.EditorTools
             // 狂戰貓的刀柄鈴鐺：開發者模式的「狂戰貓鈴聲音效（測試）」（試玩回饋 1）
             foreach (var bell in Object.FindObjectsByType<BossFight.Boss.BerserkerCatBell>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                 DaoDunDogBuilder.SetReference(bell, "options", options);
+
+            // 視角靈敏度、上下反轉、鏡頭震動強度
+            foreach (var cam in Object.FindObjectsByType<BossFight.Cameras.CameraController>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                DaoDunDogBuilder.SetReference(cam, "options", options);
+            foreach (var photo in Object.FindObjectsByType<BossFight.Hub.PhotoMode>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                DaoDunDogBuilder.SetReference(photo, "options", options);
 
             // 音量：選單試聽的 AudioSource、演出 Timeline 音軌的 AudioSource
             if (audio != null)
@@ -502,9 +514,29 @@ namespace BossFight.EditorTools
             PlaceLeft(t.rectTransform, x, width, 36f);
         }
 
-        // ---------- 音量頁 ----------
+        // ---------- 畫面與鏡頭頁 ----------
 
-        static void VolumeRow(SerializedObject so, RectTransform page, float y, string name, string label, string sliderField, string valueField)
+        static DisplayPageUI BuildDisplayPage(Transform parent, GameOptions options)
+        {
+            const float top = 230f;
+            var page = Window("Display", parent, new Vector2(900f, 780f), data.displayLabel);
+            var ui = page.gameObject.AddComponent<DisplayPageUI>();
+            var so = new SerializedObject(ui);
+            Set(so, "data", data);
+            Set(so, "options", options);
+            SliderRow(so, page, top, "LookSensitivity", data.lookSensitivityLabel, "sensitivitySlider", "sensitivityValue");
+            SliderRow(so, page, top - ButtonGap, "CameraShake", data.cameraShakeLabel, "shakeSlider", "shakeValue");
+            Set(so, "invertToggle", BuildSkipToggle(page, new Vector2(0f, top - ButtonGap * 2f), "InvertLook", data.invertLookLabel, 34));
+            Set(so, "windowModeButton", MenuButton("WindowMode", page, string.Format(data.windowModeFormat, data.fullScreenText), new Vector2(0f, top - ButtonGap * 3f), ButtonSize));
+            Set(so, "resolutionButton", MenuButton("Resolution", page, string.Format(data.resolutionFormat, 1920, 1080), new Vector2(0f, top - ButtonGap * 4f), ButtonSize, 30));
+            Set(so, "backButton", MenuButton("Back", page, data.backLabel, new Vector2(0f, top - ButtonGap * 5f), ButtonSize));
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return ui;
+        }
+
+        // ---------- 滑桿列（音量頁、畫面與鏡頭頁） ----------
+
+        static void SliderRow(SerializedObject so, RectTransform page, float y, string name, string label, string sliderField, string valueField)
         {
             var text = Label(name + "Label", page, label, 34, FontStyle.Normal, data.textColor, TextAnchor.MiddleLeft);
             Place(text.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(-280f, y), new Vector2(200f, 50f));

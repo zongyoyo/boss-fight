@@ -103,12 +103,13 @@ MonoBehaviour:
     width: 2
   attackHitboxHeight: 1.6
   blockAngle: 120
-  blockDamageReduction: 1
+  blockDamageReduction: 0
   blockStaminaPerDamage: 1
   guardBreakDuration: 1.5
   parryWindow: 0.25
   parryHitStop: 0.1
   parryImbalance: 25
+  parryInjuryRecovery: 0.1
   executeRange: 3
   executeAttack:
     damage: 150
@@ -132,4 +133,3 @@ MonoBehaviour:
   lockOnRange: 20
   mouseSensitivity: 0.12
   stickSensitivity: 200
-  invertY: 0

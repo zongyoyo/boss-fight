@@ -712,12 +712,12 @@ namespace BossFight.Player
             SetAction(PlayerAction.Heal);
         }
 
-        // 回血量隨時間線性增加，動作結束時剛好回滿 boneHealAmount
+        // 恢復量隨時間線性增加，動作結束時剛好是 boneHealAmount；先消內傷、剩下的才回血
         void TickHeal(float dt)
         {
             actionTime += dt;
             float total = stats.boneHealAmount * Mathf.Clamp01(actionTime / stats.boneDuration);
-            health.Heal(total - healed);
+            health.RecoverWithBone(total - healed);
             healed = total;
             if (actionTime >= stats.boneDuration)
             {

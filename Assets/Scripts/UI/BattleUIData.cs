@@ -69,6 +69,8 @@ namespace BossFight.UI
         public Color trailColor = new Color(1f, 0.9f, 0.65f);
         [Tooltip("Boss 自損（大樹守衛二階段每次出招）扣掉的那一截，停留後消失")]
         public Color selfCostColor = Color.white;
+        [Tooltip("玩家內傷：蓋在血條右端、下次受傷會一起扣掉的那一截（深紅色半透明）")]
+        public Color internalInjuryColor = new Color(0.22f, 0f, 0.02f, 0.65f);
         public Color staggerColor = new Color(1f, 0.78f, 0.2f);
         [Tooltip("頭暈中失衡條（倒數）的顏色")]
         public Color stunnedColor = new Color(1f, 1f, 0.75f);

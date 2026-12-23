@@ -649,6 +649,7 @@ namespace BossFight.DebugTools
                 AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.113"), playerStats, nameof(PlayerStats.parrySpamFactor), 0f, 1f, 0.05f);
                 AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.114"), playerStats, nameof(PlayerStats.lateBlockWindow), 0f, 0.5f, 0.01f);
                 AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.115"), playerStats, nameof(PlayerStats.blockDamageReduction), 0f, 1f, 0.05f);
+                AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.118"), playerStats, nameof(PlayerStats.parryInjuryRecovery), 0f, 1f, 0.01f);
                 AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.116"), playerStats, nameof(PlayerStats.guardBreakDuration), 0f, 4f, 0.1f);
                 AddKnob(s, GameText.Get("debug.balance_panel.build_knobs.117"), playerStats, nameof(PlayerStats.getUpInvulnerableTime), 0f, 2f, 0.05f);
                 for (int i = first; i < s.knobs.Count; i++)

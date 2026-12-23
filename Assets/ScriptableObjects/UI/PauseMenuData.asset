@@ -131,6 +131,8 @@ MonoBehaviour:
     key: ui_pause.controls_label
   volumeLabel:
     key: ui_pause.volume_label
+  displayLabel:
+    key: ui_pause.display_label
   developerModeFormat:
     key: ui_pause.developer_mode_format
   onText:
@@ -198,6 +200,20 @@ MonoBehaviour:
   sfxPreview:
     id: ui.menu.sfx_preview
   sfxPreviewInterval: 0.2
+  lookSensitivityLabel:
+    key: ui_pause.look_sensitivity_label
+  cameraShakeLabel:
+    key: ui_pause.camera_shake_label
+  invertLookLabel:
+    key: ui_pause.invert_look_label
+  windowModeFormat:
+    key: ui_pause.window_mode_format
+  fullScreenText:
+    key: ui_pause.full_screen_text
+  windowedText:
+    key: ui_pause.windowed_text
+  resolutionFormat:
+    key: ui_pause.resolution_format
   hardLabel:
     key: ui_pause.hard_label
   easyLabel:

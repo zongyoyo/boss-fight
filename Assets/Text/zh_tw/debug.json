@@ -800,5 +800,6 @@
   "debug.balance_panel.build_knobs.114": "格擋後判定 (s)",
   "debug.balance_panel.build_knobs.115": "格擋減傷比例",
   "debug.balance_panel.build_knobs.116": "破防硬直 (s)",
-  "debug.balance_panel.build_knobs.117": "倒地起身無敵 (s)"
+  "debug.balance_panel.build_knobs.117": "倒地起身無敵 (s)",
+  "debug.balance_panel.build_knobs.118": "盾反消除內傷（血量上限比例）"
 }

@@ -124,8 +124,8 @@ namespace BossFight.Player
         [Header("舉盾")]
         [Tooltip("擋得住的正面角度（度），以角色面向為中心左右各一半")]
         [Range(0f, 360f)] public float blockAngle = 120f;
-        [Tooltip("格擋時減少的傷害比例")]
-        [Range(0f, 1f)] public float blockDamageReduction = 0.8f;
+        [Tooltip("格擋（不是盾反）時減少的傷害比例；剩下的變成內傷，不直接扣血。0 = 原傷害全部變內傷")]
+        [Range(0f, 1f)] public float blockDamageReduction;
         [Tooltip("格擋時耐力扣除量 = 原傷害 × 這個倍率")]
         [Min(0f)] public float blockStaminaPerDamage = 1f;
         [Tooltip("舉盾時耐力被打到 0 的破防硬直（秒），期間不能移動、舉盾、攻擊")]
@@ -144,6 +144,8 @@ namespace BossFight.Player
         [Min(0f)] public float parryHitStop = 0.1f;
         [Tooltip("盾反成功時給攻擊方的失衡值（跟著 PlayerHealth.OnParry 送出）")]
         [Min(0f)] public float parryImbalance = 25f;
+        [Tooltip("盾反成功消除的內傷 = 血量上限 × 這個比例")]
+        [Range(0f, 1f)] public float parryInjuryRecovery = 0.1f;
 
         [Header("被打退（往遠離攻擊來源的方向，只算水平）")]
         [Tooltip("在空中被直接打中：被打飛的水平距離 (m)。期間不能操作、模型往後空翻一圈，時間到而且落地才結束")]
@@ -226,7 +228,7 @@ namespace BossFight.Player
         [Min(0f)] public float boneGainPerExecution = 0.3f;
         [Tooltip("被打中、格擋、破防時累積的骨頭（根）；盾反與無敵中閃過不算")]
         [Min(0f)] public float boneGainWhenHurt = 0.02f;
-        [Tooltip("一根骨頭回復的血量")]
+        [Tooltip("一根骨頭的恢復量：先消內傷，剩下的才回血")]
         [Min(0f)] public float boneHealAmount = 40f;
         [Tooltip("動作時間（秒）：期間逐步回血，不能移動、不可取消，被打也不會中斷；滿血時不能用")]
         [Min(0.05f)] public float boneDuration = 1f;
@@ -236,11 +238,9 @@ namespace BossFight.Player
         [Min(0f)] public float lockOnRange = 20f;
 
         [Header("視角")]
-        [Tooltip("滑鼠靈敏度（度/像素）")]
+        [Tooltip("滑鼠靈敏度（度/像素）；玩家設定的倍率（GameOptions.LookSensitivity）再乘上去，搖桿同")]
         [Min(0f)] public float mouseSensitivity = 0.12f;
         [Tooltip("搖桿靈敏度（度/秒）")]
         [Min(0f)] public float stickSensitivity = 200f;
-        [Tooltip("上下反轉")]
-        public bool invertY;
     }
 }

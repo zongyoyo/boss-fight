@@ -85,6 +85,7 @@ namespace BossFight.UI
         [Header("設定")]
         public LocText controlsLabel = new LocText("ui_pause.controls_label");
         public LocText volumeLabel = new LocText("ui_pause.volume_label");
+        public LocText displayLabel = new LocText("ui_pause.display_label");
         [Tooltip("{0} = onText／offText")]
         public LocText developerModeFormat = new LocText("ui_pause.developer_mode_format");
         public LocText onText = new LocText("ui_pause.on_text");
@@ -138,6 +139,17 @@ namespace BossFight.UI
         public SoundId sfxPreview = new SoundId("ui.menu.sfx_preview");
         [Tooltip("試聽最短間隔（秒，真實時間）：拖動滑桿時不會連續響")]
         [Min(0f)] public float sfxPreviewInterval = 0.2f;
+
+        [Header("畫面與鏡頭")]
+        public LocText lookSensitivityLabel = new LocText("ui_pause.look_sensitivity_label");
+        public LocText cameraShakeLabel = new LocText("ui_pause.camera_shake_label");
+        public LocText invertLookLabel = new LocText("ui_pause.invert_look_label");
+        [Tooltip("{0} = 全螢幕／視窗")]
+        public LocText windowModeFormat = new LocText("ui_pause.window_mode_format");
+        public LocText fullScreenText = new LocText("ui_pause.full_screen_text");
+        public LocText windowedText = new LocText("ui_pause.windowed_text");
+        [Tooltip("{0} = 寬、{1} = 高")]
+        public LocText resolutionFormat = new LocText("ui_pause.resolution_format");
 
         [Header("難度")]
         public LocText hardLabel = new LocText("ui_pause.hard_label");

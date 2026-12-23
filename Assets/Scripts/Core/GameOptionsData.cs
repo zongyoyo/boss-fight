@@ -22,6 +22,16 @@ namespace BossFight.Core
         [Tooltip("開發者模式開啟時播狂戰貓的刀柄鈴聲（測試，試玩回饋 1：預設關）；沒有 Debug 程式的 build 一律不響")]
         public bool defaultBerserkerBellSound;
 
+        [Header("視角與鏡頭")]
+        [Tooltip("視角靈敏度倍率（乘在 PlayerStats、PhotoModeData 的滑鼠與搖桿靈敏度上）")]
+        [Min(0f)] public float defaultLookSensitivity = 1f;
+        [Min(0.01f)] public float minLookSensitivity = 0.2f;
+        [Min(0.01f)] public float maxLookSensitivity = 3f;
+        [Tooltip("視角上下反轉")]
+        public bool defaultInvertLookY;
+        [Tooltip("鏡頭震動強度（0 = 不震，1 = 打擊回饋資料原本的強度）")]
+        [Range(0f, 1f)] public float defaultCameraShake = 1f;
+
         [Header("難度")]
         [Tooltip("沒有存檔時的難度")]
         public Difficulty defaultDifficulty = Difficulty.Hard;

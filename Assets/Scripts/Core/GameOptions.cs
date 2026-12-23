@@ -33,6 +33,9 @@ namespace BossFight.Core
         const string DifficultyKey = KeyPrefix + "Difficulty";
         const string SkipPrologueKey = KeyPrefix + "SkipPrologue";
         const string BerserkerBellKey = KeyPrefix + "BerserkerBellSound";
+        const string LookSensitivityKey = KeyPrefix + "LookSensitivity";
+        const string InvertLookYKey = KeyPrefix + "InvertLookY";
+        const string CameraShakeKey = KeyPrefix + "CameraShake";
 
         [Tooltip("沒有存檔時的預設值")]
         [SerializeField] GameOptionsData data;
@@ -47,6 +50,17 @@ namespace BossFight.Core
         public event Action<bool> OnSkipPrologueChanged;
         /// <summary>狂戰貓鈴聲（測試）的偏好改變（Start 也送一次初始值）。</summary>
         public event Action<bool> OnBerserkerBellSoundChanged;
+
+        /// <summary>視角靈敏度、上下反轉或鏡頭震動強度改變（Start 也送一次初始值）；值讀屬性。</summary>
+        public event Action OnViewOptionsChanged;
+
+        /// <summary>視角靈敏度倍率（乘在角色與拍照模式的靈敏度上）。</summary>
+        public float LookSensitivity { get; private set; } = 1f;
+        public bool InvertLookY { get; private set; }
+        /// <summary>鏡頭震動強度 0..1。</summary>
+        public float CameraShake { get; private set; } = 1f;
+        public float MinLookSensitivity => data != null ? data.minLookSensitivity : 1f;
+        public float MaxLookSensitivity => data != null ? data.maxLookSensitivity : 1f;
 
         /// <summary>狂戰貓鈴聲（測試）的偏好；實際響不響看 BerserkerBellSoundOn。</summary>
         public bool BerserkerBellSound { get; private set; }
@@ -99,6 +113,12 @@ namespace BossFight.Core
                 PlayerPrefs.SetInt(SkipPrologueKey, 0);
             }
             BerserkerBellSound = PlayerPrefs.GetInt(BerserkerBellKey, data != null && data.defaultBerserkerBellSound ? 1 : 0) != 0;
+            if (data != null)
+            {
+                LookSensitivity = ClampSensitivity(PlayerPrefs.GetFloat(LookSensitivityKey, data.defaultLookSensitivity));
+                InvertLookY = PlayerPrefs.GetInt(InvertLookYKey, data.defaultInvertLookY ? 1 : 0) != 0;
+                CameraShake = Mathf.Clamp01(PlayerPrefs.GetFloat(CameraShakeKey, data.defaultCameraShake));
+            }
             int difficulty = PlayerPrefs.GetInt(DifficultyKey, (int)(data != null ? data.defaultDifficulty : Difficulty.Hard));
             Difficulty = Enum.IsDefined(typeof(Difficulty), difficulty) ? (Difficulty)difficulty : Difficulty.Hard;
             LoadBindings();
@@ -111,6 +131,7 @@ namespace BossFight.Core
             OnDifficultyChanged?.Invoke(Difficulty);
             OnSkipPrologueChanged?.Invoke(SkipPrologue);
             OnBerserkerBellSoundChanged?.Invoke(BerserkerBellSound);
+            OnViewOptionsChanged?.Invoke();
         }
 
         void OnDisable() => PlayerPrefs.Save();
@@ -122,6 +143,34 @@ namespace BossFight.Core
             volumes[(int)channel] = value;
             PlayerPrefs.SetFloat(VolumeKey(channel), value);
             OnVolumeChanged?.Invoke(channel, value);
+        }
+
+        float ClampSensitivity(float value) => Mathf.Clamp(value, MinLookSensitivity, MaxLookSensitivity);
+
+        public void SetLookSensitivity(float value)
+        {
+            value = ClampSensitivity(value);
+            if (Mathf.Approximately(LookSensitivity, value)) return;
+            LookSensitivity = value;
+            PlayerPrefs.SetFloat(LookSensitivityKey, value);
+            OnViewOptionsChanged?.Invoke();
+        }
+
+        public void SetInvertLookY(bool on)
+        {
+            if (InvertLookY == on) return;
+            InvertLookY = on;
+            PlayerPrefs.SetInt(InvertLookYKey, on ? 1 : 0);
+            OnViewOptionsChanged?.Invoke();
+        }
+
+        public void SetCameraShake(float value)
+        {
+            value = Mathf.Clamp01(value);
+            if (Mathf.Approximately(CameraShake, value)) return;
+            CameraShake = value;
+            PlayerPrefs.SetFloat(CameraShakeKey, value);
+            OnViewOptionsChanged?.Invoke();
         }
 
         public void SetDeveloperMode(bool on)

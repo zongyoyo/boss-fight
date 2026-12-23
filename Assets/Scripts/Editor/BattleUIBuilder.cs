@@ -230,6 +230,7 @@ namespace BossFight.EditorTools
             var healthBar = Bar("HealthBar", panel, data, new Vector2(0f, 26f), new Vector2(420f, 30f), true, data.playerHealthColor);
             var healthText = Label("Value", healthBar.transform, "100 / 100", 22, FontStyle.Bold, Color.white, TextAnchor.MiddleRight);
             Stretch(healthText.rectTransform, new Vector2(0f, 0f), new Vector2(-10f, 0f));
+            AddInjurySegment(healthBar);
 
             // 骨頭：啃骨頭鍵（執行時讀 Player/Heal 目前裝置的鍵）+ 每場次數的骨頭圖示（執行時依次數複製）
             var bones = Node("Bones", panel);
@@ -501,24 +502,29 @@ namespace BossFight.EditorTools
         /// Boss 自損那一截（大樹守衛二階段，ResourceBar.FlashLoss）：在量條的 Inner 裡、主條上面加一張 Image（預設藏起來，顏色在執行時讀 BattleUIData.selfCostColor），
         /// 接到 ResourceBar.loss。已經有就沿用。
         /// </summary>
-        public static void AddSelfCostSegment(ResourceBar bar)
+        public static void AddSelfCostSegment(ResourceBar bar) => AddSegment(bar, "SelfCost", "loss");
+
+        /// <summary>玩家血條的內傷那一截（ResourceBar.pending，顏色 internalInjuryColor）；已經有就沿用。</summary>
+        public static void AddInjurySegment(ResourceBar bar) => AddSegment(bar, "InternalInjury", "pending");
+
+        static void AddSegment(ResourceBar bar, string name, string field)
         {
             if (bar == null) return;
             var inner = bar.transform.Find("Inner");
             if (inner == null) return;
-            var existing = inner.Find("SelfCost");
+            var existing = inner.Find(name);
             Image image;
             if (existing != null) image = existing.GetComponent<Image>();
             else
             {
-                image = Img("SelfCost", inner, null, Color.white);
+                image = Img(name, inner, null, Color.white);
                 Stretch(image.rectTransform, Vector2.zero, Vector2.zero);
             }
             image.raycastTarget = false;
             image.transform.SetAsLastSibling();
             image.gameObject.SetActive(false);
             var so = new SerializedObject(bar);
-            so.FindProperty("loss").objectReferenceValue = image.rectTransform;
+            so.FindProperty(field).objectReferenceValue = image.rectTransform;
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 

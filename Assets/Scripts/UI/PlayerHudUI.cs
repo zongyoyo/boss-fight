@@ -77,6 +77,7 @@ namespace BossFight.UI
             if (health != null)
             {
                 health.OnHealthChanged += HandleHealthChanged;
+                health.OnInternalInjuryChanged += HandleInternalInjuryChanged;
                 health.OnBonesChanged += HandleBonesChanged;
                 health.OnBoneProgressChanged += HandleBoneProgressChanged;
                 health.OnGuardBreak += FlashStamina;
@@ -93,6 +94,7 @@ namespace BossFight.UI
             if (health != null)
             {
                 health.OnHealthChanged -= HandleHealthChanged;
+                health.OnInternalInjuryChanged -= HandleInternalInjuryChanged;
                 health.OnBonesChanged -= HandleBonesChanged;
                 health.OnBoneProgressChanged -= HandleBoneProgressChanged;
                 health.OnGuardBreak -= FlashStamina;
@@ -115,6 +117,9 @@ namespace BossFight.UI
         {
             if (healKeyText != null) healKeyText.text = BindingText.FirstDisplay("Player/Heal", BindingText.Group(gamepad), inputNames);
         }
+
+        // 內傷：血條右端深紅色半透明的一截，下一次受傷會一起扣掉
+        void HandleInternalInjuryChanged(float injury, float max) => healthBar.SetPending(max > 0f ? injury / max : 0f);
 
         void HandleHealthChanged(float current, float max)
         {

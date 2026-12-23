@@ -18,4 +18,9 @@ MonoBehaviour:
   defaultDeveloperMode: 0
   defaultSkipPrologue: 0
   defaultBerserkerBellSound: 0
+  defaultLookSensitivity: 1
+  minLookSensitivity: 0.2
+  maxLookSensitivity: 3
+  defaultInvertLookY: 0
+  defaultCameraShake: 1
   defaultDifficulty: 0

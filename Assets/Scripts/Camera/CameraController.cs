@@ -35,6 +35,8 @@ namespace BossFight.Cameras
         [SerializeField] CinemachineOrbitalFollow lockOnOrbit;
         [Tooltip("鎖定鏡頭看向的群組：裡面放玩家，鎖定時由程式加入目標")]
         [SerializeField] CinemachineTargetGroup lockOnGroup;
+        [Tooltip("玩家設定：視角靈敏度、上下反轉、鏡頭震動強度")]
+        [SerializeField] GameOptions options;
 
         [Header("手感（純視覺）")]
         [Tooltip("鎖定時鏡頭轉向目標方向的平滑時間（秒）")]
@@ -129,6 +131,9 @@ namespace BossFight.Cameras
             if (player != null) player.OnLockTargetChanged -= SetTarget;
         }
 
+        CinemachineImpulseListener freeShake, lockOnShake;
+        float freeShakeGain, lockOnShakeGain;
+
         void Awake()
         {
             var actions = InputSystem.actions;
@@ -147,12 +152,24 @@ namespace BossFight.Cameras
             if (lockOnComposer != null) lockOnLookHeight = lockOnComposer.TargetOffset.y;
             freeOrbitHeight = freeLookOrbit.TargetOffset.y;
             lockOnOrbitHeight = lockOnOrbit.TargetOffset.y;
+            freeShake = freeLookCamera.GetComponent<CinemachineImpulseListener>();
+            lockOnShake = lockOnCamera.GetComponent<CinemachineImpulseListener>();
+            if (freeShake != null) freeShakeGain = freeShake.Gain;
+            if (lockOnShake != null) lockOnShakeGain = lockOnShake.Gain;
             SetLockOnCameraLive(false);
+        }
+
+        // 鏡頭震動強度（玩家設定）：乘在兩台鏡頭接收震動的倍率上，所有震動來源一起縮放
+        void ApplyShake()
+        {
+            if (freeShake != null) freeShake.Gain = freeShakeGain * options.CameraShake;
+            if (lockOnShake != null) lockOnShake.Gain = lockOnShakeGain * options.CameraShake;
         }
 
         void OnEnable()
         {
             lookAction?.actionMap.Enable();
+            if (options != null) options.OnViewOptionsChanged += ApplyShake;
             Subscribe();
             subscribed = true;
         }
@@ -164,6 +181,7 @@ namespace BossFight.Cameras
 
         void OnDisable()
         {
+            if (options != null) options.OnViewOptionsChanged -= ApplyShake;
             Unsubscribe();
             subscribed = false;
             if (lockCursor) SetCursorLocked(false);
@@ -457,10 +475,11 @@ namespace BossFight.Cameras
             }
 
             Vector2 delta = fromPointer ? v * Stats.mouseSensitivity : v * (Stats.stickSensitivity * Time.deltaTime);
+            if (options != null) delta *= options.LookSensitivity;
             ref var h = ref freeLookOrbit.HorizontalAxis;
             ref var p = ref freeLookOrbit.VerticalAxis;
             h.Value = h.ClampValue(h.Value + delta.x);
-            p.Value = p.ClampValue(p.Value + (Stats.invertY ? delta.y : -delta.y));
+            p.Value = p.ClampValue(p.Value + (options != null && options.InvertLookY ? delta.y : -delta.y));
         }
 
         void UpdateCursor()

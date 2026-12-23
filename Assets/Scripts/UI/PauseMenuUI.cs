@@ -25,6 +25,7 @@ namespace BossFight.UI
         Volume,
         Confirm,
         Difficulty,
+        Display,
     }
 
     /// <summary>
@@ -118,6 +119,10 @@ namespace BossFight.UI
         [SerializeField] Text sfxValue;
         [SerializeField] Button volumeBackButton;
 
+        [Header("畫面與鏡頭")]
+        [SerializeField] Button displayButton;
+        [SerializeField] DisplayPageUI displayPage;
+
         [Header("難度")]
         [SerializeField] GameObject difficultyPage;
         [SerializeField] Button hardButton;
@@ -195,6 +200,7 @@ namespace BossFight.UI
             }
             controlsButton.onClick.AddListener(() => ShowPage(PauseMenuPage.Controls, keyboardButton));
             volumeButton.onClick.AddListener(() => ShowPage(PauseMenuPage.Volume, masterSlider));
+            displayButton.onClick.AddListener(() => ShowPage(PauseMenuPage.Display, null));
             developerButton.onClick.AddListener(ToggleDeveloperMode);
             resetSaveButton.onClick.AddListener(() => ShowConfirm(ConfirmAction.ResetSave));
             settingsBackButton.onClick.AddListener(Back);
@@ -244,6 +250,7 @@ namespace BossFight.UI
             }
             keyboardPage.OnBack += Back;
             gamepadPage.OnBack += Back;
+            displayPage.OnBack += Back;
             if (hintDevice != null) hintDevice.OnDeviceChanged += HandleDeviceChanged;
         }
 
@@ -266,6 +273,7 @@ namespace BossFight.UI
             }
             keyboardPage.OnBack -= Back;
             gamepadPage.OnBack -= Back;
+            displayPage.OnBack -= Back;
             if (hintDevice != null) hintDevice.OnDeviceChanged -= HandleDeviceChanged;
             if (IsOpen) Close();
         }
@@ -354,6 +362,7 @@ namespace BossFight.UI
                     break;
                 case PauseMenuPage.Controls: ShowPage(PauseMenuPage.Settings, controlsButton); break;
                 case PauseMenuPage.Volume: ShowPage(PauseMenuPage.Settings, volumeButton); break;
+                case PauseMenuPage.Display: ShowPage(PauseMenuPage.Settings, displayButton); break;
                 case PauseMenuPage.Keyboard: ShowPage(PauseMenuPage.Controls, keyboardButton); break;
                 case PauseMenuPage.Gamepad: ShowPage(PauseMenuPage.Controls, gamepadButton); break;
                 case PauseMenuPage.Difficulty: ShowPage(PauseMenuPage.Main, difficultyButton); break;
@@ -381,6 +390,7 @@ namespace BossFight.UI
             keyboardPage.gameObject.SetActive(page == PauseMenuPage.Keyboard);
             gamepadPage.gameObject.SetActive(page == PauseMenuPage.Gamepad);
             volumePage.SetActive(page == PauseMenuPage.Volume);
+            displayPage.gameObject.SetActive(page == PauseMenuPage.Display);
             confirmPage.SetActive(page == PauseMenuPage.Confirm);
             if (difficultyPage != null) difficultyPage.SetActive(page == PauseMenuPage.Difficulty);
             if (page != PauseMenuPage.None) Select(select != null ? select : DefaultSelectable(page));
@@ -396,6 +406,7 @@ namespace BossFight.UI
                 case PauseMenuPage.Keyboard: return keyboardPage.FirstSelectable;
                 case PauseMenuPage.Gamepad: return gamepadPage.FirstSelectable;
                 case PauseMenuPage.Volume: return masterSlider;
+                case PauseMenuPage.Display: return displayPage.FirstSelectable;
                 case PauseMenuPage.Confirm: return confirmNoButton;
                 case PauseMenuPage.Difficulty: return difficulty == Difficulty.Easy ? easyButton : hardButton;
                 default: return null;

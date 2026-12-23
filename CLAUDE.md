@@ -560,8 +560,8 @@ ScriptableObject 的「類別」寫在 `Scripts/` 對應的系統資料夾，「
 
 - 跳劈追擊（Dec 11，使用者決定，取代企劃書「上斬命中擊飛不接攻擊」）：上斬命中擊飛（直接命中或破防）後，上斬不留後搖，選擇器不經權重表、不看連段上限立刻出 `Moves/Phase1/LaunchChase.asset`（`BerserkerCatLaunchChaseMove`／`Data`；`BerserkerCatMoveData.followUpIfLaunched`，接了就取代 tauntIfLaunched 的理毛或收刀）。演出（使用者試看後改）：挑起 → 玩家在最高點滯空（上斬的 `launchHangTime` 0.5 秒，經 `DamageInfo.airHangTime` 給被打方，被別的攻擊打到就結束）→ Boss 起跳 0.45 秒每幀追到玩家後方 1.0 m、比玩家高 2.2 m（不拱弧線）→ 在上方停 0.15 秒舉刀 → 俯衝劈下 0.15 秒（0.06 秒開判定，判定套在玩家身上，14.4 = 跳斬的一半，不可格擋、不可盾反、不理受擊後無敵；翻滾無敵與 F2 照常）→ 0.3 秒落回地面（強烈震動、裂痕、煙塵）→ 後搖 0.5，結束架式落地。不套階段倍率、預兆倍率與簡單模式加值；不計入連段、不累積失衡。玩家的反應是新的 `HitReaction.Slam`（擊落，往後加）：在空中時往下砸（PlayerStats `slamFallSpeed` 14、推開 `slamPushDistance` 0.6）落地倒地，在地上等於大。背景驗收：上斬命中擊飛 → 玩家約 0.45 秒到 2.8 m 停住 → Boss 升到約 5 m → 命中後約 0.8 秒劈中、0.18 秒砸回地面倒地；F2 時上斬閃過、不追擊。F12 招式頁與「刀盾狗」頁能調。
 - 試玩回饋 4（Dec 18，朋友試玩；使用者決定照建議全改）：
-  - 格擋（所有 Boss）：盾反判定 0.15 → 0.25 秒；格擋不扣血（`blockDamageReduction` 1，只扣耐力）；破防硬直 1 → 1.5 秒。連按懲罰：這次舉盾跟上一次舉盾的間隔短於 `parrySpamInterval` 0.4 秒就累計一次，盾反判定 × `parrySpamFactor` 0.6 的次數次方（`PlayerController.ParryWindowScale`），盾反成功或間隔夠長歸零。
-  - 格擋後判定（使用者提的）：沒舉盾、正面被可格擋的攻擊直接打中後 `lateBlockWindow` 0.12 秒內按舉盾，那一下改算格擋。可以後判定的直接命中先不扣血，窗口過了才扣（使用者決定：不要先扣再退血；`PlayerHealth.Update` → `CommitLateBlock`，下一下攻擊結算前也會先扣；致命的一下也是窗口過了才倒下；OnDamageTaken 回報的 lost 是預定要扣的量）。`PlayerHealth.TryLateBlock`（PlayerController 在按下舉盾那一幀呼叫）改扣格擋的血與耐力（會破防就不改、馬上照被打中扣血）、清受擊後無敵，送 `OnLateBlock`；PlayerController 取消受擊反應改成格擋的推開，PlayerFeedback 播格擋的藍圈與聲音。只給站在地上、反應是沒指定／小／中／大的：擊飛、極大、壓制、擊落會讓攻擊方接後續（跳劈追擊、連抓），不倒回。攻擊方收到的仍是 Hit（失衡值、上斬被擋這類派生不重算）。
+  - 格擋（所有 Boss）：盾反判定 0.15 → 0.25 秒；格擋不直接扣血（Dec 22 起變成內傷，見「內傷與設定頁」）；破防硬直 1 → 1.5 秒。連按懲罰：這次舉盾跟上一次舉盾的間隔短於 `parrySpamInterval` 0.4 秒就累計一次，盾反判定 × `parrySpamFactor` 0.6 的次數次方（`PlayerController.ParryWindowScale`），盾反成功或間隔夠長歸零。
+  - 格擋後判定（使用者提的）：沒舉盾、正面被可格擋的攻擊直接打中後 `lateBlockWindow` 0.12 秒內按舉盾，那一下改算格擋。可以後判定的直接命中先不扣血，窗口過了才扣（使用者決定：不要先扣再退血；`PlayerHealth.Update` → `CommitLateBlock`，下一下攻擊結算前也會先扣；致命的一下也是窗口過了才倒下；OnDamageTaken 回報的 lost 是預定要扣的量）。`PlayerHealth.TryLateBlock`（PlayerController 在按下舉盾那一幀呼叫）改成格擋的內傷與耐力消耗（會破防就不改、馬上照被打中扣血）、清受擊後無敵，送 `OnLateBlock`；PlayerController 取消受擊反應改成格擋的推開，PlayerFeedback 播格擋的藍圈與聲音。只給站在地上、反應是沒指定／小／中／大的：擊飛、極大、壓制、擊落會讓攻擊方接後續（跳劈追擊、連抓），不倒回。攻擊方收到的仍是 Hit（失衡值、上斬被擋這類派生不重算）。
   - 倒地無敵：倒地（推開、躺著）到起身開始後 `getUpInvulnerableTime` 0.5 秒無敵（`PlayerController.IsInvulnerable`），取代 T38「倒地不另外無敵」。
   - 刀盾狗的刀：輕攻擊 reach 1.8 → 2.4、重擊 2.0 → 2.6（刀盾狗與測試狗）。
   - 狂戰貓：預兆倍率 `telegraphScale` 1.0 → 1.3；墊步 `sidestepTime` 0.2 → 0.35 秒（距離 2.7 不變）；怒吼範圍 5.4 → 3.6 m；擲刃出手時地上的白色路線就淡出（原本留到刀插地）。
@@ -665,6 +665,19 @@ ScriptableObject 的「類別」寫在 `Scripts/` 對應的系統資料夾，「
 - `Tools > Hub > Build Guide` 重建 `Guide` 物件、重建休息區介面、重跑 PlayerSpawnerBuilder.Wire 並存檔；Build Hub 在建介面之前也會跑。
 - 背景驗收（Dec 11）：用沒用到的欄位 4（`StartNewProfile(3)`、MarkStoryIntroSeen、反射設 `prologueDone`、RecordBossDefeated `oiia_cat`、UnlockEquipment `captured_oiia`、AcceptQuest `spin_the_cat`）進 Hub 的 Play；`run_script` 掛 `EditorApplication.update` 驅動，反射呼叫 `HubManager.Open(村長)` 回報、`CloseStation`，再開營火點頁籤與節點（`Button.onClick.Invoke`）、開鐵匠鋪點裝備格；讀 `HubGuide.Target`、`GuideTrail.DotCount`、`ProfileStore.GuideBadges` 與各「!」的 activeSelf；離開用 `SceneManager.LoadScene("Hub")` 重進。畫面用 `ScreenCapture.CaptureScreenshot`。測前用 Unity 備份 `save*.json` 與 LastSlot，測完 `DeleteSlot(3)`、LastSlot 設回、比對其他存檔沒變。
 
+## 內傷與設定頁（Dec 22，使用者決定）
+
+- 內傷（所有 Boss，`PlayerHealth.InternalInjury`，0..目前血量，使用者決定；血量從別的路徑降低時內傷跟著壓到目前血量）：
+  - 普通格擋與破防的那一下不扣血，原傷害 × (1 − `blockDamageReduction`) 變成內傷；`blockDamageReduction` 現在是 0（原傷害全部變內傷），耐力照扣。後判定改算格擋的那一下也變成內傷。
+  - 有內傷時受到任何傷害（直接命中、掉進虛空），扣掉「全部內傷 + 這次的傷害」，內傷歸零（`LoseHealth`，扣血只走這一個函式）。傷害 0 的攻擊（怒吼推開、墜月衝擊波）不引爆。內傷跟目前血量一樣多時，再格擋也不會增加，下一次受傷就倒下。
+  - 盾反消除血量上限 × `parryInjuryRecovery`（0.1）的內傷，最低 0。啃骨頭先消內傷、內傷消完剩下的才回血（`RecoverWithBone`，使用者決定；滿血但有內傷也能啃），反擊護符的回血（`Heal`）不影響內傷，內傷不會自己消退；重新套用數值而且補滿時（換裝、學技能、換角色）清掉。
+  - 畫面：血條右端深紅色半透明的一截（`ResourceBar.pending`／`SetPending`，顏色 `BattleUIData.internalInjuryColor`），蓋住「下次受傷會一起扣掉」的血；事件 `PlayerHealth.OnInternalInjuryChanged`。只重建血條這一截用 `BattleUIBuilder.AddInjurySegment`。
+  - F12「刀盾狗」頁可調格擋減傷比例與盾反消除內傷的比例。
+- ESC 選單「設定」多「畫面與鏡頭」頁（`UI/DisplayPageUI`，標題畫面也有）：視角靈敏度 20%–300%、鏡頭震動 0–100%、視角上下反轉（存在 GameOptions，事件 `OnViewOptionsChanged`，預設與範圍在 `GameOptionsData`），顯示模式與解析度（直接用 `Screen`，打包版由 Unity 記住，編輯器裡沒有作用）。
+  - 靈敏度是倍率，乘在 `PlayerStats`、`PhotoModeData` 的靈敏度上；上下反轉只看 GameOptions（`PlayerStats.invertY` 已刪）。震動強度乘在自由視角與鎖定兩台鏡頭的 `CinemachineImpulseListener.Gain`，所以所有震動來源一起縮放；`CombatFeedbackData.shakeScale` 照舊是開發端的總倍率。
+  - 新的鏡頭或會轉視角的元件要接 `options`（`PauseMenuBuilder.Wire`）。單獨重建 ESC 選單時，標題畫面的 `TitleMenuUI.pauseMenu` 由 PauseMenuBuilder 接回。
+- 背景驗收（Dec 22）：照「試玩回饋 4」的做法直接對 PlayerHealth `TakeDamage`，每下之前用反射清掉受擊後無敵、設 `IsBlocking`／`blockStartTime`；視角用虛擬手把推右搖桿量 `HorizontalAxis`／`VerticalAxis`（推太大會先頂到俯仰上限，看起來像沒反應）；重建場景物件後，跟 HEAD 的場景比對有沒有新變成空的引用。
+
 ## 工作流程
 
 1. 一個任務開一次對話。開始前先讀這份檔案，以及 `docs/boss-oiia.md`（T0–T16）、`docs/hub-progression.md`（T17–T34）或 `docs/boss-berserker-cat.md`（T35 起）的對應章節。
@@ -734,7 +747,8 @@ T0–T16 在 `BossArena` 場景進 Play 模式驗收；T17 起從 `Hub` 場景�
 | 場景 | 狂戰貓：熔岩山頂（Dec 3） | Build Arena（或 Build Scenery）後在 `BerserkerCatArena` 按 Play：黑紅色的山頂、發光脈動的熔岩裂痕、四周是懸崖與雲海、邊上一叢叢的玄武岩柱、遠處的山（幾座山頂發紅光）；下雨、有雨聲，每 6–15 秒遠處天空劈一道閃電、場地閃一下、之後打雷；南側的岩台伸到 21 m；F3 指定墜月：升月時場地比以前更暗、地上與懸崖的熔岩痕跡熄掉、火星停噴，岩板約 4.65 m 高，劈下時三塊岩板炸碎（火光、火花、黑煙、碎石飛散落地），力竭後熔岩亮回來；走出邊緣掉下去：鏡頭移到懸崖上方停住、往下看著玩家消失，1.2 秒後扣 25% 最大血量，黑幕後出現在離邊緣 3 m 的地方、面向中心、1 秒無敵；血不夠就摔死，鏡頭停在懸崖上方、出現戰敗畫面；掉下去時 Boss 照常行動；墜月期間閃電變暗，力竭後恢復；OIIA 貓、序章、休息區照舊 |
 | 入口 | 狂戰貓：傳送門解鎖（Dec 4） | 在 `Hub` 打開傳送門：清單依序是 OIIA 貓、狂戰貓、大樹守衛（不用開發者模式）；沒擊敗過 OIIA 貓時狂戰貓那一列是灰色、名稱也是灰的、沒有鎖與鎖鏈、選不到；擊敗 OIIA 貓後再打開，狂戰貓變成一般的列、可以出發；大樹守衛照 T34（血紅、鎖鏈、完成任務後碎裂）；說明文字在第三列下面、不重疊 |
 | 回饋 3 | 狂戰貓：1.1.1 試玩回饋 | 在 `BerserkerCatArena`：出招預兆回到試玩回饋 1 之前的長度（× 1.0）；普通格擋斜砍失衡 +3、上斬 +6（盾反照舊 +17.5、+35）；自然打鬥很少出現斜砍 → 反手斬 → 斜砍 → 反手斬的循環，反手斬之後扛在左上時有時直接收刀，架刀（放刀前反光）之後一定接快速斜砍；玩家貼著 Boss（0.9 m 內）時 Boss 不走路，踱步改成往左或往右快速墊一步（約 2.7 m，塵土、腳步聲）後出招，連段之間的喘息站一半、墊步、再站一半後出招；第二階段約 3 成墊步改成往後墊 2.7 m 後接後撤劍氣（白光、從 Boss 身前朝玩家的長方形）；F12「Boss」頁有「格擋倍率」；OIIA 貓、序章、休息區照舊 |
-| 回饋 4 | 朋友試玩回饋：格擋、刀長、預兆（Dec 18） | 在 `BerserkerCatArena`／`BossArena`：按住舉盾擋下的攻擊不扣血（耐力照扣，扣光破防 1.5 秒）；攻擊前 0.25 秒內按舉盾就盾反，放開又連按（0.4 秒內）判定變短；被正面的小／中／大攻擊打中後血條 0.12 秒後才掉，這之前按舉盾就不掉血、出現藍圈與格擋聲、不硬直不倒地；倒地到起身前半段打不到；刀砍得到比以前遠的距離；狂戰貓前搖明顯變長、墊步看得出是移動、怒吼 3.6 m 跑得出去、擲刃出手後地上白線消失；OIIA 貓的龍捲風 3 秒就散、比較慢；紅色預兆聲與哈氣聲變小；F12「刀盾狗」頁有新的格擋欄位 |
+| 回饋 4 | 朋友試玩回饋：格擋、刀長、預兆（Dec 18） | 在 `BerserkerCatArena`／`BossArena`：按住舉盾擋下的攻擊不直接扣血、變成內傷（耐力照扣，扣光破防 1.5 秒）；攻擊前 0.25 秒內按舉盾就盾反，放開又連按（0.4 秒內）判定變短；被正面的小／中／大攻擊打中後血條 0.12 秒後才掉，這之前按舉盾就不掉血、出現藍圈與格擋聲、不硬直不倒地；倒地到起身前半段打不到；刀砍得到比以前遠的距離；狂戰貓前搖明顯變長、墊步看得出是移動、怒吼 3.6 m 跑得出去、擲刃出手後地上白線消失；OIIA 貓的龍捲風 3 秒就散、比較慢；紅色預兆聲與哈氣聲變小；F12「刀盾狗」頁有新的格擋欄位 |
+| 內傷 | 內傷系統與「畫面與鏡頭」設定頁（Dec 22） | 在任一場 Boss 戰：普通格擋不掉血，血條右端出現等於原傷害的深紅色半透明一截；再擋會變長；盾反一次縮短 10% 最大血量；之後被打中時，深紅那一截加上這一下的傷害一起扣掉；深紅那一截最長蓋滿目前血量；啃骨頭先縮短深紅那一截，消完才回血，滿血但有內傷也能啃；怒吼推開不引爆。ESC → 設定 → 畫面與鏡頭（標題畫面也有）：靈敏度、鏡頭震動、上下反轉立刻生效、重開還在；打包版的顯示模式與解析度按了就換、重開還在 |
 | 投擲 | 獎勵改版、投擲物、靶場（Dec 4） | 在 `Hub`：營火技能樹只有一格「投擲物」，說明裡的鍵是目前裝置的（Q／RT），1 點學會後鐵匠鋪多出投擲物欄（沒學時被捕捉的 OIIA 下方寫要先學技能）；穿上被捕捉的 OIIA 後左下出現投擲物 HUD；按 Q 丟出躺平旋轉的 OIIA，打到稻草人或箭靶爆炸、跳 40、靶晃一下，撞到樹、柵欄或飛遠也爆炸（沒有傷害、不跳數字）；3 次、冷卻 5 秒，休息區丟完 10 秒補滿；稻草人、箭靶、稻草捆、柵欄、燈籠柱都擋得住人；中鍵鎖定離畫面中心最近的稻草人或箭靶（出現鎖定菱形）；在 BossArena／BerserkerCatArena／序章：每場 3 次、不補滿，打中 Boss 40 傷害、失衡 +6、硬直 1 秒打斷招式（大迴旋、墜月、萬根齊發、頭暈中不硬直）；OIIA 貓首通獎勵是被捕捉的 OIIA、任務獎勵是技能點 ×1；改鍵頁有「投擲」 |
 | 拍照 | 營火的拍照模式（Dec 4） | 在 `Hub` 對營火按 E 坐好後，右下角出現「拍照模式」按鈕與按鍵圖示（鍵鼠 T、手把 View，換裝置時跟著換）；按 T（或點按鈕、按 View）進入：營火面板藏起來、左上角出現按鍵說明、鏡頭是營火的視角、相機移動是停止的（推搖桿、動滑鼠鏡頭不動，說明裡移動那幾列是淡的）；按 R／A 啟用後（那一列變「停止相機移動」、游標鎖住）WASD／左搖桿水平移動、Ctrl/Space／LT/RT 升降、滑鼠／右搖桿轉視角、滾輪／十字鍵上下放大縮小，走不出營火周圍 8 m、鑽不到地下；1／LB 回營火視角、2／RB 是標題畫面的角度；F／X 村長消失再出現；E／Y 藏起按鍵說明後畫面沒有 UI；Esc／B／Start 離開：回到營火面板（不會關掉營火、不會開 ESC 選單）、村長出現，再按一次 Esc 才離開營火；改鍵頁沒有拍照模式的鍵；其他站點、Boss 戰照舊 |
 | 墜月 | 狂戰貓：墜月演出改版（Dec 4） | 在 `BerserkerCatArena` 用 F3 指定墜月：三裂的岩板約 2.5 m 高；升月後月亮直接在場地中央上空膨脹（紅白黑的風往球心吹、越來越紅），膨脹中照樣會被撲；鈴響兩聲後第三聲時狂戰貓躍上月亮往下劈，月亮快速落下、縮小變白，落到約 1.3 m 高時縮成亮點（慢動作）→ 大爆炸與白色圓環衝擊波；岩板被衝擊波碰到才炸碎；躲在岩板影子裡（影子延伸到場地邊緣）被推到場地邊緣、倒地、不扣血；站在空地上的灰飛煙滅，約 2 秒後出「月落」畫面（從第二階段重試照舊）；爆炸結束後狂戰貓落回中央暈眩 5 秒；OIIA 貓、序章、休息區照舊 |

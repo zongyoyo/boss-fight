@@ -6,6 +6,7 @@ namespace BossFight.UI
     /// <summary>
     /// 一條橫向的量條（血量、耐力、失衡值）：主條追到目前的比例；扣的時候後面留一段淺色的「延遲扣血」，停 trailDelay 秒再縮過去，看得出這一下扣了多少。
     /// 長度用 RectTransform 的 anchorMax.x 控制（不需要 Filled 的 sprite）。不訂閱事件，由擁有它的 UI 元件呼叫 Set。時間用真實時間（慢動作、畫面停頓時照跑）。
+    /// 待扣的一截（SetPending，玩家的內傷）：蓋在主條右端、從目前的比例往左，跟著主條一起動；比主條長時只蓋到最左邊。
     /// 置中模式（SetCentered，Boss 頭暈倒數）：主條改成從中間往左右兩邊長，比例直接套用、不追趕，延遲扣血藏起來。
     /// </summary>
     [DisallowMultipleComponent]
@@ -20,10 +21,12 @@ namespace BossFight.UI
         [SerializeField] bool useTrail = true;
         [Tooltip("自損那一截（FlashLoss）；留空時沒有（只有大樹守衛的血條有）")]
         [SerializeField] RectTransform loss;
+        [Tooltip("待扣的一截（SetPending，內傷）；留空時沒有（只有玩家的血條有）")]
+        [SerializeField] RectTransform pending;
 
         float target = 1f, shown = 1f, trailValue = 1f, trailHoldUntil;
         bool initialized, centered;
-        float lossUntil;
+        float lossUntil, pendingRatio;
 
         /// <summary>自損：主條照血量更新，扣掉的那一截換成 selfCostColor 停 duration 秒（真實時間）才消失，不再疊一層延遲扣血。</summary>
         public void FlashLoss(float before, float after, float duration)
@@ -35,6 +38,13 @@ namespace BossFight.UI
             loss.offsetMin = loss.offsetMax = Vector2.zero;
             loss.gameObject.SetActive(true);
             lossUntil = Time.unscaledTime + duration;
+        }
+
+        /// <summary>待扣的那一截有多長（比例 0..1，0 = 沒有）。</summary>
+        public void SetPending(float ratio)
+        {
+            pendingRatio = Mathf.Clamp01(ratio);
+            Apply();
         }
 
         float fillMinX;
@@ -51,6 +61,12 @@ namespace BossFight.UI
                 var lossImage = loss.GetComponent<Image>();
                 if (lossImage != null) lossImage.color = data.selfCostColor;
                 loss.gameObject.SetActive(false);
+            }
+            if (pending != null)
+            {
+                var pendingImage = pending.GetComponent<Image>();
+                if (pendingImage != null) pendingImage.color = data.internalInjuryColor;
+                pending.gameObject.SetActive(false);
             }
             if (trail == null) return;
             trail.gameObject.SetActive(useTrail);
@@ -113,6 +129,12 @@ namespace BossFight.UI
                 fill.anchorMax = new Vector2(shown, fill.anchorMax.y);
             }
             if (trail != null) trail.anchorMax = new Vector2(trailValue, trail.anchorMax.y);
+            if (pending == null) return;
+            float from = Mathf.Max(fillMinX, shown - pendingRatio);
+            bool visible = pendingRatio > 0f && shown > from;
+            if (pending.gameObject.activeSelf != visible) pending.gameObject.SetActive(visible);
+            pending.anchorMin = new Vector2(from, pending.anchorMin.y);
+            pending.anchorMax = new Vector2(Mathf.Max(from, shown), pending.anchorMax.y);
         }
     }
 }

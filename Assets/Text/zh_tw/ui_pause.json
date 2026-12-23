@@ -66,5 +66,13 @@
   "ui_pause.return_to_title_confirm": "返回標題畫面？\n進度已存在目前的存檔欄位（打到一半的戰鬥不算）。",
   "ui_pause.reset_save_confirm": "重置存檔？\n擊敗紀錄等所有進度都會清空，並從序章重新開始。",
   "ui_pause.confirm_yes": "確定",
-  "ui_pause.confirm_no": "取消"
+  "ui_pause.confirm_no": "取消",
+  "ui_pause.display_label": "畫面與鏡頭",
+  "ui_pause.look_sensitivity_label": "視角靈敏度",
+  "ui_pause.camera_shake_label": "鏡頭震動",
+  "ui_pause.invert_look_label": "視角上下反轉",
+  "ui_pause.window_mode_format": "顯示模式：{0}",
+  "ui_pause.full_screen_text": "全螢幕",
+  "ui_pause.windowed_text": "視窗",
+  "ui_pause.resolution_format": "解析度：{0} × {1}"
 }

@@ -25,6 +25,8 @@ namespace BossFight.Hub
         [Tooltip("F／X 藏起來的村長；留空時這個鍵沒有作用")]
         [SerializeField] VillageChief chief;
         [SerializeField] GamePause pause;
+        [Tooltip("玩家設定：視角靈敏度與上下反轉")]
+        [SerializeField] GameOptions options;
         [Tooltip("拍照鏡頭（平常優先度最低，進入拍照模式時調高）")]
         [SerializeField] CinemachineCamera photoCamera;
 
@@ -209,8 +211,10 @@ namespace BossFight.Hub
             {
                 Vector2 mouse = look.ReadValue<Vector2>() * data.mouseSensitivity;
                 Vector2 stick = lookStick.ReadValue<Vector2>() * (data.stickLookSpeed * dt);
-                yaw += mouse.x + stick.x;
-                pitch -= mouse.y + stick.y;
+                Vector2 delta = mouse + stick;
+                if (options != null) delta *= options.LookSensitivity;
+                yaw += delta.x;
+                pitch += options != null && options.InvertLookY ? delta.y : -delta.y;
             }
             pitch = Mathf.Clamp(pitch, data.minPitch, data.maxPitch);
 

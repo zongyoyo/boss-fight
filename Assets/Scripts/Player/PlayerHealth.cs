@@ -31,7 +31,8 @@ namespace BossFight.Player
     /// 身上的 Hurtbox 把攻擊轉到 TakeDamage，依序判斷：
     /// 無敵（強制無敵、翻滾前段、受擊後、倒地）→ 盾反（舉盾、正面、可盾反、舉盾不到 parryWindow，加上難度修正、乘連按懲罰）→ 格擋（舉盾、正面、可擋）→ 直接命中。
     /// 後判定（TryLateBlock）：可以後判定的直接命中先不扣血，lateBlockWindow 秒內按舉盾就改算格擋，過了才扣（CommitLateBlock）；回報的 lost 是預定要扣的量。
-    /// 格擋只吃 (1 − blockDamageReduction) 的傷害、耐力扣原傷害 × blockStaminaPerDamage × 攻擊的 blockStaminaMultiplier，扣到 0 就破防；
+    /// 格擋（含破防）不扣血，原傷害 × (1 − blockDamageReduction) 變成內傷、耐力扣原傷害 × blockStaminaPerDamage × 攻擊的 blockStaminaMultiplier，扣到 0 就破防；
+    /// 內傷（InternalInjury，0..目前血量）：有內傷時受到任何傷害（直接命中、場地傷害）就連同全部內傷一起扣，內傷歸零（LoseHealth）；盾反消除血量上限 × parryInjuryRecovery；啃骨頭先消內傷、剩下的才回血（RecoverWithBone），其他回血（Heal）不影響內傷。
     /// 盾反完全免傷、畫面停頓 parryHitStop 秒並送出 OnParry；給攻擊方的失衡值 parryImbalance 放在回傳的 DamageOutcome，
     /// 經 Hitbox 的 HitReport 回到攻擊方（Boss 的 BossStagger 從 BossController.OnMoveHit 拿）；
     /// 只有直接命中會給 hitInvulnerableTime 的無敵。
@@ -49,6 +50,8 @@ namespace BossFight.Player
 
         /// <summary>(目前血量, 上限)。</summary>
         public event Action<float, float> OnHealthChanged;
+        /// <summary>(目前內傷, 血量上限)。</summary>
+        public event Action<float, float> OnInternalInjuryChanged;
         public event Action<PlayerDamageReport> OnDamageTaken;
         /// <summary>盾反成功；參數是 (被盾反的攻擊（來源在 info.source）, 給攻擊方的失衡值 PlayerStats.parryImbalance)。給玩家自己的演出用，攻擊方從 HitReport 拿失衡值。</summary>
         public event Action<DamageInfo, float> OnParry;
@@ -64,13 +67,15 @@ namespace BossFight.Player
         /// <summary>真正的成功閃避（同一次翻滾只送一次）；參數是被閃過的攻擊。</summary>
         public event Action<DamageInfo> OnDodgeSucceeded;
         /// <summary>
-        /// 後判定（試玩回饋 4）：剛被直接打中的 lateBlockWindow 秒內按舉盾，那一下改算格擋；結果是 Blocked、lost 是格擋吃的傷害。
+        /// 後判定（試玩回饋 4）：剛被直接打中的 lateBlockWindow 秒內按舉盾，那一下改算格擋（變成內傷）；結果是 Blocked、lost 是 0。
         /// 那一下直接命中的血本來就等窗口過了才扣，所以不會先扣再退；PlayerController 取消受擊反應、PlayerFeedback 播格擋回饋。攻擊方收到的仍是 Hit（失衡值、派生不重算）。
         /// </summary>
         public event Action<PlayerDamageReport> OnLateBlock;
 
         public float Current { get; private set; }
         public float Max => stats.maxHealth;
+        /// <summary>內傷：下一次受到傷害時一起扣掉的血量（0..目前血量；跟目前血量一樣多時，下一次受傷就倒下）。</summary>
+        public float InternalInjury { get; private set; }
         public bool IsDead => Current <= 0f;
         public int BonesLeft { get; private set; }
         public int BonesMax => stats.boneCount;
@@ -161,12 +166,13 @@ namespace BossFight.Player
         {
             // 讓先訂閱的 UI 拿到初始值
             OnHealthChanged?.Invoke(Current, Max);
+            OnInternalInjuryChanged?.Invoke(InternalInjury, Max);
             OnBonesChanged?.Invoke(BonesLeft, BonesMax);
             OnBoneProgressChanged?.Invoke(BoneProgress);
         }
 
         /// <summary>
-        /// 換成另一份數值（PlayerRig.ApplyStats 呼叫）：refill 時補滿血量與骨頭（倒下了就不補），否則只把目前值夾到新上限以內。
+        /// 換成另一份數值（PlayerRig.ApplyStats 呼叫）：refill 時補滿血量與骨頭、清掉內傷（倒下了就不補），否則只把目前值夾到新上限以內。
         /// 上限可能變了，所以血量與骨頭的事件都重送一次。
         /// </summary>
         public void SetStats(PlayerStats value, bool refill)
@@ -176,15 +182,18 @@ namespace BossFight.Player
             if (refill && !IsDead)
             {
                 Current = Max;
+                InternalInjury = 0f;
                 BonesLeft = BonesMax;
             }
             else
             {
                 Current = Mathf.Min(Current, Max);
+                InternalInjury = Mathf.Min(InternalInjury, Current);
                 BonesLeft = Mathf.Min(BonesLeft, BonesMax);
             }
             if (BonesLeft >= BonesMax) BoneProgress = 0f;
             OnHealthChanged?.Invoke(Current, Max);
+            OnInternalInjuryChanged?.Invoke(InternalInjury, Max);
             OnBonesChanged?.Invoke(BonesLeft, BonesMax);
             OnBoneProgressChanged?.Invoke(BoneProgress);
         }
@@ -198,7 +207,7 @@ namespace BossFight.Player
             bool guarded = !info.ignoreDefense && blocking && IsInFront(info.sourcePosition);
 
             DamageResult result;
-            float healthLoss = 0f, staminaLoss = 0f;
+            float injury = 0f, staminaLoss = 0f;
             // 被壓住時受擊後無敵不算（T38）：壓制的連抓與踢開都要打得到
             // 一招裡指定不理會受擊後無敵的那幾下也打得到（T46：貓爪連擊）
             bool hitInvulnerable = IsHitInvulnerable && !controller.IsPinned && !info.ignoreHitInvulnerability;
@@ -215,28 +224,30 @@ namespace BossFight.Player
             else if (guarded && info.canBlock)
             {
                 staminaLoss = stamina.Drain(info.damage * stats.blockStaminaPerDamage * info.blockStaminaMultiplier);
-                healthLoss = info.damage * (1f - stats.blockDamageReduction);
+                injury = BlockInjury(info);
                 result = stamina.Current <= 0f ? DamageResult.GuardBroken : DamageResult.Blocked;
             }
             else
             {
-                healthLoss = info.damage;
                 result = DamageResult.Hit;
                 hitInvulnerableUntil = Time.time + stats.hitInvulnerableTime;
             }
 
-            // 還在等後判定的上一下：新的攻擊（不是閃過）結算前先扣掉
+            // 還在等後判定的上一下：新的攻擊（不是閃過）結算前先扣掉；那一下就倒下時（OnDied 已經送過）這一下不算
             if (result != DamageResult.Evaded) CommitLateBlock();
-            float lost;
+            if (IsDead) return DamageResult.Ignored;
+            if (injury > 0f) SetInternalInjury(InternalInjury + injury);
+            else if (result == DamageResult.Parried) SetInternalInjury(InternalInjury - Max * stats.parryInjuryRecovery);
+            float lost = 0f;
             if (result == DamageResult.Hit && CanLateBlock(info))
             {
                 // 後判定：這一下的血等 lateBlockWindow 過了才扣（Update → CommitLateBlock），期間按舉盾就改算格擋、不扣；回報的是預定要扣的量
                 lateBlockPending = true;
                 lateBlockInfo = info;
                 lateBlockUntil = Time.time + stats.lateBlockWindow;
-                lost = Mathf.Min(healthLoss, Current);
+                lost = info.damage > 0f ? Mathf.Min(info.damage + InternalInjury, Current) : 0f;
             }
-            else lost = -SetHealth(Current - healthLoss);
+            else if (result == DamageResult.Hit) lost = LoseHealth(info.damage);
             OnDamageTaken?.Invoke(new PlayerDamageReport(info, result, lost, staminaLoss, held));
             if (result == DamageResult.Hit || result == DamageResult.Blocked || result == DamageResult.GuardBroken)
                 AddBoneProgress(stats.boneGainWhenHurt);
@@ -273,7 +284,7 @@ namespace BossFight.Player
         }
 
         /// <summary>
-        /// 舉盾按下的那一幀（PlayerController）呼叫：直接命中還在 lateBlockWindow 內（血還沒扣）就把那一下改算格擋——不扣那一下的血、改扣格擋的血與耐力、清掉受擊後無敵，送 OnLateBlock。
+        /// 舉盾按下的那一幀（PlayerController）呼叫：直接命中還在 lateBlockWindow 內（血還沒扣）就把那一下改算格擋——不扣血、改成格擋的內傷與耐力消耗、清掉受擊後無敵，送 OnLateBlock。
         /// 扣完耐力會破防時不改，馬上照被打中扣血。回傳有沒有改。
         /// </summary>
         public bool TryLateBlock()
@@ -285,12 +296,14 @@ namespace BossFight.Player
             if (stamina.Current - cost <= 0f) { CommitLateBlock(); return false; }
             lateBlockPending = false;
             float staminaLoss = stamina.Drain(cost);
-            float lost = -SetHealth(Current - info.damage * (1f - stats.blockDamageReduction));
+            SetInternalInjury(InternalInjury + BlockInjury(info));
             hitInvulnerableUntil = float.NegativeInfinity;
-            OnLateBlock?.Invoke(new PlayerDamageReport(info, DamageResult.Blocked, lost, staminaLoss, 0f));
-            if (IsDead) OnDied?.Invoke();
+            OnLateBlock?.Invoke(new PlayerDamageReport(info, DamageResult.Blocked, 0f, staminaLoss, 0f));
             return true;
         }
+
+        // 格擋的這一下變成多少內傷
+        float BlockInjury(in DamageInfo info) => info.damage * (1f - stats.blockDamageReduction);
 
         // 後判定的窗口過了（或要結算下一下、按舉盾但耐力不夠）：扣掉那一下直接命中的血
         void CommitLateBlock()
@@ -298,7 +311,7 @@ namespace BossFight.Player
             if (!lateBlockPending) return;
             lateBlockPending = false;
             if (IsDead) return;
-            SetHealth(Current - lateBlockInfo.damage);
+            LoseHealth(lateBlockInfo.damage);
             if (IsDead) OnDied?.Invoke();
         }
 
@@ -315,15 +328,25 @@ namespace BossFight.Player
             else if (result == DamageResult.Hit || result == DamageResult.GuardBroken) hitStop.Play(spec.hit, spec.slowMotionScale, spec.slowMotionTime);
         }
 
-        /// <summary>還有骨頭、沒倒下、沒滿血就扣一根並回傳 true；回血由 PlayerController 在動作期間呼叫 Heal。</summary>
+        /// <summary>還有骨頭、沒倒下、需要恢復（沒滿血或有內傷）就扣一根並回傳 true；恢復由 PlayerController 在動作期間呼叫 RecoverWithBone。</summary>
         public bool TryUseBone()
         {
-            if (IsDead || BonesLeft <= 0 || Current >= Max) return false;
+            if (IsDead || BonesLeft <= 0 || (Current >= Max && InternalInjury <= 0f)) return false;
             BonesLeft--;
             OnBonesChanged?.Invoke(BonesLeft, BonesMax);
             return true;
         }
 
+        /// <summary>啃骨頭的恢復量：先消內傷，內傷消完剩下的才回血。</summary>
+        public void RecoverWithBone(float amount)
+        {
+            if (IsDead || amount <= 0f) return;
+            float injury = Mathf.Min(amount, InternalInjury);
+            SetInternalInjury(InternalInjury - injury);
+            Heal(amount - injury);
+        }
+
+        /// <summary>只回血，不動內傷。</summary>
         public void Heal(float amount)
         {
             if (IsDead || amount <= 0f) return;
@@ -332,12 +355,12 @@ namespace BossFight.Player
 
         /// <summary>
         /// 場地造成的傷害（掉進虛空）：不經過格擋、翻滾無敵與受擊後無敵，不推開、不播受擊回饋、不累積骨頭；
-        /// F2／強制無敵照樣擋住（Debug 方便）。扣到 0 就倒下。回傳實際扣掉的血量。
+        /// F2／強制無敵照樣擋住（Debug 方便）。內傷照樣一起扣。扣到 0 就倒下。回傳實際扣掉的血量。
         /// </summary>
         public float TakeEnvironmentDamage(float amount)
         {
             if (IsDead || amount <= 0f || ForcedInvulnerable) return 0f;
-            float lost = -SetHealth(Current - amount);
+            float lost = LoseHealth(amount);
             if (IsDead) OnDied?.Invoke();
             return lost;
         }
@@ -401,6 +424,28 @@ namespace BossFight.Player
             return Vector3.Angle(forward, to) <= stats.blockAngle * 0.5f;
         }
 
+        // 受到傷害：連同全部內傷一起扣，內傷歸零。傷害 0 的攻擊（怒吼推開、墜月衝擊波）不引爆內傷。回傳實際扣掉的血量
+        float LoseHealth(float damage)
+        {
+            if (damage <= 0f) return 0f;
+            float total = damage + InternalInjury;
+            SetInternalInjury(0f);
+            return -SetHealth(Current - total);
+        }
+
+        // 浮點誤差的容許值（HP），不是玩法數值
+        const float InjuryEpsilon = 0.001f;
+
+        void SetInternalInjury(float value)
+        {
+            value = Mathf.Clamp(value, 0f, Current);
+            // 啃骨頭是每幀一點一點消的，浮點誤差會剩下看不見的一點點，滿血時還能再啃一根
+            if (value < InjuryEpsilon) value = 0f;
+            if (value == InternalInjury) return;
+            InternalInjury = value;
+            OnInternalInjuryChanged?.Invoke(InternalInjury, Max);
+        }
+
         /// <returns>血量的變化量（扣血為負）。</returns>
         float SetHealth(float value)
         {
@@ -411,6 +456,7 @@ namespace BossFight.Player
             if (delta == 0f) return 0f;
             Current = value;
             OnHealthChanged?.Invoke(Current, Max);
+            if (InternalInjury > Current) SetInternalInjury(Current);
             return delta;
         }
     }
