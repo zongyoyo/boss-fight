@@ -32,7 +32,7 @@ Material:
     - _TopExponent: 1.6
     m_Colors:
     - _BottomColor: {r: 0.2, g: 0.05, b: 0.03, a: 1}
-    - _HorizonColor: {r: 0.17, g: 0.085, b: 0.08, a: 1}
+    - _HorizonColor: {r: 0.3, g: 0.13, b: 0.11, a: 1}
     - _SunGlowColor: {r: 1, g: 0.92, b: 0.75, a: 1}
     - _TopColor: {r: 0.035, g: 0.035, b: 0.045, a: 1}
   m_BuildTextureStacks: []

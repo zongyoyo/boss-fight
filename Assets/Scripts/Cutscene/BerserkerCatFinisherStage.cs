@@ -22,6 +22,8 @@ namespace BossFight.Cutscene
         [SerializeField] StormLightning lightning;
         [Tooltip("場地的熔岩發光（熔岩山頂場景）：轉暗時跟著熄掉、恢復時亮回來（使用者決定：大招時地面的熔岩痕跡消失）；留空 = 沒有")]
         [SerializeField] GlowPulse[] lava = new GlowPulse[0];
+        [Tooltip("只照狂戰貓的補光：轉暗時跟著熄掉")]
+        [SerializeField] Light[] bossLights = new Light[0];
 
         [Header("暗（視覺）")]
         [SerializeField] Color darkSunColor = new Color(0.55f, 0.12f, 0.12f);
@@ -51,6 +53,7 @@ namespace BossFight.Cutscene
         bool initialized;
         Color sunColor, ambient, ambientSky, ambientEquator, ambientGround, fogColor, skyTop, skyHorizon, skyBottom;
         float sunIntensity;
+        float[] bossIntensities;
         Material originalSky, skyCopy;
         Volume volume;
         VolumeProfile profile;
@@ -62,6 +65,7 @@ namespace BossFight.Cutscene
         void Awake()
         {
             if (sun != null) { sunColor = sun.color; sunIntensity = sun.intensity; }
+            bossIntensities = System.Array.ConvertAll(bossLights, l => l != null ? l.intensity : 0f);
             ambient = RenderSettings.ambientLight;
             ambientSky = RenderSettings.ambientSkyColor;
             ambientEquator = RenderSettings.ambientEquatorColor;
@@ -159,6 +163,7 @@ namespace BossFight.Cutscene
                 sun.color = Color.Lerp(sunColor, darkSunColor, t);
                 sun.intensity = Mathf.Lerp(sunIntensity, darkSunIntensity, t);
             }
+            for (int i = 0; i < bossLights.Length; i++) if (bossLights[i] != null) bossLights[i].intensity = bossIntensities[i] * (1f - t);
             RenderSettings.ambientLight = Color.Lerp(ambient, darkAmbient, t);
             RenderSettings.ambientSkyColor = Color.Lerp(ambientSky, darkAmbient, t);
             RenderSettings.ambientEquatorColor = Color.Lerp(ambientEquator, darkAmbient, t);

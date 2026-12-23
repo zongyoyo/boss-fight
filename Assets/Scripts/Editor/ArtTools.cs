@@ -22,6 +22,8 @@ namespace BossFight.EditorTools
     {
         public const string PaletteTexture = "Assets/Art/Textures/T_Palette.png";
         public const string EmissiveTexture = "Assets/Art/Textures/T_Palette_Emissive.png";
+        /// <summary>只照 Boss 的補光用的渲染層（URP Light Layer 6；5 是墜月的影子）。</summary>
+        public const int BossLightLayer = 6;
         public const string PaletteMaterial = ArtImportPostprocessor.MaterialsRoot + "/M_Palette.mat";
         public const string EmissiveMaterial = ArtImportPostprocessor.MaterialsRoot + "/M_Palette_Emissive.mat";
         public const string FoliageMaterial = ArtImportPostprocessor.MaterialsRoot + "/M_Palette_Foliage.mat";

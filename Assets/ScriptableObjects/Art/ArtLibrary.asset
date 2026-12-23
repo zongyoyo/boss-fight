@@ -33,6 +33,12 @@ MonoBehaviour:
     model: {fileID: 919132149155446097, guid: b50abe0d406d2a34b98b5fc42f810652, type: 3}
   - id: SM_Barrel
     model: {fileID: 919132149155446097, guid: afa5b4398c406394d97cab45d9398d41, type: 3}
+  - id: SM_Basalt_A
+    model: {fileID: 919132149155446097, guid: 113ea1e51e318594fa65026732c8364e, type: 3}
+  - id: SM_Basalt_B
+    model: {fileID: 919132149155446097, guid: 03f6afba6c2b12747b0576d0bf980fe6, type: 3}
+  - id: SM_Basalt_C
+    model: {fileID: 919132149155446097, guid: 9fa897eb7ccdbb74ca442ffcff0eab5b, type: 3}
   - id: SM_Blacksmith
     model: {fileID: 919132149155446097, guid: 0a46d958de935fe4e91576273791f89a, type: 3}
   - id: SM_Bush_A
@@ -75,6 +81,12 @@ MonoBehaviour:
     model: {fileID: 919132149155446097, guid: c8c1758d15f077245b70d87f0e4f44db, type: 3}
   - id: SM_Lantern
     model: {fileID: 919132149155446097, guid: 122d471b35dd4614c92f8881448ddebd, type: 3}
+  - id: SM_LavaSpire_A
+    model: {fileID: 919132149155446097, guid: 01044b704b7b6b84ba57c4361d3daf97, type: 3}
+  - id: SM_LavaSpire_B
+    model: {fileID: 919132149155446097, guid: ed787b0264d0bcc41bb82d292f415387, type: 3}
+  - id: SM_LavaSpire_C
+    model: {fileID: 919132149155446097, guid: d35348b9baf9d8d40afeb98b95dd399e, type: 3}
   - id: SM_Log_A
     model: {fileID: 919132149155446097, guid: ceecc752a57acc741ba2a3563d73c6ec, type: 3}
   - id: SM_Log_B

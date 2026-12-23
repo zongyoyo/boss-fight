@@ -43,6 +43,7 @@ namespace BossFight.EditorTools
         const int LavaGroups = 4;
 
         const string LevelName = "Level";
+        const string BossLightsName = "BossLights";
         const string WeatherName = "Weather";
         const string VoidFallName = "VoidFall";
         const string RainSourceName = "Ambient_Rain";
@@ -90,7 +91,8 @@ namespace BossFight.EditorTools
             BuildGround(data, edge, level, mats);
             var cliff = BuildCliff(data, edge, level, mats);
             BuildLava(data, edge, cliff, level, mats);
-            BuildColumns(data, edge, level, mats);
+            BuildRocks(data, edge, level, mats);
+            BuildBossLights(data, level);
             BuildPeaks(data, level, mats);
             BuildCloudSea(data, level, mats);
             foreach (var t in level.GetComponentsInChildren<Transform>()) t.gameObject.isStatic = t.GetComponent<ParticleSystem>() == null;
@@ -123,6 +125,8 @@ namespace BossFight.EditorTools
                 var glows = level.GetComponentsInChildren<GlowPulse>(true);
                 var stageSo = new SerializedObject(stage);
                 SetArray(stageSo.FindProperty("lava"), glows.Length, (p, i) => p.objectReferenceValue = glows[i]);
+                var bossLights = level.transform.Find(BossLightsName)?.GetComponentsInChildren<Light>(true) ?? new Light[0];
+                SetArray(stageSo.FindProperty("bossLights"), bossLights.Length, (p, i) => p.objectReferenceValue = bossLights[i]);
                 stageSo.ApplyModifiedPropertiesWithoutUndo();
             }
             var audioManager = Object.FindAnyObjectByType<AudioManager>(FindObjectsInactive.Include);
@@ -239,7 +243,7 @@ namespace BossFight.EditorTools
 
             var tris = new List<Vector3>();
             for (int i = 0; i < rings; i++) Stitch(ringPoints[i], ringPoints[i + 1], tris);
-            string[] cells = { "dark.d", "dark.d", "dark.m", "stone_dark.d", "dark.d", "mud.d" };
+            string[] cells = { "dark.m", "dark.d", "dark.m", "stone_dark.d", "dark.l", "mud.d" };
             var mesh = FlatMesh("BerserkerCatArena_Ground", MeshDir + "/Ground.asset", tris, t => cells[Mathf.FloorToInt(Hash(data.seed * 3, t) * cells.Length)], Vector3.up);
             var go = MeshObject("Ground", level, mesh, mats.palette, true);
             go.AddComponent<MeshCollider>().sharedMesh = mesh;
@@ -380,7 +384,7 @@ namespace BossFight.EditorTools
             {
                 float j = (float)rnd.NextDouble() * n;
                 float deg = j / n * 360f;
-                if (Mathf.Abs(Mathf.DeltaAngle(deg, data.ledgeAngle)) < data.columnLedgeClearance) continue;
+                if (Mathf.Abs(Mathf.DeltaAngle(deg, data.ledgeAngle)) < data.rockLedgeClearance) continue;
                 float depthLayers = Mathf.Lerp(1.5f, Mathf.Min(layers - 1, 4.2f), (float)rnd.NextDouble());
                 var ribbon = new Ribbon { points = new List<Vector3>(), widths = new List<float>(), normals = new List<Vector3>(), group = v % LavaGroups, onCliff = true };
                 float width = R(rnd.NextDouble(), data.crackWidth) * 1.4f;
@@ -529,57 +533,95 @@ namespace BossFight.EditorTools
             return ps;
         }
 
-        // ---------- 玄武岩柱、遠山、雲海 ----------
+        // ---------- 岩石、補光、遠山、雲海 ----------
 
-        // 懸崖邊一叢叢的六角岩柱（往下收細，像崩下來的岩塊），站不上去、沒有碰撞
-        static void BuildColumns(LavaSummitData data, float[] edge, Transform level, Mats mats)
+        // 懸崖外的岩石：近處一叢叢的玄武岩柱、外圈彎向場地的大岩刺（SM_LavaRock.py），沒有碰撞、站不上去。
+        // 裂縫（_Glow）換成熔岩材質，自己一個 GlowPulse，跟地上的裂痕一樣脈動、墜月時熄掉
+        static void BuildRocks(LavaSummitData data, float[] edge, Transform level, Mats mats)
         {
             var rnd = new Random(data.seed + 11);
             float R(Vector2 range) => Mathf.Lerp(range.x, range.y, (float)rnd.NextDouble());
-            var tris = new List<Vector3>();
-            var topFlags = new List<bool>();
-            int placed = 0, guard = 0;
-            while (placed < data.columnCount && guard++ < data.columnCount * 20)
+            var rocks = new GameObject("Rocks").transform;
+            rocks.SetParent(level, false);
+            var glows = new List<Renderer>();
+
+            void Place(string id, int index, int count, Vector2 scale, float y, bool towardCenter, Vector2 offset, bool fromSurface, ShadowCastingMode shadows)
             {
-                float deg = (float)rnd.NextDouble() * 360f;
-                if (Mathf.Abs(Mathf.DeltaAngle(deg, data.ledgeAngle)) < data.columnLedgeClearance) continue;
-                int cluster = rnd.Next(2, 6);
-                var clusterCenter = Dir(deg) * (EdgeAt(edge, deg) + R(data.columnOffset));
-                for (int c = 0; c < cluster && placed < data.columnCount; c++, placed++)
+                // 平均分在岩台以外的角度，再隨機錯開，不會擠在同一邊
+                float free = 360f - data.rockLedgeClearance * 2f;
+                float deg = data.ledgeAngle + data.rockLedgeClearance + free * (index + 0.15f + 0.7f * (float)rnd.NextDouble()) / count;
+                var rock = ArtLibrary.Spawn(id, rocks);
+                if (rock == null) throw new System.InvalidOperationException("找不到模型 " + id + "（先跑 Art/Blender/assets/env/SM_LavaRock.py）。");
+                float size = R(scale);
+                rock.transform.localScale *= size;
+                rock.transform.rotation = Quaternion.LookRotation(towardCenter ? -Dir(deg) : Dir((float)rnd.NextDouble() * 360f));
+                float radius = 0f, top = 0f;
+                foreach (var filter in rock.GetComponentsInChildren<MeshFilter>())
                 {
-                    float radius = R(data.columnRadius);
-                    var center = clusterCenter + new Vector3((float)rnd.NextDouble() - 0.5f, 0f, (float)rnd.NextDouble() - 0.5f) * radius * 3f;
-                    var flat = new Vector3(center.x, 0f, center.z);
-                    float edgeHere = EdgeAt(edge, Mathf.Atan2(flat.x, flat.z) * Mathf.Rad2Deg);
-                    if (flat.magnitude < edgeHere + radius + data.columnEdgeGap) center = flat.normalized * (edgeHere + radius + data.columnEdgeGap); // 跟懸崖邊緣留一道空隙（掉下去的路）
-                    float top = R(data.columnTop), height = Mathf.Lerp(5f, 12f, (float)rnd.NextDouble());
-                    float twist = (float)rnd.NextDouble() * 60f;
-                    var tilt = new Vector3((float)rnd.NextDouble() - 0.5f, 0f, (float)rnd.NextDouble() - 0.5f) * 0.25f;
-                    var topRing = new Vector3[6];
-                    var bottomRing = new Vector3[6];
-                    for (int s = 0; s < 6; s++)
-                    {
-                        var d = Dir(twist + s * 60f);
-                        float tiltY = Vector3.Dot(d, tilt) * radius * 2f;
-                        topRing[s] = center + d * radius + Vector3.up * (top + tiltY);
-                        bottomRing[s] = center + d * radius * 0.35f + Vector3.up * (top - height);
-                    }
-                    var topCenter = center + Vector3.up * top;
-                    for (int s = 0; s < 6; s++)
-                    {
-                        int t = (s + 1) % 6;
-                        var outward = Dir(twist + s * 60f + 30f);
-                        AddTri(tris, topRing[s], topRing[t], bottomRing[s], outward);
-                        AddTri(tris, topRing[t], bottomRing[t], bottomRing[s], outward);
-                        AddTri(tris, topCenter, topRing[s], topRing[t], Vector3.up);
-                        topFlags.Add(false); topFlags.Add(false); topFlags.Add(true);
-                    }
+                    var r = filter.GetComponent<Renderer>();
+                    bool glow = filter.name.EndsWith("_Glow");
+                    r.sharedMaterials = Enumerable.Repeat(glow ? mats.lavaRock : mats.palette, r.sharedMaterials.Length).ToArray();
+                    r.shadowCastingMode = glow ? ShadowCastingMode.Off : shadows;
+                    if (glow) { glows.Add(r); continue; }
+                    // 只量山頂附近（岩座往下才變寬，不影響掉落的空隙）
+                    radius = TopRadius(filter, -10f);
+                    top = r.bounds.max.y;
                 }
+                float gap = fromSurface ? data.rockEdgeGap + R(offset) : R(offset);
+                if (fromSurface && gap < data.cameraClearance) y = Mathf.Min(y, data.nearRockTop - top);
+                rock.transform.position = Dir(deg) * (EdgeAt(edge, deg) + gap + (fromSurface ? radius : 0f)) + Vector3.up * y;
             }
-            string[] sides = { "dark.d", "stone_dark.d", "dark.m" };
-            var mesh = FlatMesh("BerserkerCatArena_Columns", MeshDir + "/Columns.asset", tris,
-                t => topFlags[t] ? "stone_dark.m" : sides[Mathf.FloorToInt(Hash(data.seed * 7, t / 2) * sides.Length)], Vector3.zero);
-            MeshObject("Columns", level, mesh, mats.palette, false);
+
+            string[] variants = { "A", "B", "C" };
+            for (int i = 0; i < data.basaltCount; i++)
+                Place("SM_Basalt_" + variants[rnd.Next(variants.Length)], i, data.basaltCount, data.basaltScale, R(data.basaltHeight), false, data.basaltOffset, true, ShadowCastingMode.On);
+            // 岩刺很高，影子會橫過場地蓋住地面預兆，所以不投影子
+            for (int i = 0; i < data.spireCount; i++)
+                Place("SM_LavaSpire_" + variants[i % variants.Length], i, data.spireCount, data.spireScale, 0f, true, data.spireOffset, false, ShadowCastingMode.Off);
+
+            var pulse = rocks.gameObject.AddComponent<GlowPulse>();
+            var so = new SerializedObject(pulse);
+            SetArray(so.FindProperty("renderers"), glows.Count, (p, i) => p.objectReferenceValue = glows[i]);
+            SetArray(so.FindProperty("colors"), glows.Count, (p, i) => p.colorValue = data.rockLava);
+            so.FindProperty("rate").floatValue = data.lavaPulseRate;
+            so.FindProperty("amount").floatValue = data.lavaPulseAmount;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // 模型在 minY（公尺，縮放前）以上的水平半徑；匯入的網格不能讀寫，所以從 MeshData 讀
+        static float TopRadius(MeshFilter filter, float minY)
+        {
+            var toRoot = filter.transform.parent.worldToLocalMatrix * filter.transform.localToWorldMatrix;
+            float scale = filter.transform.parent.lossyScale.x, radius = 0f;
+            using var array = MeshUtility.AcquireReadOnlyMeshData(filter.sharedMesh);
+            using var vertices = new Unity.Collections.NativeArray<Vector3>(array[0].vertexCount, Unity.Collections.Allocator.Temp);
+            array[0].GetVertices(vertices);
+            foreach (var v in vertices)
+            {
+                var p = toRoot.MultiplyPoint3x4(v);
+                if (p.y >= minY) radius = Mathf.Max(radius, new Vector2(p.x, p.z).magnitude);
+            }
+            return radius * scale;
+        }
+
+        // 只照狂戰貓的兩盞方向光（渲染層 ArtTools.BossLightLayer，不投影子）；墜月時由 BerserkerCatFinisherStage 跟著主光一起變暗
+        static void BuildBossLights(LavaSummitData data, Transform level)
+        {
+            var parent = new GameObject(BossLightsName).transform;
+            parent.SetParent(level, false);
+            void Add(string name, Color color, float intensity, Vector2 angles)
+            {
+                var light = new GameObject(name).AddComponent<Light>();
+                light.transform.SetParent(parent, false);
+                light.transform.rotation = Quaternion.Euler(angles.x, angles.y, 0f);
+                light.type = LightType.Directional;
+                light.color = color;
+                light.intensity = intensity;
+                light.shadows = LightShadows.None;
+                light.GetUniversalAdditionalLightData().renderingLayers = 1u << ArtTools.BossLightLayer;
+            }
+            Add("Key", data.bossKeyColor, data.bossKeyIntensity, data.bossKeyAngles);
+            Add("Rim", data.bossRimColor, data.bossRimIntensity, data.bossRimAngles);
         }
 
         // 遠山：鋸齒的錐，山腳埋在雲海下面；幾座山頂是發紅光的火山口
@@ -851,7 +893,7 @@ namespace BossFight.EditorTools
 
         struct Mats
         {
-            public Material palette, lavaCore, lavaHalo, ember, cloud, rain, bolt;
+            public Material palette, lavaCore, lavaHalo, lavaRock, ember, cloud, rain, bolt;
         }
 
         static Mats GetMaterials(LavaSummitData data)
@@ -862,6 +904,7 @@ namespace BossFight.EditorTools
                 palette = GetRock(data.rockTint),
                 lavaCore = GetUnlit("Lava_Core", data.lavaCore),
                 lavaHalo = GetUnlit("Lava_Halo", data.lavaHalo),
+                lavaRock = GetUnlit("Lava_Rock", data.rockLava),
                 ember = GetParticle("Ember", new Color(3f, 1.2f, 0.35f), 2f, false),
                 cloud = GetParticle("CloudSea", Color.white, 0f, true),
                 rain = GetParticle("Rain", Color.white, 0f, false),

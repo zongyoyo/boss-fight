@@ -10,7 +10,7 @@ namespace BossFight.Core
     [CreateAssetMenu(fileName = "Scenery", menuName = "BossFight/Arena/Lava Summit")]
     public class LavaSummitData : ScriptableObject
     {
-        [Tooltip("隨機種子（裂痕、岩柱、遠山、邊緣起伏）")]
+        [Tooltip("隨機種子（裂痕、岩石、遠山、邊緣起伏）")]
         public int seed = 4127;
 
         [Header("山頂（y = 0 的平地，走得到的範圍）")]
@@ -67,22 +67,34 @@ namespace BossFight.Core
         [Tooltip("火星粒子每秒幾顆")]
         [Min(0f)] public float emberRate = 7f;
 
-        [Tooltip("岩石（地面、懸崖、岩柱、遠山）的色票材質上再乘的顏色：把色票的深灰壓成黑紅")]
-        public Color rockTint = new Color(0.95f, 0.66f, 0.6f);
+        [Tooltip("岩石（地面、懸崖、岩柱、岩刺、遠山）的色票材質上再乘的顏色：把色票的深灰壓成黑紅")]
+        public Color rockTint = new Color(1f, 0.74f, 0.68f);
 
-        [Header("懸崖邊的玄武岩柱（沒有碰撞，站不上去）")]
-        [Tooltip("岩柱數量")]
-        [Range(0, 200)] public int columnCount = 64;
-        [Tooltip("岩柱半徑 (m)")]
-        public Vector2 columnRadius = new Vector2(0.45f, 1.1f);
-        [Tooltip("岩柱頂端的高度 (m，0 = 山頂地面)")]
-        public Vector2 columnTop = new Vector2(-2.5f, 3.8f);
-        [Tooltip("岩柱（一叢的中心）離懸崖邊緣往外 (m)")]
-        public Vector2 columnOffset = new Vector2(2.6f, 5f);
-        [Tooltip("岩柱的表面離懸崖邊緣至少 (m)：掉下去的玩家從這個空隙落下，目送的鏡頭才不會被岩柱擋住")]
-        [Min(0f)] public float columnEdgeGap = 1.8f;
-        [Tooltip("岩柱不放在岩台方向的這個角度內（度），入口的視野才乾淨")]
-        [Range(0f, 90f)] public float columnLedgeClearance = 24f;
+        [Header("懸崖外的岩石（正式模型，沒有碰撞，站不上去）")]
+        [Tooltip("玄武岩柱叢的數量（SM_Basalt_A..C）")]
+        [Range(0, 40)] public int basaltCount = 15;
+        [Tooltip("岩柱叢的縮放")]
+        public Vector2 basaltScale = new Vector2(0.85f, 1.2f);
+        [Tooltip("岩柱叢上下錯開 (m)")]
+        public Vector2 basaltHeight = new Vector2(-1.6f, 0.4f);
+        [Tooltip("岩石的表面離懸崖邊緣至少 (m)：掉下去的玩家從這個空隙落下，目送的鏡頭才不會被岩石擋住")]
+        [Min(0f)] public float rockEdgeGap = 1.8f;
+        [Tooltip("岩柱叢除了空隙以外再往外多少 (m)")]
+        public Vector2 basaltOffset = new Vector2(0f, 6f);
+        [Tooltip("岩柱叢的表面離懸崖邊緣不到這個距離 (m) 時，頂端壓到 nearRockTop 以下：玩家背對懸崖時鏡頭會退到那裡")]
+        [Min(0f)] public float cameraClearance = 5.5f;
+        [Tooltip("靠近懸崖的岩柱叢最高到哪裡 (m，0 = 山頂地面)")]
+        public float nearRockTop = 0.5f;
+        [Tooltip("岩石上裂縫的顏色（HDR）：比地上的裂痕暗一點，細線才不會被 Bloom 洗成黃色")]
+        [ColorUsage(false, true)] public Color rockLava = new Color(1.7f, 0.3f, 0.05f);
+        [Tooltip("外圈大岩刺的數量（SM_LavaSpire_A..C，尖端彎向場地）")]
+        [Range(0, 30)] public int spireCount = 9;
+        [Tooltip("岩刺的縮放")]
+        public Vector2 spireScale = new Vector2(1f, 1.5f);
+        [Tooltip("岩刺（中心）離懸崖邊緣 (m)：比戰鬥鏡頭拉遠的距離大，才不會擋在鏡頭與玩家中間")]
+        public Vector2 spireOffset = new Vector2(11f, 17f);
+        [Tooltip("岩石不放在岩台方向的這個角度內（度），入口的視野才乾淨")]
+        [Range(0f, 90f)] public float rockLedgeClearance = 24f;
 
         [Header("遠山")]
         [Tooltip("遠山數量")]
@@ -110,19 +122,27 @@ namespace BossFight.Core
 
         [Header("天色")]
         public Color sunColor = new Color(0.78f, 0.6f, 0.58f);
-        [Min(0f)] public float sunIntensity = 0.75f;
+        [Min(0f)] public float sunIntensity = 1.1f;
         [Tooltip("主光的仰角與方位（度）")]
         public Vector2 sunAngles = new Vector2(52f, 205f);
         public Color skyTopColor = new Color(0.035f, 0.035f, 0.045f);
         [Tooltip("地平線＝霧的顏色")]
-        public Color fogColor = new Color(0.17f, 0.085f, 0.08f);
+        public Color fogColor = new Color(0.3f, 0.13f, 0.11f);
         public Color skyBottomColor = new Color(0.2f, 0.05f, 0.03f);
         [Min(0f)] public float fogDensity = 0.0105f;
-        public Color ambientSky = new Color(0.21f, 0.16f, 0.19f);
-        public Color ambientEquator = new Color(0.27f, 0.13f, 0.1f);
-        public Color ambientGround = new Color(0.42f, 0.13f, 0.06f);
+        public Color ambientSky = new Color(0.3f, 0.23f, 0.27f);
+        public Color ambientEquator = new Color(0.36f, 0.19f, 0.15f);
+        public Color ambientGround = new Color(0.5f, 0.17f, 0.08f);
+        [Header("狂戰貓的補光（渲染層分開，只照狂戰貓，不照地面與玩家）")]
+        [Tooltip("正面主光")] public Color bossKeyColor = new Color(1f, 0.82f, 0.72f);
+        [Min(0f)] public float bossKeyIntensity = 1.6f;
+        [Tooltip("主光的仰角與方位（度）")] public Vector2 bossKeyAngles = new Vector2(38f, 20f);
+        [Tooltip("背後的輪廓光（像被熔岩映紅）")] public Color bossRimColor = new Color(1f, 0.38f, 0.16f);
+        [Min(0f)] public float bossRimIntensity = 2.2f;
+        [Tooltip("輪廓光的仰角與方位（度）")] public Vector2 bossRimAngles = new Vector2(18f, 215f);
+        [Header("曝光與 Bloom")]
         [Tooltip("整體曝光補償（後處理 StormVolume 的 Post Exposure，EV；0 = 不補）")]
-        [Range(-2f, 2f)] public float postExposure = 0.3f;
+        [Range(-2f, 2f)] public float postExposure = 0.5f;
         [Tooltip("後處理的 Bloom（熔岩發光）")]
         [Min(0f)] public float bloomIntensity = 0.85f;
         [Min(0f)] public float bloomThreshold = 0.95f;

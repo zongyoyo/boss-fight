@@ -50,8 +50,6 @@ namespace BossFight.EditorTools
         const string ArmMeshes = "Assets/Models/Guardian/Meshes";
         const int LimbBones = 8;
         const float VineLength = 5.5f;
-        /// <summary>守衛專用燈光的渲染層（URP Light Layers）：只照守衛，不照地面與玩家。</summary>
-        const int GuardianLightLayer = 6;
         /// <summary>樹冠節點：演出（枯萎）與種子炸彈的發射點都用它。</summary>
         public const string CrownPath = "Model/Torso/Crown";
 
@@ -706,7 +704,7 @@ namespace BossFight.EditorTools
             foreach (var part in parts.Values) part.SetParent(model, false);
             Object.DestroyImmediate(source);
 
-            uint layer = 1u << GuardianLightLayer;
+            uint layer = 1u << ArtTools.BossLightLayer;
             foreach (var r in model.GetComponentsInChildren<Renderer>(true)) r.renderingLayerMask |= layer;
         }
 
@@ -807,7 +805,7 @@ namespace BossFight.EditorTools
         }
 
         /// <summary>
-        /// 只照守衛的兩盞燈（渲染層 GuardianLightLayer，不投影子）：正面的主光與背後的輪廓光。暗紅天色時守衛才看得清楚；
+        /// 只照守衛的兩盞燈（渲染層 ArtTools.BossLightLayer，不投影子）：正面的主光與背後的輪廓光。暗紅天色時守衛才看得清楚；
         /// 顏色與亮度在 PrologueCutsceneData，PrologueCinematicStage 跟著天色變暗的進度開，平常是 0。
         /// </summary>
         static void BuildLights(Transform root)
@@ -823,7 +821,7 @@ namespace BossFight.EditorTools
                 light.range = 30f;
                 light.intensity = 0f;
                 light.shadows = LightShadows.None;
-                light.GetUniversalAdditionalLightData().renderingLayers = 1u << GuardianLightLayer;
+                light.GetUniversalAdditionalLightData().renderingLayers = 1u << ArtTools.BossLightLayer;
             }
             Spot(KeyLight, new Vector3(-5f, 9.5f, 12f), new Vector3(0f, 5.5f, 0f), 75f);
             Spot(RimLight, new Vector3(5.5f, 11f, -9f), new Vector3(0f, 7f, 0f), 80f);

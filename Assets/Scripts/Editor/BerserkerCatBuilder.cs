@@ -140,6 +140,9 @@ namespace BossFight.EditorTools
             RemoveOld();
             var root = BuildRoot(data, stats, arena, hurtLayer, stances, moves);
             DaoDunDogBuilder.EnsureFolder(PrefabPath.Substring(0, PrefabPath.LastIndexOf('/')));
+            // 場景裡只照狂戰貓的補光（BerserkerCatSceneryBuilder.BuildBossLights）認這個渲染層；刀月與岩板不算
+            foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+                if (r.GetComponentInParent<BerserkerCatMoon>(true) == null && r.GetComponentInParent<BerserkerCatSlab>(true) == null) r.renderingLayerMask |= 1u << ArtTools.BossLightLayer;
             PrefabUtility.SaveAsPrefabAssetAndConnect(root, PrefabPath, InteractionMode.AutomatedAction);
             root.transform.SetPositionAndRotation(Vector3.zero, Quaternion.Euler(0f, DefaultYaw, 0f));
             var boss = root.GetComponent<BossController>();

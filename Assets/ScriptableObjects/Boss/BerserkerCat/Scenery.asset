@@ -50,13 +50,19 @@ MonoBehaviour:
   lavaPulseRate: 0.35
   lavaPulseAmount: 0.3
   emberRate: 7
-  rockTint: {r: 0.95, g: 0.66, b: 0.6, a: 1}
-  columnCount: 64
-  columnRadius: {x: 0.45, y: 1.1}
-  columnTop: {x: -2.5, y: 3.8}
-  columnOffset: {x: 2.6, y: 5}
-  columnEdgeGap: 1.8
-  columnLedgeClearance: 24
+  rockTint: {r: 1, g: 0.74, b: 0.68, a: 1}
+  basaltCount: 15
+  basaltScale: {x: 0.85, y: 1.2}
+  basaltHeight: {x: -1.6, y: 0.4}
+  rockEdgeGap: 1.8
+  basaltOffset: {x: 0, y: 6}
+  cameraClearance: 5.5
+  nearRockTop: 0.5
+  rockLava: {r: 1.7, g: 0.3, b: 0.05, a: 1}
+  spireCount: 9
+  spireScale: {x: 1, y: 1.5}
+  spireOffset: {x: 11, y: 17}
+  rockLedgeClearance: 24
   peakCount: 18
   peakDistance: {x: 85, y: 170}
   peakHeight: {x: -12, y: 22}
@@ -68,16 +74,22 @@ MonoBehaviour:
   cloudGlowColor: {r: 0.45, g: 0.08, b: 0.03, a: 1}
   cloudGlowRadius: 60
   sunColor: {r: 0.78, g: 0.6, b: 0.58, a: 1}
-  sunIntensity: 0.75
+  sunIntensity: 1.1
   sunAngles: {x: 52, y: 205}
   skyTopColor: {r: 0.035, g: 0.035, b: 0.045, a: 1}
-  fogColor: {r: 0.17, g: 0.085, b: 0.08, a: 1}
+  fogColor: {r: 0.3, g: 0.13, b: 0.11, a: 1}
   skyBottomColor: {r: 0.2, g: 0.05, b: 0.03, a: 1}
   fogDensity: 0.0105
-  ambientSky: {r: 0.21, g: 0.16, b: 0.19, a: 1}
-  ambientEquator: {r: 0.27, g: 0.13, b: 0.1, a: 1}
-  ambientGround: {r: 0.42, g: 0.13, b: 0.06, a: 1}
-  postExposure: 0.3
+  ambientSky: {r: 0.3, g: 0.23, b: 0.27, a: 1}
+  ambientEquator: {r: 0.36, g: 0.19, b: 0.15, a: 1}
+  ambientGround: {r: 0.5, g: 0.17, b: 0.08, a: 1}
+  bossKeyColor: {r: 1, g: 0.82, b: 0.72, a: 1}
+  bossKeyIntensity: 1.6
+  bossKeyAngles: {x: 38, y: 20}
+  bossRimColor: {r: 1, g: 0.38, b: 0.16, a: 1}
+  bossRimIntensity: 2.2
+  bossRimAngles: {x: 18, y: 215}
+  postExposure: 0.5
   bloomIntensity: 0.85
   bloomThreshold: 0.95
   rainRate: 1100
@@ -86,4 +98,3 @@ MonoBehaviour:
   rainLength: 0.65
   rainWind: 2.5
   rainColor: {r: 0.72, g: 0.76, b: 0.88, a: 0.32}
-  rainVolume: 0.32
