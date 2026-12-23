@@ -29,6 +29,15 @@ MonoBehaviour:
   fireRange: 9
   fireFlicker: 0.25
   fireFlickerSpeed: 6
+  portalLightColor: {r: 0.62, g: 0.36, b: 1, a: 1}
+  portalLightIntensity: 5
+  portalLightRange: 8
+  portalSpin: {x: 12, y: 34, z: 58, w: -40}
+  chickenWalkSpeed: 0.55
+  chickenFleeSpeed: 3.4
+  chickenFleeDistance: 2.2
+  chickenPause: {x: 1.5, y: 5}
+  chickenPeckAngle: 75
   flameFlicker: 0.18
   flameFlickerSpeed: 5
   forgeColor: {r: 1, g: 0.42, b: 0.15, a: 1}

@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace BossFight.Hub
 {
-    /// <summary>讓物件繞自己的軸一直轉（傳送門的紫色光面）。純視覺。</summary>
+    /// <summary>讓物件繞自己的軸一直轉（傳送門漩渦的各層）。純視覺。</summary>
     [DisallowMultipleComponent]
     public class Spin : MonoBehaviour
     {

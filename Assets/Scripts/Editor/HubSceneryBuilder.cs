@@ -44,6 +44,12 @@ namespace BossFight.EditorTools
         const float TrunkClearance = 0.5f;  // 草離樹幹至少這麼遠（m）
         const float EdgeTreeBand = 3f;      // 離牆內緣這麼遠以內的樹只用樹冠高的種類（m）
         const float YardRadius = 1.6f;      // 站位點周圍的泥土空地半徑（m）
+        const float DirtRim = 0.22f;        // 泥土邊緣的暗邊寬（m）
+        const float DirtBlend = 1.4f;       // 小路與廣場交會處磨圓的範圍（m）
+        const float DirtToneScale = 0.35f;  // 泥土深淺的雜訊頻率（1/m）
+        const float MeadowScale = 0.11f;    // 草地深淺的雜訊頻率（1/m）
+        const float ForestEdge = 1.4f;      // 離邊界多近開始是林緣的暗地（m）
+        const float CoverScale = 0.24f;     // 草疏密的雜訊頻率（1/m）
         const float CampfireDirt = 2.5f;    // 營火周圍的泥土半徑（m）
         static readonly Vector2 TrunkSample = new Vector2(0.4f, 1.2f); // 量樹幹粗細的高度範圍（m，模型空間）
         const float TrunkSearch = 0.6f;     // 量樹幹時只看離中心軸這麼近的頂點（m，排除針葉樹的低枝片）
@@ -54,11 +60,25 @@ namespace BossFight.EditorTools
             ("Blacksmith", new Vector3(1.3f, 0.25f, -2.8f), new Vector3(1.1f, 0.5f, 0.6f)),   // 水槽
             ("Blacksmith", new Vector3(-0.3f, 0.5f, -2.45f), new Vector3(0.55f, 1f, 0.9f)),   // 風箱
         };
+        // 模型外框比擋路的部分寬很多的小道具（屋頂、牌子、燈臂）：用這個半徑的膠囊當碰撞（m）
+        static readonly Dictionary<string, float> SlimProps = new Dictionary<string, float>
+        {
+            { "SM_Well", 1f }, { "SM_Signpost", 0.2f }, { "SM_LightPost", 0.22f }, { "SM_Lantern", 0.2f },
+            { "SM_AppleTree_A", 0.22f }, { "SM_AppleTree_B", 0.22f },
+        };
+        const float PostRadius = 0.3f;      // 比這細的柱子只擋人、不擋鏡頭：掃過鏡頭時會把鏡頭拉近約 0.35 秒
+        const int CameraIgnoredLayer = 2;   // Ignore Raycast：鏡頭的 Deoccluder 只看 Default 與 ArenaWall，角色照樣撞得到
+        const string RopeMeshPath = "Assets/Models/Hub/Meshes/Hub_PlazaRopes.asset"; // 每次重建覆寫（保留 GUID）
+        const int RopeSegments = 12;
+        const float RopeRadius = 0.022f;
+        static readonly Vector3 VortexCenter = new Vector3(0f, 2.2f, 0f); // 門洞的中心（站點本地）
+        const float VortexStretch = 1.2f;   // 漩渦是圓的、門洞是直的：沿高度拉長
         const float AnvilRadius = 0.33f;    // 鐵砧樹墩底座的半徑（m）
         const float AnvilHeight = 0.9f;
         const string FrontSeat = "SeatLog_Front"; // HubBuilder 營火玩家那一邊的圓木（站位點正下方）
 
-        static readonly string[] RequiredModels = { "SM_Hut", "SM_Blacksmith", "SM_Anvil", "SM_Campfire", "SM_SeatLog", "SM_Portal", "SM_Tree_Pine_A" };
+        static readonly string[] RequiredModels = { "SM_Hut", "SM_Blacksmith", "SM_Anvil", "SM_Campfire", "SM_SeatLog", "SM_Portal", "SM_PortalVortex",
+                                                   "SM_PlazaPaving", "SM_LightPost", "SM_PaperLantern_A", "SM_PaperLantern_B", "SM_Tree_Pine_A" };
 
         static readonly (string id, float weight)[] RowTreeKinds =
         {
@@ -73,10 +93,13 @@ namespace BossFight.EditorTools
             ("SM_Tree_Pine_A", 0.3f), ("SM_Tree_Pine_B", 0.25f), ("SM_Tree_Pine_C", 0.22f), ("SM_Tree_Pine_D", 0.1f),
             ("SM_Tree_Broad_B", 0.08f), ("SM_Tree_Dead_A", 0.05f),
         };
-        static readonly (string id, float weight)[] VillageGrass =
-            { ("SM_Grass_Clump_B", 0.65f), ("SM_Grass_Clump_A", 0.25f), ("SM_Grass_Clump_D", 0.1f) };
+        // 村莊裡（到隱形牆為止）只放矮的深綠色草、三葉草、蕨類與花：高草會讓村子看起來沒人打理（使用者決定），只長在牆外的森林
+        static readonly (string id, float weight)[] MeadowGrass =
+            { ("SM_HubGrass_A", 0.42f), ("SM_HubClover", 0.26f), ("SM_HubFlower_A", 0.18f), ("SM_HubFlower_B", 0.14f) };
+        static readonly (string id, float weight)[] EdgeGrass = // 林緣與樹腳：蕨類為主，樹幹不會像一根根插在平地上的柱子
+            { ("SM_HubFern", 0.42f), ("SM_HubGrass_A", 0.25f), ("SM_HubClover", 0.1f), ("SM_HubFlower_A", 0.13f), ("SM_HubFlower_B", 0.1f) };
         static readonly (string id, float weight)[] ForestGrass =
-            { ("SM_Grass_Clump_A", 0.35f), ("SM_Grass_Clump_C", 0.25f), ("SM_Grass_Clump_B", 0.25f), ("SM_Grass_Clump_D", 0.15f) };
+            { ("SM_HubFern", 0.5f), ("SM_HubGrass_C", 0.12f), ("SM_HubGrass_B", 0.28f), ("SM_Grass_Clump_C", 0.1f) };
 
         struct PropKind
         {
@@ -97,6 +120,8 @@ namespace BossFight.EditorTools
             new PropKind { ids = new[] { "SM_Rock_C", "SM_Rock_D" }, density = 0.012f, scale = new Vector2(0.8f, 1.5f), sink = 0.1f, clearance = 0.3f },
             new PropKind { ids = new[] { "SM_Twig_A", "SM_Twig_B", "SM_Twig_C" }, density = 0.01f, scale = new Vector2(0.8f, 1.3f), clearance = 0.3f },
         };
+
+        static readonly PropKind EdgeBushes = new PropKind { ids = new[] { "SM_Bush_A", "SM_Bush_B", "SM_Bush_C" }, density = 0.16f, scale = new Vector2(0.8f, 1.35f), clearance = 0.75f };
 
         // 站點（HubBuilder 的物件名稱）→ 放在站點原點的模型
         static readonly (string station, string[] models)[] StationModels =
@@ -131,6 +156,7 @@ namespace BossFight.EditorTools
             var atmosphere = AssetDatabase.LoadAssetAtPath<HubAtmosphereData>(HubBuilder.AtmospherePath);
             Debug.Log(Build(level, stations, layout, atmosphere));
             ApplyAtmosphere(atmosphere);
+            PlayerSpawnerBuilder.Wire(); // 雞要知道玩家在哪（IPlayerBinding）
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             TitleBuilder.RebuildIfExists(); // 標題畫面的背景是這份佈景的複本（T32）
@@ -220,8 +246,10 @@ namespace BossFight.EditorTools
             var trunks = new List<Vector3>();
             int trees = BuildForest(root, level, layout, terrain, library, random, trunks);
             BuildStations(root, stations, atmosphere);
-            var keepOut = KeepOut(layout);
+            var keepOut = KeepOut(layout, library);
+            BuildPlaza(root, layout);
             int village = BuildVillageProps(root, layout, terrain, library, keepOut);
+            BuildChickens(root, layout, atmosphere);
             int range = BuildRange(root, layout, terrain, library);
             int clumps = BuildGrass(root, layout, terrain, library, random, trunks, keepOut, paths);
             int props = BuildForestProps(root, layout, terrain, library, random, trunks);
@@ -232,25 +260,19 @@ namespace BossFight.EditorTools
 
         // ---------------------------------------------------------------- 佔位外觀
 
-        /// <summary>HubBuilder 的佔位外觀（地面方塊、小路、樹、小屋、鐵匠鋪、營火、傳送門的石柱與門楣）：只開關 Renderer，碰撞不動。</summary>
+        /// <summary>HubBuilder 的佔位外觀（地面方塊、小路、樹、小屋、鐵匠鋪、營火、傳送門）：只開關 Renderer，碰撞不動。</summary>
         static void SetLegacyVisible(Transform level, Transform stations, bool visible)
         {
             foreach (var name in new[] { "Ground", "Paths", "Trees" })
-                SetRenderers(level.Find(name), visible, null);
-            foreach (var name in new[] { "Hut", "Blacksmith", "Campfire" })
-                SetRenderers(stations.Find(name), visible, null);
-            var portal = stations.Find("Portal");
-            SetRenderers(portal, visible, portal != null ? portal.Find("Surface") : null); // 旋轉光面照舊
+                SetRenderers(level.Find(name), visible);
+            foreach (var name in new[] { "Hut", "Blacksmith", "Campfire", "Portal" })
+                SetRenderers(stations.Find(name), visible);
         }
 
-        static void SetRenderers(Transform root, bool visible, Transform keep)
+        static void SetRenderers(Transform root, bool visible)
         {
             if (root == null) return;
-            foreach (var r in root.GetComponentsInChildren<Renderer>(true))
-            {
-                if (keep != null && r.transform.IsChildOf(keep)) continue;
-                r.enabled = visible;
-            }
+            foreach (var r in root.GetComponentsInChildren<Renderer>(true)) r.enabled = visible;
         }
 
         // ---------------------------------------------------------------- 地形
@@ -347,14 +369,14 @@ namespace BossFight.EditorTools
             var normals = new List<Vector3>();
             var uvs = new List<Vector2>();
             var triangles = new List<int>();
-            void Triangle((int, int) a, (int, int) b, (int, int) c)
+            void Face(Vector3 a, Vector3 b, Vector3 c, string cell)
             {
-                if (!points.TryGetValue(a, out var pa) || !points.TryGetValue(b, out var pb) || !points.TryGetValue(c, out var pc)) return;
-                var n = Vector3.Cross(pb - pa, pc - pa);
-                if (n.y < 0f) { (pb, pc) = (pc, pb); n = -n; }
+                var n = Vector3.Cross(b - a, c - a);
+                if (n.sqrMagnitude < 1e-10f) return;
+                if (n.y < 0f) { (b, c) = (c, b); n = -n; }
                 n.Normalize();
-                var uv = ArtTools.PaletteUV(GroundCell(layout, terrain, paths, (pa + pb + pc) / 3f, n));
-                foreach (var v in new[] { pa, pb, pc })
+                var uv = ArtTools.PaletteUV(cell);
+                foreach (var v in new[] { a, b, c })
                 {
                     triangles.Add(vertices.Count);
                     vertices.Add(v);
@@ -362,6 +384,36 @@ namespace BossFight.EditorTools
                     uvs.Add(uv);
                 }
             }
+            void Triangle((int, int) a, (int, int) b, (int, int) c)
+            {
+                if (!points.TryGetValue(a, out var pa) || !points.TryGetValue(b, out var pb) || !points.TryGetValue(c, out var pc)) return;
+                if (terrain.Outside(Flat(pa)) > terrain.FlatBand || terrain.Outside(Flat(pb)) > terrain.FlatBand || terrain.Outside(Flat(pc)) > terrain.FlatBand)
+                {
+                    var center = Flat((pa + pb + pc) / 3f);
+                    float n = terrain.Noise(center, ColorScale, 0f);
+                    bool steep = Mathf.Abs(Vector3.Cross(pb - pa, pc - pa).normalized.y) < 0.92f;
+                    Face(pa, pb, pc, steep ? "grass.d" : n < 0.35f ? "moss.d" : n < 0.65f ? "grass.d" : "moss.m");
+                    return;
+                }
+                Meadow(pa, pb, pc);
+            }
+            // 平地的色塊：每條界線都把三角形切開，所以小路、草地深淺、林緣的邊是順的折線，不是一格一格的三角形
+            void Meadow(Vector3 a, Vector3 b, Vector3 c)
+            {
+                Cut(a, b, c, p => DirtDistance(layout, terrain, paths, p),
+                    (d, e, f) => Cut(d, e, f, p => DirtDistance(layout, terrain, paths, p) + DirtRim,
+                        (g, h, i) => Cut(g, h, i, p => terrain.Noise(p, DirtToneScale, 7f) - 0.52f, (u, v, w) => Face(u, v, w, "earth.l"), (u, v, w) => Face(u, v, w, "sand.d")),
+                        (g, h, i) => Face(g, h, i, "earth.m")),
+                    (d, e, f) => Cut(d, e, f, p => terrain.Outside(p) + ForestEdge + (terrain.Noise(p, 0.3f, 23f) - 0.5f) * 2.4f,
+                        (g, h, i) => Cut(g, h, i, p => terrain.Noise(p, MeadowScale, 0f) - 0.36f, (u, v, w) => Face(u, v, w, "moss.m"),
+                            (u, v, w) => Cut(u, v, w, p => terrain.Noise(p, MeadowScale, 0f) - 0.62f, (x, y, q) => Face(x, y, q, "grass.m"), (x, y, q) => Face(x, y, q, "leaf.l"))),
+                        (g, h, i) => Cut(g, h, i, p => terrain.Noise(p, ColorScale, 0f) - 0.5f, (u, v, w) => Face(u, v, w, "moss.d"), (u, v, w) => Face(u, v, w, "grass.d"))));
+            }
+            // 切開的邊在相鄰三角形上不一定對得上，底下墊一塊草地，縫裡不會透出天空
+            var (low, high) = Bounds(layout, terrain.FlatBand);
+            Vector3 under = Vector3.down * 0.03f, corner = new Vector3(low.x, 0f, high.y), far = new Vector3(high.x, 0f, low.y);
+            Face(HubLayoutData.Ground(low) + under, corner + under, HubLayoutData.Ground(high) + under, "grass.d");
+            Face(HubLayoutData.Ground(low) + under, HubLayoutData.Ground(high) + under, far + under, "grass.d");
             for (int j = -nz; j < nz; j++)
             for (int i = -nx; i < nx; i++)
             {
@@ -396,33 +448,47 @@ namespace BossFight.EditorTools
         }
 
         /// <summary>
-        /// 地面一個三角面的色格：中心空地、小路、站位點前與營火周圍是泥土（邊緣用雜訊打散），可走範圍是草綠的亮、中、暗色塊，
-        /// 牆邊與牆外林地偏暗，陡坡用暗階。
+        /// 離泥土範圍邊緣的距離（裡面為負）：廣場、小路、站位點前與營火周圍的聯集，交會處磨圓，邊緣用雜訊彎一點。
+        /// 地面的色塊與草的分布都用它，所以草剛好長到路邊。
         /// </summary>
-        static string GroundCell(HubLayoutData layout, Terrain terrain, List<(Vector2 a, Vector2 b)> paths, Vector3 center, Vector3 normal)
+        static float DirtDistance(HubLayoutData layout, Terrain terrain, List<(Vector2 a, Vector2 b)> paths, Vector2 p)
         {
-            var p = new Vector2(center.x, center.z);
-            float n = terrain.Noise(p, ColorScale, 0f);
-            float ragged = 0.8f + 0.45f * terrain.Noise(p, ColorScale * 2.3f, 41f);
-            float s = terrain.Outside(p);
-            if (s > terrain.FlatBand)
-            {
-                if (normal.y < 0.92f) return "grass.d";
-                return n < 0.35f ? "moss.d" : n < 0.65f ? "grass.d" : "moss.m";
-            }
-            if (Vector2.Distance(p, layout.plazaCenter) < layout.plazaRadius * ragged * 1.1f) return n < 0.45f ? "earth.m" : "earth.l";
-            foreach (var (a, b) in paths)
-            {
-                if (SegmentDistance(p, a, b) < layout.pathWidth * 0.5f * ragged) return n < 0.35f ? "earth.d" : "earth.m";
-            }
+            float d = Vector2.Distance(p, layout.plazaCenter) - layout.plazaRadius;
+            foreach (var (a, b) in paths) d = SmoothMin(d, SegmentDistance(p, a, b) - layout.pathWidth * 0.5f);
             foreach (var st in layout.stations)
             {
                 if (st == null) continue;
-                if (st.kind == HubStationKind.Campfire && Vector2.Distance(p, st.position) < CampfireDirt * ragged) return "earth.d";
-                if (Vector2.Distance(p, Flat(HubBuilder.StandPosition(st))) < YardRadius * ragged) return "earth.m";
+                if (st.kind == HubStationKind.Campfire) d = SmoothMin(d, Vector2.Distance(p, st.position) - CampfireDirt);
+                d = SmoothMin(d, Vector2.Distance(p, Flat(HubBuilder.StandPosition(st))) - YardRadius);
             }
-            if (s > 0f) return n < 0.5f ? "moss.d" : "grass.d";
-            return n > 0.64f ? "grass.l" : n < 0.32f ? "grass.d" : "grass.m";
+            return d + (terrain.Noise(p, 0.45f, 41f) - 0.5f) * 0.9f;
+        }
+
+        static float SmoothMin(float a, float b)
+        {
+            float h = Mathf.Max(DirtBlend - Mathf.Abs(a - b), 0f) / DirtBlend;
+            return Mathf.Min(a, b) - h * h * DirtBlend * 0.25f;
+        }
+
+        // 三角形沿 distance = 0 切開，負的那邊交給 inside、正的交給 outside
+        static void Cut(Vector3 a, Vector3 b, Vector3 c, System.Func<Vector2, float> distance,
+                        System.Action<Vector3, Vector3, Vector3> inside, System.Action<Vector3, Vector3, Vector3> outside)
+        {
+            float da = distance(Flat(a)), db = distance(Flat(b)), dc = distance(Flat(c));
+            bool ia = da < 0f, ib = db < 0f, ic = dc < 0f;
+            if (ia == ib && ib == ic)
+            {
+                (ia ? inside : outside)(a, b, c);
+                return;
+            }
+            // 轉成 a 自己在一邊
+            if (ia == ic) (a, b, c, da, db, dc, ia) = (b, c, a, db, dc, da, ib);
+            else if (ia == ib) (a, b, c, da, db, dc, ia) = (c, a, b, dc, da, db, ic);
+            var p = Vector3.Lerp(a, b, da / (da - db));
+            var q = Vector3.Lerp(a, c, da / (da - dc));
+            (ia ? inside : outside)(a, p, q);
+            (ia ? outside : inside)(p, b, c);
+            (ia ? outside : inside)(p, c, q);
         }
 
         // ---------------------------------------------------------------- 樹
@@ -544,6 +610,7 @@ namespace BossFight.EditorTools
                 }
                 PrologueSceneryBuilder.MarkStatic(holder);
                 if (station == "Campfire") DressCampfire(holder, source, atmosphere);
+                if (station == "Portal") DressPortal(holder, atmosphere);
             }
         }
 
@@ -586,24 +653,69 @@ namespace BossFight.EditorTools
         // 火星：從火焰往上飄的小亮點（原本的火焰粒子跟佔位外觀一起關掉）
         static void BuildSparks(Transform holder)
         {
-            var go = new GameObject("Sparks");
-            go.transform.SetParent(holder, false);
-            go.transform.localPosition = Vector3.up * 0.5f;
-            go.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
-            var ps = go.AddComponent<ParticleSystem>();
+            var ps = Sparkles(holder, "Sparks", Vector3.up * 0.5f, Quaternion.Euler(-90f, 0f, 0f), 12f,
+                              new Color(1f, 0.6f, 0.2f), new Color(1f, 0.85f, 0.45f), new Color(1f, 0.35f, 0.08f));
             var main = ps.main;
             main.startLifetime = new ParticleSystem.MinMaxCurve(1f, 1.8f);
             main.startSpeed = new ParticleSystem.MinMaxCurve(0.6f, 1.4f);
-            main.startSize = new ParticleSystem.MinMaxCurve(0.04f, 0.08f);
-            main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 0.6f, 0.2f), new Color(1f, 0.85f, 0.45f));
-            main.maxParticles = 40;
-            main.simulationSpace = ParticleSystemSimulationSpace.World;
-            var emission = ps.emission;
-            emission.rateOverTime = 12f;
             var shape = ps.shape;
             shape.shapeType = ParticleSystemShapeType.Cone;
             shape.angle = 18f;
             shape.radius = 0.2f;
+        }
+
+        /// <summary>
+        /// 傳送門：門洞裡的漩渦（各層用 Spin 轉不同的速度，不能是 Static）、一盞紫色點光源、從門框往中心吸進去的光點。
+        /// </summary>
+        static void DressPortal(Transform holder, HubAtmosphereData atmosphere)
+        {
+            var pivot = new GameObject("Vortex").transform;
+            pivot.SetParent(holder, false);
+            pivot.localPosition = VortexCenter;
+            pivot.localScale = new Vector3(1f, VortexStretch, 1f);
+            var model = ArtLibrary.Spawn("SM_PortalVortex", pivot);
+            var spin = atmosphere.portalSpin;
+            foreach (var part in model.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                part.shadowCastingMode = ShadowCastingMode.Off;
+                // 其他層是底盤的子物件，跟著底盤轉，所以轉速扣掉底盤的
+                float speed = part.name.EndsWith("_Arms") ? spin.y - spin.x : part.name.EndsWith("_Wisps") ? spin.z - spin.x
+                    : part.name.EndsWith("_Core") ? spin.w - spin.x : spin.x;
+                var axis = part.transform.InverseTransformDirection(holder.forward).normalized;
+                var so = new SerializedObject(part.gameObject.AddComponent<Spin>());
+                so.FindProperty("degreesPerSecond").vector3Value = axis * speed;
+                so.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            var light = PointLight(holder, "PortalLight", VortexCenter + Vector3.forward * 1.2f, atmosphere.portalLightColor, atmosphere.portalLightIntensity);
+            light.range = atmosphere.portalLightRange;
+
+            var ps = Sparkles(holder, "Motes", VortexCenter + Vector3.forward * 0.25f, Quaternion.identity, 14f,
+                              new Color(0.72f, 0.45f, 1f), new Color(1f, 0.75f, 1f), new Color(0.85f, 0.7f, 1f));
+            var main = ps.main;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(1.4f, 2.2f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(-1f, -0.6f); // 圓周往內
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Circle;
+            shape.radius = 1.9f;
+            shape.radiusThickness = 0f;
+        }
+
+        // 發光的小點（營火的火星、傳送門的光點）：顏色從 a～b 淡到 end 再消失；形狀、速度由呼叫的一方設定
+        static ParticleSystem Sparkles(Transform holder, string name, Vector3 position, Quaternion rotation, float rate, Color a, Color b, Color end)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(holder, false);
+            go.transform.localPosition = position;
+            go.transform.localRotation = rotation;
+            var ps = go.AddComponent<ParticleSystem>();
+            var main = ps.main;
+            main.startSize = new ParticleSystem.MinMaxCurve(0.04f, 0.08f);
+            main.startColor = new ParticleSystem.MinMaxGradient(a, b);
+            main.maxParticles = 40;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            var emission = ps.emission;
+            emission.rateOverTime = rate;
             var noise = ps.noise;
             noise.enabled = true;
             noise.strength = 0.35f;
@@ -611,18 +723,108 @@ namespace BossFight.EditorTools
             var color = ps.colorOverLifetime;
             color.enabled = true;
             var gradient = new Gradient();
-            gradient.SetKeys(new[] { new GradientColorKey(new Color(1f, 0.85f, 0.45f), 0f), new GradientColorKey(new Color(1f, 0.35f, 0.08f), 1f) },
+            gradient.SetKeys(new[] { new GradientColorKey(b, 0f), new GradientColorKey(end, 1f) },
                              new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 0.6f), new GradientAlphaKey(0f, 1f) });
             color.color = gradient;
             var renderer = go.GetComponent<ParticleSystemRenderer>();
             renderer.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(FireMaterialPath);
             renderer.shadowCastingMode = ShadowCastingMode.Off;
+            return ps;
+        }
+
+        // 不投影子的點光源（點光源陰影會擠爆陰影圖集）
+        static Light PointLight(Transform holder, string name, Vector3 position, Color color, float intensity)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(holder, false);
+            go.transform.localPosition = position;
+            var light = go.AddComponent<Light>();
+            light.type = LightType.Point;
+            light.color = color;
+            light.intensity = intensity;
+            light.shadows = LightShadows.None;
+            return light;
+        }
+
+        // ---------------------------------------------------------------- 廣場
+
+        /// <summary>
+        /// 中央廣場（Dec 23）：貼地的鋪石（沒有碰撞，直接走過）、plazaPosts 的燈柱、柱與柱之間垂下的繩子（程序網格）與燈籠，每條繩子中間一盞燈。
+        /// 井、指路牌、長椅是 HubLayoutData.props。
+        /// </summary>
+        static void BuildPlaza(Transform root, HubLayoutData layout)
+        {
+            var group = new GameObject("Plaza").transform;
+            group.SetParent(root, false);
+            ArtLibrary.Spawn("SM_PlazaPaving", PrologueSceneryBuilder.Holder(group, "Paving", HubLayoutData.Ground(layout.plazaCenter), 0f, 1f));
+            var posts = layout.plazaPosts ?? new Vector2[0];
+            for (int i = 0; i < posts.Length; i++)
+            {
+                var post = PrologueSceneryBuilder.Holder(group, $"LightPost_{i}", HubLayoutData.Ground(posts[i]), i * 47f, 1f);
+                ArtLibrary.Spawn("SM_LightPost", post);
+                AddPropCollider(post.gameObject, "SM_LightPost");
+            }
+
+            var vertices = new List<Vector3>();
+            var normals = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var uv = ArtTools.PaletteUV("rope.m");
+            int ropes = posts.Length > 2 ? posts.Length : posts.Length - 1;
+            for (int i = 0; i < ropes; i++)
+            {
+                var a = HubLayoutData.Ground(posts[i]) + Vector3.up * layout.plazaRopeHeight;
+                var b = HubLayoutData.Ground(posts[(i + 1) % posts.Length]) + Vector3.up * layout.plazaRopeHeight;
+                Vector3 At(float t) => Vector3.Lerp(a, b, t) + Vector3.down * (layout.plazaRopeSag * 4f * t * (1f - t));
+                for (int k = 0; k < RopeSegments; k++) Rope(At(k / (float)RopeSegments), At((k + 1f) / RopeSegments));
+                float yaw = Mathf.Atan2(b.x - a.x, b.z - a.z) * Mathf.Rad2Deg;
+                for (int k = 0; k < layout.plazaLanterns; k++)
+                {
+                    var lantern = PrologueSceneryBuilder.Holder(group, $"Lantern_{i}_{k}", At((k + 1f) / (layout.plazaLanterns + 1f)), yaw, 1f);
+                    ArtLibrary.Spawn((i + k) % 2 == 0 ? "SM_PaperLantern_A" : "SM_PaperLantern_B", lantern);
+                }
+                PointLight(group, $"RopeLight_{i}", At(0.5f) + Vector3.down * 0.5f, layout.lanternLightColor, layout.plazaLightIntensity).range = layout.plazaLightRange;
+            }
+            if (vertices.Count > 0)
+            {
+                var mesh = new Mesh();
+                mesh.SetVertices(vertices);
+                mesh.SetNormals(normals);
+                mesh.SetUVs(0, uvs);
+                mesh.SetTriangles(Enumerable.Range(0, vertices.Count).ToList(), 0);
+                mesh.RecalculateBounds();
+                var go = new GameObject("Ropes", typeof(MeshFilter), typeof(MeshRenderer));
+                go.transform.SetParent(group, false);
+                go.GetComponent<MeshFilter>().sharedMesh = PrologueSceneryBuilder.SaveMesh(mesh, RopeMeshPath);
+                go.GetComponent<MeshRenderer>().sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(ArtTools.PaletteMaterial);
+            }
+            PrologueSceneryBuilder.MarkStatic(group);
+
+            // 一段三角柱（平面著色，每個面自己的頂點）
+            void Rope(Vector3 from, Vector3 to)
+            {
+                var side = Vector3.Cross((to - from).normalized, Vector3.up).normalized;
+                var up = Vector3.Cross(side, (to - from).normalized);
+                var ring = Enumerable.Range(0, 3).Select(k => (side * Mathf.Cos(k * Mathf.PI * 2f / 3f) + up * Mathf.Sin(k * Mathf.PI * 2f / 3f)) * RopeRadius).ToArray();
+                for (int k = 0; k < 3; k++)
+                {
+                    Vector3 p = ring[k], q = ring[(k + 1) % 3];
+                    var n = (p + q).normalized;
+                    var quad = new[] { from + p, from + q, to + q, to + p };
+                    bool flip = Vector3.Dot(Vector3.Cross(quad[1] - quad[0], quad[2] - quad[0]), n) < 0f;
+                    foreach (int v in flip ? new[] { 0, 2, 1, 0, 3, 2 } : new[] { 0, 1, 2, 0, 2, 3 })
+                    {
+                        vertices.Add(quad[v]);
+                        normals.Add(n);
+                        uvs.Add(uv);
+                    }
+                }
+            }
         }
 
         // ---------------------------------------------------------------- 小道具與草
 
         /// <summary>不放草的圓：站點本體、站位點、出生點、擺好的小道具。</summary>
-        static List<(Vector2 center, float radius)> KeepOut(HubLayoutData layout)
+        static List<(Vector2 center, float radius)> KeepOut(HubLayoutData layout, ArtLibrary library)
         {
             var list = new List<(Vector2, float)> { (layout.hutPosition, 4.3f) };
             foreach (var s in layout.stations)
@@ -652,9 +854,19 @@ namespace BossFight.EditorTools
                 list.Add((portal.position + (Vector2)Flat(HubLayoutData.Direction(portal.facing)) * layout.portalSpawnDistance, layout.sceneryClearance));
             foreach (var group in new[] { layout.props, layout.rangeProps, layout.rangeTargets })
             {
-                if (group != null) list.AddRange(group.Select(p => (p.position, 0.9f * Mathf.Max(p.scale, 0.1f))));
+                if (group != null) list.AddRange(group.Select(p => (p.position, PropRadius(library, p.id) * Mathf.Max(p.scale, 0.1f))));
             }
             return list;
+        }
+
+        // 小道具周圍不放草的半徑：模型水平方向最長的一半，最少 0.9 m
+        static float PropRadius(ArtLibrary library, string id)
+        {
+            var model = string.IsNullOrEmpty(id) ? null : library.Get(id);
+            var filter = model != null ? model.GetComponentInChildren<MeshFilter>() : null;
+            if (filter == null) return 0.9f;
+            var size = filter.sharedMesh.bounds.size;
+            return Mathf.Max(0.9f, Mathf.Max(size.x, size.z) * 0.5f);
         }
 
         static bool Blocked(Vector2 p, List<(Vector2 center, float radius)> keepOut) =>
@@ -679,18 +891,33 @@ namespace BossFight.EditorTools
             return count;
         }
 
-        // 燈籠柱的燈（靶場，Dec 4）：燈籠中心一盞不投影子的點光源（點光源陰影會擠爆陰影圖集）
+        /// <summary>小屋後面的雞：一圈散開，會走動、啄地、躲玩家（ChickenFlock），所以不標 Static。</summary>
+        static void BuildChickens(Transform root, HubLayoutData layout, HubAtmosphereData atmosphere)
+        {
+            var home = PrologueSceneryBuilder.Holder(root, "Chickens", HubLayoutData.Ground(layout.chickenHome), 0f, 1f);
+            var chickens = new List<Transform>();
+            var heads = new List<Transform>();
+            for (int i = 0; i < layout.chickenCount; i++)
+            {
+                string id = i % 3 == 2 ? "SM_Chicken_B" : "SM_Chicken_A";
+                float angle = i * 137.5f, distance = layout.chickenRoam * Mathf.Sqrt((i + 0.5f) / layout.chickenCount);
+                var bird = PrologueSceneryBuilder.Holder(home, $"Chicken_{i}", home.position + HubLayoutData.Direction(angle) * distance, angle * 2f, 1f);
+                var model = ArtLibrary.Spawn(id, bird);
+                chickens.Add(bird);
+                heads.Add(model.GetComponentsInChildren<Transform>(true).First(t => t.name.EndsWith("_Head")));
+            }
+            var so = new SerializedObject(home.gameObject.AddComponent<ChickenFlock>());
+            so.FindProperty("data").objectReferenceValue = atmosphere;
+            so.FindProperty("roamRadius").floatValue = layout.chickenRoam;
+            IntroCutsceneBuilder.SetArray(so.FindProperty("chickens"), chickens);
+            IntroCutsceneBuilder.SetArray(so.FindProperty("heads"), heads);
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // 燈籠柱的燈（靶場，Dec 4）：燈籠中心一盞點光源
         static void AddLanternLight(Transform holder, HubLayoutData layout)
         {
-            var go = new GameObject("LanternLight");
-            go.transform.SetParent(holder, false);
-            go.transform.localPosition = layout.lanternCenter;
-            var light = go.AddComponent<Light>();
-            light.type = LightType.Point;
-            light.color = layout.lanternLightColor;
-            light.intensity = layout.lanternLightIntensity;
-            light.range = layout.lanternLightRange;
-            light.shadows = LightShadows.None;
+            PointLight(holder, "LanternLight", layout.lanternCenter, layout.lanternLightColor, layout.lanternLightIntensity).range = layout.lanternLightRange;
         }
 
         /// <summary>
@@ -756,12 +983,14 @@ namespace BossFight.EditorTools
         static void AddPropCollider(GameObject holder, string id)
         {
             var bounds = MeshBounds(holder);
-            if (id == "SM_Barrel")
+            bool slim = SlimProps.TryGetValue(id, out float radius);
+            if (slim || id == "SM_Barrel")
             {
                 var capsule = holder.AddComponent<CapsuleCollider>();
-                capsule.radius = Mathf.Max(bounds.extents.x, bounds.extents.z);
+                capsule.radius = slim ? radius : Mathf.Max(bounds.extents.x, bounds.extents.z);
                 capsule.height = bounds.size.y;
-                capsule.center = bounds.center;
+                capsule.center = slim ? Vector3.up * bounds.center.y : bounds.center;
+                if (slim && radius < PostRadius) holder.layer = CameraIgnoredLayer;
                 return;
             }
             var box = holder.AddComponent<BoxCollider>();
@@ -811,7 +1040,7 @@ namespace BossFight.EditorTools
                               List<Vector3> trunks, List<(Vector2, float)> keepOut, List<(Vector2 a, Vector2 b)> paths)
         {
             var meshes = new Dictionary<string, Mesh>();
-            foreach (var (id, _) in VillageGrass.Concat(ForestGrass))
+            foreach (var (id, _) in MeadowGrass.Concat(EdgeGrass).Concat(ForestGrass))
             {
                 var model = library.Get(id);
                 var filter = model != null ? model.GetComponentInChildren<MeshFilter>() : null;
@@ -824,44 +1053,56 @@ namespace BossFight.EditorTools
             var box = Bounds(layout, outer);
             float boxArea = (box.max.x - box.min.x) * (box.max.y - box.min.y);
             float wallOuter = layout.wallOffset + layout.wallThickness;
-            // 可走範圍（到隱形牆內緣）：稀疏的矮草，避開小路與空地
-            int placed = Scatter(-1000f, layout.wallOffset, layout.grassDensity, VillageGrass, true);
-            placed += Scatter(wallOuter, outer, layout.forestGrassDensity, ForestGrass, false);
-
-            int Scatter(float inner, float outerDistance, float density, (string id, float weight)[] kinds, bool village)
+            int placed = 0;
+            // 可走範圍（到隱形牆內緣）：一塊一塊的草地，靠近邊界改成高草與蕨類
+            Scatter(-1000f, layout.wallOffset, layout.grassDensity, (p, s) =>
             {
-                if (density <= 0f) return 0;
-                // 在外框裡均勻撒點、只收落在這一帶的，期望數量 = density × 這一帶的面積；一處 1–5 叢
-                int attempts = Mathf.RoundToInt(boxArea * density / 3f);
-                int done = 0;
+                if (DirtDistance(layout, terrain, paths, p) < 0.1f) return null;
+                if (s > -ForestEdge - 0.8f) return EdgeGrass;
+                float cover = Mathf.SmoothStep(0f, 1f, (terrain.Noise(p, CoverScale, 63f) - 0.25f) / 0.45f);
+                return random.NextDouble() < cover ? MeadowGrass : null;
+            }, 0.9f, 1.3f);
+            Scatter(wallOuter, outer, layout.forestGrassDensity, (p, s) => ForestGrass, 0.9f, 1.4f);
+            // 看得到的那幾排樹的樹腳
+            foreach (var trunk in trunks.Where(t => terrain.Outside(Flat(t)) < wallOuter + 1f))
+            {
+                for (int k = 0; k < 4; k++)
+                {
+                    float angle = (float)random.NextDouble() * Mathf.PI * 2f, distance = Mathf.Lerp(0.6f, 1.15f, (float)random.NextDouble());
+                    var p = Flat(trunk) + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * distance;
+                    if (!Blocked(p, keepOut) && DirtDistance(layout, terrain, paths, p) > 0.1f) Plant(p, EdgeGrass, 0.8f, 1.3f);
+                }
+            }
+
+            void Scatter(float inner, float outerDistance, float density, System.Func<Vector2, float, (string id, float weight)[]> kindsAt, float small, float large)
+            {
+                int attempts = Mathf.RoundToInt(boxArea * density);
                 for (int k = 0; k < attempts; k++)
                 {
-                    var center = RandomIn(box, random);
-                    int cluster = 1 + random.Next(5);
-                    for (int c = 0; c < cluster; c++)
-                    {
-                        var p = center + new Vector2(PrologueSceneryBuilder.Jitter(random), PrologueSceneryBuilder.Jitter(random)) * 0.5f;
-                        float s = terrain.Outside(p);
-                        if (s < inner || s > outerDistance) continue;
-                        if (Blocked(p, keepOut) || PrologueSceneryBuilder.NearTrunk(p, trunks, TrunkClearance)) continue;
-                        if (village && (Vector2.Distance(p, layout.plazaCenter) < layout.plazaRadius + 0.6f ||
-                                        paths.Any(seg => SegmentDistance(p, seg.a, seg.b) < layout.pathWidth * 0.5f + 0.5f))) continue;
-                        string id = PrologueSceneryBuilder.Pick(kinds, random);
-                        if (!meshes.ContainsKey(id)) continue;
-                        var instance = new InstancedScatter.Instance
-                        {
-                            position = terrain.At(p),
-                            yaw = (float)random.NextDouble() * 360f,
-                            scale = Mathf.Lerp(village ? 0.7f : 0.8f, village ? 1.05f : 1.3f, (float)random.NextDouble()),
-                        };
-                        var key = new Vector2Int(Mathf.FloorToInt(p.x / ChunkSize), Mathf.FloorToInt(p.y / ChunkSize));
-                        if (!chunks.TryGetValue(key, out var byKind)) chunks[key] = byKind = new Dictionary<string, List<InstancedScatter.Instance>>();
-                        if (!byKind.TryGetValue(id, out var list)) byKind[id] = list = new List<InstancedScatter.Instance>();
-                        list.Add(instance);
-                        done++;
-                    }
+                    var p = RandomIn(box, random);
+                    float s = terrain.Outside(p);
+                    if (s < inner || s > outerDistance) continue;
+                    if (Blocked(p, keepOut) || PrologueSceneryBuilder.NearTrunk(p, trunks, TrunkClearance)) continue;
+                    var kinds = kindsAt(p, s);
+                    if (kinds != null) Plant(p, kinds, small, large);
                 }
-                return done;
+            }
+
+            void Plant(Vector2 p, (string id, float weight)[] kinds, float small, float large)
+            {
+                string id = PrologueSceneryBuilder.Pick(kinds, random);
+                if (!meshes.ContainsKey(id)) return;
+                var instance = new InstancedScatter.Instance
+                {
+                    position = terrain.At(p),
+                    yaw = (float)random.NextDouble() * 360f,
+                    scale = Mathf.Lerp(small, large, (float)random.NextDouble()),
+                };
+                var key = new Vector2Int(Mathf.FloorToInt(p.x / ChunkSize), Mathf.FloorToInt(p.y / ChunkSize));
+                if (!chunks.TryGetValue(key, out var byKind)) chunks[key] = byKind = new Dictionary<string, List<InstancedScatter.Instance>>();
+                if (!byKind.TryGetValue(id, out var list)) byKind[id] = list = new List<InstancedScatter.Instance>();
+                list.Add(instance);
+                placed++;
             }
 
             var grass = new GameObject("Grass").transform;
@@ -887,14 +1128,17 @@ namespace BossFight.EditorTools
             float boxArea = (box.max.x - box.min.x) * (box.max.y - box.min.y);
             var taken = new List<Vector3>(trunks);
             int placed = 0;
-            foreach (var kind in ForestProps)
+            foreach (var kind in ForestProps.Append(EdgeBushes))
             {
+                // 樹與樹之間的灌木：緊貼隱形牆內緣，擋住第一排樹幹之間的空洞
+                bool edge = kind.ids == EdgeBushes.ids;
+                float from = edge ? layout.wallOffset + 0.4f : inner, to = edge ? from + 1.8f : outer;
                 int attempts = Mathf.RoundToInt(boxArea * kind.density * layout.propDensity);
                 for (int k = 0; k < attempts; k++)
                 {
                     var p = RandomIn(box, random);
                     float s = terrain.Outside(p);
-                    if (s < inner || s > outer || PrologueSceneryBuilder.NearTrunk(p, taken, kind.clearance)) continue;
+                    if (s < from || s > to || PrologueSceneryBuilder.NearTrunk(p, taken, kind.clearance)) continue;
                     string id = kind.ids[random.Next(kind.ids.Length)];
                     var model = library.Get(id);
                     if (model == null) continue;

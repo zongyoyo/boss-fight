@@ -71,8 +71,288 @@ MonoBehaviour:
     cameraFov: 45
   approachSpeed: 3
   plazaCenter: {x: 0, y: 0}
-  plazaRadius: 2.5
+  plazaRadius: 4.6
+  plazaPosts:
+  - {x: -7.4, y: 4.4}
+  - {x: 5.8, y: 8.8}
+  - {x: 5.8, y: -7.6}
+  - {x: -3.6, y: -9}
+  plazaRopeHeight: 5
+  plazaRopeSag: 0.7
+  plazaLanterns: 5
+  plazaLightIntensity: 3
+  plazaLightRange: 8
   pathWidth: 2
+  visualSeed: 6
+  groundRadius: 70
+  groundCellSize: 1.2
+  groundRelief: 1.2
+  groundRise: 5
+  outerTreeRows: 5
+  outerRowStart: 7.2
+  outerRowSpacing: 3.2
+  outerTreeSpacing: 3.4
+  treeScale: {x: 0.9, y: 1.25}
+  grassDensity: 2.4
+  forestGrassDensity: 0.3
+  propDensity: 1
+  sceneryClearance: 1.5
+  props:
+  - id: SM_NoticeBoard
+    position: {x: -5, y: 11.2}
+    yaw: 156
+    scale: 1
+  - id: SM_Barrel
+    position: {x: 3.8, y: 12.1}
+    yaw: 20
+    scale: 1
+  - id: SM_Barrel
+    position: {x: 4.5, y: 12.8}
+    yaw: 75
+    scale: 0.9
+  - id: SM_Crate_A
+    position: {x: 3.9, y: 13.8}
+    yaw: 10
+    scale: 1
+  - id: SM_Woodpile
+    position: {x: -3.9, y: 14.6}
+    yaw: 0
+    scale: 1
+  - id: SM_Barrel
+    position: {x: 10.9, y: 9.1}
+    yaw: 140
+    scale: 1
+  - id: SM_Crate_A
+    position: {x: 11.9, y: 9.4}
+    yaw: 35
+    scale: 1
+  - id: SM_Crate_B
+    position: {x: 12.7, y: 9.1}
+    yaw: 60
+    scale: 1
+  - id: SM_Woodpile
+    position: {x: -12.6, y: -7.2}
+    yaw: 45
+    scale: 1
+  - id: SM_Fence
+    position: {x: -7.6, y: -12}
+    yaw: 20
+    scale: 1
+  - id: SM_Fence
+    position: {x: 2.6, y: -12}
+    yaw: -20
+    scale: 1
+  - id: SM_Well
+    position: {x: 7.2, y: 12}
+    yaw: 215
+    scale: 1
+  - id: SM_Signpost
+    position: {x: 1.5, y: -9.4}
+    yaw: 0
+    scale: 1
+  - id: SM_Bench
+    position: {x: 4, y: 5.3}
+    yaw: 215
+    scale: 1
+  - id: SM_Bench
+    position: {x: -6.3, y: 1.4}
+    yaw: 100
+    scale: 1
+  - id: SM_Lantern
+    position: {x: -4.5, y: -14.9}
+    yaw: 90
+    scale: 1
+  - id: SM_Lantern
+    position: {x: 0.2, y: -18.3}
+    yaw: 180
+    scale: 1
+  - id: SM_GardenBed_A
+    position: {x: -11.3, y: 8.3}
+    yaw: 0
+    scale: 1
+  - id: SM_GardenBed_B
+    position: {x: -14.9, y: 8.3}
+    yaw: 180
+    scale: 1
+  - id: SM_GardenBed_C
+    position: {x: -11.3, y: 10.9}
+    yaw: 180
+    scale: 1
+  - id: SM_GardenBed_D
+    position: {x: -14.9, y: 10.9}
+    yaw: 0
+    scale: 1
+  - id: SM_GardenBed_B
+    position: {x: -11.3, y: 13.5}
+    yaw: 0
+    scale: 1
+  - id: SM_GardenBed_C
+    position: {x: -14.9, y: 13.5}
+    yaw: 0
+    scale: 1
+  - id: SM_Fence
+    position: {x: -8.4, y: 7.9}
+    yaw: 90
+    scale: 1
+  - id: SM_Fence
+    position: {x: -8.4, y: 14.7}
+    yaw: 90
+    scale: 1
+  - id: SM_Fence
+    position: {x: -9.7, y: 6.6}
+    yaw: 0
+    scale: 1
+  - id: SM_Fence
+    position: {x: -12.2, y: 6.6}
+    yaw: 2
+    scale: 1
+  - id: SM_Fence
+    position: {x: -14.7, y: 6.7}
+    yaw: -2
+    scale: 1
+  - id: SM_Lantern
+    position: {x: -8.2, y: 9.6}
+    yaw: 180
+    scale: 1
+  - id: SM_Cart
+    position: {x: -7.3, y: 16.4}
+    yaw: 205
+    scale: 1
+  - id: SM_Clothesline
+    position: {x: 5.4, y: 16}
+    yaw: 190
+    scale: 1
+  - id: SM_Stump_A
+    position: {x: 11.3, y: 15.6}
+    yaw: 0
+    scale: 1
+  - id: SM_Woodpile
+    position: {x: 12, y: 13.8}
+    yaw: 70
+    scale: 1
+  - id: SM_AppleTree_B
+    position: {x: -15.2, y: 18.4}
+    yaw: 40
+    scale: 1
+  - id: SM_AppleTree_A
+    position: {x: -11.6, y: 20.4}
+    yaw: 150
+    scale: 1
+  - id: SM_AppleTree_B
+    position: {x: -8.2, y: 18.2}
+    yaw: 200
+    scale: 1.1
+  - id: SM_AppleTree_A
+    position: {x: -5.6, y: 21.6}
+    yaw: 250
+    scale: 0.92
+  - id: SM_AppleBasket
+    position: {x: -10.2, y: 18.7}
+    yaw: 30
+    scale: 1
+  - id: SM_AppleBasket
+    position: {x: -9.6, y: 19.1}
+    yaw: 100
+    scale: 0.85
+  - id: SM_Beehive_A
+    position: {x: -14.4, y: 22.3}
+    yaw: 165
+    scale: 1
+  - id: SM_Beehive_B
+    position: {x: -13.2, y: 22.6}
+    yaw: 180
+    scale: 1
+  - id: SM_Coop
+    position: {x: 3.4, y: 22.5}
+    yaw: 258
+    scale: 1
+  - id: SM_Lantern
+    position: {x: -3.9, y: 18.2}
+    yaw: 160
+    scale: 1
+  - id: SM_Trough
+    position: {x: 1.6, y: 18.1}
+    yaw: 15
+    scale: 1
+  - id: SM_HayBale_A
+    position: {x: 4.9, y: 18.6}
+    yaw: 20
+    scale: 1
+  - id: SM_Woodpile
+    position: {x: -1.6, y: 17.4}
+    yaw: 90
+    scale: 1
+  - id: SM_AppleTree_B
+    position: {x: 11.2, y: 20.6}
+    yaw: 310
+    scale: 1
+  - id: SM_HayBale_B
+    position: {x: 14.9, y: 18.8}
+    yaw: 70
+    scale: 1
+  - id: SM_HayBale_A
+    position: {x: 15.8, y: 17.2}
+    yaw: 115
+    scale: 1
+  chickenHome: {x: -1.2, y: 20.6}
+  chickenRoam: 2.3
+  chickenCount: 5
+  rangeTargets:
+  - id: SM_Scarecrow
+    position: {x: 12.6, y: -2.6}
+    yaw: 270
+    scale: 1
+  - id: SM_Target
+    position: {x: 12.2, y: -5.2}
+    yaw: 272
+    scale: 1
+  - id: SM_Scarecrow
+    position: {x: 11.2, y: -7.6}
+    yaw: 290
+    scale: 1
+  - id: SM_Target
+    position: {x: 14.2, y: -0.6}
+    yaw: 255
+    scale: 1
+  rangeProps:
+  - id: SM_HayBale_A
+    position: {x: 14.3, y: -3.4}
+    yaw: 80
+    scale: 1
+  - id: SM_HayBale_B
+    position: {x: 13.3, y: -6.4}
+    yaw: 100
+    scale: 1
+  - id: SM_HayBale_A
+    position: {x: 9.2, y: -8.9}
+    yaw: 20
+    scale: 0.9
+  - id: SM_Fence
+    position: {x: 7.4, y: 0.9}
+    yaw: 0
+    scale: 1
+  - id: SM_Fence
+    position: {x: 9.9, y: 1}
+    yaw: 4
+    scale: 1
+  - id: SM_Lantern
+    position: {x: 5.9, y: 0.8}
+    yaw: 45
+    scale: 1
+  - id: SM_Lantern
+    position: {x: 10.6, y: -9.3}
+    yaw: 225
+    scale: 1
+  - id: SM_Lantern
+    position: {x: 14.8, y: 1.2}
+    yaw: 135
+    scale: 1
+  rangeLockPitch: 18
+  rangeLockFramingRadius: 0.8
+  lanternCenter: {x: 0.45, y: 1.8, z: 0}
+  lanternLightColor: {r: 1, g: 0.76, b: 0.42, a: 1}
+  lanternLightIntensity: 2
+  lanternLightRange: 5
   startSpawn: {x: -7, y: -6.5}
   startFacing: 45
   wakeSpawn: {x: -7, y: -6.5}

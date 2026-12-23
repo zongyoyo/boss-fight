@@ -71,5 +71,25 @@ def make(name, bm, col, material=None, origin=(0, 0, 0)):
     return obj
 
 
+def plate(bm, pts, lo, hi, place, cell):
+    """平面多邊形拉出厚度：pts 是 (u, v)、厚度從 w = lo 到 hi，place(u, v, w) 回傳 Blender 座標。回傳所有面。"""
+    a = [bm.verts.new(place(u, v, lo)) for u, v in pts]
+    b = [bm.verts.new(place(u, v, hi)) for u, v in pts]
+    n = len(pts)
+    faces = [bm.faces.new(a), bm.faces.new(b[::-1])]
+    faces += [bm.faces.new((a[i], b[i], b[(i + 1) % n], a[(i + 1) % n])) for i in range(n)]
+    paint(bm, faces, cell)
+    return faces
+
+
+def export(name, objs, budget, scale_ref=True):
+    """檢查、出預覽圖、匯出 FBX、存 .blend（一個模型一個檔）。"""
+    report = kit.check(objs, budget=budget, pivots={name: (0, 0, 0)})
+    report["sheet"] = kit.contact_sheet(objs, name, scale_ref=scale_ref)
+    report["fbx"] = kit.export_fbx(objs, f"Hub/{name}.fbx")
+    report["blend"] = kit.save_blend(name)
+    return report
+
+
 def rng_for(seed):
     return random.Random(seed)

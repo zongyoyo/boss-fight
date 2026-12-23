@@ -41,6 +41,25 @@ namespace BossFight.Hub
         [Tooltip("閃爍速度（Perlin 雜訊每秒前進多少）")]
         [Min(0f)] public float fireFlickerSpeed = 6f;
 
+        [Header("傳送門的漩渦（Dec 23）")]
+        [Tooltip("漩渦前面的點光源（不投影子）")]
+        public Color portalLightColor = new Color(0.62f, 0.36f, 1f);
+        [Min(0f)] public float portalLightIntensity = 5f;
+        [Min(0f)] public float portalLightRange = 8f;
+        [Tooltip("漩渦各層每秒轉幾度：底盤、螺旋臂、亮絲、中心的光")]
+        public Vector4 portalSpin = new Vector4(12f, 34f, 58f, -40f);
+
+        [Header("雞（後院，Dec 23；純視覺）")]
+        [Min(0f)] public float chickenWalkSpeed = 0.55f;
+        [Tooltip("玩家靠近時逃跑的速度 (m/s)")]
+        [Min(0f)] public float chickenFleeSpeed = 3.4f;
+        [Tooltip("玩家多近就跑 (m)")]
+        [Min(0f)] public float chickenFleeDistance = 2.2f;
+        [Tooltip("停下來啄地的時間範圍（秒）")]
+        public Vector2 chickenPause = new Vector2(1.5f, 5f);
+        [Tooltip("啄地時頭往下轉的角度（度）")]
+        [Range(0f, 120f)] public float chickenPeckAngle = 75f;
+
         [Header("營火的火焰片（美術 Phase 6）")]
         [Tooltip("火焰片縮放閃爍的幅度（比例；高度晃這麼多，寬度晃一半）")]
         [Range(0f, 1f)] public float flameFlicker = 0.18f;

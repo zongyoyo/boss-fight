@@ -17,6 +17,12 @@ MonoBehaviour:
     model: {fileID: 919132149155446097, guid: 3277ed0c16343c845a13a4dd7953f5ec, type: 3}
   - id: SM_Anvil
     model: {fileID: 919132149155446097, guid: 3d1fb47b0b54a6e49a4d4a9628d1c7b6, type: 3}
+  - id: SM_AppleBasket
+    model: {fileID: 919132149155446097, guid: 68f953cdd8420bd49b91016305e872b6, type: 3}
+  - id: SM_AppleTree_A
+    model: {fileID: 919132149155446097, guid: a3d009d8f1553b24b9a9b60ea8c17620, type: 3}
+  - id: SM_AppleTree_B
+    model: {fileID: 919132149155446097, guid: ab97547bdca794e4cbd6f226cb0d79a0, type: 3}
   - id: SM_Arena_Puddle_A
     model: {fileID: 919132149155446097, guid: 19d9560562aaa4c4b9276106a88ecac6, type: 3}
   - id: SM_Arena_Puddle_B
@@ -39,6 +45,12 @@ MonoBehaviour:
     model: {fileID: 919132149155446097, guid: 03f6afba6c2b12747b0576d0bf980fe6, type: 3}
   - id: SM_Basalt_C
     model: {fileID: 919132149155446097, guid: 9fa897eb7ccdbb74ca442ffcff0eab5b, type: 3}
+  - id: SM_Beehive_A
+    model: {fileID: 919132149155446097, guid: cbfbc995bc01d1e4b88515c9a524d5b3, type: 3}
+  - id: SM_Beehive_B
+    model: {fileID: 919132149155446097, guid: 3071f1a5c6917cd4fa65c738ca173b33, type: 3}
+  - id: SM_Bench
+    model: {fileID: 919132149155446097, guid: 59de4b2617db29e439fce2ee9dfdca30, type: 3}
   - id: SM_Blacksmith
     model: {fileID: 919132149155446097, guid: 0a46d958de935fe4e91576273791f89a, type: 3}
   - id: SM_Bush_A
@@ -49,6 +61,16 @@ MonoBehaviour:
     model: {fileID: 919132149155446097, guid: c5f82da5765c654459577784c2a64bde, type: 3}
   - id: SM_Campfire
     model: {fileID: 919132149155446097, guid: d02f30eac69a5ea44a8f2c72c7c776c5, type: 3}
+  - id: SM_Cart
+    model: {fileID: 919132149155446097, guid: 662c9b4e771c2c940b91813a827d7d0d, type: 3}
+  - id: SM_Chicken_A
+    model: {fileID: 919132149155446097, guid: bea34aa562487924fafa5a5967eb05e3, type: 3}
+  - id: SM_Chicken_B
+    model: {fileID: 919132149155446097, guid: 32b5f653b919ecd469e355eae590cd9c, type: 3}
+  - id: SM_Clothesline
+    model: {fileID: 919132149155446097, guid: 40fdf88d3f9e8564cb4df8b4ae670822, type: 3}
+  - id: SM_Coop
+    model: {fileID: 919132149155446097, guid: c18a66fa237acfd439fe321dc73027c5, type: 3}
   - id: SM_Crack_A
     model: {fileID: 919132149155446097, guid: 2b92494234ce93048b9cb9f58d3c42a1, type: 3}
   - id: SM_Crack_B
@@ -63,6 +85,14 @@ MonoBehaviour:
     model: {fileID: 919132149155446097, guid: e4fd675b50883224f882af5cbfe892d9, type: 3}
   - id: SM_Fence
     model: {fileID: 919132149155446097, guid: b2967b632e7a70a419acf4e4567e3e19, type: 3}
+  - id: SM_GardenBed_A
+    model: {fileID: 919132149155446097, guid: 4d491f15766521e4f91a2e62c8feb599, type: 3}
+  - id: SM_GardenBed_B
+    model: {fileID: 919132149155446097, guid: 4d2e457dd8472df4b9774822f84d452b, type: 3}
+  - id: SM_GardenBed_C
+    model: {fileID: 919132149155446097, guid: 2c7790356573bca46aafebbcea752a22, type: 3}
+  - id: SM_GardenBed_D
+    model: {fileID: 919132149155446097, guid: 0968006e18a656b44a45f1222c1c54e0, type: 3}
   - id: SM_Gate_Thorns
     model: {fileID: 919132149155446097, guid: b676678fb4cb16d4fa16b8c57f5706b4, type: 3}
   - id: SM_Grass_Clump_A
@@ -77,6 +107,20 @@ MonoBehaviour:
     model: {fileID: 919132149155446097, guid: c268b3e38211bf74fbc82382e13349bf, type: 3}
   - id: SM_HayBale_B
     model: {fileID: 919132149155446097, guid: 247d3588163d6db44a62828fc973bae5, type: 3}
+  - id: SM_HubClover
+    model: {fileID: 919132149155446097, guid: d040216a8a1cb114195a04701198afb6, type: 3}
+  - id: SM_HubFern
+    model: {fileID: 919132149155446097, guid: 89a94e5d31f442c4781bb264842a70ef, type: 3}
+  - id: SM_HubFlower_A
+    model: {fileID: 919132149155446097, guid: 48a4b0c87707eff4cad53483b54f5569, type: 3}
+  - id: SM_HubFlower_B
+    model: {fileID: 919132149155446097, guid: fbd25d36529b75d46b6dd5c27d60b2a6, type: 3}
+  - id: SM_HubGrass_A
+    model: {fileID: 919132149155446097, guid: 2f523edd39a2acd4488a3704f603ba57, type: 3}
+  - id: SM_HubGrass_B
+    model: {fileID: 919132149155446097, guid: 38b1f0821bbcf044c8c76d4c5a0abc3a, type: 3}
+  - id: SM_HubGrass_C
+    model: {fileID: 919132149155446097, guid: d8eb5750ba268644186f2b3746ddd895, type: 3}
   - id: SM_Hut
     model: {fileID: 919132149155446097, guid: c8c1758d15f077245b70d87f0e4f44db, type: 3}
   - id: SM_Lantern
@@ -87,6 +131,8 @@ MonoBehaviour:
     model: {fileID: 919132149155446097, guid: ed787b0264d0bcc41bb82d292f415387, type: 3}
   - id: SM_LavaSpire_C
     model: {fileID: 919132149155446097, guid: d35348b9baf9d8d40afeb98b95dd399e, type: 3}
+  - id: SM_LightPost
+    model: {fileID: 919132149155446097, guid: 4dc0fbe6ee3312e45a46a2356160b25d, type: 3}
   - id: SM_Log_A
     model: {fileID: 919132149155446097, guid: ceecc752a57acc741ba2a3563d73c6ec, type: 3}
   - id: SM_Log_B
@@ -99,8 +145,16 @@ MonoBehaviour:
     model: {fileID: 919132149155446097, guid: e187dc2505f6ddf4fa4d90e81c1f41a6, type: 3}
   - id: SM_NoticeBoard
     model: {fileID: 919132149155446097, guid: 10ec0f70a9e65f14e8bae2a65e06dac0, type: 3}
+  - id: SM_PaperLantern_A
+    model: {fileID: 919132149155446097, guid: f5514657897809f4a930b1b941ff03e0, type: 3}
+  - id: SM_PaperLantern_B
+    model: {fileID: 919132149155446097, guid: f74fcd182dbadd244925b5f99794c982, type: 3}
+  - id: SM_PlazaPaving
+    model: {fileID: 919132149155446097, guid: 51a68451d053bff4690288981de50d6c, type: 3}
   - id: SM_Portal
     model: {fileID: 919132149155446097, guid: 5890f917e43984940b7623ee16002243, type: 3}
+  - id: SM_PortalVortex
+    model: {fileID: 919132149155446097, guid: ca347c9178bde284898a0510c853fce4, type: 3}
   - id: SM_Rim_Log_A
     model: {fileID: 919132149155446097, guid: 9ee5dfe95ada4c54ab644689bf174631, type: 3}
   - id: SM_Rim_Log_B
@@ -129,6 +183,8 @@ MonoBehaviour:
     model: {fileID: 919132149155446097, guid: 78ec8a568deb2cf4a93ef5d456d1203d, type: 3}
   - id: SM_SeatLog
     model: {fileID: 919132149155446097, guid: 028488fc479ff2a42a5942dc1e2b5420, type: 3}
+  - id: SM_Signpost
+    model: {fileID: 919132149155446097, guid: f4bb1d5ba1ecaf84ea0964f8432b8b9b, type: 3}
   - id: SM_Stump_A
     model: {fileID: 919132149155446097, guid: ab03044d2b804a24183dd0b2984f06e4, type: 3}
   - id: SM_Stump_B
@@ -175,6 +231,8 @@ MonoBehaviour:
     model: {fileID: 919132149155446097, guid: eec6315307488004ab499917f4de3e46, type: 3}
   - id: SM_Tree_Pine_D
     model: {fileID: 919132149155446097, guid: 4ee70b119aad17c48aac3e26ae598ace, type: 3}
+  - id: SM_Trough
+    model: {fileID: 919132149155446097, guid: a12bd9b1610ff32458e6cf0a2066f4a3, type: 3}
   - id: SM_Twig_A
     model: {fileID: 919132149155446097, guid: 56e444160f908854ca9baceda20b1699, type: 3}
   - id: SM_Twig_B
@@ -185,5 +243,7 @@ MonoBehaviour:
     model: {fileID: 919132149155446097, guid: 71ebc70564e3fb24cb77451bdac2aed4, type: 3}
   - id: SM_Volcano_B
     model: {fileID: 919132149155446097, guid: 81660dacddd6d0447ab0197de4b68587, type: 3}
+  - id: SM_Well
+    model: {fileID: 919132149155446097, guid: 5be36f8fce445a7419f56e48cf8cd3f2, type: 3}
   - id: SM_Woodpile
     model: {fileID: 919132149155446097, guid: 867ae534cbf95e442925fefa12dfbf02, type: 3}
