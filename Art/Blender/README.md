@@ -5,7 +5,7 @@
 | 路徑 | 內容 |
 | --- | --- |
 | `lib/lowpoly_kit.py` | 共用函式（說明在檔案開頭） |
-| `lib/forest_kit.py` | 競技場暴風暗林的共用零件：樹皮、樹冠、樹根、石塊（撞牆圈、扭曲巨樹、入口用） |
+| `lib/forest_kit.py` | 森林的共用零件：樹皮、樹冠、樹根、石塊（競技場的撞牆圈、扭曲巨樹、入口，序章的聖地 `SM_Grove.py`） |
 | `palette/palette.json` | 色格名稱 → 座標與顏色；`build_palette.py` 依它產生 `Assets/Art/Textures/T_Palette*.png` |
 | `assets/<類別>/<名稱>.py` | 一個資產一支腳本，跑完回傳檢查結果，並寫出合成圖、FBX、.blend |
 | `assets/env/` | 共用環境套件（針葉樹、闊葉樹、枯樹與枯枝、草叢、灌木、石頭、樹樁、倒木、遠山、地裂；競技場暗林的扭曲巨樹與雷劈的樹 `SM_Tree_Gnarled`、撞牆圈 `SM_Rim`、入口 `SM_Gate_Thorns`、地板小件 `SM_ArenaFloor`；變體寫在各腳本的 `VARIANTS`，一支腳本跑完所有變體） |

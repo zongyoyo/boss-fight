@@ -62,12 +62,9 @@ namespace BossFight.EditorTools
                 data = ScriptableObject.CreateInstance<PrologueLayoutData>();
                 AssetDatabase.CreateAsset(data, LayoutPath);
             }
-            var earth = Material("Earth", new Color(0.62f, 0.53f, 0.34f));
             var level = new GameObject("Level").transform;
             // 地面、森林、草叢、道具、遠山（美術 Phase 2）；地面網格的碰撞頂面在 y = 0
             Debug.Log(PrologueSceneryBuilder.Build(level, data, FallbackMaterials()));
-            Primitive("MentorSoil", level, PrimitiveType.Cylinder, Ground(data.mentorPosition) + Vector3.up * 0.015f,
-                      new Vector3(2.5f, 0.01f, 2.5f), earth, false);
             BuildWalls(level, data);
             ApplyAtmosphere(data);
 
@@ -221,6 +218,13 @@ namespace BossFight.EditorTools
                 afternoon = ScriptableObject.CreateInstance<VolumeProfile>();
                 AssetDatabase.CreateAsset(afternoon, AfternoonProfilePath);
             }
+            if (!afternoon.TryGet(out ColorAdjustments colors))
+            {
+                colors = afternoon.Add<ColorAdjustments>();
+                AssetDatabase.AddObjectToAsset(colors, afternoon);
+            }
+            colors.saturation.Override(data.saturation);
+            EditorUtility.SetDirty(afternoon);
             EnsureVolume("BaseVolume", 0f, ArtTools.EnsureBaseVolumeProfile());
             EnsureVolume("AfternoonVolume", 1f, afternoon);
             DynamicGI.UpdateEnvironment();

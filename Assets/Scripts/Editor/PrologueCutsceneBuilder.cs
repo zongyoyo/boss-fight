@@ -90,6 +90,7 @@ namespace BossFight.EditorTools
             Set(stage, "guardianKeyLight", actor.Find("Lights/" + GuardianBuilder.KeyLight).GetComponent<Light>());
             Set(stage, "guardianRimLight", actor.Find("Lights/" + GuardianBuilder.RimLight).GetComponent<Light>());
             Array(stage, "cracks", GuardianBuilder.GlowParts(actor));
+            PrologueSceneryBuilder.WireAmbience();
             BuildGroundFx(stage, root.transform, actor.position);
             BuildBaseCracks(stage, root.transform, actor);
             var playerStage = Node(root.transform, "PlayerStage", PlayerSpawnerBuilder.Preview().transform.position);

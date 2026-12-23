@@ -153,7 +153,7 @@ namespace BossFight.EditorTools
 
         // ---------- 粒子 ----------
 
-        static ParticleSystem NewParticles(Transform parent, string name, Material material, float rate, Vector2 lifetime, Vector2 size, Color color)
+        internal static ParticleSystem NewParticles(Transform parent, string name, Material material, float rate, Vector2 lifetime, Vector2 size, Color color)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
@@ -177,7 +177,7 @@ namespace BossFight.EditorTools
             return ps;
         }
 
-        static void Fade(ParticleSystem ps, params (float alpha, float time)[] keys)
+        internal static void Fade(ParticleSystem ps, params (float alpha, float time)[] keys)
         {
             var life = ps.colorOverLifetime;
             life.enabled = true;
@@ -214,14 +214,21 @@ namespace BossFight.EditorTools
         // 被風吹過場地的落葉：從上風處飄進來，翻滾著落地前就消失
         static void BuildLeaves(Transform parent, AtmosphereData data, float radius)
         {
-            var texture = StormBuilder.GetTexture($"{MatDir}/Fx_Leaf.png", 32, (x, y) => Mathf.Abs(y) < 0.42f * (1f - x * x) ? 1f : 0f);
-            var ps = NewParticles(parent, "Leaves", Particle("Fx_Leaf", texture, false), data.leafRate,
-                                  new Vector2(3.5f, 5.5f), new Vector2(0.12f, 0.24f), data.leafColor);
             float wind = data.rainWind;
-            ps.transform.localPosition = new Vector3(-Mathf.Sign(wind) * radius * 0.6f, 4.5f, 0f);
+            BuildLeaves(parent, new Vector3(-Mathf.Sign(wind) * radius * 0.6f, 4.5f, 0f), new Vector3(radius * 1.2f, 4f, radius * 2f),
+                        data.leafRate, data.leafColor, wind);
+        }
+
+        /// <summary>在一個方塊範圍裡往下飄的葉子；wind 是往 +X 吹的風速 (m/s)。</summary>
+        internal static ParticleSystem BuildLeaves(Transform parent, Vector3 center, Vector3 area, float rate, Color color, float wind)
+        {
+            var texture = StormBuilder.GetTexture($"{MatDir}/Fx_Leaf.png", 32, (x, y) => Mathf.Abs(y) < 0.42f * (1f - x * x) ? 1f : 0f);
+            var ps = NewParticles(parent, "Leaves", Particle("Fx_Leaf", texture, false), rate,
+                                  new Vector2(3.5f, 5.5f), new Vector2(0.12f, 0.24f), color);
+            ps.transform.localPosition = center;
             var shape = ps.shape;
             shape.shapeType = ParticleSystemShapeType.Box;
-            shape.scale = new Vector3(radius * 1.2f, 4f, radius * 2f);
+            shape.scale = area;
             var main = ps.main;
             main.startRotation3D = true;
             main.startRotationX = main.startRotationY = main.startRotationZ = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
@@ -241,6 +248,7 @@ namespace BossFight.EditorTools
             noise.frequency = 0.5f;
             Fade(ps, (0f, 0f), (1f, 0.12f), (1f, 0.8f), (0f, 1f));
             ps.GetComponent<ParticleSystemRenderer>().alignment = ParticleSystemRenderSpace.World;
+            return ps;
         }
 
         // 貼地的霧：繞著撞牆圈慢慢轉，遮住圍圈的底部；靠近鏡頭時淡掉
@@ -407,9 +415,9 @@ namespace BossFight.EditorTools
             return SoundTableEditor.Ensure(RainSound, entry != null ? entry.clips : null, 0.38f);
         }
 
-        static Material Get(string name, string shader)
+        internal static Material Get(string name, string shader, string dir = MatDir)
         {
-            string path = $"{MatDir}/{name}.mat";
+            string path = $"{dir}/{name}.mat";
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (material == null)
             {
@@ -422,12 +430,12 @@ namespace BossFight.EditorTools
         static Material GetBolt() => Get("Fx_SkyBolt", "BossFight/Sky Bolt");
 
         // 半透明粒子材質，只在不存在時建立；cameraFade：靠近鏡頭 2–7 m 內淡掉
-        static Material Particle(string name, Texture2D texture, bool cameraFade)
+        internal static Material Particle(string name, Texture2D texture, bool cameraFade, string dir = MatDir)
         {
-            string path = $"{MatDir}/{name}.mat";
+            string path = $"{dir}/{name}.mat";
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (material != null) return material;
-            material = Get(name, "Universal Render Pipeline/Particles/Unlit");
+            material = Get(name, "Universal Render Pipeline/Particles/Unlit", dir);
             material.SetColor("_BaseColor", Color.white);
             if (texture != null) material.SetTexture("_BaseMap", texture);
             material.SetFloat("_Surface", 1f);

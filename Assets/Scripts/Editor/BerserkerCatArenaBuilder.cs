@@ -38,7 +38,7 @@ namespace BossFight.EditorTools
         };
 
         // 根物件底下序章專屬的子物件（路徑）
-        static readonly string[] RemovedChildren = { "Level/MentorSoil", "Spawns/GuardianChallenge" };
+        static readonly string[] RemovedChildren = { "Spawns/GuardianChallenge" };
 
         [MenuItem("Tools/Berserker Cat/Build Arena")]
         public static void Build()

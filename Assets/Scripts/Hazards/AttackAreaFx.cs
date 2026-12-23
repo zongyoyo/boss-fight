@@ -13,6 +13,8 @@ namespace BossFight.Hazards
         [SerializeField] MeshFilter filter;
         [SerializeField] MeshRenderer surface;
         [SerializeField] LineRenderer vine;
+        [Tooltip("一根根刺：底部半徑 1、高 1，依範圍縮放")]
+        [SerializeField] Mesh thorn;
         [SerializeField] Material rootMaterial;
         [SerializeField] Material leafMaterial;
         [Header("純視覺")]
@@ -31,6 +33,7 @@ namespace BossFight.Hazards
         [Min(4), SerializeField] int fieldSamples = 17;
         readonly List<Vector3> vertices = new List<Vector3>();
         readonly List<int> triangles = new List<int>();
+        readonly List<CombineInstance> spikes = new List<CombineInstance>();
         Mesh mesh;
         MaterialPropertyBlock block;
         AttackArea area;
@@ -39,11 +42,11 @@ namespace BossFight.Hazards
         float progress, impactAge, fadeAge, sweepTime, sweepSign = 1f;
         bool struck, released;
         // 上一次重建網格時的狀態；一樣就不重建
-        float drawnProgress = -1f, drawnRise = -1f, drawnFade = -1f;
+        float drawnProgress = -1f;
 
         void Awake()
         {
-            mesh = new Mesh { name = "AttackAreaFx_Runtime" }; mesh.MarkDynamic(); filter.sharedMesh = mesh;
+            mesh = new Mesh { name = "AttackAreaFx_Runtime", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 }; mesh.MarkDynamic(); filter.sharedMesh = mesh;
             block = new MaterialPropertyBlock();
         }
         /// <param name="strikeWindow">判定窗長度（秒）：藤蔓橫掃在這段時間內掃完。</param>
@@ -75,16 +78,31 @@ namespace BossFight.Hazards
         {
             float fade = released ? 1f - Mathf.Clamp01(fadeAge / fadeTime) : 1f;
             if (style == AreaStrikeStyle.Vine) { DrawVine(fade); return; }
-            // 葉片落地後還會轉，一直重建；根刺只在升起、淡出與範圍移動時重建
-            float rise = Mathf.Clamp01(impactAge / riseTime);
-            bool changed = style == AreaStrikeStyle.Leaf || progress != drawnProgress || rise != drawnRise || fade != drawnFade || area.shape == AttackAreaShape.Ring;
-            if (changed)
+            // 葉片落地後還會轉，一直重建；根刺只在範圍移動時重建，升起與淡出用整體的高度縮放
+            bool leaves = style == AreaStrikeStyle.Leaf;
+            if (leaves || progress != drawnProgress || area.shape == AttackAreaShape.Ring)
             {
-                drawnProgress = progress; drawnRise = rise; drawnFade = fade;
-                vertices.Clear(); triangles.Clear();
-                if (style == AreaStrikeStyle.Leaf) DrawLeaves(fade);
-                else DrawRoots(fade);
-                mesh.Clear(); mesh.SetVertices(vertices); mesh.SetTriangles(triangles, 0); mesh.RecalculateNormals(); mesh.RecalculateBounds();
+                drawnProgress = progress;
+                mesh.Clear();
+                if (leaves)
+                {
+                    vertices.Clear(); triangles.Clear();
+                    DrawLeaves(fade);
+                    mesh.SetVertices(vertices); mesh.SetTriangles(triangles, 0); mesh.RecalculateNormals();
+                }
+                else
+                {
+                    spikes.Clear();
+                    DrawRoots();
+                    mesh.CombineMeshes(spikes.ToArray(), true, true);
+                }
+                mesh.RecalculateBounds();
+            }
+            if (!leaves)
+            {
+                float rise = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(impactAge / riseTime)) * fade;
+                surface.enabled = rise > 0f;
+                transform.localScale = new Vector3(1f, Mathf.Max(rise, 0.001f), 1f);
             }
             block.SetColor("_EmissionColor", tint * (0.4f * fade));
             surface.SetPropertyBlock(block);
@@ -141,10 +159,9 @@ namespace BossFight.Hazards
                 triangles.Add(start); triangles.Add(start + 2); triangles.Add(start + 3);
             }
         }
-        void DrawRoots(float fade)
+        void DrawRoots()
         {
-            float rise = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(impactAge / riseTime));
-            float height = area.height * 0.9f * rise * fade;
+            float height = area.height * 0.9f;
             if (area.shape == AttackAreaShape.Ring && area.segments > 0)
             {
                 // 分段的環：一段一根刺，刺的底部半徑就是判定的半寬（看到的空隙就是打不到的空隙）
@@ -153,7 +170,7 @@ namespace BossFight.Hazards
                 for (int i = 0; i < area.segments; i++)
                 {
                     Vector3 p = area.center + Quaternion.Euler(0f, area.SegmentAngle(i), 0f) * Vector3.forward * r;
-                    if (Inside(p, 0f)) Spike(p, width, height);
+                    if (Inside(p, 0f)) Spike(p, width, height, i);
                 }
             }
             else if (area.shape == AttackAreaShape.Ring)
@@ -163,7 +180,7 @@ namespace BossFight.Hazards
                 for (int i = 0; i < ringSegments; i++)
                 {
                     Vector3 p = area.center + Quaternion.Euler(0f, i * 360f / ringSegments, 0f) * Vector3.forward * r;
-                    if (Inside(p, width)) Spike(p, width, height);
+                    if (Inside(p, width)) Spike(p, width, height, i);
                 }
             }
             else if (area.shape == AttackAreaShape.Circle)
@@ -171,7 +188,7 @@ namespace BossFight.Hazards
                 for (int i = 0; i < 9; i++)
                 {
                     Vector3 p = area.center + Quaternion.Euler(0f, i * 137.508f, 0f) * Vector3.forward * (area.radius * 0.65f * Mathf.Sqrt(i / 9f));
-                    if (Inside(p, rootWidth)) Spike(p, rootWidth, height * (0.8f + 0.2f * Mathf.Sin(i)));
+                    if (Inside(p, rootWidth)) Spike(p, rootWidth, height * (0.8f + 0.2f * Mathf.Sin(i)), i);
                 }
             }
             else
@@ -180,7 +197,7 @@ namespace BossFight.Hazards
                 {
                     Vector3 p = area.fieldCenter + new Vector3(Mathf.Lerp(-area.fieldRadius, area.fieldRadius, x / (float)(fieldSamples - 1)), 0f,
                         Mathf.Lerp(-area.fieldRadius, area.fieldRadius, z / (float)(fieldSamples - 1)));
-                    if (Inside(p, rootWidth)) Spike(p, rootWidth, height);
+                    if (Inside(p, rootWidth)) Spike(p, rootWidth, height, x * fieldSamples + z);
                 }
             }
         }
@@ -192,13 +209,14 @@ namespace BossFight.Hazards
                     if (new Vector2(p.x - center.x, p.z - center.z).magnitude < area.safeRadius + width) return false;
             return true;
         }
-        void Spike(Vector3 p, float width, float height)
+        void Spike(Vector3 p, float width, float height, int index)
         {
-            const int sides = 6;
-            int start = vertices.Count;
-            vertices.Add(p + new Vector3(width * 0.3f, height, width * 0.3f));
-            for (int i = 0; i < sides; i++) vertices.Add(p + Quaternion.Euler(0f, i * 360f / sides, 0f) * Vector3.forward * width);
-            for (int i = 0; i < sides; i++) { triangles.Add(start); triangles.Add(start + 1 + i); triangles.Add(start + 1 + (i + 1) % sides); }
+            float yaw = index * 137.508f; // 朝向依編號固定：環往外推時同一根刺不會一直轉
+            spikes.Add(new CombineInstance
+            {
+                mesh = thorn,
+                transform = Matrix4x4.TRS(p, Quaternion.Euler(0f, yaw, 0f), new Vector3(width, height, width)),
+            });
         }
         void OnDestroy()
         {

@@ -37,6 +37,7 @@ namespace BossFight.EditorTools
         public const string BattlePath = "Assets/ScriptableObjects/Battle/GuardianBattle.asset";
         public const string DefinitionPath = "Assets/ScriptableObjects/Progression/Bosses/TreeGuardian.asset";
         public const string UIPath = "Assets/ScriptableObjects/UI/GuardianBattleUI.asset";
+        const string ThornPath = "Assets/Models/Guardian/Meshes/RootThorn.asset";
         const string Model = "Assets/Models/Guardian";
         const string FeedbackPath = "Assets/ScriptableObjects/Feedback/CombatFeedback.asset";
 
@@ -354,6 +355,37 @@ namespace BossFight.EditorTools
             return prefab.GetComponent<AreaStrike>();
         }
 
+        /// <summary>根刺的網格：從 SM_RootThorn 複製一份可讀寫的（執行時要把很多根合成一張網格），每次覆寫內容。</summary>
+        static Mesh ThornMesh()
+        {
+            var filter = ArtLibrary.Load().Get("SM_RootThorn").GetComponentInChildren<MeshFilter>();
+            var source = filter.sharedMesh;
+            var toRoot = filter.transform.root.worldToLocalMatrix * filter.transform.localToWorldMatrix;
+            DaoDunDogBuilder.EnsureFolder(ThornPath.Substring(0, ThornPath.LastIndexOf('/')));
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(ThornPath);
+            if (mesh == null)
+            {
+                mesh = new Mesh();
+                AssetDatabase.CreateAsset(mesh, ThornPath);
+            }
+            mesh.Clear();
+            mesh.CombineMeshes(new[] { new CombineInstance { mesh = source, transform = toRoot } }, true, true);
+            mesh.RecalculateBounds();
+            EditorUtility.SetDirty(mesh);
+            return mesh;
+        }
+
+        /// <summary>只更新範圍攻擊特效 prefab 的根刺（不重建守衛）。</summary>
+        public static void RefreshAreaFx()
+        {
+            var root = PrefabUtility.LoadPrefabContents(AreaFxPath);
+            Set(root.GetComponent<AttackAreaFx>(), "thorn", ThornMesh());
+            Set(root.GetComponent<AttackAreaFx>(), "rootMaterial", AssetDatabase.LoadAssetAtPath<Material>(ArtTools.PaletteMaterial));
+            PrefabUtility.SaveAsPrefabAsset(root, AreaFxPath);
+            PrefabUtility.UnloadPrefabContents(root);
+            AssetDatabase.SaveAssets();
+        }
+
         static AttackAreaFx BuildAreaFx()
         {
             var root = new GameObject("Fx_GuardianArea");
@@ -368,7 +400,8 @@ namespace BossFight.EditorTools
             line.enabled = false;
             line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             Set(fx, "vine", line);
-            Set(fx, "rootMaterial", Mat("RootBurst", new Color(0.23f, 0.09f, 0.025f)));
+            Set(fx, "thorn", ThornMesh());
+            Set(fx, "rootMaterial", AssetDatabase.LoadAssetAtPath<Material>(ArtTools.PaletteMaterial));
             var leaf = Mat("FallingLeaves", new Color(0.5f, 0.85f, 0.18f));
             leaf.SetFloat("_Cull", 0f);
             EditorUtility.SetDirty(leaf);
@@ -614,7 +647,7 @@ namespace BossFight.EditorTools
             var area = AssetDatabase.LoadAssetAtPath<GameObject>(AreaPath);
             var fx = AssetDatabase.LoadAssetAtPath<GameObject>(AreaFxPath);
             Require(area.GetComponent<AreaStrike>(), "areaFxPrefab", "projectileVisual", "telegraphPrefab", "impactPrefab", "seedBlastPrefab");
-            Require(fx.GetComponent<AttackAreaFx>(), "filter", "surface", "vine", "rootMaterial", "leafMaterial");
+            Require(fx.GetComponent<AttackAreaFx>(), "filter", "surface", "vine", "thorn", "rootMaterial", "leafMaterial");
             if (area.transform.Find("Leaf").GetComponent<TrailRenderer>() == null) throw new InvalidOperationException("葉刃缺少拖尾。");
 
             var spawner = Object.FindAnyObjectByType<PlayerSpawner>();

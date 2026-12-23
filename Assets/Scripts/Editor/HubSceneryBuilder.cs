@@ -329,7 +329,7 @@ namespace BossFight.EditorTools
                 Mathf.PerlinNoise(p.x * scale + offset.x + seed, p.y * scale + offset.y + seed);
         }
 
-        static float SegmentDistance(Vector2 p, Vector2 a, Vector2 b)
+        internal static float SegmentDistance(Vector2 p, Vector2 a, Vector2 b)
         {
             var ab = b - a;
             float t = ab.sqrMagnitude < 1e-6f ? 0f : Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude);
@@ -464,14 +464,14 @@ namespace BossFight.EditorTools
             return d + (terrain.Noise(p, 0.45f, 41f) - 0.5f) * 0.9f;
         }
 
-        static float SmoothMin(float a, float b)
+        internal static float SmoothMin(float a, float b)
         {
             float h = Mathf.Max(DirtBlend - Mathf.Abs(a - b), 0f) / DirtBlend;
             return Mathf.Min(a, b) - h * h * DirtBlend * 0.25f;
         }
 
         // 三角形沿 distance = 0 切開，負的那邊交給 inside、正的交給 outside
-        static void Cut(Vector3 a, Vector3 b, Vector3 c, System.Func<Vector2, float> distance,
+        internal static void Cut(Vector3 a, Vector3 b, Vector3 c, System.Func<Vector2, float> distance,
                         System.Action<Vector3, Vector3, Vector3> inside, System.Action<Vector3, Vector3, Vector3> outside)
         {
             float da = distance(Flat(a)), db = distance(Flat(b)), dc = distance(Flat(c));

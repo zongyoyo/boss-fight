@@ -1,8 +1,9 @@
 """
-暴風暗林的共用零件（競技場的撞牆圈 SM_Rim、扭曲巨樹 SM_Tree_Gnarled、入口 SM_Gate_Thorns）：平滑的彎曲路徑、長苔的樹皮管、
+森林的共用零件（競技場的撞牆圈 SM_Rim、扭曲巨樹 SM_Tree_Gnarled、入口 SM_Gate_Thorns，序章的聖地 SM_Grove）：平滑的彎曲路徑、長苔的樹皮管、
 從根一路絞上樹幹的筋、被風扯破的樹冠、垂下的苔蘚、切割過的石塊、裂開的木刺。
 
-風固定往 +X 吹：樹冠、細枝、垂苔都往 +X 偏，Builder 種樹時把 +X 轉到雨飄的方向，整片林子才會往同一邊倒。
+風固定往 +X 吹：樹冠、細枝、垂苔都往 +X 偏，Builder 種樹時把 +X 轉到雨飄的方向，整片林子才會往同一邊倒。沒有風的地方 gust 給 0。
+樹皮與葉子的色格是 BARK_CELLS、LEAF_CELLS（預設是暗林），別的森林在腳本開頭換掉。
 """
 import math
 
@@ -14,6 +15,7 @@ WIND = Vector((1.0, 0.0, 0.0))
 UP = Vector((0.0, 0.0, 1.0))
 # 夜裡的場地很暗：朝上的面用亮一階的樹皮，輪廓才看得出來
 BARK_CELLS = ("bark.m", "bark.d", "bark_dark.m")
+LEAF_CELLS = ("pine.l", "pine.m", "pine.d")
 
 
 def dir2(deg):
@@ -106,7 +108,7 @@ def crown(bm, rng, center, size, lumps=3, tatters=8, gust=1.0):
         off.z = rng.uniform(-0.18, 0.3) * size * (0 if i == 0 else 1)
         r = size * (1.0 if i == 0 else rng.uniform(0.5, 0.72))
         verts, faces = kit.add_icosphere(bm, r, 1, location=(0, 0, 0), rotation=(rng.uniform(-12, 12), rng.uniform(-12, 12), rng.uniform(0, 360)),
-                                         cell="pine.d", jitter=0.17, rng=rng)
+                                         cell=LEAF_CELLS[2], jitter=0.17, rng=rng)
         for v in verts:
             v.co.z *= 0.62 if v.co.z > 0 else 0.3
             if v.co.x > 0:
@@ -116,13 +118,13 @@ def crown(bm, rng, center, size, lumps=3, tatters=8, gust=1.0):
         for f in faces:
             f.normal_update()
             z = f.normal.z
-            f[layer] = kit.cell_index("pine.l" if z > 0.93 and rng.random() < 0.35 else "pine.m" if z > 0.45 and rng.random() < 0.75 else "pine.d")
+            f[layer] = kit.cell_index(LEAF_CELLS[0 if z > 0.93 and rng.random() < 0.35 else 1 if z > 0.45 and rng.random() < 0.75 else 2])
     for i in range(tatters):
         a = 360 * (i + rng.uniform(-0.35, 0.35)) / tatters
         d = dir2(a)
         p = center + Vector((d.x * size * (0.85 + 0.5 * gust if d.x > 0 else 0.85), d.y * size * 0.85, -size * 0.12 - max(0, d.x) * size * 0.2 * gust))
         tip = p + (d * (1.2 - 0.75 * gust) + WIND * 0.75 * gust - UP * rng.uniform(0.35, 0.8)).normalized() * size * rng.uniform(0.4, 0.8)
-        kit.add_tube(bm, [p - d * size * 0.18, tip], [size * rng.uniform(0.16, 0.26), 0.0], sides=3, cell="pine.d" if rng.random() < 0.7 else "pine.m", rng=rng)
+        kit.add_tube(bm, [p - d * size * 0.18, tip], [size * rng.uniform(0.16, 0.26), 0.0], sides=3, cell=LEAF_CELLS[2 if rng.random() < 0.7 else 1], rng=rng)
 
 
 def claw(bm, rng, start, direction, length, radius, forks=2, moss=0.2):

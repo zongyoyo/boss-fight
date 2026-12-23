@@ -50,7 +50,8 @@ MonoBehaviour:
   filter: {fileID: 5676661494149199570}
   surface: {fileID: 2079134113594041181}
   vine: {fileID: 1977696033029440906}
-  rootMaterial: {fileID: 2100000, guid: 04ab895ff8e1aca479f0d178cc3faa7f, type: 2}
+  thorn: {fileID: 4300000, guid: 906e608a387a07148a9d48a73ab8590f, type: 2}
+  rootMaterial: {fileID: 2100000, guid: 5d05d04a413058848adaa7a54f9e01d1, type: 2}
   leafMaterial: {fileID: 2100000, guid: 1f42ba16337b52b42a87b7f12a3f6412, type: 2}
   fadeTime: 0.35
   riseTime: 0.08

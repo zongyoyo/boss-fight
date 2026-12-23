@@ -53,7 +53,7 @@ namespace BossFight.Progression
         [Tooltip("地面網格的半徑 (m)，要蓋到遠山後面")]
         [Min(1f)] public float groundRadius = 90f;
         [Tooltip("地面網格空地內的格距 (m)，往外逐漸放大")]
-        [Min(0.5f)] public float groundCellSize = 1.6f;
+        [Min(0.5f)] public float groundCellSize = 1.1f;
         [Tooltip("牆外地面起伏的高度 (m)；牆內一律平坦")]
         [Min(0f)] public float groundRelief = 1.2f;
         [Tooltip("往遠山腳下逐漸升高的高度 (m)")]
@@ -78,6 +78,50 @@ namespace BossFight.Progression
         public Vector2 mountainScale = new Vector2(1f, 1.3f);
         [Tooltip("遠山的高度倍率範圍（乘在水平縮放上；模型約 20 m 高）")]
         public Vector2 mountainHeight = new Vector2(1.1f, 1.4f);
+
+        [Header("聖地（Builder 照這裡擺；角度 0 = 北、順時針）")]
+        [Tooltip("石碑的角度（度），依序是 SM_GroveStone_A..F；A、B 是守衛大招的攻略，由右往左讀，要在北邊")]
+        public float[] stoneAngles = { 27f, -27f, 78f, -72f, 132f, -142f };
+        [Tooltip("石碑的中心離場地中心多遠 (m)：正面剛好貼著隱形牆")]
+        [Min(0f)] public float stoneRadius = 17.1f;
+        [Tooltip("老樹：x = 角度、y = 離中心多遠 (m)、z = 縮放；正北留空，登場時守衛的樹枝角才會襯在天空上")]
+        public Vector3[] ancientTrees = { new Vector3(50f, 22.5f, 1.2f), new Vector3(-48f, 22.5f, 1.25f), new Vector3(105f, 22f, 1.1f), new Vector3(-118f, 23f, 1.05f), new Vector3(156f, 23f, 1f), new Vector3(-159f, 24.5f, 1.05f) };
+        [Tooltip("訓練場的東西：站在隱形牆外、面向中心；x = 角度、y = 離中心多遠 (m)、z = 另外轉幾度")]
+        public GroveProp[] trainingProps =
+        {
+            new GroveProp { model = "SM_SwordRack", place = new Vector3(-100f, 16.9f, 0f) },
+            new GroveProp { model = "SM_TrainingPost_A", place = new Vector3(-90f, 16.7f, 15f) },
+            new GroveProp { model = "SM_TrainingPost_B", place = new Vector3(-109f, 16.8f, -20f) },
+            new GroveProp { model = "SM_Target", place = new Vector3(-117.5f, 16.9f, 8f), lean = 9f },
+        };
+        [Tooltip("踩出來的泥土路：南邊森林到花圃的折線 (x, z)")]
+        public Vector2[] path = { new Vector2(-3.5f, -34f), new Vector2(1.5f, -25f), new Vector2(-0.4f, -17f), new Vector2(1.1f, -9f), new Vector2(0f, -1f) };
+        [Tooltip("泥土路的寬度 (m)")]
+        [Min(0f)] public float pathWidth = 1.7f;
+        [Tooltip("踩禿的地方：x、y = 位置 (x, z)，z = 半徑 (m)")]
+        public Vector3[] wornSpots = { new Vector3(-2f, -3f, 1.5f), new Vector3(-13.6f, -3.4f, 2f) };
+        [Tooltip("空地裡的短草密度（叢／m²）；只放 16 cm 以下的，不會蓋住地上的攻擊提示")]
+        [Min(0f)] public float lawnDensity = 1.1f;
+        [Tooltip("蝴蝶數量")]
+        [Min(0)] public int butterflyCount = 9;
+        [Tooltip("陽光光束數量")]
+        [Min(0)] public int beamCount = 9;
+        [Tooltip("牆外裝飾樹最大的縮放（走得到的樹照 treeScale）")]
+        [Min(0.1f)] public float outerTreeMaxScale = 1.6f;
+        [Tooltip("畫面飽和度的調整（-100..100，寫進 AfternoonVolume；草和樹葉才不會太螢光）")]
+        [Range(-100f, 100f)] public float saturation = -4f;
+        [Tooltip("雲的數量")]
+        [Min(0)] public int cloudCount = 9;
+        [Tooltip("雲：雲底、側面、朝上的顏色")]
+        public Color cloudUnder = new Color(0.62f, 0.72f, 0.82f), cloudSide = new Color(0.82f, 0.88f, 0.93f), cloudTop = new Color(1f, 0.98f, 0.94f);
+
+        [System.Serializable]
+        public struct GroveProp
+        {
+            [Tooltip("模型 id（ArtLibrary）")] public string model;
+            [Tooltip("x = 角度、y = 離中心多遠 (m)、z = 另外轉幾度")] public Vector3 place;
+            [Tooltip("往旁邊歪幾度（舊東西）")] public float lean;
+        }
 
         [Header("天色（Tools > Prologue > Apply Atmosphere 套到開著的序章場景）")]
         [Tooltip("午後陽光的俯角與方位角")]

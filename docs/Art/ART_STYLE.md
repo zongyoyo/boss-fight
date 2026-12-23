@@ -294,14 +294,21 @@ Phase 2 的做法（`Scripts/Editor/PrologueSceneryBuilder`，Build Prologue 會
 
 - 地面是 Builder 產生的三角格子網格（`Models/Prologue/Scenery/Ground.asset`，色格 UV 讀 `palette.json`），牆內平坦、牆外起伏並往遠山腳下升高，MeshCollider 就是這張網格；空地是草綠亮中暗色塊、菊花周圍是泥土、林地偏暗。
 - 森林前 3 排的位置與樹幹碰撞照舊；離牆內緣 3 m 以內的樹只用樹冠高的闊葉樹與枯樹（隱形牆把鏡頭擋在牆邊，針葉樹的低枝片會把鏡頭包住）；牆外再種 4 排沒有碰撞的裝飾樹。
-- 草叢：空地中央 13 m 內不放（戰鬥預兆要看得清楚），空地邊緣是矮草，牆外林帶是中、高、帶花草；出生點與教學角色周圍留空；不投影。
+- 草叢（Dec 23 換成休息區的細葉草）：空地中央 13 m 內只放 16 cm 以下的短草、三葉草（戰鬥預兆要看得清楚），空地邊緣是矮草、蕨類與花，牆外林帶是蕨類與中、高草；出生點與教學角色周圍留空；不投影。
 - 灌木、石頭、枯枝、樹樁、倒木只放在牆外，沒有碰撞；空地邊緣只有碎石。
 - 遠山：3 種山形，山肩外鼓、峰頂圓鈍（試過拉高成尖錐，太尖），峰高 70% 以上是雪（色票 `snow`，雪線每個面隨機上下）；放在半徑 60 m（比最外排裝飾樹遠一個山腳，樹不會插進山坡），高度約 22–36 m（`mountainScale`、`mountainHeight`）。
 - 守衛腳下一圈輻射狀的地裂（`BaseCracks`，8 條夾在樹根之間，跟著守衛模型出現與消失；取代原本破土前的伏筆裂縫）用地裂模型 `SM_Crack_A–C`（PrologueCutsceneBuilder 放）：不規則折線（不要左右交錯，交錯像閃電符號），泥土唇、暗紅發光邊（`ember` 暗階）、黑縫，貼地；Phase 5 的地裂類也從這支腳本取。
 - 截圖在 `Art/Blender/preview/Prologue_P2_*.png`；和參考圖的並排比對在 `Art/參考圖/`（不進版控）。
 
+- **聖地**（Dec 23，`SM_Grove.py`）：看得出這裡是大樹守衛的地盤，也是花師教人的訓練場。
+  - 石碑 `SM_GroveStone_A..F`（約 720–1,100 面，高 5 m）：長苔、纏藤蔓的灰石，正面嵌石板刻四個拉米精靈體；`_Glow` 是字。
+  - 老樹 `SM_AncientTree_A/B`（約 3,250 面，高 13–17 m）：粗根絞成樹幹、板根、層菇、垂苔，比樹林高一截，樹頂線才不會是一條平線；樹皮與樹冠用 `forest_kit`，色格在腳本開頭換成白天的。
+  - 花圃 `SM_FlowerBed`（約 960 面）：扁石頭圍一圈翻鬆的土，Builder 壓低成約 10 cm；取代原本的淺色圓盤 `MentorSoil`。
+  - 訓練場 `SM_TrainingPost_A/B`、`SM_SwordRack`（約 700–860 面），加上休息區的 `SM_Target`（歪 9 度）。
+  - 根刺 `SM_RootThorn`（94 面）、蝴蝶 `SM_Butterfly`（26 面，翅膀由 `BossFight/Butterfly` shader 拍動）。
+  - 地面：空地的草色、林緣、泥土用界線切開三角形（跟休息區同一個做法），小路從南邊森林通到花圃。
+  - 對照圖 `Art/Blender/preview/Prologue_Grove_before_after.png`。
 - **森林**：全換成套件；鏡頭前景的草叢加密，做出附圖那種「穿過草叢看出去」的層次。
-- **空地**：草地與泥土兩色地面；菊花的土堆 `MentorSoil` 沿用菊花老師土丘的造型。
 - **遠山**：`MountainCone` 換成 3 種有稜線的低面數山形（50–300 面），放在霧裡。
 - **地裂類**（`BaseCracks`、`GroundCracks`、`Fissure_*`）：鋸齒狀薄片嵌進地面，裂縫內暗、邊緣用 `Crack` 發光材質。
 - **碎石** `Debris`：直接用石頭套件的碎石。
@@ -437,7 +444,7 @@ Phase 2 的做法（`Scripts/Editor/PrologueSceneryBuilder`，Build Prologue 會
 | 各種環：`Fx_ImpactRing`、`ShockwaveRing`、`Fx_FlatRing`、`Fx_RingWall`、序章 `Wave` | 16–24 段的環；環牆版底部亮、頂部透明 | 32–96 |
 | `GuardianSeed` 種子炸彈 | 橄欖形多面體，帶一條發光縫 | 60–150 |
 | `Fx_SeedBlast` | 種子色的碎片加一圈環 | 40–100 |
-| `Fx_GuardianArea`、`GuardianAreaStrike` | 從地面戳出的 5–7 邊尖錐樹根，加幾片葉 | 100–300 |
+| `Fx_GuardianArea`、`GuardianAreaStrike` | 從地面戳出的彎曲樹根 `SM_RootThorn`（Dec 23 完成） | 每根 94 |
 | `Fx_GuardianBark`、`Fx_SaplingLeaves` | 粒子改成網格粒子：樹皮片、葉片各 4–8 面 | 每片 4–8 |
 | `TornadoVortex` 龍捲風 | 5 層扭轉的 8–10 邊圓錐，UV 捲動加旋轉 | 每層 30–80 |
 | `SafeZone` 漂浮圓盾 | 重用刀盾狗的盾網格，盾面換十字紋色格 | 200–500 |
@@ -464,7 +471,7 @@ Phase 2 的做法（`Scripts/Editor/PrologueSceneryBuilder`，Build Prologue 會
 | `OiiaCat_Collar`、`OiiaCat_Ghost` | 保留（獨立材質槽） |
 | 守衛 `Bark`、`Seed` | `M_Palette` |
 | 守衛 `LeafGreen`、`LeafGreenDark`、`Crack`、`StunGold` | 保留（換色、發光） |
-| 守衛 `LeafBlade`、`FallingLeaves`、`RootBurst`、`VineTrail` | 保留（特效） |
+| 守衛 `LeafBlade`、`FallingLeaves`、`VineTrail` | 保留（特效） |
 | 休息區全部牆、屋頂、木、金屬、樹、地面、村長 | `M_Palette` |
 | 休息區 `Fire`、`Ember`、`Portal`、`PortalRune` | 保留（發光、閃爍） |
 | 序章 `Bark`、`Earth`、`Grass`、`Leaves0–2`、`Mountain` | `M_Palette` |

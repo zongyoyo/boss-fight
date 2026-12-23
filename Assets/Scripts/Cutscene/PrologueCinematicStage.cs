@@ -25,6 +25,8 @@ namespace BossFight.Cutscene
         [Tooltip("只照守衛的燈（正面主光、背後輪廓光），跟著天色變暗的進度開；顏色與亮度在 PrologueCutsceneData")]
         [SerializeField] Light guardianKeyLight, guardianRimLight;
         [SerializeField] Light sun;
+        [Tooltip("聖地的氣氛（石碑的字、光束、花粉、枯葉），跟著天色變暗")]
+        [SerializeField] GroveAmbience ambience;
         [SerializeField] Volume volume;
         [SerializeField] CanvasGroup redFlash, whiteFlash, black, title;
         [SerializeField] Text saveFailure;
@@ -97,6 +99,7 @@ namespace BossFight.Cutscene
                     SetLight(guardianKeyLight, data.guardianKeyColor, data.guardianKeyIntensity * t);
                     SetLight(guardianRimLight, data.guardianRimColor, data.guardianRimIntensity * t);
                     if (darkLayer != null) { darkColors.saturation.Override(data.darkSaturation); darkColors.colorFilter.Override(data.darkColorFilter); darkLayer.weight = t; }
+                    if (ambience != null) ambience.SetDarkness(t);
                     break;
                 case CinematicValue.Rise:
                     rise = t;
