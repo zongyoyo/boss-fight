@@ -472,14 +472,15 @@ def shade_faces(bm, faces, group, up=0.45, down=-0.15):
         f[layer] = cell_index(f"{group}.{'l' if z >= up else 'd' if z < down else 'm'}")
 
 
-def make_object(name, bm, collection, origin=(0, 0, 0), parent=None):
-    """bmesh → 物件。bmesh 座標是資產空間；origin 是物件原點（軸心）在資產空間的位置。"""
+def make_object(name, bm, collection, origin=(0, 0, 0), parent=None, recalc=True):
+    """bmesh → 物件。bmesh 座標是資產空間；origin 是物件原點（軸心）在資產空間的位置。recalc 同 finalize。"""
     mesh = bpy.data.meshes.get(name)
     if mesh is not None and mesh.users == 0:
         bpy.data.meshes.remove(mesh)
     mesh = bpy.data.meshes.new(name)
     # 先把法線朝外，paint／shade_by_normal 才能依朝向選面（finalize 會再算一次）
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    if recalc:
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     bmesh.ops.translate(bm, vec=-Vector(origin), verts=bm.verts)
     bm.to_mesh(mesh)
     bm.free()
@@ -505,10 +506,11 @@ def add_empty(name, collection, location=(0, 0, 0), parent=None):
 
 # ---------------------------------------------------------------- 收尾
 
-def finalize(obj, material=None, base_material=MAT_PALETTE):
+def finalize(obj, material=None, base_material=MAT_PALETTE, recalc=True):
     """三角化、清散落頂點、法線朝外、平面著色、UV 縮到色格中心、指定材質槽。
     material 有給時整個物件用那個獨立材質（不走色票）；base_material 換掉一般色票的材質名稱
-    （例：草用 MAT_FOLIAGE，Unity 端是雙面的色票材質）。"""
+    （例：草用 MAT_FOLIAGE，Unity 端是雙面的色票材質）。
+    recalc=False：保留建立時的面朝向（貼在表面的平面花紋沒有內外，重算會隨機翻面）。"""
     mesh = obj.data
     bm = bmesh.new()
     bm.from_mesh(mesh)
@@ -517,7 +519,8 @@ def finalize(obj, material=None, base_material=MAT_PALETTE):
     if loose:
         bmesh.ops.delete(bm, geom=loose, context="VERTS")
     bmesh.ops.triangulate(bm, faces=bm.faces[:])
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    if recalc:
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     uv = bm.loops.layers.uv.get("UVMap") or bm.loops.layers.uv.new("UVMap")
     for f in bm.faces:
         center = cell_uv(f[layer]) if material is None else Vector((0.5, 0.5))

@@ -54,8 +54,8 @@ namespace BossFight.Core
         [Min(1f)] public float haloWidthScale = 2.8f;
         [Tooltip("裂痕中心離場地中心最近 (m)：中央留一塊乾淨的地")]
         [Min(0f)] public float crackInnerRadius = 3f;
-        [Tooltip("懸崖面上往下流的熔岩紋條數")]
-        [Range(0, 80)] public int cliffVeins = 22;
+        [Tooltip("從懸崖邊往下流的熔岩瀑布條數")]
+        [Range(0, 40)] public int lavaFalls = 9;
         [Tooltip("裂痕核心的顏色（HDR，讓 Bloom 發光）")]
         [ColorUsage(false, true)] public Color lavaCore = new Color(3.2f, 0.62f, 0.1f);
         [Tooltip("裂痕光暈的顏色（HDR）")]
@@ -92,20 +92,36 @@ namespace BossFight.Core
         [Tooltip("岩刺的縮放")]
         public Vector2 spireScale = new Vector2(1f, 1.5f);
         [Tooltip("岩刺（中心）離懸崖邊緣 (m)：比戰鬥鏡頭拉遠的距離大，才不會擋在鏡頭與玩家中間")]
-        public Vector2 spireOffset = new Vector2(11f, 17f);
+        public Vector2 spireOffset = new Vector2(21f, 28f);
         [Tooltip("岩石不放在岩台方向的這個角度內（度），入口的視野才乾淨")]
         [Range(0f, 90f)] public float rockLedgeClearance = 24f;
 
+        [Header("破碎神殿（沒有碰撞；墜月時鏡頭會退到離中心約 29 m，高的東西都要在那之外）")]
+        [Tooltip("斷柱殘段（SM_TempleColonnade，石台中心）離場地中心 (m)")]
+        [Min(30f)] public float templeRadius = 33.5f;
+        [Tooltip("斷柱殘段的方位：從巨貓石像往兩側各幾度；越後面的越殘破")]
+        public float[] templeAngles = { 27f, 49f, 71f, 94f, 118f };
+        [Tooltip("巨貓石像離場地中心 (m)，在入口的正對面")]
+        [Min(30f)] public float statueRadius = 42f;
+        [Tooltip("巨貓石像的縮放")]
+        [Min(0.1f)] public float statueScale = 1.2f;
+        [Tooltip("岩刺不放在石像方向的這個角度內（度）")]
+        [Range(0f, 60f)] public float statueClearance = 17f;
+        [Tooltip("懸崖邊每幾個岩柱叢換成一個神殿碎塊（SM_TempleRuin）；0 = 不放")]
+        [Range(0, 10)] public int ruinEvery = 3;
+        [Tooltip("神殿石頭的色票材質上再乘的顏色：比岩石亮一點，才跟黑色山體分得開")]
+        public Color templeTint = new Color(1.5f, 1.2f, 1.08f);
+
         [Header("遠山")]
         [Tooltip("遠山數量")]
-        [Range(0, 60)] public int peakCount = 18;
+        [Range(0, 60)] public int peakCount = 14;
         [Tooltip("離中心的距離 (m)")]
-        public Vector2 peakDistance = new Vector2(85f, 170f);
+        public Vector2 peakDistance = new Vector2(115f, 190f);
         [Tooltip("山頂高度 (m)")]
-        public Vector2 peakHeight = new Vector2(-12f, 22f);
+        public Vector2 peakHeight = new Vector2(-6f, 26f);
         [Tooltip("山腳半徑 (m)")]
-        public Vector2 peakRadius = new Vector2(14f, 32f);
-        [Tooltip("山頂發紅光的遠山數量（火山口）")]
+        public Vector2 peakRadius = new Vector2(34f, 58f);
+        [Tooltip("有熔岩的火山數量（其他是死火山）")]
         [Range(0, 20)] public int glowingPeaks = 4;
 
         [Header("雲海（山頂下面）")]
@@ -129,7 +145,7 @@ namespace BossFight.Core
         [Tooltip("地平線＝霧的顏色")]
         public Color fogColor = new Color(0.3f, 0.13f, 0.11f);
         public Color skyBottomColor = new Color(0.2f, 0.05f, 0.03f);
-        [Min(0f)] public float fogDensity = 0.0105f;
+        [Min(0f)] public float fogDensity = 0.008f;
         public Color ambientSky = new Color(0.3f, 0.23f, 0.27f);
         public Color ambientEquator = new Color(0.36f, 0.19f, 0.15f);
         public Color ambientGround = new Color(0.5f, 0.17f, 0.08f);

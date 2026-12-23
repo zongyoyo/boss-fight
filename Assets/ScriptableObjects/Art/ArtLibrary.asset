@@ -135,6 +135,20 @@ MonoBehaviour:
     model: {fileID: 919132149155446097, guid: 0387f542fdc2d75459dfae356bbaaf66, type: 3}
   - id: SM_Target
     model: {fileID: 919132149155446097, guid: 3e9c5fd7855c3c24da520ea28387510c, type: 3}
+  - id: SM_TempleColonnade_A
+    model: {fileID: 919132149155446097, guid: 34a233eed6566f649853dda3ff5fe9d3, type: 3}
+  - id: SM_TempleColonnade_B
+    model: {fileID: 919132149155446097, guid: 0b12c220175c801438b3a42e3be6d350, type: 3}
+  - id: SM_TempleColonnade_C
+    model: {fileID: 919132149155446097, guid: 3a0aa7d30be353546aafdf2a785e4369, type: 3}
+  - id: SM_TempleFloor
+    model: {fileID: 919132149155446097, guid: a8fad7b2eac51c84a86608c4e13f04b9, type: 3}
+  - id: SM_TempleRuin_A
+    model: {fileID: 919132149155446097, guid: 4dbb5d9fa83558d4da6b7fef02d82d84, type: 3}
+  - id: SM_TempleRuin_B
+    model: {fileID: 919132149155446097, guid: 82257c9633c85754687ee6749e96e9b8, type: 3}
+  - id: SM_TempleStatue
+    model: {fileID: 919132149155446097, guid: fe28e2ac2a5728e4fa439671c4682b56, type: 3}
   - id: SM_Test_AxisCube
     model: {fileID: 919132149155446097, guid: 9b215ee2f8a885f478d1634a2100bee7, type: 3}
   - id: SM_Tree_Broad_A
@@ -167,5 +181,9 @@ MonoBehaviour:
     model: {fileID: 919132149155446097, guid: d3af752596d0089479f364928ced0370, type: 3}
   - id: SM_Twig_C
     model: {fileID: 919132149155446097, guid: e3b543d96dc7e504681301b9147b9311, type: 3}
+  - id: SM_Volcano_A
+    model: {fileID: 919132149155446097, guid: 71ebc70564e3fb24cb77451bdac2aed4, type: 3}
+  - id: SM_Volcano_B
+    model: {fileID: 919132149155446097, guid: 81660dacddd6d0447ab0197de4b68587, type: 3}
   - id: SM_Woodpile
     model: {fileID: 919132149155446097, guid: 867ae534cbf95e442925fefa12dfbf02, type: 3}

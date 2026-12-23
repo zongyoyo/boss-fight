@@ -44,7 +44,7 @@ MonoBehaviour:
   crackBranchChance: 0.22
   haloWidthScale: 2.8
   crackInnerRadius: 3
-  cliffVeins: 22
+  lavaFalls: 9
   lavaCore: {r: 3.2, g: 0.62, b: 0.1, a: 1}
   lavaHalo: {r: 0.7, g: 0.07, b: 0.02, a: 1}
   lavaPulseRate: 0.35
@@ -61,12 +61,24 @@ MonoBehaviour:
   rockLava: {r: 1.7, g: 0.3, b: 0.05, a: 1}
   spireCount: 9
   spireScale: {x: 1, y: 1.5}
-  spireOffset: {x: 11, y: 17}
+  spireOffset: {x: 21, y: 28}
   rockLedgeClearance: 24
-  peakCount: 18
-  peakDistance: {x: 85, y: 170}
-  peakHeight: {x: -12, y: 22}
-  peakRadius: {x: 14, y: 32}
+  templeRadius: 33.5
+  templeAngles:
+  - 27
+  - 49
+  - 71
+  - 94
+  - 118
+  statueRadius: 42
+  statueScale: 1.2
+  statueClearance: 17
+  ruinEvery: 3
+  templeTint: {r: 1.5, g: 1.2, b: 1.08, a: 1}
+  peakCount: 14
+  peakDistance: {x: 115, y: 190}
+  peakHeight: {x: -6, y: 26}
+  peakRadius: {x: 34, y: 58}
   glowingPeaks: 4
   cloudHeight: -24
   cloudRadius: 450
@@ -79,7 +91,7 @@ MonoBehaviour:
   skyTopColor: {r: 0.035, g: 0.035, b: 0.045, a: 1}
   fogColor: {r: 0.3, g: 0.13, b: 0.11, a: 1}
   skyBottomColor: {r: 0.2, g: 0.05, b: 0.03, a: 1}
-  fogDensity: 0.0105
+  fogDensity: 0.008
   ambientSky: {r: 0.3, g: 0.23, b: 0.27, a: 1}
   ambientEquator: {r: 0.36, g: 0.19, b: 0.15, a: 1}
   ambientGround: {r: 0.5, g: 0.17, b: 0.08, a: 1}
