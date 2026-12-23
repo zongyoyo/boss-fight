@@ -57,6 +57,7 @@ namespace BossFight.EditorTools
         const string TrackWave = "Shockwave";
         const string TrackShake = "Camera Shake";
         const string TrackRimArcs = "Rim Arcs";
+        const string RimClip = "Rim Sparks";
         const string TrackAura = "Boss Aura";
         const string TrackScratch = "Scratch";
         const string TrackHum = "Hum";
@@ -162,6 +163,9 @@ namespace BossFight.EditorTools
             var flash = IntroCutsceneBuilder.BuildFlash(root.transform);
             var smoke = IntroCutsceneBuilder.BuildSmoke(fx, IntroCutsceneBuilder.GetSmokeMaterial(), center);
             var rim = BuildRimArcs(fx, fxMat, center, arena);
+            var vso = new SerializedObject(visual);
+            vso.FindProperty("rim").objectReferenceValue = rim;
+            vso.ApplyModifiedPropertiesWithoutUndo();
             var wave = BuildShockwave(fx, fxMat, ringMesh, center, arena);
             var shaker = shots[ShotWave].GetComponent<CameraShaker>();
             var sources = BuildAudio(root.transform);
@@ -301,6 +305,8 @@ namespace BossFight.EditorTools
 
         // ---------- 效果 ----------
 
+        static AnimationCurve RimCurve() => new AnimationCurve(new Keyframe(0f, 0f), new Keyframe(0.15f, 1f), new Keyframe(1f, 1f));
+
         static ElectricArcs BuildRimArcs(Transform parent, Material mat, Vector3 center, ArenaData arena)
         {
             var go = DaoDunDogBuilder.Node(parent, "RimArcs", Vector3.zero);
@@ -410,8 +416,9 @@ namespace BossFight.EditorTools
             var expand = tl.CreateTrack<MagicCircleTrack>(null, "Magic Circle Expand");
             expand.channel = MagicCircleChannel.Expand;
             IntroCutsceneBuilder.Hold(IntroCutsceneBuilder.CurveClipAt(expand, "Expand", 2.0, 1.0, AnimationCurve.EaseInOut(0f, 0f, 1f, 1f), 1f));
-            IntroCutsceneBuilder.CurveClipAt(tl.CreateTrack<ElectricArcsTrack>(null, TrackRimArcs), "Rim Sparks", 2.5, Duration - 2.5,
-                                             new AnimationCurve(new Keyframe(0f, 0f), new Keyframe(0.15f, 1f), new Keyframe(0.75f, 1f), new Keyframe(1f, 0f)), 1f);
+            // 播完不熄：Hold 在全亮，由 BossPhaseVisual 接手留到戰鬥結束
+            IntroCutsceneBuilder.Hold(IntroCutsceneBuilder.CurveClipAt(tl.CreateTrack<ElectricArcsTrack>(null, TrackRimArcs), RimClip, 2.5, Duration - 2.5,
+                                                                       RimCurve(), 1f));
             IntroCutsceneBuilder.SoundCueAt(tl.CreateTrack<SoundCueTrack>(null, TrackHum), sounds.hum, 2.0, 1.2, false);
 
             // 4. 貓開始旋轉、身上纏繞紅色閃電；OIIA 音樂以第二階段的速度重新播放（BattleManager 演出開始時已排好速度）

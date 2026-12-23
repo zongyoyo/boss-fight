@@ -83,6 +83,10 @@ namespace BossFight.Hazards
         public float DrawProgress => draw;
         /// <summary>外圈點亮進度 0..1。</summary>
         public float SegmentProgress => lit;
+        /// <summary>目前的顏色（含第二階段漸變）。</summary>
+        public Color CurrentColor => Color.Lerp(color, phase2Color, colorBlend);
+        /// <summary>目前的亮度倍率：脈動與閃爍（1 = 平常）。</summary>
+        public float Brightness { get; private set; } = 1f;
 
         void Awake()
         {
@@ -163,7 +167,7 @@ namespace BossFight.Hazards
             darkZoneStrength = 0f;
         }
 
-        void ApplyColor() => material.SetColor(ColorId, Color.Lerp(color, phase2Color, colorBlend));
+        void ApplyColor() => material.SetColor(ColorId, CurrentColor);
 
         public void SetRadius(float r)
         {
@@ -204,6 +208,7 @@ namespace BossFight.Hazards
             float beat = Mathf.Repeat(pulseTime * pulseRate, 1f);
             float intensity = 1f + pulseWeight * pulseStrength * Mathf.Exp(-beat * pulseDecay);
             if (flickerTimer > 0f) intensity *= Mathf.Repeat(flickerTimer * flickerRate, 1f) < 0.5f ? flickerLow : flickerHigh;
+            Brightness = intensity;
             float dark = darkZoneCount > 0 ? darkZoneStrength : 0f;
             material.SetVector(ParamsId, new Vector4(draw, lit, intensity, dark));
             material.SetVector(StyleId, new Vector4(lineWidth, 1f, emission, segments));

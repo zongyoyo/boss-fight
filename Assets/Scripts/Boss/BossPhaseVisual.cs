@@ -6,7 +6,8 @@ namespace BossFight.Boss
 {
     /// <summary>
     /// 強化階段的外觀（佔位）：BossPhaseData.electrified 的階段（第二階段、狂暴）身上纏繞紅色電光（ElectricArcs），移動時拖出殘影。
-    /// 只訂閱 BossController.OnPhaseChanged。轉階段演出第 4 步會先由 Timeline 把電光打開，套用第二階段時這裡接手維持。
+    /// 只訂閱 BossController 的 OnPhaseChanged 與 OnStateChanged。轉階段演出第 3、4 步會先由 Timeline 把電光打開，套用第二階段時這裡接手維持：
+    /// 身上的與場地邊緣的一圈（場景物件，TransitionCutsceneBuilder 接）都留到打完，Boss 倒下時邊緣那一圈慢慢熄掉。
     /// 殘影：移動速度超過 minSpeed 時每 interval 秒記下模型每個網格的姿勢，用半透明材質直接畫（Graphics.RenderMesh，不產生物件），lifetime 秒淡出。
     /// 這裡的數字全是視覺參數。
     /// </summary>
@@ -16,6 +17,12 @@ namespace BossFight.Boss
         [SerializeField] BossController boss;
         [Tooltip("身上的電光")]
         [SerializeField] ElectricArcs aura;
+        [Tooltip("場地邊緣的一圈電光（場景物件；沒接就只有身上的）")]
+        [SerializeField] ElectricArcs rim;
+        [Tooltip("戰鬥中場地邊緣電光的強度；轉階段演出播完時是 1，再慢慢變到這裡")]
+        [Range(0f, 1f)] [SerializeField] float rimLevel = 1f;
+        [Tooltip("場地邊緣電光的強度每秒變化多少")]
+        [Min(0.01f)] [SerializeField] float rimFade = 0.5f;
         [Tooltip("殘影複製這個模型底下所有的 MeshRenderer")]
         [SerializeField] Transform model;
         [Tooltip("殘影材質（半透明、吃 _BaseColor）")]
@@ -49,7 +56,7 @@ namespace BossFight.Boss
         readonly List<Ghost> ghosts = new List<Ghost>();
         readonly Stack<Ghost> pool = new Stack<Ghost>();
         bool active;
-        float timer;
+        float timer, rimIntensity, rimTarget;
         Vector3 lastPosition;
 
         void Awake()
@@ -63,13 +70,29 @@ namespace BossFight.Boss
             }
         }
 
-        void OnEnable() => boss.OnPhaseChanged += HandlePhaseChanged;
+        void OnEnable()
+        {
+            boss.OnPhaseChanged += HandlePhaseChanged;
+            boss.OnStateChanged += HandleStateChanged;
+        }
 
-        void OnDisable() => boss.OnPhaseChanged -= HandlePhaseChanged;
+        void OnDisable()
+        {
+            boss.OnPhaseChanged -= HandlePhaseChanged;
+            boss.OnStateChanged -= HandleStateChanged;
+        }
+
+        void HandleStateChanged(BossState state)
+        {
+            if (state == BossState.Defeated) rimTarget = 0f;
+        }
 
         void HandlePhaseChanged(BossPhaseData phase)
         {
+            if (phase.electrified && !active) rimIntensity = 1f; // 接著演出結尾的全亮，中間不會閃一下
             active = phase.electrified;
+            rimTarget = active ? rimLevel : 0f;
+            ApplyRim();
             if (aura != null) aura.SetIntensity(active ? 1f : 0f);
             lastPosition = transform.position;
         }
@@ -78,6 +101,12 @@ namespace BossFight.Boss
         {
             float dt = Time.deltaTime;
             if (dt <= 0f) return;
+
+            if (!Mathf.Approximately(rimIntensity, rimTarget))
+            {
+                rimIntensity = Mathf.MoveTowards(rimIntensity, rimTarget, rimFade * dt);
+                ApplyRim();
+            }
 
             if (active && ghostMaterial != null)
             {
@@ -103,6 +132,11 @@ namespace BossFight.Boss
                 }
                 Draw(g);
             }
+        }
+
+        void ApplyRim()
+        {
+            if (rim != null) rim.SetIntensity(rimIntensity);
         }
 
         void Capture()

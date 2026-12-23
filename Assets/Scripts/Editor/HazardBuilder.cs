@@ -861,39 +861,58 @@ namespace BossFight.EditorTools
             return SaveMesh("Fx_ClawSlash", verts, colors, tris);
         }
 
-        /// 鋸齒狀的閃電柱，兩片十字交叉的面，高 1（底部在 0）、寬約 0.15；由 TimedFx 拉長到天上。
-        static Mesh BuildBoltMesh()
+        /// 鋸齒狀的閃電柱與兩條分岔，兩片十字交叉、走同一條折線的面，高 1（底部在 0）、左右擺動約 ±0.3；中線亮、兩側淡出（頂點色），由 TimedFx 拉長到天上。
+        internal static Mesh BuildBoltMesh()
         {
-            const int steps = 10;
-            const float half = 0.075f;
             var random = new System.Random(4);
-            var path = new Vector2[steps + 1];
-            for (int i = 0; i <= steps; i++)
-            {
-                float jitter = i == 0 ? 0f : (float)(random.NextDouble() * 2.0 - 1.0) * 0.16f;
-                path[i] = new Vector2(jitter, (float)i / steps);
-            }
-
             var verts = new List<Vector3>();
             var colors = new List<Color>();
             var tris = new List<int>();
-            for (int plane = 0; plane < 2; plane++)
+            float R(float range) => (float)(random.NextDouble() * 2.0 - 1.0) * range;
+
+            // 一條折線：每段左右交替擺，寬度往尾端收細
+            Vector3[] Path(Vector3 from, Vector3 to, int steps, float sway)
             {
-                int start = verts.Count;
+                var path = new Vector3[steps + 1];
+                float side = random.NextDouble() < 0.5 ? -1f : 1f;
                 for (int i = 0; i <= steps; i++)
                 {
-                    float x = path[i].x, y = path[i].y;
-                    var a = plane == 0 ? new Vector3(x - half, y, 0f) : new Vector3(0f, y, x - half);
-                    var b = plane == 0 ? new Vector3(x + half, y, 0f) : new Vector3(0f, y, x + half);
-                    verts.Add(a);
-                    verts.Add(b);
-                    var c = new Color(1f, 1f, 1f, Mathf.Lerp(1f, 0.4f, y));
-                    colors.Add(c);
-                    colors.Add(c);
-                    if (i == steps) continue;
-                    int s = start + i * 2;
-                    tris.AddRange(new[] { s, s + 2, s + 1, s + 1, s + 2, s + 3 });
+                    path[i] = Vector3.Lerp(from, to, (float)i / steps);
+                    if (i == 0 || i == steps) continue;
+                    path[i] += new Vector3(side * sway * (0.45f + 0.55f * (float)random.NextDouble()), R(0.3f / steps), R(sway * 0.6f));
+                    side = -side;
                 }
+                return path;
+            }
+
+            void Ribbon(Vector3[] path, float widthFrom, float widthTo, float alphaFrom, float alphaTo)
+            {
+                for (int plane = 0; plane < 2; plane++)
+                for (int i = 0; i + 1 < path.Length; i++)
+                {
+                    int s = verts.Count;
+                    for (int end = 0; end < 2; end++)
+                    {
+                        float t = (float)(i + end) / (path.Length - 1);
+                        float w = Mathf.Lerp(widthFrom, widthTo, t);
+                        var p = path[i + end];
+                        for (int k = -1; k <= 1; k++)
+                        {
+                            verts.Add(p + (plane == 0 ? Vector3.right : Vector3.forward) * (k * w)); // 兩片走同一條折線，從哪邊看都是一道
+                            colors.Add(new Color(1f, 1f, 1f, k == 0 ? Mathf.Lerp(alphaFrom, alphaTo, t) : 0f));
+                        }
+                    }
+                    tris.AddRange(new[] { s, s + 3, s + 1, s + 1, s + 3, s + 4, s + 1, s + 4, s + 2, s + 2, s + 4, s + 5 });
+                }
+            }
+
+            var main = Path(Vector3.zero, new Vector3(0.05f, 1f, 0f), 9, 0.26f);
+            Ribbon(main, 0.085f, 0.07f, 1f, 0.75f);
+            foreach (int from in new[] { 4, 7 })
+            {
+                var start = main[from];
+                var end = start + new Vector3(from == 4 ? 0.62f : -0.55f, -0.24f, 0f);
+                Ribbon(Path(start, end, 4, 0.1f), 0.05f, 0.01f, 0.8f, 0.1f);
             }
             return SaveMesh("Fx_Bolt", verts, colors, tris);
         }

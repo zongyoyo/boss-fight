@@ -111,7 +111,7 @@ ScriptableObject 的「類別」寫在 `Scripts/` 對應的系統資料夾，「
 - 檔案位置照 ID：`Assets/Audio/<Sfx|Music|Ambient|Ui>/<系統的 PascalCase>/<最後一段>.wav`（變化版 `_1.._n`）；共用的檔案放在第一個用它的 ID 那裡。搬或改名在 Unity 裡做（GUID 不變，對照表的引用不斷）。
 - Builder：`SoundTableEditor.Ensure(id, 檔案, 音量, init)` 登記一列（表裡沒有才新增；有列但沒有檔案只補檔案；已經有檔案就不動，資產調過的不會被蓋掉），`SoundTableEditor.Synth(id, 合成, 取樣率, …)` 寫佔位音（檔案不存在就寫；`overwrite` 時只覆寫「用到它的列全是佔位」的檔案），`SoundTableEditor.SetSound(物件, 欄位, id)` 寫元件或資產上的 SoundId，最後 `SoundTableEditor.Save()`。換成正式音效：在對照表那一列換檔案、取消「佔位」，之後重跑 Builder 不會蓋掉。
 - 檢查：Tools > Audio > Validate（ID 格式、重複、資產／場景／prefab／Timeline 與執行期程式用到的 ID 不在表裡 = 錯誤；那一列沒有檔案、檔案清單裡有空格、音高範圍反了、沒被用到的列、`Assets/Audio` 裡不在表上的音檔 = 警告）。打包前也會跑，有錯就停止打包。執行期找不到的 ID 每個只警告一次、不出聲。
-- 目前的 103 列都是程序合成的佔位音（勾著「佔位」），只有兩首戰鬥音樂（`music.oiia_cat.battle`、`music.berserker_cat.battle`）沒有檔案，Validate 會警告、執行時沒有音樂（跟 Dec 9 以前一樣）。
+- 目前的 104 列都是程序合成的佔位音（勾著「佔位」），只有兩首戰鬥音樂（`music.oiia_cat.battle`、`music.berserker_cat.battle`）沒有檔案，Validate 會警告、執行時沒有音樂（跟 Dec 9 以前一樣）。
 
 ### 其他
 
@@ -163,7 +163,7 @@ ScriptableObject 的「類別」寫在 `Scripts/` 對應的系統資料夾，「
 - 地面範圍提示的 Decal angle fade 沒有作用：紅圈碰到外牆時牆腳會染一條（投影深度已降到 0.3 m 減輕）。之後要乾淨的話改用 Rendering Layers 只投在地板上。
 - 開場動畫（T6）由 IntroCutsceneBuilder（Tools > Cutscene > Build Intro）產生場景物件並綁定 Timeline（最後也會重建轉階段演出，因為它引用重建後的 MagicCircle、AudioManager、BattleManager；重建 Boss 之後要再跑一次 Build Intro）：軌道依類型綁定，同類型的 CurveTrack／AudioTrack／CameraMoveTrack 依**軌道名稱**、鏡頭片段依**片段名稱**對應同名的鏡頭，改名後重建就要手動綁。Timeline 資產只在不存在時建立（Tools > Cutscene > Reset Intro Timeline 會重排），場景物件每次重建。
 - Timeline 視窗在編輯模式預覽時，只看得到鏡頭（Cinemachine、CameraMove）、Activation 與聲音；天色、法陣、閃電、白屏、走位、旋轉這些自訂軌道只在 Play 模式套用（避免預覽改到場景存檔）。
-- 開場的暴風雨天色會一直維持到戰鬥結束：主光源 1.1 → 0.35，戰鬥畫面比 T0–T5 暗；太暗就調 `ScriptableObjects/Arena/Atmosphere.asset` 的 storm。雷雲、煙霧、閃電柱都是佔位幾何。
+- 開場的暴風雨天色會一直維持到戰鬥結束；太暗就調 `ScriptableObjects/Arena/Atmosphere.asset` 的 storm 與空地月光 `poolIntensity`，再跑 Tools > Arena > Build Weather。
 - OIIA 音樂的 BPM 還不知道：魔法陣脈動先用每秒 2 下（`MagicCircle.pulseRate`）。音樂變速（T7 的 1.2、1.3 倍）是 `AudioManager.SetMusicSpeed` 改 pitch，音高會跟著變。
 - 開場結束時貓的轉速（720 度/秒）留在 OiiaCatPoser 上，只有迴旋衝撞的預兆會從這個轉速接著加速；開場序列第一招以外（例如用 F3 指定別招當第一招）貓會一直轉到那一招 ResetPose。
 - T0 的比例參考膠囊 `ScaleRef_2m`（EditorOnly，紅色，在 `Spawns` 底下）預設關閉，要對照尺寸時在 Hierarchy 打開（打開時編輯器 Play 會出現在開場的狗身邊）；左上、右上的 Debug 面板（IMGUI）會蓋在開場與字卡上面。正式 build 都不會有。
@@ -344,8 +344,16 @@ ScriptableObject 的「類別」寫在 `Scripts/` 對應的系統資料夾，「
 - 競技場的暗林佈景由 `ArenaSceneryBuilder` 照 `ArenaData` 的「佈景」建在 `Arena/Scenery` 底下（`forestScenery` 開著時 Build Arena 最後會跑；只改佈景跑 Tools > Arena > Build Scenery，原地重建並存檔，不動 `Generated`）。
 - 玩法物件照舊在 `Arena/Generated`：外牆 `PodiumWall`、門與門柱（`ArenaWall` 層）、地板的碰撞都在，只是 MeshRenderer 關掉；佈景不加任何碰撞（鏡頭 Deoccluder 撞的是 Default 與 ArenaWall）。不要把佈景模型改成有碰撞，也不要刪 `Generated` 裡關掉外觀的物件。
 - 撞牆圈模組的內面不能伸進場地（模型的 z = 0 是內面，Builder 放在半徑 `radius` 再往外退 0.15–0.4 m）；地板小件只高出地面約 3 cm，玩家直接走過。
+- 外圍的樹石（Dec 23 重做）：撞牆圈四種（古圍牆、巨根、斜岩片、倒木）、扭曲巨樹、雷劈的樹、入口共用 `Art/Blender/lib/forest_kit.py`。樹冠在模型裡一律往 +X 倒，Builder 用 `WindYaw` 轉到雨飄的方向，改風向時一起改；雷劈的樹位置寫在 `ArenaSceneryBuilder.StruckTrees`（入口與石柱之間，不要放在入口後面，會被門擋住）。松樹、枯樹、小石頭、灌木跟序章、休息區共用，沒有動。
 - 開場第 1 鏡在場外繞：`ArenaData.introCameraArc`（鏡頭繞的角度）、`introCameraRadius`、`introCameraHeight` 描述它的路徑（樹不種在路徑 4 m 內），`introSightArc` 是看得到狗的那段（擋住視線的樹不種）。改了開場鏡頭的位置要一起調。入口後方另外補種幾棵（入口兩側沒有撞牆圈模組）。
 - 競技場的霧在 `AtmosphereData`（兩組外觀的 fogColor、fogDensity），由 `ArenaAtmosphere` 跟著暴風進度套用；場景的 RenderSettings 霧是關的（編輯模式看不到霧）。
+- 天氣（Dec 23，第二輪）：`ArenaWeatherBuilder` 照 `AtmosphereData` 與 `ArenaWeather.asset` 建在 `Atmosphere` 底下（雷雲、雨、水環、落葉、地面霧、遠雷、空地月光、只照貓的補光、`BaseVolume`／`StormVolume`）；Build Intro 會跑，只改天氣跑 Tools > Arena > Build Weather。跟熔岩山頂共用的零件在 `StormBuilder`，不要各寫一份。
+- 轉階段時場地邊緣的一圈紅色電光（`RimArcs`）留到戰鬥結束（Dec 23，使用者決定）：Timeline 的「Rim Sparks」Hold 在全亮，套用第二階段時由 `Boss/BossPhaseVisual` 的 `rim` 接手（強度 `rimLevel`），Boss 倒下時慢慢熄掉；純視覺，沒有判定。引用由 Build Transition 接上，單獨重建 Boss 後要再跑一次。
+- 遠雷（`Core/StormLightning`）用 `SetHeld(來源, true)` 暫停：暴風還沒全開時由 ArenaAtmosphere 按住，Boss 出落雷、大迴旋時由 `Cutscene/ArenaStormCues` 按住（**背景閃電不能跟落雷預兆同時出現**）；有新的落雷類招式要加進 `ArenaWeatherBuilder.QuietMoves`。
+- 濃霧會把 30 m 外的東西洗成一片灰，所以雲（`StormCloud.shader`）和遠處的閃電柱（`SkyBolt.shader`）不吃霧；天空中的新東西也要這樣做。
+- `Atmosphere` 底下有好幾盞方向光（補光、閃光燈），Builder 找主光時要排除 `ArenaAtmosphere` 的子物件。
+- 召喚石柱（`Hazards/RitualStones`，六根貓耳石柱，`SM_RitualStone_A..F`）：字與柱腳的光跟著魔法陣亮、第二階段一起變紅。北邊兩根由右往左讀「符滅之處　可避狂旋」，是大迴旋安全區的提示；字在 `SM_ArenaStorm.py` 的 `VERSES`。柱腳光的範圍不要拉大，會把場地裡的角色染色。
+- 地板是一整片祭壇石板 `SM_RitualFloor`（高 3 cm 以內、沒有碰撞），地面類的模型都用 `M_Palette_Wet`。
 
 ## 美術改造 Phase 6 之後的規則（Nov 5，`docs/Art/ART_STYLE.md`「休息區」）
 

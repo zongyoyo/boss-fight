@@ -38,10 +38,7 @@ namespace BossFight.EditorTools
     {
         const string TimelinePath = "Assets/Timelines/Intro.playable";
         const string SettingsPath = "Assets/ScriptableObjects/Cutscene/IntroCutsceneSettings.asset";
-        const string AtmospherePath = "Assets/ScriptableObjects/Arena/Atmosphere.asset";
         const string ArenaDataPath = "Assets/ScriptableObjects/Arena/ArenaData.asset";
-        const string SkyStormPath = "Assets/Models/Arena/Materials/Sky_StormPlaceholder.mat";
-        const string SkyCalmPath = "Assets/Models/Arena/Materials/Sky_CalmPlaceholder.mat";
         const string MatDir = "Assets/Models/Cutscene/Materials";
         const string CircleShaderPath = "Assets/Shaders/MagicCircleDecal.shadergraph";
         const string BoltPrefabPath = "Assets/Prefabs/Hazards/Fx_Bolt.prefab";
@@ -117,7 +114,7 @@ namespace BossFight.EditorTools
             Light sun = null;
             foreach (var l in Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
             {
-                if (l.type == LightType.Directional) sun = l;
+                if (l.type == LightType.Directional && l.GetComponentInParent<ArenaAtmosphere>(true) == null) sun = l; // 天氣底下的補光與遠雷閃光燈也是方向光
             }
             if (player == null || cameraController == null || boss == null || brain == null || arena == null || sun == null)
             {
@@ -134,10 +131,9 @@ namespace BossFight.EditorTools
 
             // ---------- 資產 ----------
             var settings = GetOrCreate<IntroCutsceneSettings>(SettingsPath);
-            var atmosphereData = GetAtmosphere();
+            var atmosphereData = ArenaWeatherBuilder.GetAtmosphere();
             var sounds = PlaceholderAudioBuilder.Build();
             var circleMat = GetCircleMaterial(arena);
-            var cloudMat = GetUnlitMaterial("StormCloud", new Color(0.09f, 0.1f, 0.13f));
             var smokeMat = GetSmokeMaterial();
             var boltPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(BoltPrefabPath);
             if (boltPrefab == null)
@@ -161,7 +157,7 @@ namespace BossFight.EditorTools
             }
 
             var layout = GetLayout(arena);
-            var atmosphere = BuildAtmosphere(atmosphereData, sun, cloudMat, layout);
+            var atmosphere = BuildAtmosphere(atmosphereData, sun, layout);
             var circle = BuildCircle(arena, circleMat, layout);
             var audio = BuildAudioManager(music);
 
@@ -198,6 +194,7 @@ namespace BossFight.EditorTools
 
             DisableStartOnPlay(boss);
             BossBuilder.WireMagicCircle(boss, circle); // 幻影分身、大迴旋引用重建後的魔法陣
+            ArenaWeatherBuilder.WireScene(); // 雨跟著主鏡頭、雷聲、石柱跟著魔法陣
 
             // ---------- Timeline ----------
             var timeline = AssetDatabase.LoadAssetAtPath<TimelineAsset>(TimelinePath);
@@ -340,6 +337,8 @@ namespace BossFight.EditorTools
 
         // ---------- 效果 ----------
 
+        internal const float BoltWidth = 9f; // 開場閃電柱的水平縮放（Fx_Bolt 網格寬約 1）
+
         static IntroLightning BuildLightning(Transform parent, GameObject boltPrefab, Layout L)
         {
             var go = DaoDunDogBuilder.Node(parent, "Lightning", Vector3.zero);
@@ -347,21 +346,16 @@ namespace BossFight.EditorTools
             var src = boltPrefab.GetComponentInChildren<MeshFilter>();
             var srcRenderer = boltPrefab.GetComponentInChildren<MeshRenderer>();
 
-            var bolts = new List<Renderer>();
-            for (int i = 0; i < 2; i++)
-            {
-                var bolt = new GameObject(i == 0 ? "Bolt" : "BoltCore");
-                bolt.transform.SetParent(go, false);
-                bolt.transform.localRotation = Quaternion.Euler(0f, i * 47f, 0f);
-                bolt.transform.localScale = i == 0 ? new Vector3(3.5f, 45f, 3.5f) : new Vector3(1.6f, 45f, 1.6f);
-                bolt.AddComponent<MeshFilter>().sharedMesh = src.sharedMesh;
-                var r = bolt.AddComponent<MeshRenderer>();
-                r.sharedMaterial = srcRenderer.sharedMaterial;
-                r.shadowCastingMode = ShadowCastingMode.Off;
-                r.receiveShadows = false;
-                r.enabled = false;
-                bolts.Add(r);
-            }
+            var bolt = new GameObject("Bolt");
+            bolt.transform.SetParent(go, false);
+            bolt.transform.localScale = new Vector3(BoltWidth, 45f, BoltWidth);
+            bolt.AddComponent<MeshFilter>().sharedMesh = src.sharedMesh;
+            var r = bolt.AddComponent<MeshRenderer>();
+            r.sharedMaterial = srcRenderer.sharedMaterial;
+            r.shadowCastingMode = ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            r.enabled = false;
+            var bolts = new List<Renderer> { r };
 
             var lightGo = new GameObject("FlashLight");
             lightGo.transform.SetParent(go, false);
@@ -384,6 +378,8 @@ namespace BossFight.EditorTools
         {
             var go = DaoDunDogBuilder.Node(parent, "Smoke", Vector3.zero);
             go.position = center;
+            var puffModel = ArtLibrary.Load() != null ? ArtLibrary.Load().Get("SM_SmokePuff") : null;
+            var puffMesh = puffModel != null ? puffModel.GetComponentInChildren<MeshFilter>().sharedMesh : null;
             var rnd = new System.Random(7);
             var puffs = new List<Renderer>();
             for (int i = 0; i < 9; i++)
@@ -393,6 +389,8 @@ namespace BossFight.EditorTools
                 float y = 0.5f + (float)rnd.NextDouble() * 1.4f;
                 float s = 1.6f + (float)rnd.NextDouble() * 1f;
                 var puff = DaoDunDogBuilder.Prim(PrimitiveType.Sphere, go, $"Puff{i}", ArenaData.Dir(a) * r + Vector3.up * y, Vector3.one * s, mat);
+                if (puffMesh != null) puff.GetComponent<MeshFilter>().sharedMesh = puffMesh;
+                puff.transform.localRotation = Quaternion.Euler(i * 53f, i * 97f, i * 31f); // 同一顆模型，轉到不同角度
                 var mr = puff.GetComponent<MeshRenderer>();
                 mr.shadowCastingMode = ShadowCastingMode.Off;
                 mr.receiveShadows = false;
@@ -469,41 +467,17 @@ namespace BossFight.EditorTools
             return circle;
         }
 
-        static ArenaAtmosphere BuildAtmosphere(AtmosphereData data, Light sun, Material cloudMat, Layout L)
+        static ArenaAtmosphere BuildAtmosphere(AtmosphereData data, Light sun, Layout L)
         {
             var root = new GameObject(AtmosphereName);
             Undo.RegisterCreatedObjectUndo(root, "Build Intro Cutscene");
             root.transform.position = L.center;
-            var cloudsRoot = DaoDunDogBuilder.Node(root.transform, "StormClouds", Vector3.zero);
-
-            // 雷雲：一圈深色扁球團，聚集在看台上空；ArenaAtmosphere 在暴風進度 0 時把它們推到遠處、縮小
-            var rnd = new System.Random(5);
-            var clouds = new List<Transform>();
-            for (int i = 0; i < 16; i++)
-            {
-                float a = i * 22.5f + ((float)rnd.NextDouble() - 0.5f) * 14f;
-                float r = 20f + (float)rnd.NextDouble() * 12f;
-                float h = 27f + (float)rnd.NextDouble() * 6f;
-                var cloud = DaoDunDogBuilder.Node(cloudsRoot, $"Cloud{i}", ArenaData.Dir(a) * r + Vector3.up * h);
-                cloud.localRotation = Quaternion.Euler(0f, (float)rnd.NextDouble() * 360f, 0f);
-                for (int k = 0; k < 3; k++)
-                {
-                    var offset = new Vector3(((float)rnd.NextDouble() - 0.5f) * 10f, (float)rnd.NextDouble() * 1.5f, ((float)rnd.NextDouble() - 0.5f) * 6f);
-                    var scale = new Vector3(12f + (float)rnd.NextDouble() * 7f, 4f + (float)rnd.NextDouble() * 2.5f, 8f + (float)rnd.NextDouble() * 5f);
-                    var puff = DaoDunDogBuilder.Prim(PrimitiveType.Sphere, cloud, $"Puff{k}", offset, scale, cloudMat);
-                    var mr = puff.GetComponent<MeshRenderer>();
-                    mr.shadowCastingMode = ShadowCastingMode.Off;
-                    mr.receiveShadows = false;
-                }
-                clouds.Add(cloud);
-            }
-
             var atmosphere = root.AddComponent<ArenaAtmosphere>();
             var so = new SerializedObject(atmosphere);
             so.FindProperty("data").objectReferenceValue = data;
             so.FindProperty("sun").objectReferenceValue = sun;
-            SetArray(so.FindProperty("clouds"), clouds);
             so.ApplyModifiedPropertiesWithoutUndo();
+            ArenaWeatherBuilder.Build(atmosphere); // 雷雲、雨、遠雷、月光、補光
             return atmosphere;
         }
 
@@ -873,59 +847,6 @@ namespace BossFight.EditorTools
             return asset;
         }
 
-        static AtmosphereData GetAtmosphere()
-        {
-            var data = AssetDatabase.LoadAssetAtPath<AtmosphereData>(AtmospherePath);
-            if (data != null) return data;
-            var storm = AssetDatabase.LoadAssetAtPath<Material>(SkyStormPath);
-            if (storm == null)
-            {
-                Debug.LogError($"[Cutscene] 找不到 {SkyStormPath}（T0 的雷雲天空盒）。");
-                return null;
-            }
-
-            // 暴風雨前：同一個 Procedural 天空盒，偏暖、較亮
-            var calm = AssetDatabase.LoadAssetAtPath<Material>(SkyCalmPath);
-            if (calm == null)
-            {
-                calm = new Material(storm) { name = "Sky_CalmPlaceholder" };
-                calm.SetColor("_SkyTint", new Color(0.62f, 0.52f, 0.45f));
-                calm.SetColor("_GroundColor", new Color(0.3f, 0.27f, 0.24f));
-                calm.SetFloat("_Exposure", 1.05f);
-                calm.SetFloat("_AtmosphereThickness", 1.1f);
-                AssetDatabase.CreateAsset(calm, SkyCalmPath);
-            }
-
-            data = ScriptableObject.CreateInstance<AtmosphereData>();
-            data.calm = new AtmosphereData.Look
-            {
-                skybox = calm,
-                sunColor = new Color(1f, 0.86f, 0.68f),
-                sunIntensity = 1.1f,
-                ambientSky = new Color(0.55f, 0.5f, 0.47f),
-                ambientEquator = new Color(0.4f, 0.36f, 0.33f),
-                ambientGround = new Color(0.2f, 0.18f, 0.16f),
-                fogColor = new Color(0.42f, 0.38f, 0.36f),
-                fogDensity = 0.016f,
-            };
-            // 暴風雨：T0 的雷雲天空盒與環境光，主光源調暗、偏藍
-            data.storm = new AtmosphereData.Look
-            {
-                skybox = storm,
-                sunColor = new Color(0.62f, 0.7f, 0.92f),
-                sunIntensity = 0.35f,
-                ambientSky = new Color(0.34f, 0.37f, 0.45f),
-                ambientEquator = new Color(0.22f, 0.23f, 0.27f),
-                ambientGround = new Color(0.1f, 0.1f, 0.11f),
-                // 暗林（美術 Phase 7）：近林看得清、30 m 外的遠林只剩剪影
-                fogColor = new Color(0.17f, 0.19f, 0.23f),
-                fogDensity = 0.042f,
-            };
-            DaoDunDogBuilder.EnsureFolder(AtmospherePath.Substring(0, AtmospherePath.LastIndexOf('/')));
-            AssetDatabase.CreateAsset(data, AtmospherePath);
-            return data;
-        }
-
         static Material GetCircleMaterial(ArenaData arena)
         {
             DaoDunDogBuilder.EnsureFolder(MatDir);
@@ -948,31 +869,25 @@ namespace BossFight.EditorTools
             return mat;
         }
 
-        static Material GetUnlitMaterial(string name, Color color)
+        // 半透明（Alpha 混合）的 Lit：煙團吃得到月光，看得出一塊塊的面；不透明度由 SmokePuffs 用 MaterialPropertyBlock 改 _BaseColor
+        internal static void SetupSmokeMaterial(Material mat)
         {
-            DaoDunDogBuilder.EnsureFolder(MatDir);
-            string path = $"{MatDir}/{name}.mat";
-            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (mat != null) return mat;
-            mat = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { name = name };
-            mat.SetColor("_BaseColor", color);
-            AssetDatabase.CreateAsset(mat, path);
-            return mat;
+            mat.SetFloat("_Surface", 1f); // Transparent
+            mat.SetFloat("_Blend", 0f);   // Alpha
+            mat.SetFloat("_Smoothness", 0f);
+            mat.SetFloat("_BlendModePreserveSpecular", 0f);
+            mat.SetColor("_BaseColor", new Color(0.32f, 0.31f, 0.36f, 0.9f));
+            BaseShaderGUI.SetupMaterialBlendMode(mat);
         }
 
-        // 半透明（Alpha 混合）的 Particles/Unlit；不透明度由 SmokePuffs 用 MaterialPropertyBlock 改 _BaseColor
         internal static Material GetSmokeMaterial()
         {
             DaoDunDogBuilder.EnsureFolder(MatDir);
             string path = $"{MatDir}/Smoke.mat";
             var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (mat != null) return mat;
-            mat = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit")) { name = "Smoke" };
-            mat.SetFloat("_Surface", 1f); // Transparent
-            mat.SetFloat("_Blend", 0f);   // Alpha
-            mat.SetColor("_BaseColor", new Color(0.32f, 0.31f, 0.36f, 0.9f));
-            BaseShaderGUI.SetupMaterialBlendMode(mat);
-            UnityEditor.Rendering.Universal.ShaderGUI.ParticleGUI.SetMaterialKeywords(mat);
+            mat = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = "Smoke" };
+            SetupSmokeMaterial(mat);
             AssetDatabase.CreateAsset(mat, path);
             return mat;
         }

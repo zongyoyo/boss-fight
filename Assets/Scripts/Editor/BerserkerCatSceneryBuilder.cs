@@ -43,11 +43,8 @@ namespace BossFight.EditorTools
         const int LavaGroups = 4;
 
         const string LevelName = "Level";
-        const string BossLightsName = "BossLights";
         const string WeatherName = "Weather";
         const string VoidFallName = "VoidFall";
-        const string RainSourceName = "Ambient_Rain";
-        const string FlashName = "LightningFlash";
 
         [MenuItem("Tools/Berserker Cat/Build Scenery")]
         public static void BuildFromMenu()
@@ -92,7 +89,8 @@ namespace BossFight.EditorTools
             var cliff = BuildCliff(data, edge, level, mats);
             BuildLava(data, edge, cliff, level, mats);
             BuildRocks(data, edge, level, mats);
-            BuildBossLights(data, level);
+            StormBuilder.BuildBossLights(level, data.bossKeyColor, data.bossKeyIntensity, data.bossKeyAngles,
+                                         data.bossRimColor, data.bossRimIntensity, data.bossRimAngles);
             BuildPeaks(data, level, mats);
             BuildCloudSea(data, level, mats);
             foreach (var t in level.GetComponentsInChildren<Transform>()) t.gameObject.isStatic = t.GetComponent<ParticleSystem>() == null;
@@ -125,7 +123,7 @@ namespace BossFight.EditorTools
                 var glows = level.GetComponentsInChildren<GlowPulse>(true);
                 var stageSo = new SerializedObject(stage);
                 SetArray(stageSo.FindProperty("lava"), glows.Length, (p, i) => p.objectReferenceValue = glows[i]);
-                var bossLights = level.transform.Find(BossLightsName)?.GetComponentsInChildren<Light>(true) ?? new Light[0];
+                var bossLights = level.transform.Find(StormBuilder.BossLightsName)?.GetComponentsInChildren<Light>(true) ?? new Light[0];
                 SetArray(stageSo.FindProperty("bossLights"), bossLights.Length, (p, i) => p.objectReferenceValue = bossLights[i]);
                 stageSo.ApplyModifiedPropertiesWithoutUndo();
             }
@@ -144,30 +142,8 @@ namespace BossFight.EditorTools
             fallSo.FindProperty("groundMask").intValue = 1 << 0; // Default：地面
             fallSo.ApplyModifiedPropertiesWithoutUndo();
 
-            var rain = weather.GetComponentInChildren<FollowPosition>(true);
-            var mainCamera = Camera.main;
-            if (rain != null) DaoDunDogBuilder.SetReference(rain, "target", mainCamera != null ? mainCamera.transform : null);
-
-            if (audioManager != null)
-            {
-                var rainSource = audioManager.transform.Find(RainSourceName);
-                if (rainSource == null) rainSource = new GameObject(RainSourceName, typeof(AudioSource)).transform;
-                rainSource.SetParent(audioManager.transform, false);
-                var source = rainSource.GetComponent<AudioSource>();
-                source.clip = null; // 檔案與音量在音效對照表（amb.lava_summit.rain），SoundLoop 在 Awake 填
-                source.loop = true;
-                source.playOnAwake = false; // SoundLoop 填好檔案才播
-                source.spatialBlend = 0f;
-                var loop = rainSource.GetComponent<SoundLoop>();
-                if (loop == null) loop = rainSource.gameObject.AddComponent<SoundLoop>();
-                SoundTableEditor.SetSound(loop, "sound", BerserkerCatAudioBuilder.BuildRain().Id);
-                SoundTableEditor.Save();
-                var so = new SerializedObject(audioManager);
-                var list = so.FindProperty("ambientSources");
-                list.arraySize = 1;
-                list.GetArrayElementAtIndex(0).objectReferenceValue = source;
-                so.ApplyModifiedPropertiesWithoutUndo();
-            }
+            StormBuilder.WireRainCamera(weather.transform);
+            if (audioManager != null) StormBuilder.WireRainSound(audioManager, BerserkerCatAudioBuilder.BuildRain());
             PlayerSpawnerBuilder.Wire();
         }
 
@@ -674,26 +650,6 @@ namespace BossFight.EditorTools
             return radius * scale;
         }
 
-        // 只照狂戰貓的兩盞方向光（渲染層 ArtTools.BossLightLayer，不投影子）；墜月時由 BerserkerCatFinisherStage 跟著主光一起變暗
-        static void BuildBossLights(LavaSummitData data, Transform level)
-        {
-            var parent = new GameObject(BossLightsName).transform;
-            parent.SetParent(level, false);
-            void Add(string name, Color color, float intensity, Vector2 angles)
-            {
-                var light = new GameObject(name).AddComponent<Light>();
-                light.transform.SetParent(parent, false);
-                light.transform.rotation = Quaternion.Euler(angles.x, angles.y, 0f);
-                light.type = LightType.Directional;
-                light.color = color;
-                light.intensity = intensity;
-                light.shadows = LightShadows.None;
-                light.GetUniversalAdditionalLightData().renderingLayers = 1u << ArtTools.BossLightLayer;
-            }
-            Add("Key", data.bossKeyColor, data.bossKeyIntensity, data.bossKeyAngles);
-            Add("Rim", data.bossRimColor, data.bossRimIntensity, data.bossRimAngles);
-        }
-
         // 遠景火山（SM_Volcano.py），山腳埋在雲海下面；只有幾座還有熔岩，其他是死火山
         static void BuildPeaks(LavaSummitData data, Transform level, Mats mats)
         {
@@ -789,8 +745,8 @@ namespace BossFight.EditorTools
         static void ApplyAtmosphere(LavaSummitData data)
         {
             var sun = RenderSettings.sun;
-            if (sun == null || sun.name == FlashName)
-                sun = Object.FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None).FirstOrDefault(l => l.type == LightType.Directional && l.name != FlashName);
+            if (sun == null || sun.name == StormBuilder.FlashName)
+                sun = Object.FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None).FirstOrDefault(l => l.type == LightType.Directional && l.name != StormBuilder.FlashName);
             if (sun == null)
             {
                 sun = new GameObject("Directional Light").AddComponent<Light>();
@@ -852,18 +808,9 @@ namespace BossFight.EditorTools
                 EditorUtility.SetDirty(bloom);
             }
             EditorUtility.SetDirty(storm);
-            EnsureVolume("BaseVolume", 0f, ArtTools.EnsureBaseVolumeProfile());
-            EnsureVolume("StormVolume", 1f, storm);
+            StormBuilder.EnsureVolume("BaseVolume", 0f, ArtTools.EnsureBaseVolumeProfile());
+            StormBuilder.EnsureVolume("StormVolume", 1f, storm);
             DynamicGI.UpdateEnvironment();
-        }
-
-        static void EnsureVolume(string name, float priority, VolumeProfile profile)
-        {
-            var volume = Roots().Where(go => go.name == name).Select(go => go.GetComponent<Volume>()).FirstOrDefault(v => v != null);
-            if (volume == null) volume = new GameObject(name).AddComponent<Volume>();
-            volume.isGlobal = true;
-            volume.priority = priority;
-            volume.sharedProfile = profile;
         }
 
         // ---------- 雷雨 ----------
@@ -872,77 +819,12 @@ namespace BossFight.EditorTools
         {
             var root = new GameObject(WeatherName).transform;
 
-            // 雨：雨區跟著主鏡頭（世界空間的粒子，鏡頭移動時雨絲不會被拖著走）
-            var rain = new GameObject("Rain");
-            rain.transform.SetParent(root, false);
-            var follow = rain.AddComponent<FollowPosition>();
-            var followSo = new SerializedObject(follow);
-            followSo.FindProperty("offset").vector3Value = Vector3.up * 9f;
-            followSo.ApplyModifiedPropertiesWithoutUndo();
-            var ps = rain.AddComponent<ParticleSystem>();
-            var main = ps.main;
-            main.loop = true;
-            main.playOnAwake = true;
-            main.prewarm = true;
-            main.startLifetime = 22f / data.rainSpeed;
-            main.startSpeed = 0f;
-            main.startSize = 0.03f;
-            main.startColor = data.rainColor;
-            main.maxParticles = Mathf.CeilToInt(data.rainRate * 22f / data.rainSpeed * 1.2f);
-            main.simulationSpace = ParticleSystemSimulationSpace.World;
-            var emission = ps.emission;
-            emission.rateOverTime = data.rainRate;
-            var shape = ps.shape;
-            shape.shapeType = ParticleSystemShapeType.Box;
-            shape.scale = new Vector3(data.rainArea, 0.5f, data.rainArea);
-            var velocity = ps.velocityOverLifetime;
-            velocity.enabled = true;
-            velocity.space = ParticleSystemSimulationSpace.World;
-            velocity.x = new ParticleSystem.MinMaxCurve(data.rainWind);
-            velocity.y = new ParticleSystem.MinMaxCurve(-data.rainSpeed);
-            velocity.z = new ParticleSystem.MinMaxCurve(0f);
-            var renderer = rain.GetComponent<ParticleSystemRenderer>();
-            renderer.renderMode = ParticleSystemRenderMode.Stretch;
-            renderer.lengthScale = 1f;
-            renderer.velocityScale = data.rainLength / data.rainSpeed;
-            renderer.sharedMaterial = mats.rain;
-            renderer.shadowCastingMode = ShadowCastingMode.Off;
-            renderer.receiveShadows = false;
-
-            // 遠處的閃電：閃光燈（不投影子）＋ 三條閃電柱（主幹與分岔）
-            var lightningGo = new GameObject("Lightning");
-            lightningGo.transform.SetParent(root, false);
-            var lightning = lightningGo.AddComponent<StormLightning>();
-            var flash = new GameObject(FlashName).AddComponent<Light>();
-            flash.transform.SetParent(lightningGo.transform, false);
-            flash.type = LightType.Directional;
-            flash.shadows = LightShadows.None;
-            flash.intensity = 0f;
-            flash.color = weather.flashColor;
-            var bolts = new LineRenderer[3];
-            for (int i = 0; i < bolts.Length; i++)
+            StormBuilder.BuildRain(root, new StormBuilder.RainSpec
             {
-                var line = new GameObject($"Bolt{i}").AddComponent<LineRenderer>();
-                line.transform.SetParent(lightningGo.transform, false);
-                line.useWorldSpace = true;
-                line.positionCount = 0;
-                line.sharedMaterial = mats.bolt;
-                line.widthCurve = new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(1f, 0.35f));
-                line.numCapVertices = 0;
-                line.numCornerVertices = 0;
-                line.alignment = LineAlignment.View;
-                line.textureMode = LineTextureMode.Stretch;
-                line.shadowCastingMode = ShadowCastingMode.Off;
-                line.receiveShadows = false;
-                line.enabled = false;
-                bolts[i] = line;
-            }
-            var so = new SerializedObject(lightning);
-            so.FindProperty("data").objectReferenceValue = weather;
-            so.FindProperty("flashLight").objectReferenceValue = flash;
-            SetArray(so.FindProperty("bolts"), bolts.Length, (p, i) => p.objectReferenceValue = bolts[i]);
-            so.FindProperty("center").objectReferenceValue = level;
-            so.ApplyModifiedPropertiesWithoutUndo();
+                rate = data.rainRate, speed = data.rainSpeed, area = data.rainArea, wind = data.rainWind, length = data.rainLength,
+                color = data.rainColor, material = mats.rain,
+            });
+            StormBuilder.BuildLightning(root, weather, mats.bolt, level);
         }
 
         // ---------- 共用 ----------
@@ -976,34 +858,7 @@ namespace BossFight.EditorTools
         }
 
         // 64×64 的圓形柔邊白點（火星的粒子貼圖），只在不存在時產生
-        static Texture2D GetSoftDot()
-        {
-            string path = $"{MatDir}/Fx_SoftDot.png";
-            var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
-            if (texture != null) return texture;
-            const int size = 64;
-            var pixels = new Color32[size * size];
-            for (int y = 0; y < size; y++)
-            {
-                for (int x = 0; x < size; x++)
-                {
-                    float dx = (x + 0.5f) / size * 2f - 1f, dy = (y + 0.5f) / size * 2f - 1f;
-                    float a = Mathf.Clamp01(1f - Mathf.Sqrt(dx * dx + dy * dy));
-                    pixels[y * size + x] = new Color32(255, 255, 255, (byte)(a * a * 255f));
-                }
-            }
-            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
-            tex.SetPixels32(pixels);
-            System.IO.File.WriteAllBytes(path, tex.EncodeToPNG());
-            Object.DestroyImmediate(tex);
-            AssetDatabase.ImportAsset(path);
-            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
-            importer.alphaIsTransparency = true;
-            importer.mipmapEnabled = false;
-            importer.wrapMode = TextureWrapMode.Clamp;
-            importer.SaveAndReimport();
-            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
-        }
+        static Texture2D GetSoftDot() => StormBuilder.GetTexture($"{MatDir}/Fx_SoftDot.png", 64, StormBuilder.SoftDot);
 
         // 岩石：M_Palette 的複本再乘上 rockTint（顏色以 LavaSummitData 為準，每次寫回）
         static Material GetRock(string name, Color tint)

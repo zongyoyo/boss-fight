@@ -101,10 +101,10 @@ namespace BossFight.Core
         [Min(0f)] public float introCameraRadius = 24f;
         [Tooltip("開場第 1 鏡的高度 (m)")]
         [Min(0f)] public float introCameraHeight = 17f;
-        [Tooltip("中央半埋石板圈的半徑 (m)，在魔法陣外圈")]
-        [Min(0f)] public float slabRingRadius = 5.7f;
-        [Tooltip("石板圈的石板數")]
-        [Range(0, 48)] public int slabCount = 18;
+        [Tooltip("場地裡散落的石板數（祭壇石板地外面）")]
+        [Range(0, 48)] public int slabCount = 9;
+        [Tooltip("召喚石柱離場地中心的距離 (m)，在撞牆圈模組後面")]
+        [Min(1f)] public float stoneRadius = 15f;
         [Tooltip("場地裡的水窪數")]
         [Range(0, 30)] public int puddleCount = 7;
         [Tooltip("從場地邊緣往內爬的貼地樹根數")]

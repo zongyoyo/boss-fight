@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace BossFight.Core
@@ -24,6 +26,12 @@ namespace BossFight.Core
         float scale = 1f;
         MaterialPropertyBlock block;
         static readonly int ColorId = Shader.PropertyToID("_BaseColor");
+        static readonly int FlashId = Shader.PropertyToID("_StormFlash");
+        readonly HashSet<object> holders = new HashSet<object>();
+        Vector3 flashFrom = Vector3.up;
+
+        /// <summary>閃光的亮度 0..1（天空與霧跟著亮，ArenaAtmosphere 訂閱）；只在閃的那幾幀送。</summary>
+        public event Action<float> OnFlash;
 
         /// <summary>目前亮著的閃電數（Debug 與測試用）。</summary>
         public int Strikes { get; private set; }
@@ -39,6 +47,15 @@ namespace BossFight.Core
         /// <summary>墜月期間變暗（使用者決定：照常打、亮度低一點）。</summary>
         public void SetDimmed(bool dimmed) => scale = dimmed && data != null ? data.finisherScale : 1f;
 
+        /// <summary>先不要劈（正在閃的照樣閃完）：還沒變成暴風雨、或 Boss 正在出落雷招式。各來源分開登記，全部放開才繼續倒數。</summary>
+        public void SetHeld(object source, bool held)
+        {
+            if (held) holders.Add(source);
+            else holders.Remove(source);
+        }
+
+        void OnDisable() => Shader.SetGlobalVector(FlashId, Vector4.zero);
+
         /// <summary>立刻劈一道（測試用）。</summary>
         public void StrikeNow() => nextStrike = 0f;
 
@@ -46,14 +63,14 @@ namespace BossFight.Core
         {
             if (data == null) return;
             float dt = Time.deltaTime;
-            nextStrike -= dt;
-            if (nextStrike <= 0f)
-            {
-                Strike();
-                nextStrike = Random.Range(data.intervalMin, Mathf.Max(data.intervalMin, data.intervalMax));
-            }
             UpdateBolts(dt);
             UpdateFlash(dt);
+            if (holders.Count == 0) nextStrike -= dt;
+            if (nextStrike <= 0f && holders.Count == 0)
+            {
+                Strike();
+                nextStrike = UnityEngine.Random.Range(data.intervalMin, Mathf.Max(data.intervalMin, data.intervalMax));
+            }
             if (thunderAt >= 0f)
             {
                 thunderAt -= dt;
@@ -65,11 +82,11 @@ namespace BossFight.Core
         {
             Strikes++;
             Vector3 c = center != null ? center.position : Vector3.zero;
-            float angle = Random.Range(0f, Mathf.PI * 2f);
+            float angle = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
             Vector3 dir = new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle));
-            float distance = Random.Range(data.distanceMin, Mathf.Max(data.distanceMin, data.distanceMax));
+            float distance = UnityEngine.Random.Range(data.distanceMin, Mathf.Max(data.distanceMin, data.distanceMax));
             Vector3 top = c + dir * distance + Vector3.up * data.boltTop;
-            Vector3 bottom = c + dir * (distance + Random.Range(-8f, 8f)) + Vector3.Cross(Vector3.up, dir) * Random.Range(-12f, 12f) + Vector3.up * data.boltBottom;
+            Vector3 bottom = c + dir * (distance + UnityEngine.Random.Range(-8f, 8f)) + Vector3.Cross(Vector3.up, dir) * UnityEngine.Random.Range(-12f, 12f) + Vector3.up * data.boltBottom;
 
             int used = 0;
             if (bolts.Length > 0 && bolts[0] != null)
@@ -77,12 +94,12 @@ namespace BossFight.Core
                 var points = Jagged(top, bottom, data.boltSegments, data.boltJitter);
                 SetBolt(bolts[0], points, data.boltWidth);
                 used = 1;
-                int branches = Mathf.Min(bolts.Length - 1, Random.Range(0, data.maxBranches + 1));
+                int branches = Mathf.Min(bolts.Length - 1, UnityEngine.Random.Range(0, data.maxBranches + 1));
                 for (int i = 0; i < branches; i++)
                 {
-                    var from = points[Random.Range(1, Mathf.Max(2, points.Length - 2))];
-                    Vector3 side = Vector3.Cross(Vector3.up, dir).normalized * Random.Range(-1f, 1f) + dir * Random.Range(-0.3f, 0.3f);
-                    Vector3 to = from + side * Random.Range(10f, 22f) + Vector3.down * Random.Range(10f, 24f);
+                    var from = points[UnityEngine.Random.Range(1, Mathf.Max(2, points.Length - 2))];
+                    Vector3 side = Vector3.Cross(Vector3.up, dir).normalized * UnityEngine.Random.Range(-1f, 1f) + dir * UnityEngine.Random.Range(-0.3f, 0.3f);
+                    Vector3 to = from + side * UnityEngine.Random.Range(10f, 22f) + Vector3.down * UnityEngine.Random.Range(10f, 24f);
                     SetBolt(bolts[used], Jagged(from, to, Mathf.Max(3, data.boltSegments / 2), data.boltJitter * 0.6f), data.boltWidth * 0.55f);
                     used++;
                 }
@@ -95,9 +112,10 @@ namespace BossFight.Core
                 flashLight.transform.rotation = Quaternion.LookRotation((c - top).normalized);
                 flashLight.color = data.flashColor;
             }
+            flashFrom = (top - c).normalized;
             flashTimer = 0f;
-            secondFlashAt = Random.value < data.doubleFlashChance ? data.doubleFlashDelay : -1f;
-            thunderAt = Random.Range(data.thunderDelayMin, Mathf.Max(data.thunderDelayMin, data.thunderDelayMax));
+            secondFlashAt = UnityEngine.Random.value < data.doubleFlashChance ? data.doubleFlashDelay : -1f;
+            thunderAt = UnityEngine.Random.Range(data.thunderDelayMin, Mathf.Max(data.thunderDelayMin, data.thunderDelayMax));
         }
 
         static Vector3[] Jagged(Vector3 from, Vector3 to, int segments, float jitter)
@@ -112,7 +130,7 @@ namespace BossFight.Core
             {
                 float t = (float)i / segments;
                 Vector3 p = from + axis * t;
-                if (i > 0 && i < segments) p += side * Random.Range(-jitter, jitter) + depth * Random.Range(-jitter, jitter) * 0.5f;
+                if (i > 0 && i < segments) p += side * UnityEngine.Random.Range(-jitter, jitter) + depth * UnityEngine.Random.Range(-jitter, jitter) * 0.5f;
                 points[i] = p;
             }
             return points;
@@ -156,7 +174,13 @@ namespace BossFight.Core
             if (secondFlashAt >= 0f) a = Mathf.Max(a, 0.8f * Pulse((flashTimer - secondFlashAt) / ft));
             flashLight.intensity = data.flashIntensity * a * scale;
             float end = Mathf.Max(ft, secondFlashAt >= 0f ? secondFlashAt + ft : 0f);
-            if (flashTimer >= end) flashTimer = -1f;
+            if (flashTimer >= end)
+            {
+                flashTimer = -1f;
+                a = 0f;
+            }
+            Shader.SetGlobalVector(FlashId, new Vector4(flashFrom.x, flashFrom.y, flashFrom.z, a * scale)); // 雷雲 shader 讀
+            OnFlash?.Invoke(a * scale);
         }
 
         // 0..1 的閃光：一下子亮起、再快速暗掉

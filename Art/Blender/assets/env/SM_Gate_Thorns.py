@@ -20,8 +20,10 @@ _LIB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "lib
 if _LIB not in sys.path:
     sys.path.insert(0, _LIB)
 import lowpoly_kit as kit  # noqa: E402
+import forest_kit as forest  # noqa: E402
 
 importlib.reload(kit)
+importlib.reload(forest)
 
 NAME = "SM_Gate_Thorns"
 SEED = 501
@@ -34,12 +36,7 @@ TRUNK_H = 6.2
 ARCH_Z = 5.6        # 兩側粗枝在缺口上方交會的高度
 INNER_LIMIT = -0.35  # 內面最多伸進場地這麼多（跟門柱碰撞一樣，門柱本來就比牆內緣多 0.4 m）
 THORN_LEN = (0.28, 0.5)
-BUDGET = (400, 1200)  # 兩棵巨樹加荊棘，比 ART_STYLE 原本估的 400–900 多（實際面數記在 ART_STYLE）
-
-
-def dir2(deg):
-    a = math.radians(deg)
-    return Vector((math.cos(a), math.sin(a), 0.0))
+BUDGET = (400, 3000)
 
 
 def shade_mossy(bm, faces, rng, chance=0.6):
@@ -74,14 +71,14 @@ def trunk(bm, rng, side):
     angles = (0, 50, 105) if side > 0 else (180, 130, 75)
     for a in angles:
         a += rng.uniform(-10, 10)
-        d = dir2(a)
+        d = forest.dir2(a)
         reach = TRUNK_R * rng.uniform(2.3, 2.9)
         rp = [base + d * TRUNK_R * 0.3 + Vector((0, 0, TRUNK_R * 2.0)),
               base + d * TRUNK_R * 1.1 + Vector((0, 0, TRUNK_R * 0.9)),
               base + d * reach + Vector((0, 0, 0.08)),
               base + d * reach * 1.3 + Vector((0, 0, -0.15))]
         verts, _ = tube(bm, rng, rp, [TRUNK_R * 0.55, TRUNK_R * 0.4, TRUNK_R * 0.16, 0.0], 5)
-        perp = dir2(a + 90)
+        perp = forest.dir2(a + 90)
         for v in verts:
             rel = v.co - base
             v.co -= perp * rel.dot(perp) * 0.5
@@ -99,14 +96,7 @@ def arch_branch(bm, rng, start, side, height):
     tube(bm, rng, pts, [0.42, 0.33, 0.24, 0.12, 0.0], 6, moss=0.7)
     for q in pts[1:4]:
         if rng.random() < 0.7:
-            moss_drape(bm, rng, q)
-
-
-def moss_drape(bm, rng, top):
-    length = rng.uniform(0.6, 1.3)
-    sway = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), 0)) * 0.1
-    pts = [top, top + sway - Vector((0, 0, length * 0.5)), top + sway * 1.6 - Vector((0, 0, length))]
-    _, faces = kit.add_tube(bm, pts, [0.08, 0.05, 0.0], sides=3, cell="moss.d", jitter=0.1, rng=rng)
+            forest.drape(bm, rng, q)
 
 
 def thorn_vine(bm, rng, pts, radius):
@@ -137,12 +127,10 @@ def build():
         s = pts[4]
         d = Vector((side, 0.3, 0)).normalized()
         tube(bm, rng, [s, s + d * 1.2 + Vector((0, 0, 0.7)), s + d * 2.2 + Vector((0, 0, 0.2))], [0.3, 0.18, 0.0], 5)
-        moss_drape(bm, rng, s + d * 1.2 + Vector((0, 0, 0.6)))
-        # 稀疏的暗綠葉團：外側短枝末端與樹頂
-        for c, r in ((s + d * 2.0 + Vector((0, 0, 0.55)), 0.9), (pts[5] + Vector((-side * 0.4, 0.2, 0.6)), 1.1)):
-            _, faces = kit.add_icosphere(bm, r, 0, location=c, scale=(1.25, 1.1, 0.6),
-                                         rotation=(0, 0, rng.uniform(0, 360)), cell="pine.m", jitter=0.18, rng=rng)
-            kit.shade_faces(bm, faces, "pine", up=0.72, down=-0.1)
+        forest.drape(bm, rng, s + d * 1.2 + Vector((0, 0, 0.6)))
+        # 樹冠：外側短枝末端與樹頂；都往外偏，兩棵樹中間留空（開場第 1 鏡從那裡看到狗走進來）
+        for c, r in ((s + d * 2.0 + Vector((0, 0, 0.55)), 1.0), (pts[5] + Vector((side * 0.55, 0.3, 0.5)), 1.1)):
+            forest.crown(bm, rng, c, r, lumps=3, tatters=8, gust=0)
     # 荊棘：交錯的斜根，兩端扎進兩側樹幹與地面
     half = GATE_W / 2
     vines = [

@@ -16,6 +16,12 @@ namespace BossFight.Core
         [SerializeField] Light sun;
         [Tooltip("雷雲；場景裡的位置是聚集後的位置（以這個物件為場地中心）")]
         [SerializeField] Transform[] clouds;
+        [Tooltip("雨量跟著暴風進度的粒子：雨絲、地上的水環")]
+        [SerializeField] ParticleSystem[] rain = new ParticleSystem[0];
+        [Tooltip("打在空地上的月光")]
+        [SerializeField] Light pool;
+        [Tooltip("遠處的閃電：暴風雨全開才開始打，閃的時候天空與霧跟著亮")]
+        [SerializeField] StormLightning lightning;
 
         /// <summary>目前的暴風進度：0 = 平靜，1 = 暴風雨。</summary>
         public float Storm { get; private set; } = -1f;
@@ -23,6 +29,11 @@ namespace BossFight.Core
         Material sky;
         Vector3[] cloudHome;
         Vector3[] cloudScale;
+        float[] rainRates;
+        float flash, drift;
+
+        static readonly int TopId = Shader.PropertyToID("_TopColor");
+        static readonly int HorizonId = Shader.PropertyToID("_HorizonColor");
 
         void Awake()
         {
@@ -44,12 +55,36 @@ namespace BossFight.Core
                 cloudHome[i] = clouds[i].localPosition;
                 cloudScale[i] = clouds[i].localScale;
             }
+            rainRates = new float[rain.Length];
+            for (int i = 0; i < rain.Length; i++) if (rain[i] != null) rainRates[i] = rain[i].emission.rateOverTime.constant;
             SetStorm(1f);
+        }
+
+        void OnEnable()
+        {
+            if (lightning != null) lightning.OnFlash += HandleFlash;
+        }
+
+        void OnDisable()
+        {
+            if (lightning != null) lightning.OnFlash -= HandleFlash;
         }
 
         void OnDestroy()
         {
             if (sky != null) Destroy(sky);
+        }
+
+        void Update()
+        {
+            drift += data.cloudDrift * Time.deltaTime;
+            PlaceClouds();
+        }
+
+        void HandleFlash(float level)
+        {
+            flash = level;
+            ApplySky();
         }
 
         /// <summary>暴風進度 0..1。</summary>
@@ -74,17 +109,43 @@ namespace BossFight.Core
             RenderSettings.fog = fog > 0f;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.fogDensity = fog;
-            RenderSettings.fogColor = Color.Lerp(a.fogColor, b.fogColor, t);
-            sky.Lerp(a.skybox, b.skybox, t);
+            if (pool != null) pool.intensity = data.poolIntensity * Mathf.Lerp(a.pool, b.pool, t);
+            for (int i = 0; i < rain.Length; i++)
+            {
+                if (rain[i] == null) continue;
+                var emission = rain[i].emission;
+                emission.rateOverTime = rainRates[i] * Mathf.Lerp(a.rain, b.rain, t);
+            }
+            if (lightning != null) lightning.SetHeld(this, t < 1f);
+            ApplySky();
+            PlaceClouds();
+        }
 
+        // 天空與霧：兩組外觀的漸變，再加上遠雷的閃光
+        void ApplySky()
+        {
+            var a = data.calm;
+            var b = data.storm;
+            sky.Lerp(a.skybox, b.skybox, Storm);
+            if (flash > 0f)
+            {
+                sky.SetColor(TopId, sky.GetColor(TopId) + data.flashSky * (flash * 0.6f));
+                sky.SetColor(HorizonId, sky.GetColor(HorizonId) + data.flashSky * flash);
+            }
+            RenderSettings.fogColor = Color.Lerp(a.fogColor, b.fogColor, Storm) + data.flashFog * flash;
+        }
+
+        void PlaceClouds()
+        {
+            var turn = Quaternion.Euler(0f, drift, 0f);
             for (int i = 0; i < cloudHome.Length; i++)
             {
                 var cloud = clouds[i];
                 if (cloud == null) continue;
-                Vector3 home = cloudHome[i];
+                Vector3 home = turn * cloudHome[i];
                 Vector3 far = new Vector3(home.x * data.cloudScatter, home.y, home.z * data.cloudScatter);
-                cloud.localPosition = Vector3.Lerp(far, home, t);
-                cloud.localScale = cloudScale[i] * Mathf.Lerp(data.cloudStartScale, 1f, t);
+                cloud.localPosition = Vector3.Lerp(far, home, Storm);
+                cloud.localScale = cloudScale[i] * Mathf.Lerp(data.cloudStartScale, 1f, Storm);
             }
         }
     }

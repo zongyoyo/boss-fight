@@ -138,7 +138,7 @@ def build_puddle(variant, p):
     for i in range(n):
         j = (i + 1) % n
         bm.faces.new((outer[i], outer[j], inner[j], inner[i]))[layer] = kit.cell_index("mud.d")
-        bm.faces.new((inner[i], inner[j], c))[layer] = kit.cell_index("water.d" if rng.random() < 0.8 else "mountain.d")
+        bm.faces.new((inner[i], inner[j], c))[layer] = kit.cell_index("mountain.m" if rng.random() < 0.7 else "mountain.d")
     return finish(name, bm, col, (10, 60))
 
 

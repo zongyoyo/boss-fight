@@ -117,6 +117,26 @@ namespace BossFight.EditorTools
             return mat;
         }
 
+        /// <summary>讓角色也吃 Boss 專用補光（渲染層 BossLightLayer）。</summary>
+        public static void SetBossLightLayer(GameObject root)
+        {
+            foreach (var r in root.GetComponentsInChildren<Renderer>(true)) r.renderingLayerMask |= 1u << BossLightLayer;
+        }
+
+        /// <summary>M_Palette 的濕地版本：同一張色票，表面光滑，月光與遠雷會在上面反光（地板、石板、水窪）。只在不存在時建立。</summary>
+        public static Material EnsureWetPalette()
+        {
+            const string path = "Assets/Art/Materials/M_Palette_Wet.mat";
+            var wet = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (wet != null) return wet;
+            wet = new Material(AssetDatabase.LoadAssetAtPath<Material>(PaletteMaterial)) { name = "M_Palette_Wet" };
+            wet.SetFloat("_Smoothness", 0.58f);
+            wet.SetFloat("_SpecularHighlights", 1f);
+            wet.DisableKeyword("_SPECULARHIGHLIGHTS_OFF");
+            AssetDatabase.CreateAsset(wet, path);
+            return wet;
+        }
+
         /// <summary>
         /// 三個場景共用的基礎後處理（ART_STYLE「光照與後處理」）：Neutral 色調映射、對比與飽和 +10、Split Toning 亮部暖暗部藍、
         /// 低強度高門檻的 Bloom（只讓發光的東西亮）、暗角 0.2。場景的 Volume 優先度 0 用它，場景自己的覆寫放在更高優先度。

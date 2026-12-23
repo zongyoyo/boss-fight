@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.Core.ArenaData
   radius: 12
   segments: 128
+  bossWallClearance: 0
   wallHeight: 4
   wallThickness: 1.5
   wallLayer: ArenaWall
@@ -49,8 +50,8 @@ MonoBehaviour:
   introSightArc: {x: 193, y: 217}
   introCameraRadius: 24
   introCameraHeight: 17
-  slabRingRadius: 5.7
-  slabCount: 18
+  slabCount: 9
+  stoneRadius: 15
   puddleCount: 7
   floorRootCount: 12
   forestGrassDensity: 0.3

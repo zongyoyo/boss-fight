@@ -13,22 +13,67 @@ MonoBehaviour:
   m_Name: Atmosphere
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.Core.AtmosphereData
   calm:
-    skybox: {fileID: 2100000, guid: a2c6d8410a1645248b1fb80697984fae, type: 2}
+    skybox: {fileID: 2100000, guid: 871a378d20be5014b80ed968c0372ed3, type: 2}
     sunColor: {r: 1, g: 0.86, b: 0.68, a: 1}
-    sunIntensity: 1.1
-    ambientSky: {r: 0.55, g: 0.5, b: 0.47, a: 1}
-    ambientEquator: {r: 0.4, g: 0.36, b: 0.33, a: 1}
-    ambientGround: {r: 0.2, g: 0.18, b: 0.16, a: 1}
-    fogColor: {r: 0.42, g: 0.38, b: 0.36, a: 1}
+    sunIntensity: 1.05
+    ambientSky: {r: 0.5, g: 0.48, b: 0.48, a: 1}
+    ambientEquator: {r: 0.36, g: 0.34, b: 0.33, a: 1}
+    ambientGround: {r: 0.18, g: 0.17, b: 0.16, a: 1}
+    fogColor: {r: 0.4, g: 0.38, b: 0.38, a: 1}
     fogDensity: 0.016
+    rain: 0.2
+    pool: 0
   storm:
-    skybox: {fileID: 2100000, guid: d87c960683cc38944950f37f50d17a38, type: 2}
-    sunColor: {r: 0.62, g: 0.7, b: 0.92, a: 1}
-    sunIntensity: 0.35
-    ambientSky: {r: 0.34, g: 0.37, b: 0.45, a: 1}
-    ambientEquator: {r: 0.22, g: 0.23, b: 0.27, a: 1}
-    ambientGround: {r: 0.1, g: 0.1, b: 0.11, a: 1}
-    fogColor: {r: 0.17, g: 0.19, b: 0.23, a: 1}
-    fogDensity: 0.042
+    skybox: {fileID: 2100000, guid: b15215d28ef64e94cb026d2b00453ab6, type: 2}
+    sunColor: {r: 0.66, g: 0.77, b: 1, a: 1}
+    sunIntensity: 0.75
+    ambientSky: {r: 0.3, g: 0.36, b: 0.5, a: 1}
+    ambientEquator: {r: 0.19, g: 0.22, b: 0.31, a: 1}
+    ambientGround: {r: 0.09, g: 0.1, b: 0.13, a: 1}
+    fogColor: {r: 0.13, g: 0.17, b: 0.24, a: 1}
+    fogDensity: 0.04
+    rain: 1
+    pool: 1
   cloudScatter: 3
   cloudStartScale: 0.35
+  cloudDrift: 0.8
+  cloudCount: 34
+  cloudRing: {x: 14, y: 72}
+  cloudHeight: {x: 36, y: 25}
+  cloudScale: {x: 1.15, y: 1.75}
+  cloudUnder: {r: 0.045, g: 0.055, b: 0.085, a: 1}
+  cloudSide: {r: 0.11, g: 0.14, b: 0.2, a: 1}
+  cloudTop: {r: 0.3, g: 0.37, b: 0.5, a: 1}
+  cloudFlash: {r: 0.5, g: 0.58, b: 0.85, a: 1}
+  rainRate: 1500
+  rainSpeed: 21
+  rainArea: 28
+  rainWind: 4.5
+  rainLength: 0.85
+  rainColor: {r: 0.68, g: 0.78, b: 1, a: 0.3}
+  splashRate: 260
+  splashColor: {r: 0.7, g: 0.82, b: 1, a: 0.35}
+  leafRate: 9
+  leafColor: {r: 0.16, g: 0.2, b: 0.12, a: 1}
+  mistCount: 34
+  mistRing: {x: 12.5, y: 19}
+  mistSize: {x: 5, y: 9}
+  mistColor: {r: 0.4, g: 0.48, b: 0.62, a: 0.1}
+  flashSky: {r: 0.3, g: 0.36, b: 0.52, a: 1}
+  flashFog: {r: 0.2, g: 0.24, b: 0.34, a: 1}
+  poolColor: {r: 0.66, g: 0.77, b: 1, a: 1}
+  poolIntensity: 130
+  poolHeight: 18
+  poolAngle: 88
+  bossKeyColor: {r: 0.8, g: 0.88, b: 1, a: 1}
+  bossKeyIntensity: 0.7
+  bossKeyAngles: {x: 38, y: 20}
+  bossRimColor: {r: 0.7, g: 0.6, b: 1, a: 1}
+  bossRimIntensity: 0.55
+  bossRimAngles: {x: 25, y: 200}
+  postExposure: 0.15
+  contrast: 10
+  saturation: -6
+  bloomIntensity: 0.55
+  bloomThreshold: 1
+  vignette: 0.26

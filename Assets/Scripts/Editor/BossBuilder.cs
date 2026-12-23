@@ -118,6 +118,7 @@ namespace BossFight.EditorTools
 
             var root = BuildRoot(stats, arena, phase1, phase2, hazards, hurtLayer);
             DaoDunDogBuilder.EnsureFolder(PrefabPath.Substring(0, PrefabPath.LastIndexOf('/')));
+            ArtTools.SetBossLightLayer(root);
             PrefabUtility.SaveAsPrefabAssetAndConnect(root, PrefabPath, InteractionMode.AutomatedAction);
             Undo.RegisterCreatedObjectUndo(root, "Build Boss Placeholder");
             root.transform.SetPositionAndRotation(pos, rot);
@@ -666,6 +667,7 @@ namespace BossFight.EditorTools
             for (int i = 0; i < renderers.Count; i++) list.GetArrayElementAtIndex(i).objectReferenceValue = renderers[i];
             so.ApplyModifiedPropertiesWithoutUndo();
 
+            ArtTools.SetBossLightLayer(root);
             var prefab = PrefabUtility.SaveAsPrefabAsset(root, PhantomPrefabPath);
             Object.DestroyImmediate(root);
             return prefab.GetComponent<BossPhantom>();
@@ -734,6 +736,7 @@ namespace BossFight.EditorTools
                 sso.ApplyModifiedProperties();
             }
             WireMagicCircle(controller, Object.FindAnyObjectByType<MagicCircle>());
+            ArenaWeatherBuilder.WireScene(); // 出落雷招式時不打遠雷
 
             var overlay = Object.FindAnyObjectByType<PlayerDebugOverlay>();
             GameObject debugGo;

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using BossFight.Core;
+using BossFight.Hazards;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -15,9 +16,10 @@ namespace BossFight.EditorTools
     /// 所以 Boss 撞牆、鏡頭的 Deoccluder、出生點都照舊。由內到外：
     /// - 地面：Builder 產生的低面數網格（M_Palette 色格），牆內是 y = 0 的泥地，牆外起伏、往外升高。
     /// - 地板小件：魔法陣外圈一圈半埋的石板、水窪、從牆邊往內爬的貼地樹根（都只高出地面約 3 cm）。
-    /// - 撞牆圈：巨根、倒木、岩塊模組沿外牆內緣排一圈（內面對齊半徑 radius），入口兩側留給入口模型。
+    /// - 撞牆圈：古圍牆、巨根、斜岩片、連根拔起的倒木沿外牆內緣排一圈（內面對齊半徑 radius），同一種不相鄰，入口兩側留給入口模型。
     /// - 入口：每個入口放一個 SM_Gate_Thorns（兩棵巨樹夾一道荊棘），位置與朝向跟門的物件一樣。
-    /// - 近林（nearForest）：扭曲巨樹、枯樹與少數針葉樹；遠林（farForest）：針葉樹剪影。
+    /// - 近林（nearForest）：被風吹歪的扭曲巨樹（一律往雨飄的方向倒）、枯樹與少數針葉樹；遠林（farForest）：針葉樹剪影。
+    /// - 雷劈的樹：固定幾棵站在撞牆圈後面，裂縫裡有餘燼的光。
     /// - 牆外的草叢（Core/InstancedScatter）與道具（灌木、石頭、枯枝、樹樁、倒木）。
     /// 沒有正式模型時不建佈景，原本的看台版外觀維持可見。
     /// </summary>
@@ -39,16 +41,33 @@ namespace BossFight.EditorTools
         const float TrunkClearance = 0.6f;   // 草離樹幹至少這麼遠（m）
         const float SpawnClearance = 1.6f;   // 水窪離玩家出生點至少這麼遠（m）
         const float IntroViewStep = 5f;      // 檢查開場第 1 鏡視線時，鏡頭路徑每幾度取一次
-        const float IntroCrownRadius = 2.5f; // 樹冠離視線這麼近（m）就算擋住
+        const float IntroCrownRadius = 2.5f; // 樹冠至少當成這麼寬（半徑，m），離視線比這個近就算擋住
         const float IntroCameraClearance = 4f; // 樹離開場第 1 鏡的路徑至少這麼遠（m），鏡頭才不會在樹冠裡
 
         static readonly string[] RimKinds =
-            { "SM_Rim_Root_A", "SM_Rim_Root_B", "SM_Rim_Log_A", "SM_Rim_Log_B", "SM_Rim_Rock_A", "SM_Rim_Rock_B" };
+            { "SM_Rim_Ruin_A", "SM_Rim_Root_A", "SM_Rim_Rock_A", "SM_Rim_Ruin_B", "SM_Rim_Root_B", "SM_Rim_Rock_B", "SM_Rim_Log_A" };
+        // 雷劈的樹：模型、俯視角度、離中心多遠（m）、縮放；站在兩根石柱中間、撞牆圈後面，從場地裡看得到裂縫裡的餘燼
+        static readonly (string id, float angle, float distance, float scale)[] StruckTrees =
+            { ("SM_Tree_Struck_A", 74f, 15.8f, 1.2f), ("SM_Tree_Struck_B", 134f, 15.4f, 1.25f), ("SM_Tree_Struck_A", 286f, 15.8f, 1.15f) };
+        const string WindTree = "SM_Tree_Gnarled"; // 這一種的樹冠往模型的一側倒，種的時候轉到順風
+        const float WindYaw = 180f;                // 樹冠轉到世界 +X（雨與落葉飄的方向）要轉的角度
+        const float WindSpread = 32f;              // 順風方向左右隨機多少度
+        static readonly Color EmberLight = new Color(1f, 0.42f, 0.14f); // 餘燼照亮附近的撞牆圈，不照到場地裡
+        const float EmberIntensity = 5f, EmberRange = 5.5f;
         const string GateModel = "SM_Gate_Thorns";
+        const string RitualFloor = "SM_RitualFloor";
+        const string StoneGlowPath = "Assets/Models/Arena/Materials/RitualGlow.mat";
+        const float PuddleInner = 6.8f; // 水窪不壓在祭壇中央
+        // 召喚石柱：模型、俯視角度、縮放；順序就是點亮的順序。北邊兩根是大迴旋的攻略，由右往左讀「符滅之處　可避狂旋」
+        static readonly (string id, float angle, float scale)[] Stones =
+        {
+            ("SM_RitualStone_A", 36f, 1f), ("SM_RitualStone_C", 108f, 1f), ("SM_RitualStone_F", 160f, 0.8f),
+            ("SM_RitualStone_E", 200f, 0.8f), ("SM_RitualStone_D", 252f, 1f), ("SM_RitualStone_B", 324f, 1f),
+        };
         static readonly (string id, float weight)[] NearTrees =
         {
-            ("SM_Tree_Gnarled_A", 0.26f), ("SM_Tree_Gnarled_B", 0.22f), ("SM_Tree_Gnarled_C", 0.2f),
-            ("SM_Tree_Dead_A", 0.1f), ("SM_Tree_Dead_B", 0.07f), ("SM_Tree_Pine_C", 0.08f), ("SM_Tree_Pine_D", 0.07f),
+            ("SM_Tree_Gnarled_A", 0.27f), ("SM_Tree_Gnarled_B", 0.23f), ("SM_Tree_Gnarled_C", 0.22f),
+            ("SM_Tree_Dead_A", 0.06f), ("SM_Tree_Pine_C", 0.12f), ("SM_Tree_Pine_D", 0.1f),
         };
         static readonly (string id, float weight)[] FarTrees =
         {
@@ -105,7 +124,7 @@ namespace BossFight.EditorTools
             var generated = g.transform.Find(GeneratedName);
 
             var library = ArtLibrary.Load();
-            var missing = RimKinds.Append(GateModel).Concat(NearTrees.Select(t => t.id)).Concat(Slabs)
+            var missing = RimKinds.Append(GateModel).Concat(NearTrees.Select(t => t.id)).Concat(StruckTrees.Select(t => t.id)).Concat(Slabs)
                 .Where(id => library == null || library.Get(id) == null).ToList();
             if (!d.forestScenery || missing.Count > 0)
             {
@@ -125,13 +144,15 @@ namespace BossFight.EditorTools
             BuildGround(root, d, terrain, center);
             int rim = BuildRim(root, d, random, center);
             BuildGates(root, d, center);
+            int stones = BuildStones(root, d, terrain, center, taken);
             int floor = BuildFloor(root, d, random, center);
             int trees = BuildForest(root, d, terrain, library, random, center, taken);
             int clumps = BuildGrass(root, d, terrain, library, random, center, taken);
             int props = BuildProps(root, d, terrain, library, random, center, taken);
             SetLegacyVisible(generated, false);
+            ArenaWeatherBuilder.WireScene(); // 石柱跟著魔法陣
             AssetDatabase.SaveAssets();
-            return $"[Arena] 暗林佈景：撞牆圈 {rim} 個模組、地板小件 {floor} 個、{trees} 棵樹、{clumps} 叢草、{props} 個道具。";
+            return $"[Arena] 暗林佈景：撞牆圈 {rim} 個模組、召喚石柱 {stones} 根、地板小件 {floor} 個、{trees} 棵樹、{clumps} 叢草、{props} 個道具。";
         }
 
         /// <summary>Generated 裡看台版的外觀：visible = false 時關掉地板、外牆、門與門柱的 MeshRenderer（碰撞留著），刪掉看台、最外圈外牆與外圍地面。</summary>
@@ -259,7 +280,7 @@ namespace BossFight.EditorTools
             ground.transform.position = center;
             ground.GetComponent<MeshFilter>().sharedMesh = mesh;
             var renderer = ground.GetComponent<MeshRenderer>();
-            renderer.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(ArtTools.PaletteMaterial);
+            renderer.sharedMaterial = ArtTools.EnsureWetPalette();
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             ground.isStatic = true; // 地板碰撞仍是 Generated/Floor 的平面，這張網格只負責外觀
         }
@@ -298,18 +319,21 @@ namespace BossFight.EditorTools
                 float angle = i * step + PrologueSceneryBuilder.Jitter(random) * step * 0.15f;
                 if (d.gates != null && d.gates.Any(gate => Mathf.Abs(Mathf.DeltaAngle(angle, gate.angle)) < gateHalf)) continue;
                 string id;
-                do id = RimKinds[random.Next(RimKinds.Length)]; while (id == previous);
-                previous = id;
+                do id = RimKinds[random.Next(RimKinds.Length)]; while (Family(id) == previous);
+                previous = Family(id);
                 // 內面對齊半徑 R（模型的內面在 z = 0、往外長），稍微往外退一點，轉一點角度也不會伸進場地
                 var position = center + ArenaData.Dir(angle) * (R + 0.15f + (float)random.NextDouble() * 0.25f);
                 float yaw = angle + 180f + PrologueSceneryBuilder.Jitter(random) * 4f;
                 float scale = Mathf.Lerp(d.rimScale.x, d.rimScale.y, (float)random.NextDouble());
                 var holder = PrologueSceneryBuilder.Holder(parent, $"{id}_{count:00}", position, yaw, scale);
                 ArtLibrary.Spawn(id, holder);
+                Wet(holder);
                 PrologueSceneryBuilder.MarkStatic(holder);
                 count++;
             }
             return count;
+
+            string Family(string id) => id.Substring(0, id.LastIndexOf('_'));
         }
 
         static void BuildGates(Transform root, ArenaData d, Vector3 center)
@@ -336,14 +360,14 @@ namespace BossFight.EditorTools
             float R = d.radius;
             int count = 0;
 
-            // 魔法陣外圈的半埋石板：長邊沿圓周，偶爾缺一塊（古老、殘缺）
+            // 中央半埋的祭壇石板地，由中央往外越缺越多
+            Flat(parent, RitualFloor, center, 0f, 1f, count++);
+            // 祭壇外面零星的石板
             for (int i = 0; i < d.slabCount; i++)
             {
-                if (random.NextDouble() < 0.12) continue;
-                float angle = (i + PrologueSceneryBuilder.Jitter(random) * 0.15f) * 360f / d.slabCount;
-                float r = d.slabRingRadius + PrologueSceneryBuilder.Jitter(random) * 0.2f;
-                Flat(parent, Slabs[random.Next(Slabs.Length)], center + ArenaData.Dir(angle) * r,
-                     angle + PrologueSceneryBuilder.Jitter(random) * 12f, Mathf.Lerp(0.9f, 1.15f, (float)random.NextDouble()), count++);
+                var p = PrologueSceneryBuilder.RingPoint(random, 8.5f, R - 1.2f);
+                Flat(parent, Slabs[random.Next(Slabs.Length)], center + new Vector3(p.x, 0f, p.y), (float)random.NextDouble() * 360f,
+                     Mathf.Lerp(0.7f, 1.05f, (float)random.NextDouble()), count++);
             }
 
             // 貼地樹根：從牆腳往場地中央爬（模型沿 +X 長）
@@ -368,7 +392,7 @@ namespace BossFight.EditorTools
             for (int guard = 0; puddles.Count < d.puddleCount && guard < d.puddleCount * 30; guard++)
             {
                 var p = PrologueSceneryBuilder.RingPoint(random, 2.5f, R - 2f);
-                if (Mathf.Abs(p.magnitude - d.slabRingRadius) < 1.2f || (p - spawn).magnitude < SpawnClearance ||
+                if (p.magnitude < PuddleInner || (p - spawn).magnitude < SpawnClearance ||
                     puddles.Any(q => (p - q).magnitude < 3f)) continue;
                 puddles.Add(p);
                 Flat(parent, Puddles[random.Next(Puddles.Length)], center + new Vector3(p.x, 0f, p.y),
@@ -377,13 +401,72 @@ namespace BossFight.EditorTools
             return count;
         }
 
+        /// <summary>撞牆圈後面的召喚石柱（貓耳石柱，字跟著魔法陣發光，RitualStones）；沒有碰撞。位置記進 taken，樹不會種在上面。</summary>
+        static int BuildStones(Transform root, ArenaData d, Terrain terrain, Vector3 center, List<Vector3> taken)
+        {
+            var parent = new GameObject("RitualStones").transform;
+            parent.SetParent(root, false);
+            var glows = new List<Renderer>();
+            var lights = new List<Light>();
+            var glowMaterial = AssetDatabase.LoadAssetAtPath<Material>(StoneGlowPath);
+            if (glowMaterial == null)
+            {
+                glowMaterial = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { name = "RitualGlow" };
+                glowMaterial.SetColor("_BaseColor", new Color(0.12f, 0.06f, 0.2f));
+                AssetDatabase.CreateAsset(glowMaterial, StoneGlowPath);
+            }
+            foreach (var (id, angle, scale) in Stones)
+            {
+                var dir = ArenaData.Dir(angle);
+                var position = center + terrain.At(new Vector2(dir.x, dir.z) * d.stoneRadius);
+                taken.Add(position);
+                var holder = PrologueSceneryBuilder.Holder(parent, id, position, angle + 180f, scale);
+                ArtLibrary.Spawn(id, holder);
+                foreach (var r in holder.GetComponentsInChildren<Renderer>())
+                {
+                    if (!r.name.EndsWith("_Glow")) continue;
+                    r.sharedMaterial = glowMaterial;
+                    r.shadowCastingMode = ShadowCastingMode.Off;
+                    glows.Add(r);
+                }
+                var light = new GameObject("Glow").AddComponent<Light>();
+                light.transform.SetParent(holder, false);
+                light.transform.localPosition = new Vector3(0f, 3.6f, 2.2f);
+                light.type = LightType.Point;
+                light.range = 5f; // 只照到柱腳與撞牆圈，不把場地裡的角色染色
+                light.shadows = LightShadows.None;
+                light.enabled = false;
+                lights.Add(light);
+            }
+            var so = new SerializedObject(parent.gameObject.AddComponent<RitualStones>());
+            void Set(string name, IReadOnlyList<Object> values)
+            {
+                var array = so.FindProperty(name);
+                array.arraySize = values.Count;
+                for (int i = 0; i < values.Count; i++) array.GetArrayElementAtIndex(i).objectReferenceValue = values[i];
+            }
+            Set("glows", glows);
+            Set("lights", lights);
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return glows.Count;
+        }
+
         /// <summary>貼地的小件：不投影（只高出地面幾公分，投影只會是一條雜訊）。</summary>
+        /// <summary>一般色票的部分換成淋濕的材質（會反光）；自發光的色格不變。</summary>
+        static void Wet(Transform holder)
+        {
+            var wet = ArtTools.EnsureWetPalette();
+            foreach (var mr in holder.GetComponentsInChildren<MeshRenderer>())
+                mr.sharedMaterials = mr.sharedMaterials.Select(m => m != null && m.name == "M_Palette" ? wet : m).ToArray();
+        }
+
         static void Flat(Transform parent, string id, Vector3 position, float yaw, float scale, int index)
         {
             var holder = PrologueSceneryBuilder.Holder(parent, $"{id}_{index:00}", position, yaw, scale);
             var go = ArtLibrary.Spawn(id, holder);
             if (go == null) { Object.DestroyImmediate(holder.gameObject); return; }
             foreach (var mr in go.GetComponentsInChildren<MeshRenderer>()) mr.shadowCastingMode = ShadowCastingMode.Off;
+            Wet(holder);
             PrologueSceneryBuilder.MarkStatic(holder);
         }
 
@@ -394,11 +477,29 @@ namespace BossFight.EditorTools
         {
             var parent = new GameObject("Forest").transform;
             parent.SetParent(root, false);
-            var placed = new List<Vector2>();
+            var placed = taken.Select(p => new Vector2(p.x - center.x, p.z - center.z)).ToList(); // 石柱
+            for (int i = 0; i < StruckTrees.Length; i++)
+            {
+                var (id, angle, distance, scale) = StruckTrees[i];
+                var dir = ArenaData.Dir(angle);
+                var p = new Vector2(dir.x, dir.z) * distance;
+                placed.Add(p);
+                // 裂縫朝場地：模型的正面轉向中心
+                var holder = Plant($"Struck_{i}", id, p, angle + 180f, scale);
+                Wet(holder);
+                var ember = new GameObject("Ember").AddComponent<Light>();
+                ember.transform.SetParent(holder, false);
+                ember.transform.localPosition = new Vector3(0f, 2.6f, 1.2f);
+                ember.type = LightType.Point;
+                ember.color = EmberLight;
+                ember.intensity = EmberIntensity;
+                ember.range = EmberRange;
+                ember.shadows = LightShadows.None;
+            }
             int grove = Grove();
             int near = Ring("Near", d.nearForest, d.nearTreeSpacing, NearTrees);
             int far = Ring("Far", d.farForest, d.farTreeSpacing, FarTrees);
-            return grove + near + far;
+            return StruckTrees.Length + grove + near + far;
 
             // 入口兩側沒有撞牆圈模組（留給入口模型），近林又從 nearForest.x 才開始，入口後面會空出一塊：
             // 每個入口後方先種幾棵，從牆外 GateGroveGap 起到近林內緣
@@ -437,24 +538,35 @@ namespace BossFight.EditorTools
                 var model = library.Get(id);
                 if (model == null) return false;
                 float scale = Mathf.Lerp(d.treeScale.x, d.treeScale.y, (float)random.NextDouble());
-                float height = model.GetComponentInChildren<MeshFilter>().sharedMesh.bounds.max.y * scale;
-                if (BlocksIntroView(d, p, height)) return false;
+                float yaw = (float)random.NextDouble() * 360f;
+                if (id.StartsWith(WindTree)) yaw = WindYaw + PrologueSceneryBuilder.Jitter(random) * WindSpread;
+                // 被風吹歪的樹，樹冠不在樹幹正上方：用整棵樹的中心與寬度檢查
+                var bounds = model.GetComponentInChildren<MeshFilter>().sharedMesh.bounds;
+                var lean = Quaternion.Euler(0f, yaw, 0f) * new Vector3(bounds.center.x, 0f, bounds.center.z) * scale;
+                float crown = Mathf.Max(IntroCrownRadius, Mathf.Max(bounds.extents.x, bounds.extents.z) * scale);
+                if (BlocksIntroView(d, p + new Vector2(lean.x, lean.z), crown, bounds.max.y * scale)) return false;
                 placed.Add(p);
+                Plant($"{label}_{index:000}", id, p, yaw, scale);
+                return true;
+            }
+
+            Transform Plant(string name, string id, Vector2 p, float yaw, float scale)
+            {
                 var position = center + terrain.At(p);
-                var holder = PrologueSceneryBuilder.Holder(parent, $"{label}_{index:000}", position, (float)random.NextDouble() * 360f, scale);
+                var holder = PrologueSceneryBuilder.Holder(parent, name, position, yaw, scale);
                 ArtLibrary.Spawn(id, holder);
                 PrologueSceneryBuilder.MarkStatic(holder);
                 taken.Add(position);
-                return true;
+                return holder;
             }
         }
 
         /// <summary>
         /// 開場第 1 鏡在場外 introCameraRadius、高 introCameraHeight，從 introCameraArc.x 繞到 .y，看著入口內側的狗（地面）。
-        /// 這棵樹（以場地中心為原點的 xz 位置 p、樹高 height）離鏡頭的路徑太近（鏡頭會在樹冠裡），
+        /// 這棵樹（以場地中心為原點的 xz 位置 p、樹冠半徑 crown、樹高 height）離鏡頭的路徑太近（鏡頭會在樹冠裡），
         /// 或擋住 introSightArc 那段任一刻的視線時回傳 true。
         /// </summary>
-        static bool BlocksIntroView(ArenaData d, Vector2 p, float height)
+        static bool BlocksIntroView(ArenaData d, Vector2 p, float crown, float height)
         {
             if (!d.TryGetGate("PlayerGate", out var gate)) return false;
             var g = ArenaData.Dir(gate.angle) * (d.radius - 1f);
@@ -463,11 +575,11 @@ namespace BossFight.EditorTools
             {
                 var c = ArenaData.Dir(a) * d.introCameraRadius;
                 var camera = new Vector2(c.x, c.z);
-                if ((p - camera).magnitude < IntroCameraClearance) return true;
+                if ((p - camera).magnitude < Mathf.Max(IntroCameraClearance, crown + 1f)) return true;
                 if (a < d.introSightArc.x || a > d.introSightArc.y) continue;
                 var line = target - camera;
                 float t = Mathf.Clamp01(Vector2.Dot(p - camera, line) / line.sqrMagnitude);
-                if ((camera + line * t - p).magnitude > IntroCrownRadius) continue;
+                if ((camera + line * t - p).magnitude > crown) continue;
                 if (height > Mathf.Lerp(d.introCameraHeight, 0f, t)) return true;
             }
             return false;

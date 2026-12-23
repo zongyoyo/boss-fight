@@ -157,8 +157,6 @@ MonoBehaviour:
     model: {fileID: 919132149155446097, guid: ca347c9178bde284898a0510c853fce4, type: 3}
   - id: SM_Rim_Log_A
     model: {fileID: 919132149155446097, guid: 9ee5dfe95ada4c54ab644689bf174631, type: 3}
-  - id: SM_Rim_Log_B
-    model: {fileID: 919132149155446097, guid: c1a7580f648a3a44c839110384bfe7fc, type: 3}
   - id: SM_Rim_Rock_A
     model: {fileID: 919132149155446097, guid: 0670b4d4760d3d545bc3393e2c778ccf, type: 3}
   - id: SM_Rim_Rock_B
@@ -167,6 +165,24 @@ MonoBehaviour:
     model: {fileID: 919132149155446097, guid: 47eaabed69156db43a55b4fb073d1fb5, type: 3}
   - id: SM_Rim_Root_B
     model: {fileID: 919132149155446097, guid: 0cb6021012a5f064f8148ae9416daa32, type: 3}
+  - id: SM_Rim_Ruin_A
+    model: {fileID: 919132149155446097, guid: a5c168dae9c048844b669b8f40a6070c, type: 3}
+  - id: SM_Rim_Ruin_B
+    model: {fileID: 919132149155446097, guid: aecbf9198a0ce084ca9823601dc44da8, type: 3}
+  - id: SM_RitualFloor
+    model: {fileID: 919132149155446097, guid: 1d1e1bc410a7a914ea59ed965ec6149d, type: 3}
+  - id: SM_RitualStone_A
+    model: {fileID: 919132149155446097, guid: 1efa147175876ca45be5fee1c2f44fe3, type: 3}
+  - id: SM_RitualStone_B
+    model: {fileID: 919132149155446097, guid: eac9936f4f284c644b0c74626fd2580c, type: 3}
+  - id: SM_RitualStone_C
+    model: {fileID: 919132149155446097, guid: 6a9a316b249535a4482ef48e0545363f, type: 3}
+  - id: SM_RitualStone_D
+    model: {fileID: 919132149155446097, guid: 7cccd85e3c01244479c8fa90e40fa275, type: 3}
+  - id: SM_RitualStone_E
+    model: {fileID: 919132149155446097, guid: c37f1066f0d15324286507fc10467948, type: 3}
+  - id: SM_RitualStone_F
+    model: {fileID: 919132149155446097, guid: 18a5a7391d05ee84e8dffe784144a628, type: 3}
   - id: SM_Rock_A
     model: {fileID: 919132149155446097, guid: 233ee85e7b7abb94db27ec9cf0a7e4e4, type: 3}
   - id: SM_Rock_B
@@ -185,6 +201,14 @@ MonoBehaviour:
     model: {fileID: 919132149155446097, guid: 028488fc479ff2a42a5942dc1e2b5420, type: 3}
   - id: SM_Signpost
     model: {fileID: 919132149155446097, guid: f4bb1d5ba1ecaf84ea0964f8432b8b9b, type: 3}
+  - id: SM_SmokePuff
+    model: {fileID: 919132149155446097, guid: a2d2c4011b5bac64381b5819853de359, type: 3}
+  - id: SM_StormCloud_A
+    model: {fileID: 919132149155446097, guid: b6c167344cda8b545a14882b1cbd06c8, type: 3}
+  - id: SM_StormCloud_B
+    model: {fileID: 919132149155446097, guid: 416bad0dcada9e24ba6d56ab5f55860d, type: 3}
+  - id: SM_StormCloud_C
+    model: {fileID: 919132149155446097, guid: 667e9fafa86e30f40ba543362f8bab6e, type: 3}
   - id: SM_Stump_A
     model: {fileID: 919132149155446097, guid: ab03044d2b804a24183dd0b2984f06e4, type: 3}
   - id: SM_Stump_B
@@ -231,6 +255,10 @@ MonoBehaviour:
     model: {fileID: 919132149155446097, guid: eec6315307488004ab499917f4de3e46, type: 3}
   - id: SM_Tree_Pine_D
     model: {fileID: 919132149155446097, guid: 4ee70b119aad17c48aac3e26ae598ace, type: 3}
+  - id: SM_Tree_Struck_A
+    model: {fileID: 919132149155446097, guid: da995715d9f98c54d8d9659814d7147c, type: 3}
+  - id: SM_Tree_Struck_B
+    model: {fileID: 919132149155446097, guid: 117d167f4c106b84181ca7e86845cff6, type: 3}
   - id: SM_Trough
     model: {fileID: 919132149155446097, guid: a12bd9b1610ff32458e6cf0a2066f4a3, type: 3}
   - id: SM_Twig_A

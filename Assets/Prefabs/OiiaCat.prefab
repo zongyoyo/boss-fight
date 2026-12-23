@@ -394,7 +394,7 @@ MeshRenderer:
   m_SmallMeshCulling: 1
   m_ForceMeshLod: -1
   m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
+  m_RenderingLayerMask: 65
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 4c4b03ec2b7f64c48acf8aae874ca52e, type: 2}
@@ -484,7 +484,7 @@ MeshRenderer:
   m_SmallMeshCulling: 1
   m_ForceMeshLod: -1
   m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
+  m_RenderingLayerMask: 65
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 954d4d2180f4f8c4a99b7fbc5ac7fae8, type: 2}
@@ -574,7 +574,7 @@ MeshRenderer:
   m_SmallMeshCulling: 1
   m_ForceMeshLod: -1
   m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
+  m_RenderingLayerMask: 65
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 6779522bac0f81b4a8849524df1f103d, type: 2}
@@ -714,7 +714,7 @@ MeshRenderer:
   m_SmallMeshCulling: 1
   m_ForceMeshLod: -1
   m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
+  m_RenderingLayerMask: 65
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 240ab8af4193a8d4fa7e3694d2813874, type: 2}
@@ -804,7 +804,7 @@ MeshRenderer:
   m_SmallMeshCulling: 1
   m_ForceMeshLod: -1
   m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
+  m_RenderingLayerMask: 65
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 240ab8af4193a8d4fa7e3694d2813874, type: 2}
@@ -1025,7 +1025,7 @@ MeshRenderer:
   m_SmallMeshCulling: 1
   m_ForceMeshLod: -1
   m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
+  m_RenderingLayerMask: 65
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 240ab8af4193a8d4fa7e3694d2813874, type: 2}
@@ -1173,7 +1173,7 @@ MeshRenderer:
   m_SmallMeshCulling: 1
   m_ForceMeshLod: -1
   m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
+  m_RenderingLayerMask: 65
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 6779522bac0f81b4a8849524df1f103d, type: 2}
@@ -1263,7 +1263,7 @@ MeshRenderer:
   m_SmallMeshCulling: 1
   m_ForceMeshLod: -1
   m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
+  m_RenderingLayerMask: 65
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 240ab8af4193a8d4fa7e3694d2813874, type: 2}
@@ -1353,7 +1353,7 @@ MeshRenderer:
   m_SmallMeshCulling: 1
   m_ForceMeshLod: -1
   m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
+  m_RenderingLayerMask: 65
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 4c4b03ec2b7f64c48acf8aae874ca52e, type: 2}
@@ -1539,7 +1539,7 @@ MeshRenderer:
   m_SmallMeshCulling: 1
   m_ForceMeshLod: -1
   m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
+  m_RenderingLayerMask: 65
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 4c4b03ec2b7f64c48acf8aae874ca52e, type: 2}
@@ -1862,6 +1862,7 @@ MonoBehaviour:
   numberHeight: 2.9
   numberJitter: 0.35
   flashTime: 0.15
+  flinchHitScale: 2.2
   normal:
     spark: {r: 3, g: 2.6, b: 2, a: 1}
     sparkSize: 0.8
@@ -1949,6 +1950,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.BossPhaseVisual
   boss: {fileID: 6270784483766062083}
   aura: {fileID: 3226921015268479395}
+  rim: {fileID: 0}
+  rimLevel: 1
+  rimFade: 0.5
   model: {fileID: 4874618886317731435}
   ghostMaterial: {fileID: 2100000, guid: 831d756f0f24ecd438819ebd34b5354c, type: 2}
   ghostColor: {r: 1.6, g: 0.15, b: 0.12, a: 0.45}
@@ -2099,7 +2103,7 @@ MeshRenderer:
   m_SmallMeshCulling: 1
   m_ForceMeshLod: -1
   m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
+  m_RenderingLayerMask: 65
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 3d583f2bcbe893041af3bbd303304d02, type: 2}
@@ -2301,7 +2305,7 @@ MeshRenderer:
   m_SmallMeshCulling: 1
   m_ForceMeshLod: -1
   m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
+  m_RenderingLayerMask: 65
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 4c4b03ec2b7f64c48acf8aae874ca52e, type: 2}
@@ -2391,7 +2395,7 @@ MeshRenderer:
   m_SmallMeshCulling: 1
   m_ForceMeshLod: -1
   m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
+  m_RenderingLayerMask: 65
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 954d4d2180f4f8c4a99b7fbc5ac7fae8, type: 2}
@@ -2643,7 +2647,7 @@ MeshRenderer:
   m_SmallMeshCulling: 1
   m_ForceMeshLod: -1
   m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
+  m_RenderingLayerMask: 65
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 4c4b03ec2b7f64c48acf8aae874ca52e, type: 2}
@@ -2733,7 +2737,7 @@ MeshRenderer:
   m_SmallMeshCulling: 1
   m_ForceMeshLod: -1
   m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
+  m_RenderingLayerMask: 65
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 240ab8af4193a8d4fa7e3694d2813874, type: 2}
@@ -2904,7 +2908,7 @@ MeshRenderer:
   m_SmallMeshCulling: 1
   m_ForceMeshLod: -1
   m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
+  m_RenderingLayerMask: 65
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 954d4d2180f4f8c4a99b7fbc5ac7fae8, type: 2}
