@@ -236,14 +236,13 @@ Phase 6 與 7 互不相依，可依開發進度對調（Nov 5 使用者決定：
 - **測試狗**：同一個 FBX，材質換成第二張色票（灰藍毛、暗紅盾面）。
 - **驗收**：從玩家鏡頭（背後偏上）看，刀與盾的剪影清楚，盾面太陽紋可辨認。
 
-### 大樹守衛（序章 Boss，Phase 5）
+### 大樹守衛（序章 Boss，Dec 23 完成）
 
-- **造型**：粗壯樹幹當身體，樹皮用縱向稜面表現；臉是樹幹上的凹洞，眼睛藏在洞裡；樹冠是 3 團多面體葉叢（中央＋兩側），延續環境樹的造型語言但更大。4 根樹枝當手、8 條樹根、4 條藤蔓。
-- **面數**：3,000–6,000。
-- **拆件**：樹根、樹枝、藤蔓、樹冠各自獨立，軸心在與樹幹的接點；8 條裂縫是貼在樹幹表面的薄片，用獨立發光材質（二階段亮起）。
-- **換色**：樹冠用獨立材質槽，一階段綠、二階段紅（沿用 `LeafGreen`／`LeafRed`）。
-- **參考**：可用 Hunyuan3D 生一棵「有臉的樹」，只取樹幹與臉部的體積。
-- **驗收**：站在序章森林裡明顯比一般樹大、一眼看出是敵人；萬根齊發時樹根從底部伸出不露縫。
+- **造型**：照草圖 `Art/草圖/大樹守衛/`（使用者決定重做，取代「樹幹上有臉」的舊設定）：披木甲的樹人。扭轉的樹根當下半身，角面木甲（胸、腰、三層肩甲、腿側、背）包住暗色樹芯，尖臉面具、鹿角狀樹枝與葉叢，藤蔓扭成的手臂；正面樹根之間 1.4 m 高有樹洞（處決標記指的位置）。
+- **腳本**：`Art/Blender/assets/char/CH_TreeGuardian.py` → `Assets/Art/Models/Char/CH_TreeGuardian.fbx`，約 7,900 面。
+- **拆件**：頭、樹冠、兩條手臂、兩條背藤各自獨立（軸心在接點）；符文 8 組與眼睛是獨立的 `Crack` 材質（一階段橘色、二階段熾白）；軀幹、木甲與樹根是一整塊。
+- **換色**：所有葉子（`Leaves_*`）用 `LeafGreen`、`LeafGreenDark` 兩個材質槽，二階段由 `GuardianFullPowerVisual` 整組換紅。
+- **驗收**：站在序章森林裡明顯比一般樹大、一眼看出是敵人。
 
 ### 菊花老師（教學導師，Phase 5）
 
@@ -441,7 +440,7 @@ Phase 2 的做法（`Scripts/Editor/PrologueSceneryBuilder`，Build Prologue 會
 | `OiiaCat_Fur`、`Dark`、`EarInner`、`Star` | `M_Palette` |
 | `OiiaCat_Collar`、`OiiaCat_Ghost` | 保留（獨立材質槽） |
 | 守衛 `Bark`、`Seed` | `M_Palette` |
-| 守衛 `LeafGreen`、`LeafRed`、`Crack`、`StunGold` | 保留（換色、發光） |
+| 守衛 `LeafGreen`、`LeafGreenDark`、`Crack`、`StunGold` | 保留（換色、發光） |
 | 守衛 `LeafBlade`、`FallingLeaves`、`RootBurst`、`VineTrail` | 保留（特效） |
 | 休息區全部牆、屋頂、木、金屬、樹、地面、村長 | `M_Palette` |
 | 休息區 `Fire`、`Ember`、`Portal`、`PortalRune` | 保留（發光、閃爍） |

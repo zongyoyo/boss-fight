@@ -108,6 +108,7 @@ MonoBehaviour:
   radius: 0.5
   height: 1
   innerRadius: 0
+  arcAngle: 360
 --- !u!1 &7456323188842610606
 GameObject:
   m_ObjectHideFlags: 0

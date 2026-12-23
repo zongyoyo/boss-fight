@@ -678,6 +678,13 @@ ScriptableObject 的「類別」寫在 `Scripts/` 對應的系統資料夾，「
   - 新的鏡頭或會轉視角的元件要接 `options`（`PauseMenuBuilder.Wire`）。單獨重建 ESC 選單時，標題畫面的 `TitleMenuUI.pauseMenu` 由 PauseMenuBuilder 接回。
 - 背景驗收（Dec 22）：照「試玩回饋 4」的做法直接對 PlayerHealth `TakeDamage`，每下之前用反射清掉受擊後無敵、設 `IsBlocking`／`blockStartTime`；視角用虛擬手把推右搖桿量 `HorizontalAxis`／`VerticalAxis`（推太大會先頂到俯仰上限，看起來像沒反應）；重建場景物件後，跟 HEAD 的場景比對有沒有新變成空的引用。
 
+## 大樹守衛的模型（Dec 23，使用者決定）
+
+- 角色模型只有大樹守衛換成正式模型，其他角色維持佔位模型（使用者決定：有特色）。模型照草圖做，腳本 `Art/Blender/assets/char/CH_TreeGuardian.py`（`blender -b --factory-startup -P <腳本>` 會重出預覽圖、.blend 與 FBX），部件與節點在 `docs/Art/CHARACTER_INTERFACE.md` 第 5 節。
+- 改模型：跑腳本 → Unity 匯入 → Tools > Prologue > Build Guardian（部件的軸心寫在 prefab 裡，只改網格形狀時不用重建）→ Validate Prologue。FBX 第一次出現時 ArtLibrary 要先登錄（`ArtLibrary.Sync`），不然 Build Guardian 會停在「找不到模型」。
+- `GuardianPoser` 的藤蔓靜止姿勢是節點存的旋轉與縮放；姿勢只改外觀，招式判定、碰撞、數值都沒動。
+- 登場時符文的顏色讀材質 `Models/Guardian/Materials/Crack.mat`，換色只改材質。
+
 ## 工作流程
 
 1. 一個任務開一次對話。開始前先讀這份檔案，以及 `docs/boss-oiia.md`（T0–T16）、`docs/hub-progression.md`（T17–T34）或 `docs/boss-berserker-cat.md`（T35 起）的對應章節。

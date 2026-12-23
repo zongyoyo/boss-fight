@@ -154,7 +154,7 @@ namespace BossFight.Cutscene
                 var r = cracks[i];
                 if (r == null) continue;
                 float brightness = Mathf.Clamp01(glow * cracks.Length - i);
-                r.GetPropertyBlock(block); block.SetColor("_BaseColor", Color.red * brightness); block.SetColor("_EmissionColor", Color.red * brightness); r.SetPropertyBlock(block);
+                r.GetPropertyBlock(block); block.SetColor("_BaseColor", r.sharedMaterial.GetColor("_BaseColor") * brightness); block.SetColor("_EmissionColor", r.sharedMaterial.GetColor("_EmissionColor") * brightness); r.SetPropertyBlock(block);
             }
         }
         static void Set(CanvasGroup g, float t) { if (g != null) { g.alpha = t; g.blocksRaycasts = false; } }

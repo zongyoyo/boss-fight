@@ -40,9 +40,19 @@ namespace BossFight.EditorTools
         const string FeedbackPath = "Assets/ScriptableObjects/Feedback/CombatFeedback.asset";
 
         // 藤蔓模型的位置：前兩條是一階段的左右藤，後兩條給二階段四條連砸
-        static readonly Vector3[] VinePositions =
+        const string ModelId = "CH_TreeGuardian";
+        static readonly Vector3 StarsPosition = new Vector3(0f, 4.9f, 0f);  // 繞著腰：頭在 8 m，鎖定視角貼近時看不到
+        const float StarScale = 2.2f;
+        const float StarRadius = 1.8f;
+        const float FlashIntensity = 0.6f;
+
+        /// <summary>藤蔓的軸心與靜止姿勢（寫進節點的旋轉與 Z 縮放，GuardianPoser 在 Awake 記下來當靜止值）；要跟 CH_TreeGuardian.py 的 REST 一致。</summary>
+        static readonly (string mesh, Vector3 position, Vector3 rest, float length)[] Vines =
         {
-            new Vector3(-1f, 4f, 0f), new Vector3(1f, 4f, 0f), new Vector3(-1.6f, 5.2f, -0.3f), new Vector3(1.6f, 5.2f, -0.3f),
+            ("Arm_L", new Vector3(-1.75f, 6.75f, 0f), new Vector3(74f, -62f, 0f), 1f),
+            ("Arm_R", new Vector3(1.75f, 6.75f, 0f), new Vector3(74f, 62f, 0f), 1f),
+            ("BackVine_L", new Vector3(-0.75f, 5.7f, -0.75f), new Vector3(62f, -152f, 0f), 0.62f),
+            ("BackVine_R", new Vector3(0.75f, 5.7f, -0.75f), new Vector3(62f, 152f, 0f), 0.62f),
         };
 
         [MenuItem("Tools/Prologue/Build Guardian")]
@@ -406,31 +416,15 @@ namespace BossFight.EditorTools
             body.center = Vector3.up * battle.hurtHeight * 0.5f;
 
             var model = Node("Model", root.transform, Vector3.zero);
-            var bark = Mat("Bark", new Color(0.12f, 0.07f, 0.035f));
-            var red = CrackMaterial();
-            Prim("Trunk", model, PrimitiveType.Cylinder, Vector3.up * 3f, new Vector3(2.2f, 3f, 2.2f), bark);
-            for (int i = 0; i < 8; i++)
-            {
-                float a = i * 360f / 8f;
-                Vector3 direction = Quaternion.Euler(0f, a, 0f) * Vector3.forward;
-                var crack = Prim("Crack_" + i, model, PrimitiveType.Cube, direction * 1.11f + Vector3.up * 3f, new Vector3(0.08f, 4.5f, 0.08f), red);
-                crack.transform.localRotation = Quaternion.Euler(0f, a, 12f);
-                var rootVine = Prim("Root_" + i, model, PrimitiveType.Capsule, direction * 1.3f + Vector3.up * 0.25f, new Vector3(0.35f, 1.2f, 0.35f), bark);
-                rootVine.transform.localRotation = Quaternion.Euler(70f, a, 0f);
-            }
-            var crown = Node("Crown", model, Vector3.up * 7.5f);
-            var green = Mat("LeafGreen", new Color(0.08f, 0.22f, 0.035f));
-            var leafRed = Mat("LeafRed", new Color(0.4f, 0.025f, 0.01f));
-            Prim("CrownCenter", crown, PrimitiveType.Sphere, Vector3.zero, new Vector3(5f, 5f, 5f), green);
-            foreach (float side in new[] { -1f, 1f })
-                Prim("CrownSide", crown, PrimitiveType.Sphere, new Vector3(side * 1.8f, -0.4f, 0f), new Vector3(3.5f, 3.5f, 3.5f), side < 0f ? leafRed : green);
-            foreach (float side in new[] { -1f, 1f })
-                Prim("Eye", model, PrimitiveType.Sphere, new Vector3(side * 0.32f, 1.5f, 1.08f), new Vector3(0.25f, 0.15f, 0.15f), red);
-            var vines = EnsureVines(model, bark);
-            var stars = Node("Stars", model, Vector3.up * 2.6f);
+            BuildModel(model, out var head, out var crown, out var vines);
+            var stars = Node("Stars", model, StarsPosition);
             var gold = Mat("StunGold", new Color(1f, 0.8f, 0.1f));
             for (int i = 0; i < 5; i++)
-                Prim("Star", stars, PrimitiveType.Sphere, Quaternion.Euler(0f, i * 72f, 0f) * Vector3.forward * 0.7f, Vector3.one * 0.18f, gold);
+            {
+                var star = Node("Star", stars, Quaternion.Euler(0f, i * 72f, 0f) * Vector3.forward * StarRadius);
+                star.localScale = Vector3.one * StarScale;
+                ArtLibrary.Spawn("SM_DizzyStar", star, () => Prim("Ball", star, PrimitiveType.Sphere, Vector3.zero, Vector3.one * 0.18f, gold));
+            }
             stars.gameObject.SetActive(false);
             Node("AimPoint", root.transform, battle.markerOffset);
             WireLockFraming(lockOn, battle);
@@ -471,7 +465,11 @@ namespace BossFight.EditorTools
             var flash = root.AddComponent<BossTelegraphFlash>();
             Set(flash, "boss", boss);
             Set(flash, "palette", CombatFeedbackBuilder.EnsureTelegraphPalette());
-            SetArray(flash, "renderers", model.GetComponentsInChildren<Renderer>(true));
+            // 只閃木頭：符文與眼睛自己發光；身體很大，亮度比其他 Boss 低，閃的時候還看得到木甲的切面
+            SetArray(flash, "renderers", model.GetComponentsInChildren<Renderer>(true).Except(GlowParts(model)).Where(r => !r.name.StartsWith("Leaves_")).ToArray());
+            var flashObject = new SerializedObject(flash);
+            flashObject.FindProperty("peakIntensity").floatValue = FlashIntensity;
+            flashObject.ApplyModifiedPropertiesWithoutUndo();
             var hit = root.AddComponent<BossHitFeedback>();
             Set(hit, "boss", boss);
             Set(hit, "sparkPrefab", Fx("Fx_HitSpark"));
@@ -488,6 +486,7 @@ namespace BossFight.EditorTools
             Set(poser, "boss", boss);
             Set(poser, "stagger", stagger);
             Set(poser, "crown", crown);
+            Set(poser, "head", head);
             Set(poser, "stars", stars);
             SetArray(poser, "vines", vines.ToArray());
 
@@ -499,7 +498,7 @@ namespace BossFight.EditorTools
         // 裂縫要開 Emission（PrologueCinematicStage 的發光、GuardianFullPowerVisual 的熾白都改 _EmissionColor）
         static Material CrackMaterial()
         {
-            var m = Mat("Crack", new Color(0.8f, 0.025f, 0.01f));
+            var m = Mat("Crack", new Color(1f, 0.36f, 0.07f));
             if (!m.IsKeywordEnabled("_EMISSION"))
             {
                 m.EnableKeyword("_EMISSION");
@@ -644,22 +643,45 @@ namespace BossFight.EditorTools
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        /// <summary>補齊守衛模型的四條藤（已經有的不動），回傳照順序的藤節點，再接到 GuardianPoser.vines。</summary>
-        public static List<Transform> EnsureVines(Transform model, Material bark)
+        /// <summary>會發光的部件，照點亮的順序：符文 Crack_0..7，最後是眼睛。</summary>
+        public static Renderer[] GlowParts(Transform actor) => actor.GetComponentsInChildren<Renderer>(true)
+            .Where(r => r.name.StartsWith("Crack_") || r.name.StartsWith("Eye_")).OrderBy(r => r.name, StringComparer.Ordinal).ToArray();
+
+        /// <summary>把 CH_TreeGuardian 的部件掛到程式要的節點上：Head、Crown（樹枝與葉）、Vine ×4 會動，其他（Body、葉子、符文 Crack_0..7）直接放在 Model 底下。</summary>
+        static void BuildModel(Transform model, out Transform head, out Transform crown, out List<Transform> vines)
         {
-            var vines = new List<Transform>();
-            foreach (Transform child in model)
+            Mat("LeafGreen", new Color(0.5f, 0.63f, 0.22f));
+            Mat("LeafGreenDark", new Color(0.36f, 0.5f, 0.18f));
+            CrackMaterial();
+            var source = ArtLibrary.Spawn(ModelId, model);
+            if (source == null) throw new InvalidOperationException("找不到模型 " + ModelId + "（先跑 Art/Blender/assets/char/CH_TreeGuardian.py）。");
+            PrefabUtility.UnpackPrefabInstance(source, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+            var parts = source.transform.Cast<Transform>().ToDictionary(t => t.name);
+
+            // 節點放在部件自己的軸心，部件歸零掛進去
+            Transform Pivot(string node, Vector3 position, params string[] names)
             {
-                if (child.name == "Vine") vines.Add(child);
+                var pivot = Node(node, model, position);
+                foreach (var n in names)
+                {
+                    parts[n].SetParent(pivot, false);
+                    parts[n].localPosition = Vector3.zero;
+                    parts.Remove(n);
+                }
+                return pivot;
             }
-            for (int i = vines.Count; i < VinePositions.Length; i++)
+            head = Pivot("Head", parts["Head"].localPosition, "Head", "Eye_L", "Eye_R");
+            crown = Pivot("Crown", parts["Antlers"].localPosition, "Antlers", "Leaves_Crown");
+            vines = new List<Transform>();
+            foreach (var v in Vines)
             {
-                var vine = Node("Vine", model, VinePositions[i]);
+                var vine = Pivot("Vine", v.position, v.mesh, "Leaves_" + v.mesh);
+                vine.localRotation = Quaternion.Euler(v.rest);
+                vine.localScale = new Vector3(1f, 1f, v.length);
                 vines.Add(vine);
-                var branch = Prim("Branch", vine, PrimitiveType.Capsule, new Vector3(0f, 0f, 2.5f), new Vector3(0.35f, 3f, 0.35f), bark);
-                branch.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
             }
-            return vines;
+            foreach (var part in parts.Values) part.SetParent(model, false);
+            Object.DestroyImmediate(source);
         }
 
         // ---------- 小工具 ----------

@@ -87,7 +87,7 @@ namespace BossFight.EditorTools
             var stage = BuildStage(root.transform, d);
             Ambient(root.transform, "Wind", "amb.prologue.wind"); Ambient(root.transform, "Birds", "amb.prologue.birds");
             Set(stage, "guardianOrigin", actor); Set(stage, "guardianModel", actor.Find("Model")); Set(stage, "guardianCrown", actor.Find("Model/Crown"));
-            Array(stage, "cracks", actor.GetComponentsInChildren<Renderer>(true).Where(r => r.name.StartsWith("Crack_")).ToArray());
+            Array(stage, "cracks", GuardianBuilder.GlowParts(actor));
             BuildGroundFx(stage, root.transform, actor.position);
             BuildBaseCracks(stage, root.transform, actor);
             var playerStage = Node(root.transform, "PlayerStage", PlayerSpawnerBuilder.Preview().transform.position);

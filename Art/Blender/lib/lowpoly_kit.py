@@ -187,8 +187,21 @@ def palette_materials():
 def special_material(name, color=(0.8, 0.8, 0.8)):
     """不走色票的獨立材質（名稱要和 Unity 的材質資產相同）；Blender 端只放一個預覽色。"""
     mat = bpy.data.materials.get(name) or bpy.data.materials.new(name)
-    mat.use_nodes = False
     mat.diffuse_color = (*color, 1.0)
+    # 有 UV 的物件在 Workbench 的 Texture 顯示只認圖片節點，沒有就變灰 → 放一張純色圖
+    img = bpy.data.images.get("_" + name) or bpy.data.images.new("_" + name, 4, 4)
+    img.generated_color = (*color, 1.0)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    bsdf.inputs["Roughness"].default_value = 1.0
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.image = img
+    nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+    nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+    nt.nodes.active = tex
     return mat
 
 # ---------------------------------------------------------------- 場景

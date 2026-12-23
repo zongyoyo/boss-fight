@@ -253,8 +253,8 @@ namespace BossFight.EditorTools
                 var visual = DaoDunDogBuilder.GetOrAdd<GuardianFullPowerVisual>(prefab);
                 Set(visual, "health", prefab.GetComponent<BossHealth>());
                 Set(visual, "barkPrefab", bark);
-                SetArray(visual, "crown", prefab.transform.Find("Model/Crown").GetComponentsInChildren<Renderer>());
-                SetArray(visual, "cracks", prefab.GetComponentsInChildren<Renderer>().Where(r => r.name.StartsWith("Crack_")).ToArray());
+                SetArray(visual, "crown", prefab.GetComponentsInChildren<Renderer>().Where(r => r.name.StartsWith("Leaves_")).ToArray());
+                SetArray(visual, "cracks", GuardianBuilder.GlowParts(prefab.transform));
                 PrefabUtility.SaveAsPrefabAsset(prefab, GuardianBuilder.PrefabPath);
             }
             finally
