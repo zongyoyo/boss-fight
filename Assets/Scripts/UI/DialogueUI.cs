@@ -43,6 +43,7 @@ namespace BossFight.UI
         void OnDisable()
         {
             session.OnViewChanged -= Show;
+            session.ReportTyping(false);
             if (pause != null) pause.OnPausedChanged -= HandlePause;
         }
         // 關閉選單用的確認鍵不能同幀跳掉一句台詞。
@@ -66,6 +67,7 @@ namespace BossFight.UI
             int count = Mathf.Min(line.Length, Mathf.FloorToInt(shownChars));
             bodyText.text = count >= line.Length ? line : line.Substring(0, count);
             continueMark.enabled = view.visible && view.advanceable && count >= line.Length;
+            session.ReportTyping(view.visible && count < line.Length);
         }
         void Update()
         {

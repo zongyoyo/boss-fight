@@ -156,7 +156,7 @@ namespace BossFight.EditorTools
             var stage = BuildStage(root.transform, d);
             Ambient(root.transform, "Fire", "amb.hub.campfire"); Ambient(root.transform, "Birds", "amb.hub.birds");
             var playerStage = Node(root.transform, "PlayerStage", PlayerSpawnerBuilder.Preview().transform.position); Set(stage, "playerStage", playerStage);
-            var face = chief.transform.Find("WakeFace"); if (face == null) face = Node(chief.transform, "WakeFace", Vector3.zero); face.localPosition = Vector3.up * 2.2f;
+            var face = chief.transform.Find("WakeFace"); if (face == null) face = Node(chief.transform, "WakeFace", Vector3.zero); face.localPosition = Vector3.up * ChiefBuilder.FaceHeight;
             var shots = new Dictionary<string, CinemachineCamera>
             {
                 { "W1_Eyes", Shot(playerStage, "W1_Eyes", new Vector3(0f, 0.5f, 0.1f), face, 65f, true, 4f) },

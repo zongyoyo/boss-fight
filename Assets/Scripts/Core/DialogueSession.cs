@@ -20,10 +20,20 @@ namespace BossFight.Core
     {
         public event Action<DialogueView> OnViewChanged;
         public event Action<int, bool> OnFinished;
+        /// <summary>對話框開始／停止逐字顯示（說話者的嘴巴用）。</summary>
+        public event Action<bool> OnTypingChanged;
         readonly List<string> lines = new List<string>();
         string speaker;
         int id, index;
-        bool visible, cancellable, advanceable;
+        bool visible, cancellable, advanceable, typing;
+
+        /// <summary>UI 回報這一句是不是還在逐字顯示。</summary>
+        public void ReportTyping(bool value)
+        {
+            if (typing == value) return;
+            typing = value;
+            OnTypingChanged?.Invoke(value);
+        }
 
         public int Begin(string name, IReadOnlyList<string> text, bool allowCancel, bool allowAdvance = true)
         {

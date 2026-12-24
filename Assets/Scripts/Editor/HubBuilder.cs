@@ -42,7 +42,7 @@ namespace BossFight.EditorTools
         const float SeatLogBehind = 0.05f; // 坐的圓木在站位點後面多少 (m)：狗坐下時屁股的位置
 
         static Material groundMat, pathMat, trunkMat, woodMat, roofMat, wallMat, doorMat, stoneMat, metalMat, emberMat, portalMat, runeMat,
-                        robeMat, hatMat, skinMat, fireMat;
+                        fireMat;
         static Material[] leafMats;
         static Mesh coneMesh, roofMesh;
 
@@ -338,16 +338,8 @@ namespace BossFight.EditorTools
             var s = layout.Get(HubStationKind.Chief);
             if (s == null) return null;
             var root = StationRoot(parent, "Chief", s.position, s.facing);
-            Solid(PrimitiveType.Capsule, root, "Body", new Vector3(0f, 0.85f, 0f), new Vector3(0.8f, 0.85f, 0.8f), robeMat);
-            Deco(PrimitiveType.Sphere, root, "Head", new Vector3(0f, 1.85f, 0f), Vector3.one * 0.5f, skinMat);
-            Deco(PrimitiveType.Sphere, root, "Nose", new Vector3(0f, 1.82f, 0.25f), Vector3.one * 0.12f, skinMat);
-            Deco(PrimitiveType.Cylinder, root, "HatBrim", new Vector3(0f, 2.08f, 0f), new Vector3(0.85f, 0.02f, 0.85f), hatMat);
-            Deco(PrimitiveType.Cylinder, root, "HatCrown", new Vector3(0f, 2.3f, 0f), new Vector3(0.42f, 0.2f, 0.42f), hatMat);
-            var marker = new GameObject("MarkerAnchor").transform; // 頭上「!」「?」的位置
-            marker.SetParent(root, false);
-            marker.localPosition = new Vector3(0f, 2.95f, 0f);
             var chief = AddStation<VillageChief>(root.gameObject, layout, s);
-            DaoDunDogBuilder.SetReference(chief, "markerAnchor", marker);
+            ChiefBuilder.Dress(chief); // 模型、碰撞、頭上標記的位置
             return chief;
         }
 
@@ -796,9 +788,6 @@ namespace BossFight.EditorTools
             emberMat = GetMat("Hub_Ember", new Color(1f, 0.55f, 0.2f), 0.5f, 0f, new Color(1f, 0.45f, 0.12f) * 2f);
             portalMat = GetMat("Hub_Portal", new Color(0.55f, 0.25f, 0.95f), 0.6f, 0f, new Color(0.45f, 0.15f, 0.9f) * 1.5f);
             runeMat = GetMat("Hub_PortalRune", new Color(0.9f, 0.6f, 1f), 0.6f, 0f, new Color(0.85f, 0.45f, 1f) * 3f);
-            robeMat = GetMat("Hub_ChiefRobe", new Color(0.33f, 0.42f, 0.62f), 0.1f);
-            hatMat = GetMat("Hub_ChiefHat", new Color(0.3f, 0.18f, 0.1f), 0.2f);
-            skinMat = GetMat("Hub_ChiefSkin", new Color(0.92f, 0.78f, 0.62f), 0.2f);
             fireMat = GetFireMat();
         }
 

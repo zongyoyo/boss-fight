@@ -76,7 +76,7 @@ namespace BossFight.Hub
             new Station
             {
                 kind = HubStationKind.Chief, position = new Vector2(0f, 10f), facing = 180f, interactRadius = 3f, standDistance = 2.2f,
-                cameraOffset = new Vector3(4.5f, 1.6f, 1.1f), cameraLookOffset = new Vector3(0f, 1.1f, 1.9f), cameraFov = 40f,
+                cameraOffset = new Vector3(3.1f, 1.55f, -1.9f), cameraLookOffset = new Vector3(0f, 1.05f, 1.1f), cameraFov = 40f, // 斜前方：村長的臉在兜帽裡，從側面看不到
             },
             new Station
             {
@@ -264,6 +264,9 @@ namespace BossFight.Hub
         public Color lanternLightColor = new Color(1f, 0.76f, 0.42f);
         [Min(0f)] public float lanternLightIntensity = 2f;
         [Min(0f)] public float lanternLightRange = 5f;
+        [Tooltip("村長手杖上提燈的亮度與範圍（顏色同燈籠；離他很近，比燈籠柱暗）")]
+        [Min(0f)] public float chiefLanternIntensity = 0.95f;
+        [Min(0f)] public float chiefLanternRange = 4.5f;
 
         [Header("出生點")]
         [Tooltip("啟動遊戲時的出生點（營火旁）(x, z)")]

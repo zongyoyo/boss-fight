@@ -751,65 +751,14 @@ namespace BossFight.EditorTools
             for (int i = 0; i < LimbBones; i++) bind[i] = Matrix4x4.Translate(Vector3.back * (segment * i));
             foreach (var filter in vine.GetComponentsInChildren<MeshFilter>())
             {
-                var mesh = SkinnedCopy(filter.sharedMesh, segment, bind);
-                var go = filter.gameObject;
-                var materials = go.GetComponent<MeshRenderer>().sharedMaterials;
-                Object.DestroyImmediate(go.GetComponent<MeshRenderer>());
-                Object.DestroyImmediate(filter);
-                var skin = go.AddComponent<SkinnedMeshRenderer>();
-                skin.sharedMesh = mesh;
-                skin.sharedMaterials = materials;
-                skin.bones = bones;
-                skin.rootBone = bones[0];
-                skin.localBounds = new Bounds(Vector3.zero, Vector3.one * 30f); // 掃擊時拉長到 12 m 以上
-            }
-        }
-
-        /// <summary>匯入的網格不能讀寫，所以從 MeshData 複製一份加上骨頭權重存成資產（每次覆寫內容，GUID 不變）。</summary>
-        static Mesh SkinnedCopy(Mesh source, float segment, Matrix4x4[] bind)
-        {
-            string path = ArmMeshes + "/" + source.name + ".asset";
-            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
-            if (mesh == null)
-            {
-                DaoDunDogBuilder.EnsureFolder(ArmMeshes);
-                mesh = new Mesh { name = source.name };
-                AssetDatabase.CreateAsset(mesh, path);
-            }
-            else mesh.Clear();
-            using (var array = MeshUtility.AcquireReadOnlyMeshData(source))
-            {
-                var data = array[0];
-                int count = data.vertexCount;
-                using var vertices = new Unity.Collections.NativeArray<Vector3>(count, Unity.Collections.Allocator.Temp);
-                using var normals = new Unity.Collections.NativeArray<Vector3>(count, Unity.Collections.Allocator.Temp);
-                using var uv = new Unity.Collections.NativeArray<Vector2>(count, Unity.Collections.Allocator.Temp);
-                data.GetVertices(vertices);
-                data.GetNormals(normals);
-                data.GetUVs(0, uv);
-                mesh.SetVertices(vertices);
-                mesh.SetNormals(normals);
-                mesh.SetUVs(0, uv);
-                mesh.subMeshCount = data.subMeshCount;
-                for (int s = 0; s < data.subMeshCount; s++)
+                var mesh = SkinnedMeshCopy.Save(filter.sharedMesh, ArmMeshes, bind, p =>
                 {
-                    using var indices = new Unity.Collections.NativeArray<int>(data.GetSubMesh(s).indexCount, Unity.Collections.Allocator.Temp);
-                    data.GetIndices(indices, s);
-                    mesh.SetIndices(indices, MeshTopology.Triangles, s);
-                }
-                var weights = new BoneWeight[count];
-                for (int i = 0; i < count; i++)
-                {
-                    float at = Mathf.Clamp(vertices[i].z / segment, 0f, bind.Length - 1);
+                    float at = Mathf.Clamp(p.z / segment, 0f, bind.Length - 1);
                     int bone = Mathf.Min((int)at, bind.Length - 2);
-                    weights[i] = new BoneWeight { boneIndex0 = bone, weight0 = 1f - (at - bone), boneIndex1 = bone + 1, weight1 = at - bone };
-                }
-                mesh.boneWeights = weights;
+                    return new BoneWeight { boneIndex0 = bone, weight0 = 1f - (at - bone), boneIndex1 = bone + 1, weight1 = at - bone };
+                });
+                SkinnedMeshCopy.Replace(filter, mesh, bones, new Bounds(Vector3.zero, Vector3.one * 30f)); // 掃擊時拉長到 12 m 以上
             }
-            mesh.bindposes = bind;
-            mesh.RecalculateBounds();
-            EditorUtility.SetDirty(mesh);
-            return mesh;
         }
 
         static void WireLimbs(GuardianPoser poser, Transform model)

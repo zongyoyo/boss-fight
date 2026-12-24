@@ -294,6 +294,7 @@ namespace BossFight.EditorTools
             so.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(ui);
             EditorUtility.SetDirty(adapter);
+            ChiefBuilder.WireSession(chief, session); // 村長的嘴巴與手勢
         }
 
         // 營火面板（T21）：T23 起跟鐵匠鋪同樣大小與位置

@@ -61,6 +61,16 @@ namespace BossFight.Hub
         /// <summary>開場時還在走過來的路上就是 false。</summary>
         public override bool ReadyToTalk => !comingOver;
 
+        // 給 VillageChiefPoser（純視覺）讀的狀態
+        /// <summary>正在走路（開場走過來、走回原位）。</summary>
+        public bool Walking => walking && (!open || comingOver);
+        /// <summary>站在玩家面前講話。</summary>
+        public bool Talking => open && !comingOver;
+        /// <summary>頭上的標記。</summary>
+        public QuestMarker Marker => marker;
+        /// <summary>目前的玩家角色；還沒生成時是 null。</summary>
+        public PlayerRig Player => player;
+
         readonly DialogueView view = new DialogueView();
         readonly StringBuilder builder = new StringBuilder();
         Vector3 homePosition, walkTarget;
@@ -72,10 +82,11 @@ namespace BossFight.Hub
         /// <summary>只記引用（轉身面向玩家用）。</summary>
         public void BindPlayer(PlayerRig rig) => player = rig;
 
-        readonly System.Collections.Generic.List<Renderer> hiddenRenderers = new System.Collections.Generic.List<Renderer>();
+        readonly List<Renderer> hiddenRenderers = new List<Renderer>();
+        readonly List<Light> hiddenLights = new List<Light>();
 
         /// <summary>
-        /// 只藏外觀（Dec 4，營火的拍照模式）：關掉底下開著的 Renderer，碰撞、對話與頭上的標記都不動；false 時把關掉的那些開回來。
+        /// 只藏外觀（Dec 4，營火的拍照模式）：關掉底下開著的 Renderer 與燈（手杖的提燈），碰撞、對話與頭上的標記都不動；false 時把關掉的那些開回來。
         /// </summary>
         public void SetModelHidden(bool hidden)
         {
@@ -88,6 +99,12 @@ namespace BossFight.Hub
                     r.enabled = false;
                     hiddenRenderers.Add(r);
                 }
+                foreach (var l in GetComponentsInChildren<Light>())
+                {
+                    if (!l.enabled) continue;
+                    l.enabled = false;
+                    hiddenLights.Add(l);
+                }
             }
             else
             {
@@ -96,6 +113,11 @@ namespace BossFight.Hub
                     if (r != null) r.enabled = true;
                 }
                 hiddenRenderers.Clear();
+                foreach (var l in hiddenLights)
+                {
+                    if (l != null) l.enabled = true;
+                }
+                hiddenLights.Clear();
             }
         }
 
