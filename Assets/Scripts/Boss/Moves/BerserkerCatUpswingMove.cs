@@ -21,7 +21,7 @@ namespace BossFight.Boss.Moves
         {
             base.OnTelegraphStart();
             sparkTimer = 0f;
-            Vector3 stomp = Boss.transform.position + Boss.transform.forward * 0.5f - Boss.transform.right * 0.4f;
+            Vector3 stomp = Boss.transform.position + Boss.transform.forward * 1.15f - Boss.transform.right * 0.45f; // 左爪拍下去的地方
             DustAt(stomp);
             Impact(BossImpactKind.BerserkerScrape, OnGround(stomp));
         }
@@ -35,7 +35,7 @@ namespace BossFight.Boss.Moves
         }
 
         protected override void StartSwing() =>
-            Poser.Swing(followPose, Sword.swingTime, BerserkerCatMovePose.UpswingThrough, 0.45f);
+            Poser.Swing(followPose, Sword.swingTime, BerserkerCatMovePose.UpswingThrough, 0.4f);
 
         // 接了跳劈追擊時，擊飛的玩家在最高點滯空，讓 Boss 跳到比玩家高再劈下（Dec 11）
         protected override DamageInfo BuildDamage() =>

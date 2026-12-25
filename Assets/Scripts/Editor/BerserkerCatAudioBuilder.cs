@@ -201,7 +201,7 @@ namespace BossFight.EditorTools
                     case "Whirl": // 狂嵐旋斬一圈：比水平斬急促、偏高的破風
                         value = (noise - low) * 0.55f * Mathf.Sin(u * Mathf.PI) + low * 1.8f * Mathf.Sin(u * Mathf.PI) * (0.7f + 0.3f * Mathf.Sin(u * Mathf.PI * 4f));
                         break;
-                    case "Rage": // 刀身裂紋亮起：低沉的嗡鳴往上升
+                    case "Rage": // 舉刀、裂紋亮起到鐵殼炸開：低沉的嗡鳴往上升
                         value = (Mathf.Sin(2f * Mathf.PI * (60f + 50f * u) * t) * 0.5f + Mathf.Sin(2f * Mathf.PI * (121f + 99f * u) * t) * 0.2f) *
                                 Mathf.Min(1f, u * 3f) * (1f - u * 0.5f) + (noise - low) * 0.12f * u;
                         break;

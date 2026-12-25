@@ -34,7 +34,7 @@ namespace BossFight.Boss
         [SerializeField] BerserkerCatFieldSword fieldSword;
         [Tooltip("墊步時腳下的塵土（Dec 4；Fx_BerserkerDust，純視覺）")]
         [SerializeField] TimedFx sidestepDust;
-        [SerializeField] [ColorUsage(true, true)] Color sidestepDustColor = new Color(0.55f, 0.47f, 0.38f, 0.6f);
+        [SerializeField] [ColorUsage(true, true)] Color sidestepDustColor = new Color(0.3f, 0.26f, 0.28f, 0.6f);
         [Min(0f)] [SerializeField] float sidestepDustSize = 1.2f;
         [Tooltip("每次架式轉換都在 Console 寫一行")]
         [SerializeField] bool logTransitions = true;
@@ -619,6 +619,7 @@ namespace BossFight.Boss
 
         void HandleStateChanged(BossState state)
         {
+            if (state != BossState.Flinched && poser != null && poser.Action == BerserkerCatAction.Hurt) poser.SetAction(BerserkerCatAction.None); // 硬直結束
             switch (state)
             {
                 case BossState.Telegraph:
@@ -651,7 +652,7 @@ namespace BossFight.Boss
                     if (poser != null)
                     {
                         poser.ClearMovePose();
-                        poser.SetAction(BerserkerCatAction.None);
+                        poser.SetAction(BerserkerCatAction.Hurt);
                     }
                     EnterStance(BerserkerCatStance.None, GameText.Get("debug.berserker_cat_selector.handle_state_changed.2"));
                     break;
@@ -799,7 +800,7 @@ namespace BossFight.Boss
             // 招式與暈眩的姿勢由招式、BossStunVisual 處理
             if (poser != null && next != Activity.Attacking && next != Activity.Stunned && boss.State != BossState.Stunned)
             {
-                poser.SetAction(moving ? BerserkerCatAction.Pace : BerserkerCatAction.None);
+                poser.SetAction(next == Activity.Dashing ? BerserkerCatAction.Dash : moving ? BerserkerCatAction.Pace : BerserkerCatAction.None);
                 poser.SetTail(BerserkerCatTail.Low);
             }
         }
@@ -844,6 +845,7 @@ namespace BossFight.Boss
                 backstepTo = boss.ClampToArena(sidestepFrom + away * data.backstepDistance);
                 LastChoice = reason + GameText.Get("debug.berserker_cat_selector.start_sidestep.0");
                 SetActivity(Activity.Sidestepping, data.backstepTime);
+                if (poser != null) poser.Sidestep(0f, data.backstepTime);
             }
             else
             {
@@ -854,8 +856,8 @@ namespace BossFight.Boss
                 if (!SidestepFits(sign * sweep)) sign = -sign;
                 sidestepAngle = sign * sweep;
                 SetActivity(Activity.Sidestepping, data.sidestepTime);
+                if (poser != null) poser.Sidestep(-Mathf.Sign(sidestepAngle), data.sidestepTime); // 俯視順時針繞著玩家走 = 往自己的左邊
             }
-            if (poser != null && boss.State != BossState.Stunned) poser.SetAction(BerserkerCatAction.None);
             if (sidestepDust != null)
                 TimedFx.Spawn(sidestepDust, transform.position + Vector3.up * 0.2f, Quaternion.Euler(0f, UnityEngine.Random.Range(0f, 360f), 0f), sidestepDustColor, sidestepDustSize);
             boss.NotifyImpact(BossImpactKind.BerserkerSidestep, transform.position);

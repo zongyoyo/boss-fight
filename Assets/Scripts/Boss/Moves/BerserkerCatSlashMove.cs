@@ -36,19 +36,15 @@ namespace BossFight.Boss.Moves
         {
             if (IsQuick)
             {
-                // 快速版：刀已經扛在左肩，只有刀刃反光
+                // 快速版：刀已經扛在左肩，刀刃反光、身體往左擰緊
                 Poser.GlintBlade();
                 Impact(BossImpactKind.BerserkerGlint, Poser.SwordTip);
             }
-            else Poser.SetMovePose(BerserkerCatMovePose.SlashRaise);
+            Poser.SetMovePose(BerserkerCatMovePose.SlashRaise, TelegraphTime * (IsQuick ? 0.7f : 0.55f));
             if (Sword.bristleTail) Poser.SetTail(BerserkerCatTail.Bristle);
         }
 
-        protected override void StartSwing()
-        {
-            // 從左肩先帶到左上方再砍下來，刀才會從前面掃過
-            if (IsQuick) Poser.Swing(BerserkerCatMovePose.SlashFollow, Sword.swingTime, BerserkerCatMovePose.SlashRaise, 0.25f);
-            else Poser.Swing(BerserkerCatMovePose.SlashFollow, Sword.swingTime);
-        }
+        protected override void StartSwing() =>
+            Poser.Swing(BerserkerCatMovePose.SlashFollow, Sword.swingTime, BerserkerCatMovePose.SlashThrough, 0.4f);
     }
 }

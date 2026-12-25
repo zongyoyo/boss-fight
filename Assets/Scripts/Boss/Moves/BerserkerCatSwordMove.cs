@@ -40,14 +40,14 @@ namespace BossFight.Boss.Moves
 
         [Header("火花與塵土（視覺）")]
         [SerializeField] protected TimedFx sparkPrefab;
-        [SerializeField] [ColorUsage(true, true)] protected Color sparkColor = new Color(4f, 2.6f, 1f, 1f);
-        [Min(0f)] [SerializeField] protected float sparkSize = 0.5f;
-        [SerializeField] [ColorUsage(true, true)] protected Color dustColor = new Color(0.55f, 0.45f, 0.35f, 1f);
+        [SerializeField] [ColorUsage(true, true)] protected Color sparkColor = new Color(3.2f, 1.15f, 0.25f, 1f);
+        [Min(0f)] [SerializeField] protected float sparkSize = 1f;
+        [SerializeField] protected TimedFx dustPrefab;
+        [SerializeField] [ColorUsage(true, true)] protected Color dustColor = new Color(0.3f, 0.26f, 0.28f, 1f);
         [Min(0f)] [SerializeField] protected float dustSize = 1.6f;
-        [Tooltip("第二階段（刀身裂紋亮著）刀光尾端的紅色火星（T43）")]
-        [SerializeField] [ColorUsage(true, true)] protected Color emberColor = new Color(5f, 0.9f, 0.4f, 1f);
-        [Min(0)] [SerializeField] protected int emberCount = 5;
-        [Min(0f)] [SerializeField] protected float emberSize = 0.35f;
+
+        /// <summary>預兆的這個比例時蓄力姿勢擺好，剩下的時間慢慢再繃緊。</summary>
+        const float WindupShare = 0.6f;
 
         protected BerserkerCatSwordData Sword => Data as BerserkerCatSwordData;
         protected GroundTelegraph Area => area;
@@ -100,15 +100,15 @@ namespace BossFight.Boss.Moves
         /// <summary>預兆開始：擺蓄力姿勢、豎尾巴。子類別加自己的提示（反光、刮地）。</summary>
         protected virtual void OnTelegraphStart()
         {
-            Poser.SetMovePose(windupPose);
+            Poser.SetMovePose(windupPose, TelegraphTime * WindupShare);
             if (Sword.bristleTail) Poser.SetTail(BerserkerCatTail.Bristle);
         }
 
         /// <summary>預兆中每幀（轉向之後）。</summary>
         protected virtual void OnTelegraphTick(float dt) { }
 
-        /// <summary>揮刀的姿勢。</summary>
-        protected virtual void StartSwing() => Poser.Swing(followPose, SwingDuration);
+        /// <summary>揮刀的姿勢（這個類別直接用的是反手斬）。</summary>
+        protected virtual void StartSwing() => Poser.Swing(followPose, SwingDuration, BerserkerCatMovePose.BackhandThrough, 0.45f);
 
         /// <summary>出招中每幀（判定與踏步之外）。</summary>
         protected virtual void OnActiveTick(float dt) { }
@@ -196,7 +196,6 @@ namespace BossFight.Boss.Moves
 
             Vector3 origin = OnGround(Boss.transform.position);
             SpawnSlashFx(origin, lungeDir);
-            if (Poser.CracksLit) SpawnEmbers(origin, lungeDir);
             Impact(SwingImpact, origin + lungeDir * (s.reach * 0.5f) + Vector3.up * slashHeight);
         }
 
@@ -274,26 +273,10 @@ namespace BossFight.Boss.Moves
             TimedFx.Spawn(sparkPrefab, tip, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), sparkColor, sparkSize);
         }
 
-        /// <summary>第二階段：刀光尾端（扇形外緣）的紅色火星（只是點綴，紅白分類照舊看預兆）。</summary>
-        protected void SpawnEmbers(Vector3 origin, Vector3 forward)
-        {
-            if (sparkPrefab == null || emberCount <= 0) return;
-            float arc = Mathf.Min(360f, Sword.arcAngle);
-            for (int i = 0; i < emberCount; i++)
-            {
-                float t = emberCount > 1 ? i / (emberCount - 1f) : 0.5f;
-                float yaw = Mathf.Lerp(-arc * 0.5f, arc * 0.5f, t);
-                Vector3 d = Quaternion.Euler(0f, yaw, 0f) * forward;
-                Vector3 p = origin + d * (Sword.reach * Random.Range(0.7f, 0.95f)) + Vector3.up * (slashHeight + Random.Range(-0.5f, 0.5f));
-                TimedFx.Spawn(sparkPrefab, p, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), emberColor, emberSize);
-            }
-        }
-
         /// <summary>在位置揚起一團塵土。</summary>
         protected void DustAt(Vector3 position, float sizeScale = 1f)
         {
-            if (sparkPrefab == null) return;
-            TimedFx.Spawn(sparkPrefab, OnGround(position) + Vector3.up * 0.2f, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), dustColor, dustSize * sizeScale);
+            TimedFx.Spawn(dustPrefab, OnGround(position) + Vector3.up * 0.1f, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), dustColor, dustSize * sizeScale);
         }
     }
 }

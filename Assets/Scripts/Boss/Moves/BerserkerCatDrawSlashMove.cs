@@ -31,7 +31,7 @@ namespace BossFight.Boss.Moves
         [Min(0f)] [SerializeField] float slashSize = 3f;
         [Tooltip("土石")]
         [SerializeField] TimedFx dustPrefab;
-        [SerializeField] [ColorUsage(true, true)] Color dustColor = new Color(0.55f, 0.47f, 0.38f, 0.8f);
+        [SerializeField] [ColorUsage(true, true)] Color dustColor = new Color(0.3f, 0.26f, 0.28f, 0.8f);
         [Min(0f)] [SerializeField] float dustSize = 1.6f;
 
         BerserkerCatDrawSlashData Draw => Data as BerserkerCatDrawSlashData;
@@ -101,7 +101,7 @@ namespace BossFight.Boss.Moves
             if (dashing)
             {
                 Boss.SetBodyCollision(false);
-                Poser.SetAction(BerserkerCatAction.Pace);
+                Poser.SetAction(BerserkerCatAction.Dash);
             }
             else Grip();
         }
@@ -176,7 +176,7 @@ namespace BossFight.Boss.Moves
             Poser.SetAction(BerserkerCatAction.None);
             if (FieldSword != null && FieldSword.OnField) FieldSword.Hide();
             Poser.SetSwordHeld(true);
-            Poser.SetMovePose(BerserkerCatMovePose.DrawGrip);
+            Poser.SetMovePose(BerserkerCatMovePose.DrawGrip, 0.12f, 0f);
             TimedFx.Spawn(crackGlowPrefab, swordPoint + Vector3.up * 0.03f, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), crackGlowColor, crackGlowSize);
             Impact(BossImpactKind.BerserkerScrape, swordPoint);
         }

@@ -18,7 +18,7 @@ namespace BossFight.Boss.Moves
         [SerializeField] GroundTelegraph telegraphPrefab;
         [Tooltip("刀插地時揚起的塵土（視覺）")]
         [SerializeField] TimedFx dustPrefab;
-        [SerializeField] [ColorUsage(true, true)] Color dustColor = new Color(0.55f, 0.47f, 0.38f, 0.7f);
+        [SerializeField] [ColorUsage(true, true)] Color dustColor = new Color(0.3f, 0.26f, 0.28f, 0.7f);
         [Min(0f)] [SerializeField] float dustSize = 1.2f;
 
         BerserkerCatSwordThrowData Throw => Data as BerserkerCatSwordThrowData;
@@ -65,7 +65,7 @@ namespace BossFight.Boss.Moves
         public override void BeginTelegraph()
         {
             thrown = stuck = deflected = false;
-            Poser.SetMovePose(BerserkerCatMovePose.ThrowWindup);
+            Poser.SetMovePose(BerserkerCatMovePose.ThrowWindup, TelegraphTime * 0.55f);
             Poser.GlintBlade();
             Impact(BossImpactKind.BerserkerGlint, Poser.SwordTip);
             if (Bell != null) Bell.Rattle(TelegraphTime);
@@ -88,7 +88,7 @@ namespace BossFight.Boss.Moves
             aimDir = AimDirection();
             var plan = PlannedEnd(aimDir);
             if (Bell != null) Bell.StopRattle();
-            Poser.Swing(BerserkerCatMovePose.ThrowRelease, 0.12f);
+            Poser.Swing(BerserkerCatMovePose.ThrowRelease, 0.14f, BerserkerCatMovePose.ThrowThrough, 0.35f);
             Poser.SetSwordHeld(false);
             if (area != null)
             {
@@ -111,6 +111,8 @@ namespace BossFight.Boss.Moves
         }
 
         public override bool TickActive(float dt) => stuck;
+
+        public override void BeginRecovery() => Poser.SetMovePose(BerserkerCatMovePose.ThrowSettle, 0.25f, 0f);
 
         public override void End()
         {

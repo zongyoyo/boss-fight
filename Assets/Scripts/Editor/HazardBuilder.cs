@@ -141,6 +141,143 @@ namespace BossFight.EditorTools
             return SavePrefab(go, "Fx_Ash").GetComponent<ParticleSystem>();
         }
 
+        // 塵土：低面數的土塊一把噴開、減速、縮小（受光，才看得出塊面）；TimedFx 的 size 整組縮放
+        static TimedFx BuildPuffs(string name)
+        {
+            var fx = ParticleFx(name, 1f, out var ps);
+            var main = ps.main;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.4f, 0.9f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(1.6f, 3.4f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.08f, 0.26f);
+            main.startRotation3D = true;
+            main.startRotationX = main.startRotationY = main.startRotationZ = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            main.gravityModifier = -0.04f;
+            ps.emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 14) });
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Hemisphere;
+            shape.radius = 0.2f;
+            shape.rotation = new Vector3(-90f, 0f, 0f);
+            shape.scale = new Vector3(1f, 1f, 0.45f); // 貼著地往外，不往上噴
+            var drag = ps.limitVelocityOverLifetime;
+            drag.enabled = true;
+            drag.limit = 0f;
+            drag.dampen = 0f;
+            drag.drag = 4f;
+            var size = ps.sizeOverLifetime;
+            size.enabled = true;
+            size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.35f), new Keyframe(0.18f, 1f), new Keyframe(0.5f, 0.8f), new Keyframe(1f, 0f)));
+            var spin = ps.rotationOverLifetime;
+            spin.enabled = true;
+            spin.z = new ParticleSystem.MinMaxCurve(-2f, 2f);
+            var renderer = ps.GetComponent<ParticleSystemRenderer>();
+            renderer.renderMode = ParticleSystemRenderMode.Mesh;
+            renderer.mesh = BuildPuffMesh();
+            renderer.alignment = ParticleSystemRenderSpace.World;
+            renderer.sharedMaterial = GetDustMaterial();
+            renderer.receiveShadows = true;
+            return SavePrefab(fx.gameObject, name).GetComponent<TimedFx>();
+        }
+
+        static TimedFx BuildSparks(string name, Material mat)
+        {
+            var fx = ParticleFx(name, 0.5f, out var ps);
+            var main = ps.main;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.15f, 0.42f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(3f, 8f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.03f, 0.07f);
+            main.gravityModifier = 1.6f;
+            ps.emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 12) });
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Cone;
+            shape.angle = 50f;
+            shape.radius = 0.05f;
+            shape.rotation = new Vector3(-90f, 0f, 0f);
+            var size = ps.sizeOverLifetime;
+            size.enabled = true;
+            size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(1f, 0.1f)));
+            var renderer = ps.GetComponent<ParticleSystemRenderer>();
+            renderer.renderMode = ParticleSystemRenderMode.Stretch;
+            renderer.lengthScale = 1.5f;
+            renderer.velocityScale = 0.05f;
+            renderer.sharedMaterial = mat;
+            return SavePrefab(fx.gameObject, name).GetComponent<TimedFx>();
+        }
+
+        // TimedFx 帶一個只噴一次的粒子系統：顏色照舊由 TimedFx 寫進 _BaseColor，size 是整組的縮放
+        static TimedFx ParticleFx(string name, float duration, out ParticleSystem ps)
+        {
+            var go = new GameObject(name);
+            var visual = new GameObject("Visual");
+            visual.transform.SetParent(go.transform, false);
+            ps = visual.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main;
+            main.loop = false;
+            main.playOnAwake = true;
+            main.duration = duration;
+            main.maxParticles = 32;
+            main.scalingMode = ParticleSystemScalingMode.Hierarchy;
+            var emission = ps.emission;
+            emission.rateOverTime = 0f;
+            var renderer = visual.GetComponent<ParticleSystemRenderer>();
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            var fx = go.AddComponent<TimedFx>();
+            var so = new SerializedObject(fx);
+            var renderers = so.FindProperty("renderers");
+            renderers.arraySize = 1;
+            renderers.GetArrayElementAtIndex(0).objectReferenceValue = renderer;
+            so.FindProperty("duration").floatValue = duration;
+            so.FindProperty("intensityCurve").animationCurveValue = AnimationCurve.Constant(0f, 1f, 1f);
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return fx;
+        }
+
+        // 土塊：壓扁一點的二十面體，每面自己的法線
+        static Mesh BuildPuffMesh()
+        {
+            float g = (1f + Mathf.Sqrt(5f)) * 0.5f;
+            var p = new[] { new Vector3(-1, g, 0), new Vector3(1, g, 0), new Vector3(-1, -g, 0), new Vector3(1, -g, 0), new Vector3(0, -1, g), new Vector3(0, 1, g),
+                            new Vector3(0, -1, -g), new Vector3(0, 1, -g), new Vector3(g, 0, -1), new Vector3(g, 0, 1), new Vector3(-g, 0, -1), new Vector3(-g, 0, 1) };
+            var t = new[] { 0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11, 1, 5, 9, 5, 11, 4, 11, 10, 2, 10, 7, 6, 7, 1, 8,
+                            3, 9, 4, 3, 4, 2, 3, 2, 6, 3, 6, 8, 3, 8, 9, 4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7, 9, 8, 1 };
+            var vertices = new Vector3[t.Length];
+            var triangles = new int[t.Length];
+            for (int i = 0; i < t.Length; i++)
+            {
+                vertices[i] = Vector3.Scale(p[t[i]].normalized * 0.5f, new Vector3(1f, 0.8f, 0.9f));
+                triangles[i] = i;
+            }
+            string path = $"{MeshDir}/Fx_Puff.asset";
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            bool isNew = mesh == null;
+            if (isNew) mesh = new Mesh { name = "Fx_Puff" };
+            mesh.Clear();
+            mesh.vertices = vertices;
+            mesh.triangles = triangles;
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            if (isNew) AssetDatabase.CreateAsset(mesh, path);
+            else EditorUtility.SetDirty(mesh);
+            return mesh;
+        }
+
+        static Material GetDustMaterial()
+        {
+            string path = $"{MatDir}/Fx_DustLit.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat != null) return mat;
+            mat = new Material(Shader.Find("Universal Render Pipeline/Particles/Simple Lit")) { name = "Fx_DustLit" };
+            mat.SetFloat("_Surface", 0f); // 不透明：縮小消失，不淡出
+            mat.SetColor("_BaseColor", Color.white);
+            mat.SetColor("_SpecColor", Color.black);
+            mat.SetFloat("_Smoothness", 0f);
+            BaseShaderGUI.SetupMaterialBlendMode(mat);
+            UnityEditor.Rendering.Universal.ShaderGUI.ParticleGUI.SetMaterialKeywords(mat);
+            AssetDatabase.CreateAsset(mat, path);
+            return mat;
+        }
+
         static void SetScaleCurve(TimedFx fx, AnimationCurve curve)
         {
             if (fx == null) return;
@@ -190,7 +327,10 @@ namespace BossFight.EditorTools
         {
             public TimedFx crack;
             public TimedFx crackGlow;
+            /// <summary>塵土：一把低面數的土塊往外噴開、縮小消失。</summary>
             public TimedFx dust;
+            /// <summary>刮地、碰撞的火星：細長的光點噴出去往下掉。</summary>
+            public TimedFx sparks;
             public Renderer wave;
             /// <summary>T41：空手的三道細爪痕（直立在面前，招式轉向攻擊方向）。</summary>
             public TimedFx claw;
@@ -216,8 +356,8 @@ namespace BossFight.EditorTools
                                    new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(0.75f, 1f), new Keyframe(1f, 0f)), 0f);
             result.crackGlow = BuildFx("Fx_BerserkerCrackGlow", crackMesh, fxMat, 0.8f, Vector3.one * 0.6f, Vector3.one,
                                        new AnimationCurve(new Keyframe(0f, 0.2f), new Keyframe(0.25f, 1.2f), new Keyframe(1f, 0f)), 2f);
-            result.dust = BuildFx("Fx_BerserkerDust", GetBuiltinSphere(), alphaMat, 1.5f, new Vector3(0.5f, 0.25f, 0.5f), new Vector3(1.5f, 0.7f, 1.5f),
-                                  new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(0.3f, 0.8f), new Keyframe(1f, 0f)), 0f);
+            result.dust = BuildPuffs("Fx_BerserkerDust");
+            result.sparks = BuildSparks("Fx_BerserkerSparks", fxMat);
 
             var wave = new GameObject("Fx_BerserkerWave");
             wave.AddComponent<MeshFilter>().sharedMesh = BuildSlashMesh("Fx_BerserkerWave", 80f, 0.75f, 0.3f);

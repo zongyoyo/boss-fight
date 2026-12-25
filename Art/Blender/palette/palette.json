@@ -32,6 +32,8 @@
     "shiba_fur":     { "row": 14, "col": 3,  "l": "#EDB877", "mid": "#D9944C", "d": "#B0713A" },
     "shiba_cream":   { "row": 14, "col": 6,  "l": "#FBF0DB", "mid": "#F0DEC0", "d": "#CDB694" },
     "blush":         { "row": 14, "col": 9,  "l": "#F9CDB8", "mid": "#F2B39A", "d": "#DB967C" },
+    "storm_fur": {"row": 14, "col": 12, "l": "#7E859B", "mid": "#575D70", "d": "#3B3F4E"},
+    "storm_dark": {"row": 15, "col": 0, "l": "#434857", "mid": "#2E313E", "d": "#1F212B"},
 
     "plank":         { "row": 4,  "col": 0,  "mid": "#9A6B43" },
     "plank_dark":    { "row": 4,  "col": 3,  "mid": "#6E4A2E" },

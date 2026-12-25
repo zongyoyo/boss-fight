@@ -38,10 +38,10 @@ namespace BossFight.Boss.Moves
         [Tooltip("地上刀痕的顏色與寬度 (m)")]
         [SerializeField] [ColorUsage(true, true)] Color scarColor = new Color(0.9f, 0.9f, 0.95f, 0.8f);
         [Min(0.01f)] [SerializeField] float scarWidth = 0.35f;
-        [Tooltip("第二階段（刀身裂紋亮著）劍氣帶的紅色火星（T43）")]
+        [Tooltip("第二階段（血月刃）劍氣帶的紅色火星（T43）")]
         [SerializeField] TimedFx emberPrefab;
-        [SerializeField] [ColorUsage(true, true)] Color emberColor = new Color(5f, 0.9f, 0.4f, 1f);
-        [Min(0f)] [SerializeField] float emberSize = 0.35f;
+        [SerializeField] [ColorUsage(true, true)] Color emberColor = new Color(3.2f, 0.17f, 0.12f, 1f);
+        [Min(0f)] [SerializeField] float emberSize = 0.7f;
         [Min(0.01f)] [SerializeField] float emberInterval = 0.03f;
 
         BerserkerCatBladeWaveData Wave => Data as BerserkerCatBladeWaveData;
@@ -148,7 +148,7 @@ namespace BossFight.Boss.Moves
             timer = 0f;
             front = 0f;
             waving = true;
-            Poser.Swing(BerserkerCatMovePose.WaveFollow, w.swingTime);
+            Poser.Swing(BerserkerCatMovePose.WaveFollow, w.swingTime, BerserkerCatMovePose.WaveThrough, 0.45f);
             if (hitbox != null)
             {
                 hitbox.transform.SetPositionAndRotation(swordPoint, Quaternion.LookRotation(dir));
@@ -194,7 +194,11 @@ namespace BossFight.Boss.Moves
             return true;
         }
 
-        public override void BeginRecovery() => CloseHit();
+        public override void BeginRecovery()
+        {
+            CloseHit();
+            Poser.SetMovePose(BerserkerCatMovePose.WaveSettle, 0.2f, 0f);
+        }
 
         public override void End()
         {
@@ -212,7 +216,7 @@ namespace BossFight.Boss.Moves
         // 第二階段：劍氣前緣帶紅色火星（只是點綴，紅白分類照舊看預兆，T43）
         void EmberAtFront(float dt)
         {
-            if (emberPrefab == null || !Poser.CracksLit) return;
+            if (emberPrefab == null || !Poser.BladeAwakened) return;
             emberTimer -= dt;
             if (emberTimer > 0f) return;
             emberTimer = emberInterval;
@@ -250,7 +254,7 @@ namespace BossFight.Boss.Moves
             Boss.transform.rotation = Quaternion.LookRotation(dir);
             swordPoint = OnGround(Boss.transform.position + dir * Boss.BodyRadius);
             if (Bell != null) Bell.Ring(Boss.transform.position + Vector3.up * 1.5f);
-            Poser.SetMovePose(BerserkerCatMovePose.WaveGrip);
+            Poser.SetMovePose(BerserkerCatMovePose.WaveGrip, Mathf.Max(0.12f, TelegraphTime * 0.6f), 0.4f);
             TimedFx.Spawn(glowPrefab, swordPoint + Vector3.up * 0.03f, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), glowColor, glowSize);
             if (area != null)
             {

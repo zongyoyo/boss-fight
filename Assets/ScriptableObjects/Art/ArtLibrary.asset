@@ -13,6 +13,8 @@ MonoBehaviour:
   m_Name: ArtLibrary
   m_EditorClassIdentifier: Assembly-CSharp-Editor::BossFight.EditorTools.ArtLibrary
   entries:
+  - id: CH_BerserkerCat
+    model: {fileID: 919132149155446097, guid: fcc3eafddc543c445b670935db6da38b, type: 3}
   - id: CH_Chief
     model: {fileID: 919132149155446097, guid: f7d22dcfccd517543814ece83f4e99e4, type: 3}
   - id: CH_TreeGuardian

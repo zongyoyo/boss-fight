@@ -82,7 +82,7 @@ namespace BossFight.EditorTools
             // 1. 遠景（狗的後上方）：狗走進來，貓趴在場中央的刀上 → 2. 頭的特寫（耳朵轉動）→ 3. 側面低角度全身（伸懶腰、打哈欠，看清體型與刀長）
             // → 4. 拔刀扛肩的中景 → 5. 仰拍咆哮，最後混回戰鬥視角
             Shot(ShotIntroWide, new Vector3(2.5f, 4.5f, 14.2f), sleeping, 42f); // 在隱形牆（約 16.2 m）內，不被樹擋住
-            Shot(ShotIntroEar, new Vector3(1.3f, 1.2f, 3.4f), head, 30f);
+            Shot(ShotIntroEar, new Vector3(1.0f, 0.45f, 4.3f), head, 32f); // 貼著地面拍：趴著時臉朝下，從上面只看得到頭頂
             Shot(ShotIntroStretch, new Vector3(-7f, 0.7f, 3.8f), body, 50f);
             Shot(ShotIntroDraw, new Vector3(3.8f, 1.7f, 5.6f), high, 45f);
             Shot(ShotIntroRoar, new Vector3(-1.8f, 0.5f, 5.2f), roar, 54f);

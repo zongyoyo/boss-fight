@@ -91,26 +91,16 @@ namespace BossFight.Boss
         float reflectTime, reflectTimer, reflectArc;
         bool reflectHit;
         Transform owner;
-        Renderer[] cracks = new Renderer[0];
+        BerserkerCatBlade look; // 刀的外觀（鐵刀或血月刃），手上的刀的複本
         MaterialPropertyBlock block;
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
-        static readonly int EmissionId = Shader.PropertyToID("_EmissionColor");
 
         void Awake()
         {
             owner = transform.parent; // Boss 根物件（回旋擲刃排除自己的受擊範圍用）
             transform.SetParent(null, true); // 留在場上，不跟著 Boss 走
             block = new MaterialPropertyBlock();
-            if (blade != null)
-            {
-                // 刀身裂紋（T43）：手上的刀的複本裡名字以 Crack 開頭的部件，第二階段由 BerserkerCatPhaseVisual 打開
-                var list = new System.Collections.Generic.List<Renderer>();
-                foreach (var r in blade.GetComponentsInChildren<Renderer>(true))
-                {
-                    if (r.name.StartsWith("Crack")) list.Add(r);
-                }
-                cracks = list.ToArray();
-            }
+            if (blade != null) look = blade.GetComponent<BerserkerCatBlade>();
             if (hitbox != null) hitbox.OnHit += HandleHit;
             SetVisible(false);
         }
@@ -237,18 +227,10 @@ namespace BossFight.Boss
             UseOwnerAsAttacker(false);
         }
 
-        /// <summary>刀身裂紋透出暗紅光（T43：第二階段）；color 是裂紋的 Emission。</summary>
-        public void SetCracks(bool on, Color color)
+        /// <summary>換成覺醒的血月刃（第二階段）；場上的刀沒有炸開的過程。</summary>
+        public void SetAwakened(bool on)
         {
-            foreach (var r in cracks)
-            {
-                if (r == null) continue;
-                r.gameObject.SetActive(on);
-                if (!on) continue;
-                r.GetPropertyBlock(block);
-                block.SetColor(EmissionId, color);
-                r.SetPropertyBlock(block);
-            }
+            if (look != null) look.SetAwakened(on, true);
         }
 
         /// <summary>暈眩、轉階段：刀回到 Boss 手上（佔位：場上的刀直接消失，在原地響一聲）。</summary>

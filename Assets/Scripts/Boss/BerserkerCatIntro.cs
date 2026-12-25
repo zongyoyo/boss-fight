@@ -59,14 +59,14 @@ namespace BossFight.Boss
             if (purr != null) purr.SetExternal(false);
             if (poser == null) return;
             poser.SetAction(BerserkerCatAction.None);
-            poser.SetMovePose(BerserkerCatMovePose.IntroStretch);
+            poser.SetMovePose(BerserkerCatMovePose.IntroStretch, 0.9f, 0.6f);
         }
 
         public void Yawn()
         {
             if (!Playing) return;
             Step(GameText.Get("debug.berserker_cat_intro.yawn.0"));
-            if (poser != null) poser.SetMovePose(BerserkerCatMovePose.IntroYawn);
+            if (poser != null) poser.SetMovePose(BerserkerCatMovePose.IntroYawn, 0.6f, 0.6f);
             boss.NotifyImpact(BossImpactKind.BerserkerYawn, HeadPosition);
         }
 
@@ -84,8 +84,7 @@ namespace BossFight.Boss
             if (!Playing) return;
             Step(GameText.Get("debug.berserker_cat_intro.shoulder.0"));
             if (poser == null) return;
-            poser.ClearMovePose();
-            poser.SetStance(BerserkerCatStance.LeftShoulder);
+            poser.SetStanceVia(BerserkerCatStance.LeftShoulder, BerserkerCatMovePose.ShoulderVia, 0.35f); // 刀從臉前繞到左肩
         }
 
         public void Roar()
@@ -94,7 +93,7 @@ namespace BossFight.Boss
             Step(GameText.Get("debug.berserker_cat_intro.roar.0"));
             if (poser != null)
             {
-                poser.SetMovePose(BerserkerCatMovePose.Roar);
+                poser.Swing(BerserkerCatMovePose.Roar, 0.45f, BerserkerCatMovePose.RoarInhale, 0.6f); // 先放下刀縮身吸氣，再咆哮
                 poser.SetTail(BerserkerCatTail.Bristle);
             }
             boss.NotifyImpact(BossImpactKind.BerserkerRoar, HeadPosition);

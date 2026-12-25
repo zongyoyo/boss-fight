@@ -30,7 +30,7 @@ namespace BossFight.Boss.Moves
         [SerializeField] [ColorUsage(true, true)] Color ringColor = new Color(2f, 1.8f, 1.5f, 1f);
         [Tooltip("往外散的塵土")]
         [SerializeField] TimedFx dustPrefab;
-        [SerializeField] Color dustColor = new Color(0.55f, 0.47f, 0.38f, 0.8f);
+        [SerializeField] Color dustColor = new Color(0.3f, 0.26f, 0.28f, 0.8f);
         [Min(0)] [SerializeField] int dustCount = 10;
         [Min(0f)] [SerializeField] float dustSize = 1.2f;
         [Tooltip("塵土放在推開半徑的幾成處")]
@@ -82,9 +82,9 @@ namespace BossFight.Boss.Moves
             if (leaping)
             {
                 Boss.SetBodyCollision(false);
-                Poser.SetMovePose(BerserkerCatMovePose.JumpAir);
+                Poser.Swing(BerserkerCatMovePose.JumpAir, LeapTime * 0.7f, BerserkerCatMovePose.JumpRise, 0.4f);
             }
-            else Poser.SetMovePose(BerserkerCatMovePose.RoarRise);
+            else Poser.SetMovePose(BerserkerCatMovePose.RoarRise, Windup(Roar.riseTime) * 0.6f);
             if (area != null) area.ShowCircle(Center, Roar.pushRadius, Data.canBlock);
         }
 
@@ -103,12 +103,12 @@ namespace BossFight.Boss.Moves
             if (!risen && !leaping)
             {
                 risen = true;
-                Poser.SetMovePose(BerserkerCatMovePose.RoarRise);
+                Poser.SetMovePose(BerserkerCatMovePose.RoarRise, Windup(Roar.riseTime) * 0.6f);
             }
             if (!inhaled && timer >= LeapTime + Windup(Roar.riseTime))
             {
                 inhaled = true;
-                Poser.SetMovePose(BerserkerCatMovePose.RoarInhale);
+                Poser.SetMovePose(BerserkerCatMovePose.RoarInhale, Mathf.Max(0.12f, (TelegraphTime - timer) * 0.8f));
             }
             if (area != null)
             {
@@ -122,7 +122,7 @@ namespace BossFight.Boss.Moves
             if (leaping) Land();
             timer = 0f;
             var r = Roar;
-            Poser.SetMovePose(BerserkerCatMovePose.Roar);
+            Poser.SetMovePose(BerserkerCatMovePose.Roar, 0.13f, 0.7f);
             if (hitbox != null)
             {
                 hitbox.SetSector(new Vector3(0f, r.hitHeight * 0.5f, 0f), r.pushRadius, r.hitHeight, 360f);

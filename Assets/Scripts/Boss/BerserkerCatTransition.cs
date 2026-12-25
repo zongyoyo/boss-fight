@@ -6,13 +6,14 @@ namespace BossFight.Boss
 {
     /// <summary>
     /// 狂戰貓的第二階段外觀與轉階段的動作（T43，`docs/boss-berserker-cat.md`「轉階段演出」「第二階段外觀」）：Boss 根物件上。
-    /// 外觀：BossController.OnPhaseChanged 換到 BerserkerCatData.enragedFromPhase 以後的階段時，全身炸毛、細瞳泛金光、刀身裂紋發暗紅光（BerserkerCatPoser.SetEnraged），
-    /// 場上的刀的複本也亮裂紋；Start 時照目前的階段套一次（第一階段關著）。
+    /// 外觀：BossController.OnPhaseChanged 換到 BerserkerCatData.enragedFromPhase 以後的階段時，全身炸毛、紅眼細瞳、刀的鐵殼炸開換成血月刃（BerserkerCatPoser.SetEnraged），
+    /// 場上的刀也換成血月刃；Start 時照目前的階段套一次（第一階段關著）。
     /// 轉階段：Boss 進入 Transition（無敵、失衡清空）時面向玩家、單膝跪地插刀；之後的步驟由演出（Cutscene 層的 BerserkerCatTransitionStage 照 Timeline 的提示點）呼叫：
-    /// SlitPupils（瞳孔縮成細線）→ Roar（全身炸毛、仰天咆哮，半徑 transitionPushRadius 內推開：走 Hitbox → Hurtbox、反應大、沒有傷害，同怒吼）→ IgniteBlade（刀身裂紋透出暗紅光）。
+    /// SlitPupils（眼睛變紅、瞳孔縮成細線）→ Roar（全身炸毛、仰天咆哮，半徑 transitionPushRadius 內推開：走 Hitbox → Hurtbox、反應大、沒有傷害，同怒吼）→ IgniteBlade（把刀舉到面前，裂紋亮起、鐵殼炸開，露出血月刃）。
     /// 沒有接演出時（BossPhaseData.transitionTime 計時自動結束）只有跪地，換階段時外觀一次到位；跳過演出時也一樣。
     /// 這裡的數字（特效大小、顏色）是純視覺參數；推開的半徑、高度、反應在 BerserkerCatData。
     /// </summary>
+    [DefaultExecutionOrder(50)] // 比選擇器晚訂閱：轉階段時選擇器先換回「無」，這裡才跪地
     [RequireComponent(typeof(BossController))]
     [DisallowMultipleComponent]
     public class BerserkerCatTransition : MonoBehaviour
@@ -21,7 +22,7 @@ namespace BossFight.Boss
         [SerializeField] BerserkerCatData data;
         [Tooltip("狂戰貓的程序化姿勢")]
         [SerializeField] BerserkerCatPoser poser;
-        [Tooltip("擲刃丟到場上的刀（第二階段也亮裂紋）")]
+        [Tooltip("擲刃丟到場上的刀（第二階段也是血月刃）")]
         [SerializeField] BerserkerCatFieldSword fieldSword;
         [Tooltip("咆哮推開的判定（attacker 指向 Boss 根物件）")]
         [SerializeField] Hitbox pushHitbox;
@@ -35,15 +36,11 @@ namespace BossFight.Boss
         [SerializeField] TimedFx ringPrefab;
         [SerializeField] [ColorUsage(true, true)] Color ringColor = new Color(2.5f, 0.7f, 0.5f, 1f);
         [Min(0f)] [SerializeField] float ringSize = 3.6f;
-        [Tooltip("一圈塵土與刀身的紅色火星")]
+        [Tooltip("一圈塵土")]
         [SerializeField] TimedFx dustPrefab;
-        [SerializeField] [ColorUsage(true, true)] Color dustColor = new Color(0.55f, 0.47f, 0.38f, 0.75f);
+        [SerializeField] [ColorUsage(true, true)] Color dustColor = new Color(0.3f, 0.26f, 0.28f, 0.75f);
         [Min(0f)] [SerializeField] float dustSize = 1.6f;
         [Min(0)] [SerializeField] int dustCount = 10;
-        [SerializeField] TimedFx emberPrefab;
-        [SerializeField] [ColorUsage(true, true)] Color emberColor = new Color(5f, 0.9f, 0.4f, 1f);
-        [Min(0f)] [SerializeField] float emberSize = 0.4f;
-        [Min(0)] [SerializeField] int emberCount = 8;
 
         BossController boss;
         float pushTimer = -1f;
@@ -88,11 +85,14 @@ namespace BossFight.Boss
             if (to.sqrMagnitude > 1e-4f) transform.rotation = Quaternion.LookRotation(to);
         }
 
-        /// <summary>第 2 步：瞳孔縮成細線、泛金光。</summary>
+        /// <summary>第 2 步：眼睛燒成紅色、瞳孔縮成細線。</summary>
         public void SlitPupils()
         {
             if (!InTransition || poser == null) return;
+            poser.SetStunned(false);
+            poser.SetMovePose(BerserkerCatMovePose.KneelGlare, 0.4f, 0.5f); // 跪著慢慢抬頭
             poser.SetPupilsSlit(true);
+            poser.FlashEyes();
         }
 
         /// <summary>第 3 步：全身炸毛、仰天咆哮（同怒吼）：推開半徑內的玩家，沒有傷害。</summary>
@@ -105,7 +105,7 @@ namespace BossFight.Boss
                 poser.SetStunned(false);
                 poser.SetFurBristle(true);
                 poser.SetTail(BerserkerCatTail.Bristle);
-                poser.SetMovePose(BerserkerCatMovePose.Roar);
+                poser.SetMovePose(BerserkerCatMovePose.Roar, 0.13f, 0.7f);
             }
             Vector3 c = new Vector3(transform.position.x, boss.ArenaCenter.y, transform.position.z);
             if (pushHitbox != null && data != null)
@@ -127,22 +127,15 @@ namespace BossFight.Boss
             }
         }
 
-        /// <summary>第 4 步：刀身裂紋透出暗紅光，收起咆哮的姿勢（第二階段開始由演出結束時的換階段處理）。</summary>
+        /// <summary>第 4 步：收起咆哮的姿勢、把刀舉到面前，裂紋亮起後鐵殼炸開（BerserkerCatBlade）；第二階段開始由演出結束時的換階段處理。</summary>
         public void IgniteBlade()
         {
             if (!InTransition || poser == null) return;
-            poser.SetBladeCracks(true);
+            poser.SetBladeAwakened(true);
             poser.ClearMovePose();
-            poser.SetStance(BerserkerCatStance.None);
-            poser.SetTail(BerserkerCatTail.Low);
-            if (fieldSword != null) fieldSword.SetCracks(true, poser.crackColor);
-            Vector3 tip = poser.SwordTip;
-            boss.NotifyImpact(BossImpactKind.BerserkerRage, tip);
-            for (int i = 0; i < emberCount; i++)
-            {
-                Vector3 p = Vector3.Lerp(poser.GripPosition, tip, Random.value) + Random.insideUnitSphere * 0.25f;
-                TimedFx.Spawn(emberPrefab, p, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), emberColor, emberSize);
-            }
+            poser.SetStance(BerserkerCatStance.Overhead);
+            if (fieldSword != null) fieldSword.SetAwakened(true);
+            boss.NotifyImpact(BossImpactKind.BerserkerRage, poser.SwordTip);
         }
 
         // ---------- 事件 ----------
@@ -178,6 +171,7 @@ namespace BossFight.Boss
             if (poser == null) return;
             poser.SetStunned(false);
             poser.ClearMovePose();
+            poser.SetStance(BerserkerCatStance.None);
             poser.SetTail(BerserkerCatTail.Low);
         }
 
@@ -187,7 +181,7 @@ namespace BossFight.Boss
             if (poser == null || data == null) return;
             bool on = boss.PhaseIndex + 1 >= data.enragedFromPhase;
             poser.SetEnraged(on, immediate);
-            if (fieldSword != null) fieldSword.SetCracks(on, poser.crackColor);
+            if (fieldSword != null) fieldSword.SetAwakened(on);
         }
     }
 }

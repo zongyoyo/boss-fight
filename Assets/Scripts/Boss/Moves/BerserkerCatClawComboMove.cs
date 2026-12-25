@@ -34,7 +34,7 @@ namespace BossFight.Boss.Moves
         /// <summary>一下的設定。</summary>
         struct Strike
         {
-            public BerserkerCatMovePose windup, follow;
+            public BerserkerCatMovePose windup, through, follow;
             public float reach, arc, lunge, time;
             public HitReaction reaction;
             public float clawRoll, clawSize;
@@ -89,21 +89,21 @@ namespace BossFight.Boss.Moves
                 case 0:
                     return new Strike
                     {
-                        windup = BerserkerCatMovePose.ClawLeftWindup, follow = BerserkerCatMovePose.ClawLeftStrike,
+                        windup = BerserkerCatMovePose.ClawLeftWindup, through = BerserkerCatMovePose.ClawLeftThrough, follow = BerserkerCatMovePose.ClawLeftStrike,
                         reach = c.swipeReach, arc = c.swipeArc, lunge = c.swipeLunge, time = c.swipeTime, reaction = c.swipeReaction,
                         clawRoll = 0f, clawSize = clawSize,
                     };
                 case 1:
                     return new Strike
                     {
-                        windup = BerserkerCatMovePose.ClawRightWindup, follow = BerserkerCatMovePose.ClawRightStrike,
+                        windup = BerserkerCatMovePose.ClawRightWindup, through = BerserkerCatMovePose.ClawRightThrough, follow = BerserkerCatMovePose.ClawRightStrike,
                         reach = c.swipeReach, arc = c.swipeArc, lunge = c.swipeLunge, time = c.swipeTime, reaction = c.swipeReaction,
-                        clawRoll = 90f, clawSize = clawSize,
+                        clawRoll = 70f, clawSize = clawSize,
                     };
                 default:
                     return new Strike
                     {
-                        windup = BerserkerCatMovePose.ClawCrouch, follow = BerserkerCatMovePose.ClawPounce,
+                        windup = BerserkerCatMovePose.ClawCrouch, through = BerserkerCatMovePose.ClawPounce, follow = BerserkerCatMovePose.ClawPounce,
                         reach = c.pounceReach, arc = c.pounceArc, lunge = c.pounceLunge, time = c.pounceTime, reaction = c.pounceReaction,
                         clawRoll = 45f, clawSize = pounceClawSize,
                     };
@@ -142,7 +142,11 @@ namespace BossFight.Boss.Moves
             return false;
         }
 
-        public override void BeginRecovery() => CloseHit();
+        public override void BeginRecovery()
+        {
+            CloseHit();
+            Poser.SetMovePose(BerserkerCatMovePose.ClawSettle, 0.14f, 0f); // 撲過頭，雙爪拍在地上
+        }
 
         public override void TickRecovery(float dt) => LungeStep(dt);
 
@@ -163,7 +167,7 @@ namespace BossFight.Boss.Moves
             timer = 0f;
             windupDuration = Mathf.Max(0.01f, duration);
             var s = StrikeAt(index);
-            Poser.SetMovePose(s.windup);
+            Poser.SetMovePose(s.windup, windupDuration * (index == 2 ? 0.5f : 0.7f));
             if (midMove) Telegraph(Data.canBlock, windupDuration);
             dir = Flat(Boss.transform.forward).normalized;
             if (area != null)
@@ -192,7 +196,7 @@ namespace BossFight.Boss.Moves
             striking = true;
             timer = 0f;
             dir = Flat(Boss.transform.forward).normalized;
-            Poser.Swing(s.follow, s.time);
+            Poser.Swing(s.follow, s.time, s.through, 0.4f);
             if (hitbox != null)
             {
                 var c = Claw;

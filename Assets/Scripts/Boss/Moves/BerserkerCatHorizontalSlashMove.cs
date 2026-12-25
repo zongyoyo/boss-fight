@@ -78,7 +78,7 @@ namespace BossFight.Boss.Moves
         public override void BeginRecovery()
         {
             base.BeginRecovery();
-            Poser.SetMovePose(BerserkerCatMovePose.Stumble); // 轉完收不住，踉蹌
+            Poser.SetMovePose(BerserkerCatMovePose.Stumble, 0.22f, 0f); // 轉完收不住，踉蹌
         }
     }
 }

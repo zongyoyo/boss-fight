@@ -60,7 +60,7 @@ namespace BossFight.Boss
         [Min(0.01f)] public float transitionPushTime = 0.1f;
         [Tooltip("推開的反應等級（同怒吼：大）；沒有傷害")]
         public Core.HitReaction transitionPushReaction = Core.HitReaction.Heavy;
-        [Tooltip("從第幾個階段起是第二階段的外觀（全身炸毛、細瞳、刀身裂紋；BossController.PhaseIndex + 1）")]
+        [Tooltip("從第幾個階段起是第二階段的外觀（全身炸毛、紅眼細瞳、血月刃；BossController.PhaseIndex + 1）")]
         [Min(1)] public int enragedFromPhase = 2;
 
         [Header("受擊回饋")]

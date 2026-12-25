@@ -270,7 +270,7 @@ namespace BossFight.Boss.Moves
         void Throw()
         {
             thrown = true;
-            Poser.SetMovePose(BerserkerCatMovePose.ThrowRelease);
+            Poser.Swing(BerserkerCatMovePose.MoonThrow, 0.16f, BerserkerCatMovePose.ThrowThrough, 0.35f);
             moonFrom = Poser.GripPosition;
             Poser.SetSwordHeld(false);
             if (moon != null)
@@ -408,7 +408,7 @@ namespace BossFight.Boss.Moves
             CurrentPounce = PounceStage.Wiggle;
             pounceTimer = 0f;
             Hide(false);
-            Poser.SetMovePose(BerserkerCatMovePose.PounceCrouch);
+            Poser.SetMovePose(BerserkerCatMovePose.PounceCrouch, 0.25f);
             Poser.SetHipWiggle(true);
             AimPounce();
             Telegraph(false, m.pounceWiggleTime + m.pouncePauseTime); // 紅光與紅色預兆聲（不可格擋）
@@ -462,6 +462,7 @@ namespace BossFight.Boss.Moves
                     pounceTimer = 0f;
                     Boss.transform.rotation = Quaternion.LookRotation(pounceDir);
                     Poser.SetHipWiggle(false);
+                    Poser.SetMovePose(BerserkerCatMovePose.PounceGather, 0.12f, 0f);
                     Poser.SetEarsFlat(true);
                     Poser.FlashEyes();
                     Impact(BossImpactKind.BerserkerHiss, Boss.transform.position + Vector3.up * 1.5f);
@@ -538,13 +539,13 @@ namespace BossFight.Boss.Moves
                 // 撲上岩板：「哚」一聲愣住
                 Bonks++;
                 CurrentPounce = PounceStage.Daze;
-                Poser.SetMovePose(BerserkerCatMovePose.PounceSlide);
+                Poser.SetMovePose(BerserkerCatMovePose.PounceSlide, 0.12f, 0.4f);
                 Impact(BossImpactKind.BerserkerSlabBonk, Boss.transform.position + pounceDir * Boss.BodyRadius + Vector3.up * BonkRayHeight);
             }
             else
             {
                 CurrentPounce = PounceStage.Recover;
-                Poser.SetMovePose(BerserkerCatMovePose.PounceSlide);
+                Poser.SetMovePose(BerserkerCatMovePose.PounceSlide, 0.12f, 0.4f);
                 Impact(BossImpactKind.BerserkerPounceSlide, Boss.transform.position + Vector3.up * 0.5f);
             }
         }
@@ -594,7 +595,7 @@ namespace BossFight.Boss.Moves
             var target = Boss.Target;
             Vector3 face = target != null ? Flat(target.position - Center) : Flat(Boss.transform.forward);
             if (face.sqrMagnitude > 1e-4f) Boss.transform.rotation = Quaternion.LookRotation(face);
-            Poser.SetMovePose(BerserkerCatMovePose.JumpAir);
+            Poser.Swing(BerserkerCatMovePose.JumpAir, m.leapTime * 0.7f, BerserkerCatMovePose.JumpRise, 0.4f);
             if (afterimage != null) afterimage.Capture();
             Impact(BossImpactKind.BerserkerPounce, leapFrom + Vector3.up);
             if (dustPrefab != null) TimedFx.Spawn(dustPrefab, OnGround(leapFrom) + Vector3.up * 0.3f, Quaternion.identity, dustColor, dustSize);
@@ -623,7 +624,7 @@ namespace BossFight.Boss.Moves
         // 往下砍：月亮開始墜落，月光本來就固定在 LightTop（地上的影子不變）
         void Slash()
         {
-            Poser.Swing(BerserkerCatMovePose.JumpChop, Mathf.Min(0.15f, Moonfall.dropTime));
+            Poser.Swing(BerserkerCatMovePose.JumpChop, Mathf.Min(0.2f, Moonfall.dropTime), BerserkerCatMovePose.ChopThrough, 0.45f);
             Impact(BossImpactKind.BerserkerSlash, MoonTop + Vector3.up * (MaxDiameter * 0.5f));
             if (moon != null)
             {

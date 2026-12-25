@@ -32,7 +32,7 @@ namespace BossFight.Boss.Moves
         [Min(0f)] [SerializeField] float clawSize = 1.2f;
         [Tooltip("撲空滑行、踢開的煙塵")]
         [SerializeField] TimedFx dustPrefab;
-        [SerializeField] [ColorUsage(true, true)] Color dustColor = new Color(0.55f, 0.47f, 0.38f, 0.7f);
+        [SerializeField] [ColorUsage(true, true)] Color dustColor = new Color(0.3f, 0.26f, 0.28f, 0.7f);
         [Min(0f)] [SerializeField] float dustSize = 1.4f;
 
         public enum Stage
@@ -55,12 +55,16 @@ namespace BossFight.Boss.Moves
         // 判定方塊每幀至少掃過的深度 (m)，不會在幀與幀之間漏掉
         const float MinSweep = 0.6f;
         // 踢腿姿勢擺過去的時間（視覺）
-        const float KickSwingTime = 0.12f;
+        const float KickSwingTime = 0.09f;
+        // 踢出去停多久才踩下去（秒，視覺）
+        const float KickHold = 0.12f;
 
         GroundTelegraph area;
         Stage stage;
         float timer;
         bool locked, hitOpen, pinPending, kicked, collisionOff;
+        bool chambered; // 踢之前已經收腿
+        float settleTimer;
         Vector3 start, dir;
         float distance, travelled, slideTravelled, slideTime;
         IPinnable pinned;
@@ -113,11 +117,12 @@ namespace BossFight.Boss.Moves
         {
             stage = Stage.Windup;
             timer = 0f;
-            locked = hitOpen = pinPending = kicked = false;
+            locked = hitOpen = pinPending = kicked = chambered = false;
+            settleTimer = 0f;
             PinnedThisTime = false;
             pinned = null;
             rakes = 0;
-            Poser.SetMovePose(BerserkerCatMovePose.PounceCrouch);
+            Poser.SetMovePose(BerserkerCatMovePose.PounceCrouch, 0.25f);
             Poser.SetHipWiggle(true);
             Aim();
             if (area != null)
@@ -151,6 +156,7 @@ namespace BossFight.Boss.Moves
             locked = true;
             Boss.transform.rotation = Quaternion.LookRotation(dir);
             Poser.SetHipWiggle(false);
+            Poser.SetMovePose(BerserkerCatMovePose.PounceGather, 0.12f, 0f); // 整個身體往後縮、壓在後腿上
             Poser.SetEarsFlat(true);
             Poser.FlashEyes();
             Impact(BossImpactKind.BerserkerHiss, Boss.transform.position + Vector3.up * 1.5f);
@@ -181,7 +187,7 @@ namespace BossFight.Boss.Moves
             start = OnGround(Boss.transform.position);
             if (afterimage != null) afterimage.Capture();
             SetCollisionOff(true);
-            Poser.Swing(BerserkerCatMovePose.PounceLeap, Pounce.leapTime * 0.5f);
+            Poser.Swing(BerserkerCatMovePose.PounceLeap, Pounce.leapTime * 0.4f);
             if (area != null)
             {
                 area.SetFill(1f);
@@ -261,7 +267,7 @@ namespace BossFight.Boss.Moves
             // 壓在玩家身上：Boss 中心在玩家後方 pinStandOff（沿撲的方向）
             Vector3 targetPos = Boss.Target != null ? OnGround(Boss.Target.position) : OnGround(Boss.transform.position) + dir * Pounce.pinStandOff;
             Boss.transform.SetPositionAndRotation(OnGround(Boss.ClampToArena(targetPos - dir * Pounce.pinStandOff)), Quaternion.LookRotation(dir));
-            Poser.SetMovePose(BerserkerCatMovePose.PinRakeRight);
+            Poser.SetMovePose(BerserkerCatMovePose.PinRakeRight, 0.12f, 0f);
         }
 
         bool TickPin(float dt)
@@ -280,7 +286,13 @@ namespace BossFight.Boss.Moves
                 Impact(BossImpactKind.BerserkerClaw, PinnedPosition + Vector3.up * 0.4f);
                 return false;
             }
-            if (timer < p.rakeCount * p.rakeInterval + p.kickDelay) return false;
+            float kickAt = p.rakeCount * p.rakeInterval + p.kickDelay;
+            if (!chambered && timer >= kickAt - 0.17f)
+            {
+                chambered = true;
+                Poser.SetMovePose(BerserkerCatMovePose.KickChamber, 0.13f, 0f); // 收腿
+            }
+            if (timer < kickAt) return false;
             Strike(p.kickMultiplier, p.kickReaction);
             kicked = true;
             Poser.Swing(BerserkerCatMovePose.PinKick, KickSwingTime);
@@ -320,7 +332,7 @@ namespace BossFight.Boss.Moves
             if (area != null) area.Hide();
             Boss.transform.position = OnGround(Boss.transform.position);
             slideTravelled = slideTime = 0f;
-            Poser.SetMovePose(BerserkerCatMovePose.PounceSlide);
+            Poser.SetMovePose(BerserkerCatMovePose.PounceSlide, 0.12f, 0.4f);
             TimedFx.Spawn(dustPrefab, Boss.transform.position + Vector3.up * 0.3f, Quaternion.identity, dustColor, dustSize);
             Impact(BossImpactKind.BerserkerPounceSlide, Boss.transform.position + Vector3.up * 0.5f);
         }
@@ -328,12 +340,19 @@ namespace BossFight.Boss.Moves
         public override void BeginRecovery()
         {
             CloseHit();
-            if (stage == Stage.Pin) stage = Stage.Done;
+            if (stage != Stage.Pin) return;
+            stage = Stage.Done;
+            settleTimer = KickHold;
         }
 
         // 撲空：在後搖裡先快後慢往前滑，不出場地
         public override void TickRecovery(float dt)
         {
+            if (settleTimer > 0f)
+            {
+                settleTimer -= dt;
+                if (settleTimer <= 0f && kicked) Poser.SetMovePose(BerserkerCatMovePose.KickSettle, 0.18f, 0f); // 踢完踩下去
+            }
             if (stage != Stage.Whiff) return;
             slideTime += dt;
             float t = Mathf.Clamp01(slideTime / Mathf.Max(0.01f, RecoveryTime));

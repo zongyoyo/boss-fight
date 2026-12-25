@@ -29,7 +29,7 @@ namespace BossFight.Boss
     {
         /// <summary>照架式站著。</summary>
         None,
-        /// <summary>踱步：原地的步伐與身體起伏（繞著玩家走的位移由 AI 負責）。</summary>
+        /// <summary>踱步、逼近：走路的上半身（位移由 AI 負責，腳照實際的移動踩）。</summary>
         Pace,
         /// <summary>理毛：坐下舔左爪，刀插在右邊（上斬或拔刃斬命中擊飛後的嘲諷）。</summary>
         Groom,
@@ -37,6 +37,12 @@ namespace BossFight.Boss
         Stunned,
         /// <summary>睡覺（T45 登場）：趴在橫放地上的刀上，身體隨呼吸起伏。</summary>
         Sleep,
+        /// <summary>四足衝刺：收身、伸展交替（跟著實際移動的距離）。</summary>
+        Dash,
+        /// <summary>墊步：小跳一步，身體往那一邊倒（BerserkerCatPoser.Sidestep）。</summary>
+        Sidestep,
+        /// <summary>招式被打斷：踉蹌後仰。</summary>
+        Hurt,
     }
 
     /// <summary>狂戰貓招式的揮刀姿勢（BerserkerCatPoser.movePoses，T39）。往後加、不要插在中間。</summary>
@@ -102,6 +108,42 @@ namespace BossFight.Boss
         IntroYawn,
         /// <summary>登場（T45）：單手把刀從地上拔起、舉到右上方（接著扛上肩 = 左上架式）。</summary>
         IntroDraw,
+        /// <summary>斜砍經過：刀掃到正前方，左腳跨出去。</summary>
+        SlashThrough,
+        /// <summary>反手斬經過：刀在右前方，右腳正要踩下去。</summary>
+        BackhandThrough,
+        /// <summary>起跳：左手往上甩、刀拖在身後。</summary>
+        JumpRise,
+        /// <summary>劈下經過：刀越過頭頂，腿還收著。</summary>
+        ChopThrough,
+        /// <summary>擲刃經過：刀剛離手，手臂甩過肩膀。</summary>
+        ThrowThrough,
+        /// <summary>擲刃收勢：手臂甩過身體前面，身體壓在前腳上。</summary>
+        ThrowSettle,
+        /// <summary>左爪經過：爪子伸到正前方，左腳還在空中。</summary>
+        ClawLeftThrough,
+        /// <summary>右爪經過：爪子伸到正前方，右腳還在空中。</summary>
+        ClawRightThrough,
+        /// <summary>撲抓收勢：雙爪拍在太前面的地上，屁股還翹著。</summary>
+        ClawSettle,
+        /// <summary>飛撲前的停頓：整個身體往後縮、壓在後腿上。</summary>
+        PounceGather,
+        /// <summary>踢開前收腿：膝蓋抬到胸前。</summary>
+        KickChamber,
+        /// <summary>踢完踩下去：身體往前壓在那隻腳上。</summary>
+        KickSettle,
+        /// <summary>劍氣橫揮經過：刀在正前方偏右。</summary>
+        WaveThrough,
+        /// <summary>劍氣收勢：刀落下來，從身前拖回右後（直接回右後會掃過腰）。</summary>
+        WaveSettle,
+        /// <summary>扛肩經過：刀從臉前繞到左肩（直接扛會穿過頭）。</summary>
+        ShoulderVia,
+        /// <summary>升月：把刀往正上方拋出去，雙手高舉。</summary>
+        MoonThrow,
+        /// <summary>接回旋的刀：右手往前上方伸出去等。</summary>
+        Catch,
+        /// <summary>轉階段：跪著慢慢抬頭瞪過來（眼睛變紅的特寫）。</summary>
+        KneelGlare,
     }
 
     /// <summary>尾巴的狀態（企劃書「肢體語言提示」）。</summary>

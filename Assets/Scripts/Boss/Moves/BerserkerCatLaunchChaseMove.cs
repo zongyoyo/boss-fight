@@ -30,7 +30,7 @@ namespace BossFight.Boss.Moves
         [Min(0f)] [SerializeField] float crackSize = 2.4f;
         [Tooltip("落地的煙塵")]
         [SerializeField] TimedFx dustPrefab;
-        [SerializeField] [ColorUsage(true, true)] Color dustColor = new Color(0.55f, 0.47f, 0.38f, 0.75f);
+        [SerializeField] [ColorUsage(true, true)] Color dustColor = new Color(0.3f, 0.26f, 0.28f, 0.75f);
         [Min(0f)] [SerializeField] float dustSize = 2.2f;
         [Tooltip("落地的衝擊環")]
         [SerializeField] TimedFx ringPrefab;
@@ -82,7 +82,7 @@ namespace BossFight.Boss.Moves
             chaseDir = chaseDir.sqrMagnitude > 1e-4f ? chaseDir.normalized : Flat(Boss.transform.forward).normalized;
             Boss.SetBodyCollision(false);
             airborne = true;
-            Poser.Swing(BerserkerCatMovePose.JumpAir, LeapTime);
+            Poser.Swing(BerserkerCatMovePose.JumpAir, LeapTime, BerserkerCatMovePose.JumpRise, 0.4f);
         }
 
         // 不呼叫 base（FaceTarget）：朝向跟著追的方向
@@ -104,7 +104,7 @@ namespace BossFight.Boss.Moves
         {
             timer = 0f;
             chopFrom = Boss.transform.position;
-            Poser.Swing(BerserkerCatMovePose.JumpChop, Chase.chopTime);
+            Poser.Swing(BerserkerCatMovePose.JumpChop, Chase.chopTime, BerserkerCatMovePose.ChopThrough, 0.45f);
         }
 
         public override bool TickActive(float dt)

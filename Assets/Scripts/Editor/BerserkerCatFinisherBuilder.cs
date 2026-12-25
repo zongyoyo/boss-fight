@@ -105,6 +105,9 @@ namespace BossFight.EditorTools
                 blade.transform.localPosition = new Vector3(0f, -1.2f, 0f);
                 blade.transform.localRotation = Quaternion.identity;
                 blade.SetActive(true);
+                var look = new SerializedObject(blade.GetComponent<BerserkerCatBlade>()); // 墜月只在第二階段出現：一開始就是血月刃
+                look.FindProperty("awakened").boolValue = true;
+                look.ApplyModifiedPropertiesWithoutUndo();
                 foreach (var r in blade.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = ShadowCastingMode.Off;
             }
             Transform Ball(string name, Material mat)
@@ -213,7 +216,7 @@ namespace BossFight.EditorTools
         static Transform[] BuildEyes(Transform root)
         {
             var node = DaoDunDogBuilder.Node(root, "FinisherEyes", Vector3.zero);
-            var mat = GetMat("BerserkerCat_EyeGlow", new Color(1f, 0.85f, 0.25f), 0.5f, new Color(8f, 5.5f, 1.2f));
+            var mat = GetMat("BerserkerCat_EyeGlow", new Color(1f, 0.12f, 0.08f), 0.5f, new Color(9f, 0.5f, 0.3f));
             var eyes = new Transform[2];
             for (int i = 0; i < 2; i++)
             {

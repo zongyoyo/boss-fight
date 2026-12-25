@@ -60,7 +60,7 @@ namespace BossFight.DebugTools
         static string[] StanceNames => new[] { GameText.Get("debug.berserker_cat_tools.stance_names.0"), GameText.Get("debug.berserker_cat_tools.stance_names.1"), GameText.Get("debug.berserker_cat_tools.stance_names.2"), GameText.Get("debug.berserker_cat_tools.stance_names.3"), GameText.Get("debug.berserker_cat_tools.stance_names.4"), GameText.Get("debug.berserker_cat_tools.stance_names.5"), GameText.Get("debug.berserker_cat_tools.stance_names.6") };
         static string[] CueNames => new[] { GameText.Get("debug.berserker_cat_tools.stance_names.0"), GameText.Get("debug.berserker_cat_tools.cue_names.0"), GameText.Get("debug.berserker_cat_tools.cue_names.1"), GameText.Get("debug.berserker_cat_tools.cue_names.2"), GameText.Get("debug.berserker_cat_tools.cue_names.3") };
         static string[] ActionNames => new[] { GameText.Get("debug.berserker_cat_tools.action_names.0"), GameText.Get("debug.berserker_cat_tools.action_names.1"), GameText.Get("debug.berserker_cat_tools.action_names.2"), GameText.Get("debug.berserker_cat_tools.action_names.3") };
-        const int StanceCount = 7, CueCount = 5, ActionCount = 4;
+        const int StanceCount = 7, CueCount = 5, ActionCount = (int)BerserkerCatAction.Sleep;
         const float PanelTop = 350f; // 左上 PlayerDebugOverlay（10–340）的下面
         const float PanelWidth = 620f;
         const float SelectorHeight = 400f;

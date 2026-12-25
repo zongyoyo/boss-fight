@@ -29,7 +29,7 @@ namespace BossFight.Boss.Moves
         [Min(0f)] [SerializeField] float crackSize = 2.6f;
         [Tooltip("煙塵（約 1.5 秒）")]
         [SerializeField] TimedFx dustPrefab;
-        [SerializeField] [ColorUsage(true, true)] Color dustColor = new Color(0.55f, 0.47f, 0.38f, 0.75f);
+        [SerializeField] [ColorUsage(true, true)] Color dustColor = new Color(0.3f, 0.26f, 0.28f, 0.75f);
         [Min(0f)] [SerializeField] float dustSize = 2.4f;
         [Tooltip("衝擊環")]
         [SerializeField] TimedFx ringPrefab;
@@ -96,7 +96,7 @@ namespace BossFight.Boss.Moves
 
             Poser.SetEarsFlat(true);
             Poser.FlashEyes();
-            Poser.Swing(BerserkerCatMovePose.JumpAir, Jump.riseTime);
+            Poser.Swing(BerserkerCatMovePose.JumpAir, Jump.riseTime, BerserkerCatMovePose.JumpRise, 0.45f);
             Impact(BossImpactKind.BerserkerHiss, Boss.transform.position + Vector3.up * 2.5f);
             Boss.SetBodyCollision(false);
             airborne = true;
@@ -135,7 +135,7 @@ namespace BossFight.Boss.Moves
                 if (!chopping)
                 {
                     chopping = true;
-                    Poser.Swing(BerserkerCatMovePose.JumpChop, total - chopStart);
+                    Poser.Swing(BerserkerCatMovePose.JumpChop, total - chopStart, BerserkerCatMovePose.ChopThrough, 0.45f);
                 }
             }
             Boss.transform.position = flat + Vector3.up * height;

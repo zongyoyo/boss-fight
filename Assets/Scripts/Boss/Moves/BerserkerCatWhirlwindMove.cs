@@ -31,14 +31,13 @@ namespace BossFight.Boss.Moves
         [SerializeField] TimedFx slashPrefab;
         [SerializeField] [ColorUsage(true, true)] Color slashColor = new Color(3f, 3f, 3f, 1f);
         [Min(0f)] [SerializeField] float slashSize = 3.3f;
-        [Tooltip("火花（刀尖刮地）與紅色火星")]
+        [Tooltip("火花（刀尖刮地）")]
         [SerializeField] TimedFx sparkPrefab;
-        [SerializeField] [ColorUsage(true, true)] Color sparkColor = new Color(4f, 2.6f, 1f, 1f);
-        [SerializeField] [ColorUsage(true, true)] Color emberColor = new Color(5f, 0.9f, 0.4f, 1f);
-        [Min(0f)] [SerializeField] float sparkSize = 0.5f;
+        [SerializeField] [ColorUsage(true, true)] Color sparkColor = new Color(3.2f, 1.15f, 0.25f, 1f);
+        [Min(0f)] [SerializeField] float sparkSize = 1f;
         [Tooltip("旋風狀的煙塵")]
         [SerializeField] TimedFx dustPrefab;
-        [SerializeField] [ColorUsage(true, true)] Color dustColor = new Color(0.55f, 0.47f, 0.38f, 0.7f);
+        [SerializeField] [ColorUsage(true, true)] Color dustColor = new Color(0.3f, 0.26f, 0.28f, 0.7f);
         [Min(0f)] [SerializeField] float dustSize = 1.4f;
         [Min(0)] [SerializeField] int dustPerSpin = 6;
 
@@ -104,7 +103,7 @@ namespace BossFight.Boss.Moves
             spin = 0;
             nextArea = 0;
 
-            Poser.SetMovePose(BerserkerCatMovePose.SpinWindup);
+            Poser.SetMovePose(BerserkerCatMovePose.SpinWindup, TelegraphTime * 0.5f);
             Poser.SetTail(BerserkerCatTail.Bristle);
             if (Bell != null) Bell.Rattle(TelegraphTime);
             Impact(BossImpactKind.BerserkerScrape, OnGround(Poser.SwordTip));
@@ -267,7 +266,6 @@ namespace BossFight.Boss.Moves
                 TimedFx.Spawn(dustPrefab, c + new Vector3(Mathf.Sin(a), 0.25f, Mathf.Cos(a)) * (w.spinRadius * 0.75f),
                               Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), dustColor, dustSize);
             }
-            for (int i = 0; i < 3; i++) Spark(c + Random.insideUnitSphere * w.spinRadius * 0.6f + Vector3.up * 1f, emberColor);
         }
 
         void StartFinisher()
@@ -275,7 +273,7 @@ namespace BossFight.Boss.Moves
             var w = Whirl;
             finishing = true;
             Boss.transform.rotation = Quaternion.LookRotation(finisherHeading);
-            Poser.Swing(BerserkerCatMovePose.UpswingFollow, w.finisherTime);
+            Poser.Swing(BerserkerCatMovePose.UpswingFollow, w.finisherTime, BerserkerCatMovePose.UpswingThrough, 0.35f);
             Vector3 origin = OnGround(Boss.transform.position);
             if (hitbox != null)
             {
@@ -294,7 +292,6 @@ namespace BossFight.Boss.Moves
             TimedFx.Spawn(slashPrefab, origin + finisherHeading * (w.finisherReach * 0.35f) + Vector3.up * 1.4f,
                           Quaternion.LookRotation(finisherHeading) * Quaternion.Euler(0f, 0f, 90f), slashColor, slashSize);
             Impact(BossImpactKind.BerserkerUpswing, origin + finisherHeading * (w.finisherReach * 0.5f) + Vector3.up * 1.4f);
-            for (int i = 0; i < 4; i++) Spark(origin + finisherHeading * (w.finisherReach * (0.4f + 0.15f * i)) + Vector3.up * (0.6f + 0.5f * i), emberColor);
         }
 
         void CloseHit()

@@ -11,11 +11,11 @@ namespace BossFight.Boss.Moves
     /// 去程、回程各開一次判定（格擋方向與擊退以刀的位置為來源，所以回程從背後來時要轉身才擋得到），被格擋照樣飛完。
     /// 地上的白圈一直跟著刀（看得到的白圈就是判定）；回程折返前 returnWarning 秒再閃一次白光與叮聲（Telegraph）。鈴鐺全程標示刀的位置（場上的刀每 0.12 秒在刀的位置響）。
     /// 刀飛行時 Boss 緩步逼近玩家；刀回到手上（BerserkerCatch）出招結束，接後搖。被打斷時刀直接收回。
-    /// 第二階段外觀：殘影帶紅色火星（這招只在第二階段出，所以一直帶）。
+    /// 第二階段外觀：刀是血月刃，火星由刀自己冒（BerserkerCatBlade）。
     /// 試玩回饋 1（使用者決定）：刀飛行中（去程或回程）被普通格擋（藍）→ 刀落地插在格擋的位置（Deflect），插地時出招結束、Boss 進入丟出（刀不在手上）；
     /// 被盾反（金）→ 刀直立旋轉、沿小拋物線飛回 Boss 胸口（Reflect），打中 Boss（reflectDamage）後回到手上，出招結束、頭暈搖晃 reflectStagger 秒（懲罰窗口）再回到無。
     /// 盾反照常加失衡；剛好讓失衡滿了就直接暈眩（暈眩打斷招式、刀收回，不再硬直）。
-    /// 這裡的數字（火星顏色、大小、間隔）是純視覺參數；玩法數值都在資料。
+    /// 玩法數值都在資料。
     /// </summary>
     [DisallowMultipleComponent]
     public class BerserkerCatBoomerangMove : BerserkerCatMove
@@ -23,17 +23,12 @@ namespace BossFight.Boss.Moves
         [Tooltip("地面範圍提示（執行時生成一份）")]
         [SerializeField] GroundTelegraph telegraphPrefab;
 
-        [Header("紅色火星（視覺）")]
-        [SerializeField] TimedFx emberPrefab;
-        [SerializeField] [ColorUsage(true, true)] Color emberColor = new Color(5f, 0.9f, 0.4f, 1f);
-        [Min(0f)] [SerializeField] float emberSize = 0.35f;
-        [Min(0.01f)] [SerializeField] float emberInterval = 0.05f;
-
         BerserkerCatBoomerangData Boom => Data as BerserkerCatBoomerangData;
 
         GroundTelegraph area;
         bool thrown, caught, warned, dropped, reflected;
-        float emberTimer;
+        bool reaching; // 已經伸手等著接
+        float airTime;
 
         /// <summary>刀已經回到手上。</summary>
         public bool Caught => caught;
@@ -78,8 +73,9 @@ namespace BossFight.Boss.Moves
 
         public override void BeginTelegraph()
         {
-            thrown = caught = warned = dropped = reflected = false;
-            Poser.SetMovePose(BerserkerCatMovePose.ThrowWindup);
+            thrown = caught = warned = dropped = reflected = reaching = false;
+            airTime = 0f;
+            Poser.SetMovePose(BerserkerCatMovePose.ThrowWindup, TelegraphTime * 0.55f);
             Poser.GlintBlade();
             Impact(BossImpactKind.BerserkerGlint, Poser.SwordTip);
             if (Bell != null) Bell.Rattle(TelegraphTime);
@@ -102,7 +98,7 @@ namespace BossFight.Boss.Moves
         {
             var b = Boom;
             if (Bell != null) Bell.StopRattle();
-            Poser.Swing(BerserkerCatMovePose.ThrowRelease, 0.12f);
+            Poser.Swing(BerserkerCatMovePose.ThrowRelease, 0.14f, BerserkerCatMovePose.ThrowThrough, 0.35f);
             Poser.SetSwordHeld(false);
             Impact(BossImpactKind.BerserkerThrow, Poser.GripPosition);
             if (area != null)
@@ -128,13 +124,19 @@ namespace BossFight.Boss.Moves
             FieldSword.Boomerang(Poser.GripPosition, through, apex, side, b.returnCurve, () => Poser.GripPosition,
                                  b.outTime, b.returnTime, b.flightHeight,
                                  new DamageInfo(Damage, Data.canBlock, Data.canParry, 0f, reaction: b.reaction), b.hitRadius, b.hitHeight);
-            Poser.ClearMovePose();
         }
 
         public override bool TickActive(float dt)
         {
             if (caught) return true;
             var b = Boom;
+            // 丟完收勢，刀折返後伸手等著接
+            airTime += dt;
+            if (!reaching && airTime >= 0.3f)
+            {
+                reaching = FieldSword != null && FieldSword.Returning;
+                Poser.SetMovePose(reaching ? BerserkerCatMovePose.Catch : BerserkerCatMovePose.ThrowSettle, 0.3f, 0f);
+            }
             // 刀飛行時緩步逼近玩家
             Boss.FaceTarget(dt);
             var target = Boss.Target;
@@ -161,12 +163,6 @@ namespace BossFight.Boss.Moves
                 {
                     warned = true;
                     Telegraph(Data.canBlock, b.returnWarning);
-                }
-                emberTimer -= dt;
-                if (emberTimer <= 0f && emberPrefab != null)
-                {
-                    emberTimer = emberInterval;
-                    TimedFx.Spawn(emberPrefab, pos + Random.insideUnitSphere * 0.4f, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), emberColor, emberSize);
                 }
             }
             return caught;
@@ -245,6 +241,8 @@ namespace BossFight.Boss.Moves
             if (caught || reflected) return;
             caught = true;
             Poser.SetSwordHeld(null);
+            Poser.ClearMovePose();
+            Poser.SetStance(BerserkerCatStance.RightBack); // 接住後順勢把刀帶到右後
             Impact(BossImpactKind.BerserkerCatch, Poser.GripPosition);
             if (area != null) area.Hide();
         }
