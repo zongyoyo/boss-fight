@@ -1,3 +1,4 @@
+using BossFight.Hazards;
 using UnityEngine;
 
 namespace BossFight.Boss
@@ -26,6 +27,12 @@ namespace BossFight.Boss
         [SerializeField] Transform[] shards = new Transform[0];
         [Tooltip("刀身冒的火星（世界座標，揮刀時留在後面）")]
         [SerializeField] ParticleSystem embers;
+
+        [Header("刀光")]
+        [Tooltip("鐵刀的刀光")]
+        [SerializeField] TimedFx[] ironFx = new TimedFx[0];
+        [Tooltip("覺醒後換成的刀光（順序對應上面那一排）")]
+        [SerializeField] TimedFx[] moonFx = new TimedFx[0];
 
         [Header("覺醒的時間")]
         [Tooltip("裂紋亮起到炸開的秒數")]
@@ -59,6 +66,14 @@ namespace BossFight.Boss
 
         /// <summary>已經（或正在）覺醒。</summary>
         public bool Awakened => awakened;
+
+        /// <summary>這把刀現在揮出來的刀光：覺醒後換成對應的血月刀光，沒有對應的照原本的。</summary>
+        public TimedFx Fx(TimedFx prefab)
+        {
+            if (!awakened) return prefab;
+            int i = System.Array.IndexOf(ironFx, prefab);
+            return i >= 0 && i < moonFx.Length && moonFx[i] != null ? moonFx[i] : prefab;
+        }
 
         void Awake() => Refresh(true);
 

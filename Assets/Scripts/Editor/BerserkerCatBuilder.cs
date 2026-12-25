@@ -422,6 +422,7 @@ namespace BossFight.EditorTools
                 upswing.followUpIfLaunched = chase;
                 EditorUtility.SetDirty(upswing);
             }
+            AddMoveSetData(list); // Dec 25：六個新招
             AddFinisherData(list); // T44：墜月的歸位與墜月（不在權重表裡）
             return list;
         }
@@ -825,6 +826,7 @@ namespace BossFight.EditorTools
                 EditorUtility.SetDirty(stances);
             }
             UpgradeStancesPhase2(stances, m);
+            UpgradeStancesMoveSet(stances, m);
             return stances;
         }
 
@@ -940,7 +942,7 @@ namespace BossFight.EditorTools
             var flash = new List<Renderer>();
             var poser = root.AddComponent<BerserkerCatPoser>();
             var fx = HazardBuilder.BuildBerserkerFx();
-            BuildModel(root.transform, poser, flash, fx.additive);
+            BuildModel(root.transform, poser, flash, fx);
 
             // T40：鈴鐺（3D 音效）、瞬刃劍氣的殘影、擲刃丟到場上的刀
             var bell = root.AddComponent<BerserkerCatBell>();
@@ -1082,7 +1084,8 @@ namespace BossFight.EditorTools
             BerserkerCatMovePose windup = BerserkerCatMovePose.BackhandWindup, follow = BerserkerCatMovePose.BackhandFollow;
             float tilt = -35f, size = 3f, height = 1.6f;
             string fxPath = SlashFxPath;
-            switch (d)
+            move = AddMoveSetComponent(go, d, ref tilt, ref size, ref height);
+            if (move == null) switch (d)
             {
                 case BerserkerCatGuardData _: move = go.AddComponent<BerserkerCatGuardMove>(); break;
                 case BerserkerCatSlashData _:
@@ -1222,6 +1225,7 @@ namespace BossFight.EditorTools
                 so.FindProperty("slashSize").floatValue = size;
                 so.FindProperty("slashHeight").floatValue = height;
             }
+            WireMoveSet(so, move, go, attacker, hurtLayer, parts);
             so.ApplyModifiedPropertiesWithoutUndo();
             return move;
         }
@@ -1369,6 +1373,7 @@ namespace BossFight.EditorTools
             so.FindProperty("model").objectReferenceValue = pivot;
             so.FindProperty("blade").objectReferenceValue = blade.transform;
             so.FindProperty("disc").objectReferenceValue = discRenderer;
+            so.FindProperty("moonDisc").objectReferenceValue = fx.moonDisc;
             so.FindProperty("bell").objectReferenceValue = blade.transform.Find("Bell");
             so.FindProperty("hitbox").objectReferenceValue = hitbox;
             so.FindProperty("bellSound").objectReferenceValue = bell;

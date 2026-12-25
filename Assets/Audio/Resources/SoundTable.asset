@@ -1107,3 +1107,73 @@ MonoBehaviour:
     maxDistance: 40
     placeholder: 1
     note: 
+  - id: sfx.berserker_cat.drag
+    clips:
+    - {fileID: 8300000, guid: d741e7349780bb54b8c29589ad2a87d1, type: 3}
+    volume: 0.7
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.berserker_cat.thrust
+    clips:
+    - {fileID: 8300000, guid: bfe7e1ac70bae3a4e97f15b19eb1226f, type: 3}
+    volume: 0.9
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.berserker_cat.bash
+    clips:
+    - {fileID: 8300000, guid: 15931c299a7cfe146850346f206f69e9, type: 3}
+    volume: 0.95
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.berserker_cat.chop
+    clips:
+    - {fileID: 8300000, guid: 8508c443290a4ff438a874c0d415771f, type: 3}
+    volume: 1
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.berserker_cat.cross_wave
+    clips:
+    - {fileID: 8300000, guid: 35b73f78ea17ad74eaab82bd270d5d25, type: 3}
+    volume: 0.9
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.berserker_cat.pull
+    clips:
+    - {fileID: 8300000, guid: 9bdd1c891a4a7764cbe4538f4d773f3c, type: 3}
+    volume: 0.7
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.berserker_cat.pull_free
+    clips:
+    - {fileID: 8300000, guid: f5dc4f6f9fc0b554e90901ab518242d6, type: 3}
+    volume: 1
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 

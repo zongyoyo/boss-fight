@@ -183,6 +183,20 @@ namespace BossFight.Core
         public FeedbackCue berserkerMoonCut = new FeedbackCue("sfx.berserker_cat.moon_cut", 0.25f);
         [Tooltip("墜月：爆炸前把一切吸進亮點（Dec 25）；不震")]
         public FeedbackCue berserkerMoonImplode = new FeedbackCue("sfx.berserker_cat.moon_implode", 0f);
+        [Tooltip("拖刀衝斬：刀尖拖地衝過來（Dec 25）")]
+        public FeedbackCue berserkerDrag = new FeedbackCue("sfx.berserker_cat.drag", 0f);
+        [Tooltip("突刺（Dec 25）")]
+        public FeedbackCue berserkerThrust = new FeedbackCue("sfx.berserker_cat.thrust", 0.1f);
+        [Tooltip("肩撞（Dec 25）")]
+        public FeedbackCue berserkerBash = new FeedbackCue("sfx.berserker_cat.bash", 0.2f);
+        [Tooltip("躍肩劈砍進地面（Dec 25）")]
+        public FeedbackCue berserkerChop = new FeedbackCue("sfx.berserker_cat.chop", 0.25f);
+        [Tooltip("十字月牙的每一道劍氣（Dec 25）")]
+        public FeedbackCue berserkerCrossWave = new FeedbackCue("sfx.berserker_cat.cross_wave", 0.12f);
+        [Tooltip("刀卡在地上，使勁拔（Dec 25）")]
+        public FeedbackCue berserkerPull = new FeedbackCue("sfx.berserker_cat.pull", 0.05f);
+        [Tooltip("刀從地上拔出來（Dec 25）")]
+        public FeedbackCue berserkerPullFree = new FeedbackCue("sfx.berserker_cat.pull_free", 0.12f);
 
         [Header("序章角色")]
         [Tooltip("小樹精被砍中（木頭聲）")]

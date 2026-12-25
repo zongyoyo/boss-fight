@@ -62,6 +62,11 @@ namespace BossFight.Hazards
         int holeCount;
         float holeRadius;
         int segmentCount;
+        float strength = 1f;
+        Color tintColor;
+        bool hasCover;
+        Vector3 coverPoint, coverDir;
+        float coverHalf;
         float segmentPhase, segmentHalfWidth;
 
         public bool IsVisible => visible;
@@ -180,6 +185,26 @@ namespace BossFight.Hazards
             if (visible) Apply();
         }
 
+        /// <summary>整體濃淡 0..1（還沒輪到的那一段畫淡一點）。Show 會重設成 1。</summary>
+        public void SetStrength(float value)
+        {
+            strength = Mathf.Clamp01(value);
+            if (visible) Apply();
+        }
+
+        /// <summary>
+        /// 有另一道範圍壓在上面：經過 point、沿 direction 的一條帶子（左右各 halfWidth m）裡不畫，交叉的地方只看得到上面那一道；halfWidth ≤ 0 取消。
+        /// 用掉第三個安全圈的位置，不能跟 3 個安全圈一起用。Show 會重設。
+        /// </summary>
+        public void SetCover(Vector3 point, Vector3 direction, float halfWidth)
+        {
+            hasCover = halfWidth > 0f;
+            coverPoint = point;
+            coverDir = direction;
+            coverHalf = halfWidth;
+            if (visible) Apply();
+        }
+
         /// <summary>移動長方形，不重設填色（預兆期間跟著 Boss 轉）。</summary>
         public void MoveRect(Vector3 groundStart, Vector3 direction, float length, float width)
         {
@@ -215,7 +240,8 @@ namespace BossFight.Hazards
 
         void Begin(Color tint)
         {
-            hasSource = hasClip = false;
+            hasSource = hasClip = hasCover = false;
+            strength = 1f;
             holeCount = 0;
             segmentCount = 0;
             fill = 0f;
@@ -223,7 +249,7 @@ namespace BossFight.Hazards
             fading = false;
             fadeTimer = 0f;
             visible = true;
-            material.SetColor(ColorId, tint);
+            tintColor = tint;
             projector.fadeFactor = 1f;
             projector.enabled = true;
             Apply();
@@ -268,6 +294,7 @@ namespace BossFight.Hazards
 
         void Apply()
         {
+            material.SetColor(ColorId, new Color(tintColor.r, tintColor.g, tintColor.b, tintColor.a * strength));
             material.SetVector(ParamsId, new Vector4(shape, fill, inner, flash));
             material.SetVector(StyleId, new Vector4(edgeWidth, fillAlpha, areaAlpha, emission));
             Vector2 origin = hasSource ? Local(source) : Vector2.zero;
@@ -282,6 +309,11 @@ namespace BossFight.Hazards
                 Vector2 hole = i < holeCount ? Local(holes[i]) : Vector2.zero;
                 material.SetVector(HoleIds[i], new Vector4(hole.x, hole.y, i < holeCount ? holeRadius : 0f, 0f));
             }
+            if (!hasCover) return;
+            // 帶子：半徑存負的半寬、w 是方向（投影座標的弧度，0 = +y）
+            Vector2 cover = Local(coverPoint);
+            Vector3 along = transform.InverseTransformDirection(coverDir);
+            material.SetVector(HoleIds[MaxHoles - 1], new Vector4(cover.x, cover.y, -coverHalf, Mathf.Atan2(along.x, along.y)));
         }
     }
 }

@@ -1,4 +1,5 @@
 using System;
+using BossFight.Hazards;
 using UnityEngine;
 
 namespace BossFight.Boss
@@ -90,8 +91,35 @@ namespace BossFight.Boss
         [Tooltip("暈眩：右膝跪地，刀插在右前方撐著，頭垂下")]
         public BerserkerCatPose stunPose = BerserkerCatPose.Sword(new Vector3(0.98f, 1.58f, 0.68f), new Vector3(0.02f, -1, 0.1f), Vector3.forward, 0.72f, 30, 12, headPitch: 24, leftHand: new Vector3(-0.62f, 0.17f, 0.75f), kneelRight: true, mouth: 0.35f).Hips(0.12f, -0.05f).Lean(16, 14).Look(-8, 12).FootL(0.15f, 0, 0.45f);
 
-        [Tooltip("踱步時的上半身（刀垂在身側走路；腳步由 feet 自己踩）")]
-        public BerserkerCatPose walkPose = BerserkerCatPose.Sword(new Vector3(0.95f, 1.02f, 0.18f), new Vector3(0.6f, -0.3f, 0.68f), Vector3.down, 0.2f, 20, 8, headPitch: 6, leftHand: new Vector3(-0.72f, 0.95f, 0.35f)).Hips(0, -0.05f).Lean(5, 16);
+        [Tooltip("走路時拿刀的四種樣子，輪流換（腳步由 feet 自己踩）：拖在身後、扛右肩、壓低提在前面、指著玩家")]
+        public BerserkerCatPose[] walkPoses =
+        {
+            // 拖在身後
+            BerserkerCatPose.Sword(new Vector3(0.82f, 0.91f, -0.34f), new Vector3(0.20f, -0.33f, -0.92f), new Vector3(0.00f, -1.00f, 0.00f), 0.02f, 4.00f, 28.00f, headPitch: -2.00f, leftHand: new Vector3(-0.62f, 1.02f, 0.62f)).Hips(0.18f, 0.00f).Lean(15.00f, 8.00f).Look(-8.00f, -13.00f).FootL(0.03f, 0.00f, 0.16f).FootR(0.08f, 0.00f, -0.12f),
+            // 扛右肩
+            BerserkerCatPose.Sword(new Vector3(0.78f, 1.72f, 0.60f), new Vector3(0.15f, 0.70f, -0.68f), new Vector3(0.10f, 0.75f, 0.65f), 0.02f, -8.00f, -12.00f, headPitch: -2.00f, leftHand: new Vector3(-0.95f, 1.02f, 0.10f)).Hips(-0.12f, 0.08f).Lean(-8.00f, -8.00f).Look(4.00f, 10.00f).FootL(0.05f, 0.00f, 0.12f).FootR(0.08f, 0.00f, -0.10f),
+            // 壓低提在前面
+            BerserkerCatPose.Sword(new Vector3(0.72f, 0.78f, 0.78f), new Vector3(-0.88f, -0.10f, 0.42f), new Vector3(0.30f, -0.35f, 0.90f), 0.50f, 38.00f, 14.00f, headPitch: -10.00f, leftHand: new Vector3(-1.02f, 1.42f, 0.95f)).Hips(0.04f, -0.12f).Lean(8.00f, 14.00f).Look(-6.00f, -6.00f).FootL(0.16f, 0.00f, 0.18f).FootR(0.18f, 0.00f, -0.14f).Mouth(0.25f),
+            // 指著玩家
+            BerserkerCatPose.Sword(new Vector3(0.26f, 1.94f, 1.90f), new Vector3(-0.09f, -0.11f, 1.00f), new Vector3(0.50f, -0.85f, 0.00f), 0.04f, 2.00f, -38.00f, headPitch: -10.00f, leftHand: new Vector3(-0.95f, 1.05f, -0.25f)).Hips(0.06f, 0.14f).Lean(6.00f, -10.00f).Look(16.00f, 8.00f).FootL(0.06f, 0.00f, -0.16f).FootR(0.06f, 0.00f, 0.24f).Mouth(0.20f),
+        };
+        [Tooltip("一種樣子走幾秒（最短、最長）、指著玩家時幾秒、換的時候刀甩一下的時間")]
+        public Vector2 walkBeat = new Vector2(0.9f, 1.8f);
+        [Min(0f)] public float walkPointTime = 0.6f;
+        [Min(0.05f)] public float walkChangeTime = 0.42f;
+        [Tooltip("壓低身體拖著刀逼近")]
+        public BerserkerCatPose stalkPose = BerserkerCatPose.Sword(new Vector3(0.98f, 0.82f, -0.18f), new Vector3(0.40f, -0.27f, -0.87f), new Vector3(0.00f, -1.00f, 0.00f), 0.50f, 64.00f, 14.00f, headPitch: -8.00f, leftHand: new Vector3(-0.52f, 0.50f, 1.40f)).Hips(0.00f, -0.18f).Lean(6.00f, 24.00f).Look(-6.00f, 0.00f).FootL(0.12f, 0.00f, 0.16f).FootR(0.14f, 0.00f, -0.22f).Mouth(0.20f);
+        [Tooltip("在架式裡繞著玩家走時的另一個重心（刀留在同一個位置），跟架式來回換：左上、右後、上")]
+        public BerserkerCatPose holdLeftShoulder = BerserkerCatPose.Sword(new Vector3(-0.42f, 1.98f, 0.62f), new Vector3(-0.69f, 0.52f, -0.52f), new Vector3(0.00f, 1.00f, 0.00f), 0.17f, 6.00f, -17.00f, headPitch: 2.00f, leftHand: new Vector3(-0.90f, 1.04f, 0.48f)).Hips(0.12f, 0.03f).Lean(2.00f, 8.00f).Look(-3.00f, -5.00f).FootL(0.10f, 0.00f, 0.22f).FootR(0.14f, 0.00f, -0.30f);
+        public BerserkerCatPose holdRightBack = BerserkerCatPose.Sword(new Vector3(1.09f, 1.05f, -0.22f), new Vector3(0.70f, -0.27f, -0.66f), new Vector3(0.00f, -1.00f, 0.00f), 0.38f, 24.00f, 27.00f, headPitch: -2.00f, leftHand: new Vector3(-0.52f, 1.20f, 0.92f)).Hips(-0.10f, 0.02f).Lean(-3.00f, 13.00f).Look(-1.00f, 6.00f).FootL(0.10f, 0.00f, 0.55f).FootR(0.18f, 0.00f, -0.45f);
+        public BerserkerCatPose holdOverhead = BerserkerCatPose.Sword(new Vector3(0.31f, 1.83f, 0.61f), new Vector3(0.24f, 1.00f, 0.05f), new Vector3(0.00f, 0.00f, 1.00f), 0.11f, 1.00f, 6.00f, twoHanded: true, headPitch: 2.00f).Hips(-0.10f, 0.02f).Lean(4.00f, 3.00f).Look(3.00f, -6.00f).FootL(0.08f, 0.00f, 0.40f).FootR(0.14f, 0.00f, -0.35f);
+        [Tooltip("兩個重心來回一次的秒數")]
+        [Min(0.1f)] public float holdSwayTime = 1.6f;
+        [Tooltip("走路時跟著步伐晃：一個來回走幾公尺、刀左右擺的角度、上身扭的角度、空手前後擺的距離 (m)")]
+        [Min(0.1f)] public float gaitStride = 1.5f;
+        public float gaitBlade = 8f;
+        public float gaitTwist = 6f;
+        [Min(0f)] public float gaitArm = 0.12f;
         [Tooltip("四足衝刺的兩個極端：收身、伸展")]
         public BerserkerCatPose dashGatherPose = BerserkerCatPose.Sword(new Vector3(0.85f, 0.75f, -0.2f), new Vector3(0.38f, -0.22f, -0.9f), Vector3.down, 0.5f, 40, 10, headPitch: -4, leftHand: new Vector3(-0.4f, 0.5f, 0.6f)).Hips(0, -0.2f).Lean(4, 34).FootL(0, 0, 0.6f).FootR(0.05f, 0.08f, 0.4f);
         public BerserkerCatPose dashReachPose = BerserkerCatPose.Sword(new Vector3(0.85f, 0.95f, 0.1f), new Vector3(0.38f, -0.3f, -0.87f), Vector3.down, 0.42f, 66, 16, headPitch: -22, leftHand: new Vector3(-0.35f, 0.3f, 1.85f), mouth: 0.4f).Hips(0, 0.25f).Lean(6, -6).FootL(0.02f, 0, -0.65f).FootR(0.05f, 0.1f, -0.85f);
@@ -231,6 +259,68 @@ namespace BossFight.Boss
             BerserkerCatPose.Sword(new Vector3(1.05f, 2.45f, 0.55f), new Vector3(0.40f, 0.86f, -0.10f), new Vector3(0.80f, -0.40f, 0f), 0.10f, -46f, 14f, headPitch: -52f, leftHand: new Vector3(-1.22f, 2.02f, 0.68f)).Hips(0f, 0f).Lean(14f, 12f).Look(14f, 22f).FootL(0.25f, 1.10f, 0.75f).FootR(0.05f, 0.75f, 0.90f).Mouth(0.35f),
             // MoonSlam
             BerserkerCatPose.Sword(new Vector3(1.02f, 1.32f, 0.88f), new Vector3(0.14f, -0.98f, 0.12f), Vector3.forward, 0.80f, 46f, 16f, headPitch: 26f, leftHand: new Vector3(-0.75f, 0.15f, 1.05f), kneelRight: true).Hips(0.08f, 0.05f).Lean(16f, 18f).Look(-6f, 12f).FootL(0.25f, 0f, 0.55f).Mouth(0.60f),
+            // DragGather
+            BerserkerCatPose.Sword(new Vector3(1.0f, 0.56f, -0.3f), new Vector3(0.58f, -0.17f, -0.8f), new Vector3(0f, -1f, 0f), 0.4f, 80f, 24f, headPitch:-16f, leftHand:new Vector3(-0.52f, 0.15f, 1.45f)).Hips(0.2f, -0.42f).Lean(10f, -8f).Look(-8f).FootL(0.2f, 0f, 0.15f).FootR(0.25f, 0f, -0.65f),
+            // DragBrake
+            BerserkerCatPose.Sword(new Vector3(0.98f, 0.82f, -0.7f), new Vector3(0.5f, -0.27f, -0.82f), new Vector3(0.3f, -0.9f, 0.2f), 0.55f, -16f, 54f, headPitch:6f, leftHand:new Vector3(-0.75f, 1.7f, 0.75f)).Hips(0.08f, -0.48f).Lean(16f, 8f).Look(-10f).FootL(0.18f, 0.05f, 0.85f).FootR(0.25f, 0f, 0.05f).Mouth(0.3f),
+            // DragThrough
+            BerserkerCatPose.Sword(new Vector3(0.6f, 1.05f, 1.15f), new Vector3(0.6f, -0.12f, 0.79f), new Vector3(-0.6f, 0.7f, 0.35f), 0.32f, 32f, 4f, headPitch:-4f, leftHand:new Vector3(-1.0f, 1.55f, 0.35f)).Hips(0f, 0.32f).Lean(2f, 4f).FootL(0.15f, 0f, -0.2f).FootR(0.12f, 0.25f, 0.5f).Mouth(0.7f),
+            // DragFollow
+            BerserkerCatPose.Sword(new Vector3(-0.42f, 2.85f, 0.75f), new Vector3(-0.58f, 0.8f, 0.12f), new Vector3(-0.5f, 0.2f, -0.8f), 0f, -8f, -40f, headPitch:10f, leftHand:new Vector3(-0.92f, 1.15f, -0.55f)).Hips(0f, 0.45f).Lean(16f, -18f).Look(10f).FootL(0.15f, 0.12f, -0.6f).FootR(0.1f, 0.6f, 0.6f).Mouth(1f),
+            // DragSettle
+            BerserkerCatPose.Sword(new Vector3(0.05f, 2.15f, 0.82f), new Vector3(-0.22f, 0.96f, 0.16f), new Vector3(0.35f, 0.1f, 0.93f), 0.24f, 6f, -14f, twoHanded: true, headPitch: 2f).Hips(0.04f, 0.2f).Lean(8f, 4f).Look(4f, -4f).FootL(0.12f, 0f, -0.3f).FootR(0.14f, 0f, 0.5f).Mouth(0.5f),
+            // ThrustWindup
+            BerserkerCatPose.Sword(new Vector3(0.8f, 1.32f, -0.75f), new Vector3(-0.16f, -0.03f, 1f), new Vector3(0f, -1f, 0f), 0.62f, 4f, 64f, headPitch:2f, leftHand:new Vector3(0.12f, 1.55f, 1.4f)).Hips(0.18f, -0.45f).Lean(10f, 10f).Look(-26f).FootL(0.1f, 0f, 0.65f).FootR(0.3f, 0f, -0.55f),
+            // ThrustStrike
+            BerserkerCatPose.Sword(new Vector3(0.22f, 1.4f, 1.9f), new Vector3(-0.04f, -0.07f, 1f), new Vector3(0f, -1f, 0f), 0.68f, 42f, -54f, headPitch:-12f, leftHand:new Vector3(-1.0f, 1.5f, -0.6f)).Hips(0f, 0.52f).Lean(4f, -6f).Look(16f).FootL(0.15f, 0f, -0.78f).FootR(0.05f, 0f, 0.95f).Mouth(0.8f),
+            // ThrustSettle
+            BerserkerCatPose.Sword(new Vector3(1.1f, 1.15f, 0.4f), new Vector3(0.95f, -0.2f, 0.2f), new Vector3(0.3f, -0.9f, -0.3f), 0.42f, 20f, 14f, headPitch:-2f, leftHand:new Vector3(-0.9f, 1.35f, 0.45f)).Hips(0f, -0.05f).Lean(8f, 8f).Look(-2f).FootL(0.12f, 0f, -0.3f).FootR(0.15f, 0f, 0.38f).Mouth(0.2f),
+            // BashWindup
+            BerserkerCatPose.Sword(new Vector3(0.78f, 0.95f, -0.7f), new Vector3(0.24f, -0.25f, -0.94f), new Vector3(0f, -1f, 0f), 0.6f, 22f, 74f, headPitch:10f, leftHand:new Vector3(0.55f, 1.35f, 0.3f)).Hips(0.12f, -0.38f).Lean(12f, 18f).Look(-28f, -8f).FootL(0.02f, 0f, 0.35f).FootR(0.25f, 0f, -0.5f),
+            // BashStrike
+            BerserkerCatPose.Sword(new Vector3(0.85f, 1.15f, -0.05f), new Vector3(0.42f, -0.3f, -0.86f), new Vector3(0f, -1f, 0f), 0.36f, 30f, 80f, headPitch:2f, leftHand:new Vector3(0.35f, 1.35f, 1.15f)).Hips(0f, 0.52f).Lean(-18f, 6f).Look(-28f).FootL(0.05f, 0.2f, 0.7f).FootR(0.1f, 0f, -0.65f).Mouth(0.7f),
+            // BashSettle
+            BerserkerCatPose.Sword(new Vector3(1.05f, 1.1f, -0.28f), new Vector3(0.66f, -0.23f, -0.72f), new Vector3(0f, -1f, 0f), 0.36f, 18f, 44f, headPitch:0f, leftHand:new Vector3(-0.75f, 1.5f, 0.85f)).Hips(0.08f, 0.08f).Lean(4f, 6f).Look(-8f, -3f).FootL(0.1f, 0f, 0.6f).FootR(0.16f, 0f, -0.5f).Mouth(0.3f),
+            // HopLift
+            BerserkerCatPose.Sword(new Vector3(0.05f, 3.12f, 0.02f), new Vector3(-0.6f, 0.62f, -0.5f), new Vector3(0f, 0.63f, 0.78f), 0.08f, -12f, -14f, twoHanded: true, headPitch: 12f).Hips(0.12f, -0.1f).Lean(-6f, -10f).Look(2f, 8f).FootL(0.02f, 0.42f, 0.38f).FootR(0.1f, 0f, -0.3f).Mouth(0.2f),
+            // HopHang
+            BerserkerCatPose.Sword(new Vector3(0.16f, 3.08f, -0.42f), new Vector3(0.36f, 0.12f, -0.93f), new Vector3(0f, 0.98f, 0.13f), -0.04f, -20f, 8f, twoHanded: true, headPitch: 12f).Hips(0.12f, 0.12f).Lean(5f, -24f).Look(-2f, -8f).FootL(0.02f, 0.72f, 0.5f).FootR(0.06f, 0.06f, -0.38f).Mouth(0.35f),
+            // HopThrough
+            BerserkerCatPose.Sword(new Vector3(0.04f, 2.3f, 1.12f), new Vector3(0.03f, 0.42f, 0.91f), new Vector3(0f, -0.91f, 0.42f), 0.22f, 26f, 2f, twoHanded: true, headPitch: 6f).Hips(0.02f, 0.18f).Lean(0f, 14f).FootL(0.12f, 0.22f, 0.7f).FootR(0.15f, 0f, -0.45f).Mouth(1f),
+            // HopLand
+            BerserkerCatPose.Sword(new Vector3(0.04f, 0.88f, 1.15f), new Vector3(0.06f, -0.44f, 0.9f), new Vector3(0f, -0.9f, -0.44f), 0.7f, 40f, 6f, twoHanded: true, headPitch: -10f).Hips(0f, 0.2f).Lean(4f, 16f).FootL(0.22f, 0f, 0.62f).FootR(0.25f, 0f, -0.5f).Mouth(0.7f),
+            // CrossWindup
+            BerserkerCatPose.Sword(new Vector3(1.05f, 2.2f, -0.35f), new Vector3(0.52f, 0.79f, -0.32f), new Vector3(-0.1f, 0.4f, 0.91f), 0.42f, 10f, 50f, leftHand: new Vector3(-0.35f, 1.7f, 1.2f), headPitch: 0f).Hips(0.18f, -0.22f).Lean(14f, -4f).Look(-12f, -6f).FootL(0.15f, 0f, 0.5f).FootR(0.22f, 0f, -0.45f).Mouth(0.2f),
+            // CrossThroughA
+            BerserkerCatPose.Sword(new Vector3(0.4f, 1.8f, 1.15f), new Vector3(0.28f, 0.24f, 0.93f), new Vector3(-0.76f, -0.64f, 0.1f), 0.36f, 20f, 4f, leftHand: new Vector3(-0.9f, 1.55f, 0.55f)).Hips(0.08f, 0.15f).Lean(2f, 8f).FootL(0.12f, 0f, 0.2f).FootR(0.12f, 0.12f, 0.1f).Mouth(0.7f),
+            // CrossFollowA
+            BerserkerCatPose.Sword(new Vector3(-0.55f, 0.95f, 0.85f), new Vector3(-0.78f, -0.35f, 0.52f), new Vector3(-0.55f, -0.7f, -0.45f), 0.5f, 32f, -44f, leftHand: new Vector3(-1.0f, 1.5f, -0.6f), headPitch: -4f).Hips(0.1f, 0.28f).Lean(-14f, 12f).Look(14f, 4f).FootL(0.15f, 0f, -0.35f).FootR(0.12f, 0f, 0.6f).Mouth(0.5f),
+            // CrossTurn
+            BerserkerCatPose.Sword(new Vector3(-0.72f, 2.42f, 0.2f), new Vector3(-0.52f, 0.79f, -0.32f), new Vector3(0.1f, 0.4f, 0.91f), 0.22f, -8f, -42f, twoHanded: true, headPitch: 2f).Hips(0.12f, 0.05f).Lean(-16f, -10f).Look(8f, 10f).FootL(0.12f, 0.25f, -0.2f).FootR(0.12f, 0f, 0.35f).Mouth(0.3f),
+            // CrossThroughB
+            BerserkerCatPose.Sword(new Vector3(0.0f, 1.8f, 1.2f), new Vector3(-0.2f, 0.24f, 0.95f), new Vector3(0.76f, -0.64f, 0.1f), 0.38f, 22f, -4f, twoHanded: true).Hips(0f, 0.25f).Lean(0f, 10f).FootL(0.12f, 0.12f, 0.6f).FootR(0.15f, 0f, -0.3f).Mouth(0.8f),
+            // CrossFollowB
+            BerserkerCatPose.Sword(new Vector3(1.08f, 0.95f, 0.25f), new Vector3(0.92f, -0.32f, 0.05f), new Vector3(0.3f, -0.7f, -0.6f), 0.52f, 32f, 44f, leftHand: new Vector3(-0.85f, 1.75f, 0.95f), headPitch: -4f).Hips(0.02f, 0.4f).Lean(18f, 12f).Look(-10f, -4f).FootL(0.15f, 0f, 1.0f).FootR(0.18f, 0f, -0.65f).Mouth(0.5f),
+            // BlinkWindup
+            BerserkerCatPose.Sword(new Vector3(1.12f, 1.02f, -0.78f), new Vector3(0.72f, 0.03f, -0.69f), new Vector3(0.75f, 0f, 0.66f), 0.64f, 34f, 56f, leftHand: new Vector3(-0.35f, 1.35f, 1.45f), headPitch: -4f).Hips(0.18f, -0.2f).Lean(10f, 10f).Look(-28f, 22f).FootL(0.3f, 0f, 0.6f).FootR(0.42f, 0f, -0.5f).Mouth(0.25f),
+            // BlinkThrough
+            BerserkerCatPose.Sword(new Vector3(0.48f, 1.05f, 1.2f), new Vector3(0.42f, -0.02f, 0.91f), new Vector3(-0.91f, 0f, 0.42f), 0.55f, 34f, 2f, leftHand: new Vector3(-1.1f, 1.2f, 0.5f), headPitch: -6f).Hips(0.08f, 0.15f).Lean(2f, 8f).Look(0f, 8f).FootL(0.25f, 0f, 0.2f).FootR(0.2f, 0.1f, 0.15f).Mouth(0.8f),
+            // BlinkFollow
+            BerserkerCatPose.Sword(new Vector3(-0.72f, 1.12f, 0.85f), new Vector3(-0.94f, 0.06f, -0.32f), new Vector3(0.32f, 0f, -0.94f), 0.55f, 28f, -58f, leftHand: new Vector3(-0.7f, 0.75f, -0.95f), headPitch: -6f).Hips(0.08f, 0.35f).Lean(-14f, 6f).Look(32f, -6f).FootL(0.2f, 0f, -0.55f).FootR(0.1f, 0f, 0.75f).Mouth(0.6f),
+            // BlinkSettle
+            BerserkerCatPose.Sword(new Vector3(-0.58f, 1.6f, 0.9f), new Vector3(-0.86f, 0.42f, -0.28f), new Vector3(0.2f, 0.7f, -0.68f), 0.32f, 14f, -40f, leftHand: new Vector3(-0.9f, 0.95f, 0.1f), headPitch: 2f).Hips(0f, 0.12f).Lean(-10f, 4f).Look(12f, 8f).FootL(0.15f, 0f, -0.2f).FootR(0.12f, 0f, 0.35f).Mouth(0.2f),
+            // SlashGather
+            BerserkerCatPose.Sword(new Vector3(-0.38f, 0.98f, 0.78f), new Vector3(-0.86f, -0.12f, 0.30f), new Vector3(0.30f, 0.10f, 0.95f), 0.52f, 30.00f, -44.00f, twoHanded: true, headPitch: -6.00f).Hips(0.12f, 0.10f).Lean(-8.00f, 12.00f).Look(14.00f, -6.00f).FootL(0.14f, 0.00f, -0.16f).FootR(0.16f, 0.00f, 0.34f),
+            // PullStrainA
+            BerserkerCatPose.Sword(new Vector3(0.05f, 0.86f, 1.02f), new Vector3(0.08f, -0.42f, 0.90f), new Vector3(0.00f, -1.00f, 0.00f), 0.82f, -12.00f, 2.00f, twoHanded: true, headPitch: -14.00f).Hips(0.02f, -0.08f).Lean(4.00f, 2.00f).Look(0.00f, 6.00f).FootL(0.34f, 0.00f, 0.68f).FootR(0.40f, 0.00f, 0.22f).Mouth(0.60f),
+            // PullStrainB
+            BerserkerCatPose.Sword(new Vector3(0.05f, 0.83f, 1.03f), new Vector3(0.08f, -0.42f, 0.90f), new Vector3(0.00f, -1.00f, 0.00f), 0.78f, 26.00f, -14.00f, twoHanded: true, headPitch: 34.00f).Hips(0.06f, -0.20f).Lean(-14.00f, 18.00f).Look(-4.00f, -14.00f).FootL(-0.12f, 0.00f, 0.80f).FootR(0.35f, 0.00f, -0.35f).Mouth(0.80f),
+            // PullFree
+            BerserkerCatPose.Sword(new Vector3(1.18f, 2.58f, 0.00f), new Vector3(0.52f, 0.84f, 0.02f), new Vector3(0.30f, -0.10f, -0.95f), 0.22f, -20.00f, 24.00f, headPitch: -4.00f, leftHand: new Vector3(-0.95f, 2.30f, 0.62f)).Hips(0.08f, -0.34f).Lean(12.00f, -14.00f).Look(-8.00f, 8.00f).FootL(0.12f, 0.28f, 0.40f).FootR(0.20f, 0.00f, -0.62f).Mouth(0.80f),
+            // FlourishUp
+            BerserkerCatPose.Sword(new Vector3(1.18f, 2.05f, 0.42f), new Vector3(0.82f, 0.50f, 0.28f), new Vector3(-0.50f, 0.80f, 0.00f), 0.10f, -4.00f, 24.00f, headPitch: 2.00f, leftHand: new Vector3(-0.95f, 1.10f, 0.30f)).Hips(-0.10f, 0.02f).Lean(-10.00f, -4.00f).Look(-6.00f, 4.00f).FootL(0.06f, 0.00f, 0.10f).FootR(0.10f, 0.00f, -0.08f),
+            // FlourishDown
+            BerserkerCatPose.Sword(new Vector3(1.16f, 1.38f, 0.72f), new Vector3(0.74f, 0.06f, 0.67f), new Vector3(0.10f, -0.95f, -0.05f), 0.26f, 24.00f, 8.00f, leftHand: new Vector3(-0.95f, 1.45f, 0.15f)).Hips(0.10f, 0.04f).Lean(12.00f, 12.00f).Look(-4.00f, -4.00f).FootL(0.08f, 0.00f, 0.08f).FootR(0.12f, 0.00f, 0.06f),
         };
 
         [Header("登場（T45）")]
@@ -460,6 +550,9 @@ namespace BossFight.Boss
         float lastYaw, yawRate, floor, airTime, fallSpeed;
         bool airborne, tracked;
         float hopTime, hopDuration, dashPhase, sidestepSide;
+        // 走路：現在用哪種拿刀的樣子、還走多久、步伐；架式裡走動的時間
+        int walkIndex;
+        float walkTimer, gaitPhase, prowlTime;
         // 跟著身體晃的量：骨盆下沉、重心、傾斜、受擊、壓縮、尾巴
         float dip, dipSpeed, sway, swaySpeed, legDrop, squash, squashSpeed, spinSpeed, breathPhase;
         Vector2 lean, leanSpeed, jolt, joltSpeed;
@@ -524,6 +617,8 @@ namespace BossFight.Boss
         public bool FurBristled => furBristled;
         public bool PupilsSlit => pupilsSlit;
         public bool BladeAwakened => swordBlade != null && swordBlade.Awakened;
+        /// <summary>手上這把刀的刀光（血月刃有自己的造型）。</summary>
+        public TimedFx BladeFx(TimedFx prefab) => swordBlade != null ? swordBlade.Fx(prefab) : prefab;
 
         /// <summary>全身炸毛：剪影放大 bristleScale、毛刺豎起、尾巴蓬起（尾巴的角度照舊是招式的提示）。immediate 時不漸變。</summary>
         public void SetFurBristle(bool on, bool immediate = false)
@@ -812,7 +907,11 @@ namespace BossFight.Boss
             switch (action)
             {
                 case BerserkerCatAction.Groom: return groomPose;
-                case BerserkerCatAction.Pace when stance == BerserkerCatStance.None: return walkPose;
+                case BerserkerCatAction.Pace when stance == BerserkerCatStance.None: return walkPoses[Mathf.Clamp(walkIndex, 0, walkPoses.Length - 1)];
+                case BerserkerCatAction.Stalk when stance == BerserkerCatStance.None: return stalkPose;
+                case BerserkerCatAction.Prowl when stance == BerserkerCatStance.LeftShoulder: return Shifted(pose, holdLeftShoulder);
+                case BerserkerCatAction.Prowl when stance == BerserkerCatStance.RightBack: return Shifted(pose, holdRightBack);
+                case BerserkerCatAction.Prowl when stance == BerserkerCatStance.Overhead: return Shifted(pose, holdOverhead);
                 case BerserkerCatAction.Dash: return DashPose(pose.swordInHand);
                 case BerserkerCatAction.Sidestep:
                     var step = sidestepSide > 0f ? sidestepRightPose : sidestepLeftPose;
@@ -821,6 +920,58 @@ namespace BossFight.Boss
                     return step;
             }
             return pose;
+        }
+
+        // 在架式裡走動：架式與另一個重心之間慢慢來回
+        BerserkerCatPose Shifted(BerserkerCatPose pose, in BerserkerCatPose other)
+        {
+            if (other.bladeDirection != Vector3.zero) Blend(ref pose, other, 0.5f - 0.5f * Mathf.Cos(prowlTime / holdSwayTime * Mathf.PI * 2f));
+            return pose;
+        }
+
+        // 踱步：換拿刀的樣子（換的時候順手甩一下）；剛開始走時先拖著刀
+        void TickWalk(float dt)
+        {
+            prowlTime = action == BerserkerCatAction.Prowl ? prowlTime + dt : 0f;
+            if (action != BerserkerCatAction.Pace || stance != BerserkerCatStance.None)
+            {
+                walkIndex = 0;
+                walkTimer = 0f;
+                return;
+            }
+            if (movePose >= 0 || swinging) return;
+            if (walkTimer == 0f)
+            {
+                walkTimer = UnityEngine.Random.Range(0.25f, 0.7f);
+                return;
+            }
+            walkTimer -= dt;
+            if (walkTimer > 0f || walkPoses.Length < 2) return;
+            int last = walkIndex;
+            walkIndex = (last + UnityEngine.Random.Range(1, walkPoses.Length)) % walkPoses.Length;
+            walkTimer = walkIndex == WalkPoint ? walkPointTime : UnityEngine.Random.Range(walkBeat.x, walkBeat.y);
+            BerserkerCatMovePose? via = null;
+            if (walkIndex == WalkShoulder || last == WalkDrag && walkIndex == WalkLow) via = BerserkerCatMovePose.FlourishUp;
+            else if (last == WalkShoulder || last == WalkDrag || walkIndex == WalkDrag) via = BerserkerCatMovePose.FlourishDown;
+            Swing(null, walkChangeTime, via, 0.55f);
+        }
+
+        const int WalkDrag = 0, WalkShoulder = 1, WalkLow = 2, WalkPoint = 3;
+
+        // 刀、上身、空手跟著步伐擺；站著不動時不擺
+        void Gait(ref BerserkerCatPose t, float dt)
+        {
+            if (movePose >= 0 || action != BerserkerCatAction.Pace && action != BerserkerCatAction.Stalk && action != BerserkerCatAction.Prowl) return;
+            float pace = new Vector2(rootVelocity.x, rootVelocity.z).magnitude, w = Mathf.Clamp01(pace);
+            gaitPhase += pace / gaitStride * Mathf.PI * 2f * dt;
+            float s = Mathf.Sin(gaitPhase) * w, late = Mathf.Sin(gaitPhase - 0.8f) * w;
+            if (action == BerserkerCatAction.Prowl) late *= 0.4f; // 架式要看得出刀在哪
+            t.bladeDirection = Quaternion.AngleAxis(late * gaitBlade, Vector3.up) * t.bladeDirection;
+            t.grip += new Vector3(late * 0.05f, Mathf.Abs(s) * 0.03f, -late * 0.06f);
+            t.bodyYaw += s * gaitTwist;
+            t.bodyRoll += s * 2.5f;
+            t.headYaw -= s * gaitTwist * 0.6f;
+            t.leftHand.z -= s * gaitArm;
         }
 
         // 四足衝刺：收身與伸展兩個姿勢交替，前後腳錯開一點
@@ -867,8 +1018,10 @@ namespace BossFight.Boss
             time += dt;
             float ke = 1f - Mathf.Exp(-earSpeed * dt);
             TrackRoot(dt);
+            TickWalk(dt);
 
             var target = TargetPose();
+            Gait(ref target, dt);
             bool acting = action == BerserkerCatAction.Stunned || action == BerserkerCatAction.Hurt;
             swordVisible = swordHeldOverride ?? target.swordInHand;
             if (swinging && !acting) TickSwing(dt, target);

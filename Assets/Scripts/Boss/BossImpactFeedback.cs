@@ -118,6 +118,13 @@ namespace BossFight.Boss
                 case BossImpactKind.BerserkerMoonToll: return Data.berserkerMoonToll;
                 case BossImpactKind.BerserkerMoonCut: return Data.berserkerMoonCut;
                 case BossImpactKind.BerserkerMoonImplode: return Data.berserkerMoonImplode;
+                case BossImpactKind.BerserkerDrag: return Data.berserkerDrag;
+                case BossImpactKind.BerserkerThrust: return Data.berserkerThrust;
+                case BossImpactKind.BerserkerBash: return Data.berserkerBash;
+                case BossImpactKind.BerserkerChop: return Data.berserkerChop;
+                case BossImpactKind.BerserkerCrossWave: return Data.berserkerCrossWave;
+                case BossImpactKind.BerserkerPull: return Data.berserkerPull;
+                case BossImpactKind.BerserkerPullFree: return Data.berserkerPullFree;
                 default: return default;
             }
         }

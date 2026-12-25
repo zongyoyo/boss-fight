@@ -120,6 +120,21 @@ namespace BossFight.Boss
         [Min(1)] public int sameMoveMaxRepeat = 2;
         [Tooltip("連段第 2 招起每多一招，「收刀／不派生」的權重加多少")]
         [Min(0f)] public float holdBonusPerMove = 10f;
+        [Tooltip("上一次連段的起手招這次再抽到的權重倍率：起手不要一直是同一招（1 = 不管）")]
+        [Range(0f, 1f)] public float openerRepeatScale = 0.25f;
+
+        [Header("接招節奏（Dec 25）")]
+        [Tooltip("後搖不是懲罰窗口的招，收勢只留這麼久（秒）就交給下一招；省下來的後搖不派生時補在架式維持上，反擊的時間不變")]
+        [Min(0f)] public float chainRecovery = 0.1f;
+        [Tooltip("快接的機率：收勢直接變成下一招的蓄力")]
+        [Range(0f, 1f)] public float quickChainChance = 0.45f;
+        [Tooltip("慢接的機率：帶著架式繞半步再出手，騙太早按的人；其餘照省下來的後搖等（原本的節奏）")]
+        [Range(0f, 1f)] public float slowChainChance = 0.25f;
+        [Tooltip("慢接多等幾秒（最短、最長；第二階段乘架式維持的倍率）")]
+        [Min(0f)] public float slowChainMin = 0.45f;
+        [Min(0f)] public float slowChainMax = 0.8f;
+        [Tooltip("在架式裡繞著玩家走的速度 (m/s)；落地（刀卡在地上）不走")]
+        [Min(0f)] public float prowlSpeed = 1.1f;
 
         [Header("走位")]
         [Tooltip("踱步（繞玩家側移）的速度 (m/s)")]

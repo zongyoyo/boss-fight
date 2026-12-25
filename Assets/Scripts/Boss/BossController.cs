@@ -185,6 +185,20 @@ namespace BossFight.Boss
         BerserkerMoonCut,
         /// <summary>狂戰貓：墜月爆炸前把一切吸進亮點（Dec 25）。</summary>
         BerserkerMoonImplode,
+        /// <summary>拖刀衝斬：刀尖拖地衝過來（Dec 25）。</summary>
+        BerserkerDrag,
+        /// <summary>突刺（Dec 25）。</summary>
+        BerserkerThrust,
+        /// <summary>肩撞（Dec 25）。</summary>
+        BerserkerBash,
+        /// <summary>躍肩劈砍進地面（Dec 25）。</summary>
+        BerserkerChop,
+        /// <summary>十字月牙的每一道劍氣（Dec 25）。</summary>
+        BerserkerCrossWave,
+        /// <summary>刀卡在地上，使勁拔（Dec 25）。</summary>
+        BerserkerPull,
+        /// <summary>刀從地上拔出來（Dec 25）。</summary>
+        BerserkerPullFree,
     }
 
     /// <summary>一次招式的衝擊，OnMoveImpact 送出。</summary>

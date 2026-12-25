@@ -351,6 +351,41 @@ MonoBehaviour:
       id: sfx.berserker_cat.moon_implode
     shake: 0
     shakeDuration: 0
+  berserkerDrag:
+    sound:
+      id: sfx.berserker_cat.drag
+    shake: 0
+    shakeDuration: 0
+  berserkerThrust:
+    sound:
+      id: sfx.berserker_cat.thrust
+    shake: 0.1
+    shakeDuration: 0
+  berserkerBash:
+    sound:
+      id: sfx.berserker_cat.bash
+    shake: 0.2
+    shakeDuration: 0
+  berserkerChop:
+    sound:
+      id: sfx.berserker_cat.chop
+    shake: 0.25
+    shakeDuration: 0
+  berserkerCrossWave:
+    sound:
+      id: sfx.berserker_cat.cross_wave
+    shake: 0.12
+    shakeDuration: 0
+  berserkerPull:
+    sound:
+      id: sfx.berserker_cat.pull
+    shake: 0.05
+    shakeDuration: 0
+  berserkerPullFree:
+    sound:
+      id: sfx.berserker_cat.pull_free
+    shake: 0.12
+    shakeDuration: 0
   saplingHurt:
     sound:
       id: sfx.tutorial.sapling_hurt

@@ -21,6 +21,8 @@ namespace BossFight.Boss.Moves
         [Min(0f)] public float reach = 3.6f;
         [Tooltip("扇形的張角（度）；360 = 整圈")]
         [Range(0f, 360f)] public float arcAngle = 120f;
+        [Tooltip("大於 0 = 改成往前的長方形：長是 reach、寬是這個 (m)，不看 arcAngle（突刺、躍肩劈，Dec 25）")]
+        [Min(0f)] public float lineWidth;
         [Tooltip("判定的高度 (m)，從腳底往上")]
         [Min(0.1f)] public float hitHeight = 3f;
 

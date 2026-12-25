@@ -548,6 +548,13 @@ namespace BossFight.DebugTools
                 AddKnob(c, GameText.Get("debug.balance_panel.build_knobs.40"), stances, nameof(BerserkerCatStanceData.sidestepTime), 0.05f, 1f, 0.01f);
                 AddKnob(c, GameText.Get("debug.balance_panel.build_knobs.41"), stances, nameof(BerserkerCatStanceData.sidestepStandRatio), 0f, 1f, 0.05f);
                 AddKnob(c, GameText.Get("debug.balance_panel.build_knobs.42"), stances, nameof(BerserkerCatStanceData.backstepChance), 0f, 1f, 0.05f);
+                AddKnob(c, GameText.Get("debug.balance_panel.build_knobs.119"), stances, nameof(BerserkerCatStanceData.openerRepeatScale), 0f, 1f, 0.05f);
+                AddKnob(c, GameText.Get("debug.balance_panel.build_knobs.120"), stances, nameof(BerserkerCatStanceData.chainRecovery), 0f, 1f, 0.01f);
+                AddKnob(c, GameText.Get("debug.balance_panel.build_knobs.121"), stances, nameof(BerserkerCatStanceData.quickChainChance), 0f, 1f, 0.05f);
+                AddKnob(c, GameText.Get("debug.balance_panel.build_knobs.122"), stances, nameof(BerserkerCatStanceData.slowChainChance), 0f, 1f, 0.05f);
+                AddKnob(c, GameText.Get("debug.balance_panel.build_knobs.123"), stances, nameof(BerserkerCatStanceData.slowChainMin), 0f, 2f, 0.05f);
+                AddKnob(c, GameText.Get("debug.balance_panel.build_knobs.124"), stances, nameof(BerserkerCatStanceData.slowChainMax), 0f, 2f, 0.05f);
+                AddKnob(c, GameText.Get("debug.balance_panel.build_knobs.125"), stances, nameof(BerserkerCatStanceData.prowlSpeed), 0f, 4f, 0.1f);
                 AddKnob(c, GameText.Get("debug.balance_panel.build_knobs.43"), stances, nameof(BerserkerCatStanceData.backstepDistance), 0f, 6f, 0.05f);
                 AddKnob(c, GameText.Get("debug.balance_panel.build_knobs.44"), stances, nameof(BerserkerCatStanceData.backstepTime), 0.05f, 1f, 0.01f);
                 AddKnob(c, GameText.Get("debug.balance_panel.build_knobs.45"), stances, nameof(BerserkerCatStanceData.tauntChance), 0f, 1f, 0.05f);
@@ -696,6 +703,28 @@ namespace BossFight.DebugTools
                     AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.12"), sword, nameof(BerserkerCatSwordData.lungeDistance), 0f, 3f, 0.05f);
                     AddKnob(m, GameText.Get("debug.balance_panel.build_knobs.66"), sword, nameof(BerserkerCatSwordData.lungeDuration), 0.01f, 0.5f, 0.01f);
                     AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.13"), sword, nameof(BerserkerCatSwordData.reaction), 0f, 6f, 1f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.109"), sword, nameof(BerserkerCatSwordData.lineWidth), 0f, 6f, 0.05f);
+                    if (sword is BerserkerCatDragSlashData drag)
+                    {
+                        AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.110"), drag, nameof(BerserkerCatDragSlashData.runSpeed), 1f, 25f, 0.5f);
+                        AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.111"), drag, nameof(BerserkerCatDragSlashData.runTimeMax), 0f, 3f, 0.05f);
+                        AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.112"), drag, nameof(BerserkerCatDragSlashData.stopGap), 0f, 4f, 0.05f);
+                        AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.113"), drag, nameof(BerserkerCatDragSlashData.brakeTime), 0f, 1f, 0.01f);
+                        AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.114"), drag, nameof(BerserkerCatDragSlashData.brakeSlide), 0f, 3f, 0.05f);
+                    }
+                    if (sword is BerserkerCatThrustData thrust)
+                        AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.115"), thrust, nameof(BerserkerCatThrustData.lockTime), 0f, 1f, 0.01f);
+                    if (sword is BerserkerCatHopChopData chop)
+                    {
+                        AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.116"), chop, nameof(BerserkerCatHopChopData.liftTime), 0f, 1f, 0.01f);
+                        AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.117"), chop, nameof(BerserkerCatHopChopData.hopHeight), 0f, 2f, 0.05f);
+                    }
+                    if (sword is BerserkerCatBlinkSlashData blink)
+                    {
+                        AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.118"), blink, nameof(BerserkerCatBlinkSlashData.vanishTime), 0f, 1f, 0.01f);
+                        AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.119"), blink, nameof(BerserkerCatBlinkSlashData.appearGap), 0f, 5f, 0.05f);
+                        AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.120"), blink, nameof(BerserkerCatBlinkSlashData.appearSpread), 0f, 90f, 5f);
+                    }
                     if (sword is BerserkerCatSlashData slash)
                     {
                         AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.14"), slash, nameof(BerserkerCatSlashData.quickTelegraphTime), 0f, 1f, 0.01f);
@@ -716,6 +745,16 @@ namespace BossFight.DebugTools
                         AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.22"), spin, nameof(BerserkerCatHorizontalSlashData.extraTurnChance), 0f, 1f, 0.05f);
                         AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.23"), spin, nameof(BerserkerCatHorizontalSlashData.extraTurns), 1f, 4f, 1f);
                     }
+                    break;
+                case BerserkerCatCrossWaveData cross:
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.121"), cross, nameof(BerserkerCatCrossWaveData.swingTime), 0.01f, 0.5f, 0.01f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.122"), cross, nameof(BerserkerCatCrossWaveData.interval), 0.05f, 1.5f, 0.05f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.123"), cross, nameof(BerserkerCatCrossWaveData.lockTime), 0f, 1f, 0.01f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.124"), cross, nameof(BerserkerCatCrossWaveData.startOffset), 0f, 4f, 0.1f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.125"), cross, nameof(BerserkerCatCrossWaveData.waveWidth), 0.1f, 6f, 0.1f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.126"), cross, nameof(BerserkerCatCrossWaveData.waveLength), 1f, 30f, 0.1f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.127"), cross, nameof(BerserkerCatCrossWaveData.waveTime), 0.05f, 2f, 0.05f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.add_berserker_cat_move_knobs.128"), cross, nameof(BerserkerCatCrossWaveData.reaction), 0f, 6f, 1f);
                     break;
                 // T40：跳斬、擲刃、取刀技（預兆在後面共通的「預兆」：跳斬 = 起跳＋停頓＋劈砍、拔刃斬 = 握柄停頓、瞬刃劍氣 = 消失＋停頓）
                 case BerserkerCatJumpSlashData jump:

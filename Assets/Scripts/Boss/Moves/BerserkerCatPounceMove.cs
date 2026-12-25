@@ -81,7 +81,7 @@ namespace BossFight.Boss.Moves
         /// <summary>已經連抓幾下。</summary>
         public int Rakes => rakes;
 
-        public override float RecoveryTime => PinnedThisTime ? Recovery(Pounce.pinnedRecovery) : base.RecoveryTime;
+        public override float RecoveryTime => PinnedThisTime ? Chained(Recovery(Pounce.pinnedRecovery)) : base.RecoveryTime;
         public override float TelegraphTime => SplitTelegraph(Pounce.wiggleTime);
         // 懲罰窗口只有撲空的滑行（踢開後的後搖不算，T42）
         protected override bool RecoveryIsPunishWindow => !PinnedThisTime && base.RecoveryIsPunishWindow;

@@ -331,11 +331,18 @@ namespace BossFight.EditorTools
             public TimedFx dust;
             /// <summary>刮地、碰撞的火星：細長的光點噴出去往下掉。</summary>
             public TimedFx sparks;
-            public Renderer wave;
+            /// <summary>飛出去的劍氣（鐵刀的月牙與血月刃的血月，招式自己移動）。</summary>
+            public BossFight.Boss.BerserkerCatWaveFx wave;
+            /// <summary>Dec 25：血月刃的刀光（揮砍、轉一圈、突刺），刀覺醒後換上。</summary>
+            public TimedFx moonSlash, moonRing, moonThrust;
+            /// <summary>血月刃丟出去飛行時的圓盤。</summary>
+            public Mesh moonDisc;
             /// <summary>T41：空手的三道細爪痕（直立在面前，招式轉向攻擊方向）。</summary>
             public TimedFx claw;
             /// <summary>T42：怒吼往外擴散的環狀衝擊波（立起來的圓環，半徑 1、高 1，招式用 size 放大成推開半徑）。</summary>
             public TimedFx roar;
+            /// <summary>Dec 25：突刺的長矛形刀光（沿 +Z，長 1，招式用 size 放大成刺的長度）、肩撞推開的氣浪（開口朝後的淺碗，面向 +Z）。</summary>
+            public TimedFx thrust, bash;
             /// <summary>Dec 3：墜月劈下時岩板炸碎的火光（加算的球往外脹，帶點光源；半徑 1，岩板用 size 放大）。</summary>
             public TimedFx blast;
             public Mesh disc;
@@ -359,18 +366,16 @@ namespace BossFight.EditorTools
             result.dust = BuildPuffs("Fx_BerserkerDust");
             result.sparks = BuildSparks("Fx_BerserkerSparks", fxMat);
 
-            var wave = new GameObject("Fx_BerserkerWave");
-            wave.AddComponent<MeshFilter>().sharedMesh = BuildSlashMesh("Fx_BerserkerWave", 80f, 0.75f, 0.3f);
-            var waveRenderer = wave.AddComponent<MeshRenderer>();
-            waveRenderer.sharedMaterial = fxMat;
-            waveRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            waveRenderer.receiveShadows = false;
-            result.wave = SavePrefab(wave, "Fx_BerserkerWave").GetComponent<Renderer>();
+            BerserkerCatMoonSlashBuilder.Build(ref result, fxMat, alphaMat); // 劍氣（鐵刀、血月刃）與血月刃的刀光
             result.disc = BuildDiscMesh("Fx_BerserkerDisc", 0.3f);
             result.claw = BuildFx("Fx_BerserkerClaw", BuildClawMesh("Fx_BerserkerClaw"), fxMat, 0.3f, new Vector3(0.85f, 0.85f, 1f), new Vector3(1.1f, 1.1f, 1f),
                                   new AnimationCurve(new Keyframe(0f, 1.3f), new Keyframe(0.3f, 1f), new Keyframe(1f, 0f)), 0f);
             result.roar = BuildFx("Fx_BerserkerRoar", BuildRingWallMesh(), fxMat, 0.45f, new Vector3(0.1f, 0.5f, 0.1f), new Vector3(1f, 0.15f, 1f),
                                   new AnimationCurve(new Keyframe(0f, 1.2f), new Keyframe(0.4f, 0.8f), new Keyframe(1f, 0f)), 0f);
+            result.thrust = BuildFx("Fx_BerserkerThrust", BuildThrustMesh("Fx_BerserkerThrust"), fxMat, 0.24f, new Vector3(1f, 1f, 0.7f), new Vector3(0.35f, 0.35f, 1.12f),
+                                    new AnimationCurve(new Keyframe(0f, 1.3f), new Keyframe(0.35f, 1f), new Keyframe(1f, 0f)), 0f);
+            result.bash = BuildFx("Fx_BerserkerBash", BuildBashMesh("Fx_BerserkerBash"), fxMat, 0.26f, new Vector3(0.45f, 0.45f, 0.5f), new Vector3(1.2f, 1.2f, 1.1f),
+                                  new AnimationCurve(new Keyframe(0f, 0.7f), new Keyframe(0.3f, 0.5f), new Keyframe(1f, 0f)), 0f);
             result.blast = BuildFx("Fx_BerserkerBlast", GetBuiltinSphere(), fxMat, 0.65f, Vector3.one * 0.3f, Vector3.one,
                                    new AnimationCurve(new Keyframe(0f, 1.2f), new Keyframe(0.15f, 0.9f), new Keyframe(0.5f, 0.3f), new Keyframe(1f, 0f)), 16f);
             result.additive = fxMat;
@@ -457,6 +462,54 @@ namespace BossFight.EditorTools
                     int b = verts.Count - 2;
                     tris.AddRange(new[] { b, b + 1, b + 2, b + 1, b + 3, b + 2 });
                 }
+            }
+            return SaveMesh(assetName, verts, colors, tris);
+        }
+
+        // 突刺：兩片交叉的細長菱形，尾巴淡、尖端亮（長 1，沿 +Z）
+        static Mesh BuildThrustMesh(string assetName)
+        {
+            var verts = new List<Vector3>();
+            var colors = new List<Color>();
+            var tris = new List<int>();
+            float[] z = { 0f, 0.35f, 0.72f, 1f }, half = { 0.012f, 0.03f, 0.05f, 0f }, alpha = { 0f, 0.45f, 1f, 0.9f };
+            for (int blade = 0; blade < 2; blade++)
+            {
+                var side = blade == 0 ? Vector3.right : Vector3.up;
+                for (int i = 0; i < z.Length; i++)
+                {
+                    verts.Add(new Vector3(0f, 0f, z[i]) - side * half[i]);
+                    verts.Add(new Vector3(0f, 0f, z[i]) + side * half[i]);
+                    colors.Add(new Color(1f, 1f, 1f, alpha[i]));
+                    colors.Add(new Color(1f, 1f, 1f, alpha[i]));
+                    if (i == z.Length - 1) continue;
+                    int b = verts.Count - 2;
+                    tris.AddRange(new[] { b, b + 1, b + 2, b + 1, b + 3, b + 2 });
+                }
+            }
+            return SaveMesh(assetName, verts, colors, tris);
+        }
+
+        // 肩撞：往後翻的十二邊形氣浪，內圈亮、外圈淡（半徑 1，前緣在 +Z）
+        static Mesh BuildBashMesh(string assetName)
+        {
+            var verts = new List<Vector3>();
+            var colors = new List<Color>();
+            var tris = new List<int>();
+            const int sides = 12;
+            for (int i = 0; i <= sides; i++)
+            {
+                float a = (float)i / sides * Mathf.PI * 2f, far = i % 2 == 0 ? 1f : 0.86f;
+                var dir = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f);
+                verts.Add(dir * 0.62f + Vector3.forward * 0.22f);
+                verts.Add(dir * 0.8f);
+                verts.Add(dir * far - Vector3.forward * 0.3f);
+                colors.Add(new Color(1f, 1f, 1f, 0f));
+                colors.Add(new Color(1f, 1f, 1f, 0.85f));
+                colors.Add(new Color(1f, 1f, 1f, 0f));
+                if (i == sides) continue;
+                int v = verts.Count - 3;
+                for (int k = 0; k < 2; k++) tris.AddRange(new[] { v + k, v + k + 1, v + k + 3, v + k + 1, v + k + 4, v + k + 3 });
             }
             return SaveMesh(assetName, verts, colors, tris);
         }
@@ -627,7 +680,7 @@ namespace BossFight.EditorTools
             return SavePrefab(go, "GroundTelegraph").GetComponent<GroundTelegraph>();
         }
 
-        static TimedFx BuildFx(string name, Mesh mesh, Material mat, float duration, Vector3 startScale, Vector3 endScale,
+        internal static TimedFx BuildFx(string name, Mesh mesh, Material mat, float duration, Vector3 startScale, Vector3 endScale,
                                AnimationCurve intensity, float lightIntensity)
         {
             var go = new GameObject(name);
@@ -886,7 +939,7 @@ namespace BossFight.EditorTools
             return hitbox;
         }
 
-        static GameObject SavePrefab(GameObject go, string name)
+        internal static GameObject SavePrefab(GameObject go, string name)
         {
             var prefab = PrefabUtility.SaveAsPrefabAsset(go, $"{PrefabDir}/{name}.prefab");
             Object.DestroyImmediate(go);
@@ -948,7 +1001,7 @@ namespace BossFight.EditorTools
 
         /// 三道微彎的爪痕，立在 XY 平面（面向 ±Z），兩端尖、中間粗；高約 1.8 m。
         /// 水平的新月形刀光：在 XZ 平面、往 +Z 張開 arc 度、外半徑 radius，中間最寬 thickness、兩端收尖；外緣不透明、往內淡出。
-        static Mesh BuildSlashMesh(string assetName, float arc, float radius, float thickness)
+        internal static Mesh BuildSlashMesh(string assetName, float arc, float radius, float thickness)
         {
             const int steps = 24;
             var verts = new List<Vector3>();
@@ -1057,7 +1110,7 @@ namespace BossFight.EditorTools
             return SaveMesh("Fx_Bolt", verts, colors, tris);
         }
 
-        static Mesh SaveMesh(string assetName, List<Vector3> verts, List<Color> colors, List<int> tris)
+        internal static Mesh SaveMesh(string assetName, List<Vector3> verts, List<Color> colors, List<int> tris)
         {
             string path = $"{MeshDir}/{assetName}.asset";
             var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);

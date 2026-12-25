@@ -26,6 +26,8 @@ namespace BossFight.Boss
         [SerializeField] Transform blade;
         [Tooltip("飛行時的白色圓盤殘影（可留空）")]
         [SerializeField] Renderer disc;
+        [Tooltip("血月刃飛行時的圓盤（三彎月牙）")]
+        [SerializeField] Mesh moonDisc;
         [Tooltip("柄尾的鈴鐺（飛行時在這裡響）")]
         [SerializeField] Transform bell;
         [Tooltip("飛行的判定")]
@@ -91,6 +93,7 @@ namespace BossFight.Boss
         float reflectTime, reflectTimer, reflectArc;
         bool reflectHit;
         Transform owner;
+        Mesh ironDisc;
         BerserkerCatBlade look; // 刀的外觀（鐵刀或血月刃），手上的刀的複本
         MaterialPropertyBlock block;
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
@@ -231,6 +234,10 @@ namespace BossFight.Boss
         public void SetAwakened(bool on)
         {
             if (look != null) look.SetAwakened(on, true);
+            var shape = disc != null ? disc.GetComponent<MeshFilter>() : null;
+            if (shape == null) return;
+            if (ironDisc == null) ironDisc = shape.sharedMesh;
+            shape.sharedMesh = on && moonDisc != null ? moonDisc : ironDisc;
         }
 
         /// <summary>暈眩、轉階段：刀回到 Boss 手上（佔位：場上的刀直接消失，在原地響一聲）。</summary>
@@ -434,6 +441,7 @@ namespace BossFight.Boss
             if (blade != null) blade.localPosition = new Vector3(0f, -spinCenter, 0f); // 繞刀身中段轉
             if (disc != null)
             {
+                disc.transform.localRotation = Quaternion.Euler(0f, spin, 0f); // 血月的月牙看得出在轉
                 disc.GetPropertyBlock(block);
                 block.SetColor(BaseColorId, Current == State.Boomerang ? boomerangDiscColor : discColor);
                 disc.SetPropertyBlock(block);

@@ -58,5 +58,11 @@
   "boss.tree_guardian.portal_description": "序章森林裡的古老守衛。被吵醒的大樹，再去會會它吧。",
   "boss.angry_sapling.display_name": "憤怒的小樹精",
   "boss.training_sapling.display_name": "小樹精",
-  "boss.berserker_cat.moves.phase1.launch_chase.display_name": "跳劈追擊"
+  "boss.berserker_cat.moves.phase1.launch_chase.display_name": "跳劈追擊",
+  "boss.berserker_cat.moves.phase1.drag_slash.display_name": "拖刀衝斬",
+  "boss.berserker_cat.moves.phase1.thrust.display_name": "突刺",
+  "boss.berserker_cat.moves.phase1.bash.display_name": "肩撞",
+  "boss.berserker_cat.moves.phase1.hop_chop.display_name": "躍肩劈",
+  "boss.berserker_cat.moves.phase2.cross_wave.display_name": "十字月牙",
+  "boss.berserker_cat.moves.phase2.blink_slash.display_name": "瞬身背斬"
 }

@@ -67,7 +67,7 @@ namespace BossFight.Boss.Moves
         {
             // 360 度的環狀刀光（平放的圓環），地面同步掃出一圈塵土
             if (slashPrefab != null)
-                TimedFx.Spawn(slashPrefab, origin + Vector3.up * slashHeight, Quaternion.LookRotation(forward), slashColor, slashSize);
+                TimedFx.Spawn(Poser.BladeFx(slashPrefab), origin + Vector3.up * slashHeight, Quaternion.LookRotation(forward), slashColor, slashSize);
             for (int i = 0; i < dustCount; i++)
             {
                 float a = i * Mathf.PI * 2f / Mathf.Max(1, dustCount);

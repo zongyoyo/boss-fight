@@ -25,6 +25,13 @@ MonoBehaviour:
   comboLimitPhase2: 6
   sameMoveMaxRepeat: 2
   holdBonusPerMove: 10
+  openerRepeatScale: 0.25
+  chainRecovery: 0.1
+  quickChainChance: 0.45
+  slowChainChance: 0.25
+  slowChainMin: 0.45
+  slowChainMax: 0.8
+  prowlSpeed: 1.1
   paceSpeed: 1.2
   paceTimeMin: 0.8
   paceTimeMax: 1.4
@@ -55,37 +62,53 @@ MonoBehaviour:
     near:
     - kind: 0
       move: {fileID: 11400000, guid: 301d8eb353089b24381ea980ea1a8c7c, type: 2}
-      weight: 25
+      weight: 20
       minPhase: 1
     - kind: 0
       move: {fileID: 11400000, guid: 9dc48dfb8c937204d8ca9a57e7bcbb85, type: 2}
-      weight: 35
+      weight: 22
       minPhase: 1
     - kind: 2
       move: {fileID: 0}
       weight: 15
       minPhase: 1
+    - kind: 0
+      move: {fileID: 11400000, guid: 5820b93ceaf63564abb9563978c79085, type: 2}
+      weight: 30
+      minPhase: 1
     mid:
     - kind: 0
       move: {fileID: 11400000, guid: 301d8eb353089b24381ea980ea1a8c7c, type: 2}
-      weight: 20
+      weight: 15
       minPhase: 1
     - kind: 0
       move: {fileID: 11400000, guid: 9dc48dfb8c937204d8ca9a57e7bcbb85, type: 2}
-      weight: 30
+      weight: 20
       minPhase: 1
     - kind: 3
       move: {fileID: 0}
-      weight: 30
+      weight: 18
+      minPhase: 1
+    - kind: 0
+      move: {fileID: 11400000, guid: 13aeca29305492c4ba632ac650824398, type: 2}
+      weight: 32
+      minPhase: 1
+    - kind: 0
+      move: {fileID: 11400000, guid: 98f7dba8e239b234aa69ade0a6d29c9f, type: 2}
+      weight: 10
       minPhase: 1
     far:
     - kind: 4
       move: {fileID: 0}
-      weight: 70
+      weight: 35
       minPhase: 1
     - kind: 0
       move: {fileID: 11400000, guid: 9dc48dfb8c937204d8ca9a57e7bcbb85, type: 2}
-      weight: 30
+      weight: 15
+      minPhase: 1
+    - kind: 0
+      move: {fileID: 11400000, guid: 98f7dba8e239b234aa69ade0a6d29c9f, type: 2}
+      weight: 50
       minPhase: 1
   - stance: 1
     timeout: 1
@@ -93,26 +116,46 @@ MonoBehaviour:
     near:
     - kind: 0
       move: {fileID: 11400000, guid: 301d8eb353089b24381ea980ea1a8c7c, type: 2}
-      weight: 100
+      weight: 60
       minPhase: 1
     - kind: 1
       move: {fileID: 0}
       weight: 25
       minPhase: 1
+    - kind: 0
+      move: {fileID: 11400000, guid: 4d4994f216ee039458813e627c0c58b0, type: 2}
+      weight: 40
+      minPhase: 1
+    - kind: 0
+      move: {fileID: 11400000, guid: 15319927283c4df4dbf754f7ac484a51, type: 2}
+      weight: 20
+      minPhase: 2
     mid:
     - kind: 0
       move: {fileID: 11400000, guid: 301d8eb353089b24381ea980ea1a8c7c, type: 2}
-      weight: 100
+      weight: 50
       minPhase: 1
     - kind: 1
       move: {fileID: 0}
       weight: 25
       minPhase: 1
+    - kind: 0
+      move: {fileID: 11400000, guid: 4d4994f216ee039458813e627c0c58b0, type: 2}
+      weight: 50
+      minPhase: 1
+    - kind: 0
+      move: {fileID: 11400000, guid: 15319927283c4df4dbf754f7ac484a51, type: 2}
+      weight: 25
+      minPhase: 2
     far:
     - kind: 5
       move: {fileID: 0}
       weight: 100
       minPhase: 1
+    - kind: 0
+      move: {fileID: 11400000, guid: 15319927283c4df4dbf754f7ac484a51, type: 2}
+      weight: 60
+      minPhase: 2
   - stance: 2
     timeout: 1
     holdWeightScaled: 1
@@ -141,6 +184,14 @@ MonoBehaviour:
       move: {fileID: 11400000, guid: 50900c960c3fdc94bb4bce984e274302, type: 2}
       weight: 15
       minPhase: 2
+    - kind: 0
+      move: {fileID: 11400000, guid: 5820b93ceaf63564abb9563978c79085, type: 2}
+      weight: 12
+      minPhase: 1
+    - kind: 0
+      move: {fileID: 11400000, guid: 15319927283c4df4dbf754f7ac484a51, type: 2}
+      weight: 15
+      minPhase: 2
     mid:
     - kind: 0
       move: {fileID: 11400000, guid: 18d785d5cc846bb40a98400d57d89c5e, type: 2}
@@ -166,6 +217,14 @@ MonoBehaviour:
       move: {fileID: 11400000, guid: c324cb571c2b7ca408131851f934e15c, type: 2}
       weight: 20
       minPhase: 2
+    - kind: 0
+      move: {fileID: 11400000, guid: 13aeca29305492c4ba632ac650824398, type: 2}
+      weight: 15
+      minPhase: 1
+    - kind: 0
+      move: {fileID: 11400000, guid: 15319927283c4df4dbf754f7ac484a51, type: 2}
+      weight: 25
+      minPhase: 2
     far:
     - kind: 0
       move: {fileID: 11400000, guid: 63416d0b2a696c44e82b2b1bcd646b10, type: 2}
@@ -178,6 +237,10 @@ MonoBehaviour:
     - kind: 0
       move: {fileID: 11400000, guid: 50900c960c3fdc94bb4bce984e274302, type: 2}
       weight: 40
+      minPhase: 2
+    - kind: 0
+      move: {fileID: 11400000, guid: 15319927283c4df4dbf754f7ac484a51, type: 2}
+      weight: 30
       minPhase: 2
   - stance: 3
     timeout: 1
@@ -199,6 +262,10 @@ MonoBehaviour:
       move: {fileID: 11400000, guid: 50900c960c3fdc94bb4bce984e274302, type: 2}
       weight: 10
       minPhase: 2
+    - kind: 0
+      move: {fileID: 11400000, guid: 2d600b10cb22937469db27856bd4b1e7, type: 2}
+      weight: 12
+      minPhase: 2
     mid:
     - kind: 0
       move: {fileID: 11400000, guid: eef2b23beac7fb54c8059a717766650c, type: 2}
@@ -212,6 +279,10 @@ MonoBehaviour:
       move: {fileID: 11400000, guid: 50900c960c3fdc94bb4bce984e274302, type: 2}
       weight: 20
       minPhase: 2
+    - kind: 0
+      move: {fileID: 11400000, guid: 2d600b10cb22937469db27856bd4b1e7, type: 2}
+      weight: 30
+      minPhase: 2
     far:
     - kind: 0
       move: {fileID: 11400000, guid: eef2b23beac7fb54c8059a717766650c, type: 2}
@@ -224,6 +295,10 @@ MonoBehaviour:
     - kind: 0
       move: {fileID: 11400000, guid: 50900c960c3fdc94bb4bce984e274302, type: 2}
       weight: 30
+      minPhase: 2
+    - kind: 0
+      move: {fileID: 11400000, guid: 2d600b10cb22937469db27856bd4b1e7, type: 2}
+      weight: 45
       minPhase: 2
   - stance: 5
     timeout: 2

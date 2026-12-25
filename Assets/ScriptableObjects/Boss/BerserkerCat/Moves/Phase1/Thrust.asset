@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 989f0a3fee837454ca60a0657e749ca3, type: 3}
+  m_Name: Thrust
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.Moves.BerserkerCatThrustData
+  displayName:
+    key: boss.berserker_cat.moves.phase1.thrust.display_name
+  phase: 1
+  minDistance: 0
+  maxDistance: Infinity
+  cooldown: 0
+  weight: 0
+  distanceWeights: 0
+  nearDistance: 0
+  nearWeight: 0
+  farWeight: 0
+  telegraphTime: 0.5
+  recoveryTime: 0.3
+  damage: 0
+  canBlock: 1
+  canParry: 1
+  startStances: 0000000002000000
+  endStance: 2
+  countsTowardCombo: 1
+  swordUse: 0
+  damageMultiplier: 1.1
+  blockImbalance: 10
+  phaseScaling: 1
+  recoveryIsPunishWindow: 0
+  bonusMoveIfBlocked: {fileID: 0}
+  bonusWeightIfBlocked: 0
+  tauntIfLaunched: 0
+  followUpIfLaunched: {fileID: 0}
+  dizzyIfNoFollowUp: 0
+  mustFollowUp: 0
+  swingTime: 0.14
+  reach: 5.4
+  arcAngle: 0
+  lineWidth: 1.3
+  hitHeight: 2.5
+  lungeDistance: 2.4
+  lungeDuration: 0.12
+  lungeStopGap: 0.6
+  reaction: 2
+  blockPushDistance: 0
+  bristleTail: 0
+  lockTime: 0.15

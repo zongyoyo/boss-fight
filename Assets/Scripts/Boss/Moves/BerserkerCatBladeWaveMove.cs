@@ -31,7 +31,7 @@ namespace BossFight.Boss.Moves
         [SerializeField] [ColorUsage(true, true)] Color glowColor = new Color(3f, 3f, 3.2f, 1f);
         [Min(0f)] [SerializeField] float glowSize = 1.8f;
         [Tooltip("劍氣的月牙（執行時生成一份，招式自己移動與淡出）")]
-        [SerializeField] Renderer wavePrefab;
+        [SerializeField] BerserkerCatWaveFx wavePrefab;
         [SerializeField] [ColorUsage(true, true)] Color waveColor = new Color(3f, 3f, 3.3f, 1f);
         [Tooltip("月牙離地高度 (m)")]
         [SerializeField] float waveHeight = 1f;
@@ -49,9 +49,7 @@ namespace BossFight.Boss.Moves
         public override float TelegraphTime => Wave.fromHand ? base.TelegraphTime : SplitTelegraph(Wave.vanishTime);
 
         GroundTelegraph area, scar;
-        Renderer waveFx;
-        MaterialPropertyBlock block;
-        static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        BerserkerCatWaveFx waveFx;
         float timer, front, scarTimer = -1f, emberTimer;
         bool vanished, appeared, hitOpen, waving;
         Vector3 swordPoint, dir;
@@ -67,7 +65,6 @@ namespace BossFight.Boss.Moves
         void Awake()
         {
             if (Wave == null) Debug.LogError($"[狂戰貓] {name} 的資料不是 BerserkerCatBladeWaveData。", this);
-            block = new MaterialPropertyBlock();
             if (telegraphPrefab != null)
             {
                 area = Instantiate(telegraphPrefab);
@@ -79,7 +76,6 @@ namespace BossFight.Boss.Moves
             {
                 waveFx = Instantiate(wavePrefab);
                 waveFx.name = $"{name}_Wave";
-                waveFx.enabled = false;
             }
         }
 
@@ -167,7 +163,7 @@ namespace BossFight.Boss.Moves
                 scar.SetFill(1f);
             }
             scarTimer = -1f;
-            if (waveFx != null) waveFx.enabled = true;
+            if (waveFx != null) waveFx.Show(Poser.BladeAwakened);
             Impact(BossImpactKind.BerserkerBladeWave, swordPoint + Vector3.up * waveHeight);
             PlaceWave(0f, 1f);
         }
@@ -276,7 +272,7 @@ namespace BossFight.Boss.Moves
         {
             waving = false;
             CloseHit();
-            if (waveFx != null) waveFx.enabled = false;
+            if (waveFx != null) waveFx.Hide();
             if (area != null) area.Hide();
             if (scar != null && scar.IsVisible) scarTimer = Wave.scarTime;
         }
@@ -290,13 +286,9 @@ namespace BossFight.Boss.Moves
         void PlaceWave(float distance, float alpha)
         {
             if (waveFx == null) return;
-            waveFx.transform.SetPositionAndRotation(swordPoint + dir * distance + Vector3.up * waveHeight, Quaternion.LookRotation(dir));
-            waveFx.transform.localScale = Vector3.one * Wave.waveWidth;
             Color c = waveColor * alpha;
             c.a = waveColor.a * alpha;
-            waveFx.GetPropertyBlock(block);
-            block.SetColor(BaseColorId, c);
-            waveFx.SetPropertyBlock(block);
+            waveFx.Place(swordPoint + dir * distance + Vector3.up * waveHeight, Quaternion.LookRotation(dir), Wave.waveWidth, c);
         }
     }
 }

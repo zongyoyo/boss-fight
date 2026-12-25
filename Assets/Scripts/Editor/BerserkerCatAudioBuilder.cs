@@ -4,7 +4,7 @@ using UnityEngine;
 namespace BossFight.EditorTools
 {
     /// <summary>
-    /// 狂戰貓的佔位合成音（T39）：揮刀、上斬、上斬被擋、水平斬、刀尖刮地、刀刃反光；T40 加哈氣、跳斬落地、擲刃出手、刀插地、消失、劍氣與鈴鐺；T41 加爪擊、起撲、撲空滑行、踢開；T42 加怒吼；T43 加接刀、狂嵐旋斬一圈、刀身裂紋亮起；T44 加墜月的六種；T45 加低沉呼嚕、打哈欠；Dec 25 加墜月新演出的五種（綻開、蓄勢、鐘、斬月、吸入）；
+    /// 狂戰貓的佔位合成音（T39）：揮刀、上斬、上斬被擋、水平斬、刀尖刮地、刀刃反光；T40 加哈氣、跳斬落地、擲刃出手、刀插地、消失、劍氣與鈴鐺；T41 加爪擊、起撲、撲空滑行、踢開；T42 加怒吼；T43 加接刀、狂嵐旋斬一圈、刀身裂紋亮起；T44 加墜月的六種；T45 加低沉呼嚕、打哈欠；Dec 25 加墜月新演出的五種（綻開、蓄勢、鐘、斬月、吸入）；新招的拖刀、突刺、肩撞、劈地、十字劍氣、拔刀卡住與拔出；
     /// 熔岩山頂（Dec 3）的遠雷與雨聲。Dec 9 起每個聲音都登記在音效對照表（SoundTableEditor.Ensure：表裡已經有檔案的列不動），
     /// 檔案只在不存在時生成（位置照 ID：Assets/Audio/Sfx/BerserkerCat、Sfx/Weather、Ambient/LavaSummit）；換成正式音效後重跑不會蓋掉。
     /// CombatFeedbackBuilder.BuildData、BerserkerCatBuilder（鈴鐺）、BerserkerCatSceneryBuilder（雷、雨）呼叫。
@@ -28,6 +28,8 @@ namespace BossFight.EditorTools
                 ("purr", "Purr", 1.4f, 0.45f), ("yawn", "Yawn", 1.3f, 0.7f), ("sidestep", "Sidestep", 0.3f, 0.6f),
                 ("moon_bloom", "MoonBloom", 2.2f, 0.9f), ("moon_swell", "MoonSwell", 2.1f, 0.75f), ("moon_toll", "MoonToll", 3.2f, 1f),
                 ("moon_cut", "MoonCut", 0.7f, 0.95f), ("moon_implode", "MoonImplode", 0.6f, 0.85f),
+                ("drag", "Drag", 1f, 0.7f), ("thrust", "Thrust", 0.35f, 0.9f), ("bash", "Bash", 0.4f, 0.95f), ("chop", "Chop", 0.7f, 1f),
+                ("cross_wave", "CrossWave", 0.55f, 0.9f), ("pull", "Pull", 0.35f, 0.7f), ("pull_free", "PullFree", 0.55f, 1f),
             })
             {
                 string id = "sfx.berserker_cat." + row.Item1;
@@ -141,6 +143,8 @@ namespace BossFight.EditorTools
                 case "MoonToll": attack = 700f; release = 3f; break;
                 case "MoonCut": attack = 500f; break;
                 case "Moonfall": attack = 2000f; release = 3f; break;
+                case "Chop": case "PullFree": attack = 500f; release = 10f; break;
+                case "CrossWave": release = 10f; break;
             }
             for (int i = 0; i < samples.Length; i++)
             {
@@ -329,6 +333,81 @@ namespace BossFight.EditorTools
                                 Mathf.Sin(2f * Mathf.PI * (60f - 25f * u) * t) * 0.65f * Mathf.Exp(-u * 3.2f) +
                                 noise * 0.35f * Mathf.Exp(-u * 1.6f) * Mathf.Max(0f, Mathf.Sin(t * 2f * Mathf.PI * 23f) * Mathf.Sin(t * 2f * Mathf.PI * 7f));
                         break;
+                    case "Drag": // 拖刀衝刺：刀尖在石地上高速拖行，粗糙摩擦加金屬鳴響、不規則磕碰，越來越響越高
+                    {
+                        float phase = 2f * Mathf.PI * (620f * t + 760f * t * u * u / 3f);
+                        float grit = 0.62f + 0.38f * Sine(47f, t) * Sine(13.7f, t) + 0.2f * Sine(83f, t) * Sine(5.3f, t);
+                        float scrape = ((mid - low) * (1.5f - 0.6f * u) + (noise - mid) * (0.2f + 0.55f * u)) * grit;
+                        float ring = (Mathf.Sin(phase) * 0.13f + Mathf.Sin(2.76f * phase) * 0.08f + Mathf.Sin(5.4f * phase) * 0.035f * u) * (0.7f + 0.3f * Sine(19f, t));
+                        float knock = Knock(t - 0.06f, 0.8f, noise) + Knock(t - 0.21f, 0.55f, noise) + Knock(t - 0.34f, 0.9f, noise) +
+                                      Knock(t - 0.52f, 0.6f, noise) + Knock(t - 0.61f, 1f, noise) + Knock(t - 0.77f, 0.7f, noise);
+                        value = SoftClip(((scrape + ring) * (0.4f + 0.6f * u * u) + knock * 0.6f) * 1.45f) * 0.84f;
+                        break;
+                    }
+                    case "Thrust": // 突刺：急起的細高氣流、往上的哨音，末端一聲小金屬「鏘」
+                    {
+                        float x = t / 0.07f;
+                        float stab = x < 1f ? x * x * x : Decay(13f, t - 0.07f);
+                        float whistle = Mathf.Sin(2f * Mathf.PI * (900f * t + 2600f * t * t));
+                        float s = Mathf.Max(0f, t - 0.065f);
+                        float shing = (Sine(4310f, s) * 0.2f + Sine(6480f, s) * 0.11f + Sine(8120f, s) * 0.05f) * Decay(13f, s) * Mathf.Clamp01(s * 500f);
+                        value = ((noise - mid) * 0.66f * stab + whistle * 0.17f * stab + shing * 0.8f) * 0.95f;
+                        break;
+                    }
+                    case "Bash": // 鐵肩甲衝撞：60 ms 身體破風，接悶重撞擊與短鐵響
+                    {
+                        float whoosh = (mid - low) * Mathf.Sin(Mathf.PI * Mathf.Clamp01(t / 0.075f)) * 1.1f;
+                        float c = Mathf.Max(0f, t - 0.06f);
+                        float thump = Sine(1f, 48f * c + 75f * (1f - Decay(18f, c)) / 18f) * 0.85f * Decay(12f, c) + low * 2.4f * Decay(14f, c) +
+                                      noise * 0.55f * Decay(110f, c);
+                        float clank = (Sine(523f, c) * 0.2f + Sine(847f, c) * 0.17f + Sine(1391f, c) * 0.13f + Sine(2237f, c) * 0.07f) * Decay(17f, c);
+                        value = SoftClip(whoosh + (thump + clank) * Mathf.Clamp01((t - 0.06f) * 700f) * 1.1f) * 0.82f;
+                        break;
+                    }
+                    case "Chop": // 劈進腳前石地：硬脆裂響、低沉一頓、幾顆碎石（比跳斬落地小）
+                    {
+                        float crack = noise * 0.8f * Decay(65f, t) + (noise - mid) * 0.5f * Decay(28f, t);
+                        float thump = Sine(1f, 46f * t + 70f * (1f - Decay(16f, t)) / 16f) * 0.7f * Decay(9f, t) + low * 2f * Decay(10f, t);
+                        float steel = (Sine(1187f, t) * 0.11f + Sine(1873f, t) * 0.07f) * Decay(16f, t);
+                        float grain = (noise - mid) * 0.6f + (mid - low) * 0.4f;
+                        float bits = Bit(t - 0.11f, 0.9f, grain) + Bit(t - 0.16f, 0.5f, grain) + Bit(t - 0.23f, 0.75f, grain) +
+                                     Bit(t - 0.31f, 0.4f, grain) + Bit(t - 0.39f, 0.55f, grain) + Bit(t - 0.5f, 0.3f, grain);
+                        value = SoftClip((crack + thump + steel + bits * 0.8f) * 1.05f) * 0.82f;
+                        break;
+                    }
+                    case "CrossWave": // 血月刃的劍氣：比劍氣暗、帶飢渴的低吼，尾巴是略不和諧的鳴響
+                    {
+                        float swell = Mathf.Sin(Mathf.Min(1f, u * 2.2f) * Mathf.PI * 0.5f) * Decay(7f, Mathf.Max(0f, t - 0.11f));
+                        float air = ((mid - low) * 1.5f + (noise - mid) * (0.45f - 0.3f * u)) * swell;
+                        float growl = Mathf.Sin(2f * Mathf.PI * (150f * t - 55f * t * t) + 1.8f * Sine(37f, t)) * 0.3f * swell;
+                        float ring = (Sine(587f, t) + Sine(622f, t) * 0.85f + Sine(831f, t) * 0.6f + Sine(1245f, t) * 0.35f + Sine(1319f, t) * 0.25f) *
+                                     0.075f * Mathf.Clamp01((t - 0.03f) * 14f) * Decay(4.5f, t);
+                        value = SoftClip((air + growl + ring) * 1.7f) * 0.82f;
+                        break;
+                    }
+                    case "Pull": // 拔不動：刀卡在石頭裡一頓一頓的磨擦呻吟，沒有往上走
+                    {
+                        float slip = Mathf.Max(0f, Sine(31f, t + 0.006f * Sine(7f, t)));
+                        slip = 0.25f + 0.75f * slip * slip;
+                        float grind = ((mid - low) * 1.5f + (noise - mid) * 0.22f) * slip;
+                        float groan = Mathf.Sin(2f * Mathf.PI * 131f * t + 1.8f * Sine(37f, t)) * 0.22f +
+                                      Mathf.Sin(2f * Mathf.PI * 417f * t + 1.4f * Sine(31f, t)) * 0.12f * slip + Sine(1130f, t) * 0.05f * slip;
+                        value = SoftClip((grind + groan) * Mathf.Sin(Mathf.PI * u) * 1.25f) * 0.84f;
+                        break;
+                    }
+                    case "PullFree": // 拔出：石頭崩一下，接往上揚的金屬長鳴與氣流
+                    {
+                        float crunch = noise * 0.6f * Decay(40f, t) + low * 2.2f * Decay(18f, t) +
+                                       (noise - mid) * 0.55f * Decay(14f, t) * Mathf.Max(0f, Sine(61f, t));
+                        float s = Mathf.Max(0f, t - 0.06f);
+                        float gate = Mathf.Clamp01(s * 40f);
+                        float phase = 2f * Mathf.PI * (820f * s + 700f * (s - (1f - Decay(6f, s)) / 6f));
+                        float ring = (Mathf.Sin(phase) * 0.24f + Mathf.Sin(1.51f * phase) * 0.14f + Mathf.Sin(2.76f * phase) * 0.11f +
+                                      Mathf.Sin(4.07f * phase) * 0.05f) * Decay(5.5f, s) * gate;
+                        float air = (noise - mid) * 0.3f * Mathf.Sin(Mathf.PI * Mathf.Clamp01(s / 0.4f)) * gate;
+                        value = SoftClip((crunch + ring * 1.3f + air * 1.3f) * 1.3f) * 0.82f;
+                        break;
+                    }
                     case "Bell": // 柄尾的小鈴：兩個高音、慢慢衰減
                         value = (Mathf.Sin(2f * Mathf.PI * 3520f * t) * 0.3f + Mathf.Sin(2f * Mathf.PI * 4410f * t) * 0.2f +
                                  Mathf.Sin(2f * Mathf.PI * 5280f * t) * 0.08f) * Mathf.Exp(-t * 7f) * (1f + 0.25f * Mathf.Sin(t * 2f * Mathf.PI * 18f));
@@ -341,6 +420,13 @@ namespace BossFight.EditorTools
             }
             return samples;
         }
+
+        // 拖刀的一下磕碰（k：距磕碰時刻的秒數）
+        static float Knock(float k, float gain, float noise) =>
+            k > 0f ? gain * (Sine(230f, k) * 0.34f + noise * 0.25f) * Decay(70f, k) * Mathf.Clamp01(k * 900f) : 0f;
+
+        // 一顆碎石
+        static float Bit(float k, float gain, float grain) => k > 0f ? gain * grain * Decay(75f, k) * Mathf.Clamp01(k * 900f) : 0f;
 
         static float Sine(float frequency, float t) => Mathf.Sin(2f * Mathf.PI * frequency * t);
 

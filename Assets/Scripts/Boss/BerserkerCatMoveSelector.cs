@@ -16,6 +16,8 @@ namespace BossFight.Boss
     /// 擲刃每次連段一次；丟出中做完一個空手動作後必定取刀；連段第 2 招起每多一招「收刀／不派生」權重 +holdBonusPerMove。
     /// 暈眩打斷時連段歸零，暈眩結束進入回整（必定怒吼 → 無）；轉階段時連段歸零、回到無。
     /// 派生（T39）：招式被格擋或盾反後，下一次抽選時它的 bonusMoveIfBlocked 權重 +bonusWeightIfBlocked（上斬 → 跳斬 +20）；
+    /// 接招節奏（Dec 25）：不是懲罰窗口的後搖縮到 chainRecovery（TrimRecovery），接下一招時抽快接（立刻）、照原本的後搖、慢接（帶著架式繞半步）；
+    /// 不派生時省下的後搖補在架式維持上，這段時間帶著架式繞著玩家走。上一次連段的起手招這次權重乘 openerRepeatScale。
     /// 命中擊飛（直接命中或破防）後：資料接了 followUpIfLaunched 的招（上斬，Dec 11）不經權重表立刻出那一招追擊（跳劈追擊）；
     /// 其餘 tauntIfLaunched 的招命中擊飛（直接命中或破防）後不接攻擊，tauntChance 的機率理毛嘲諷 tauntTime 秒後回到無，否則立刻收刀；
     /// 玩家在近距離補血（BossController.TargetHealing）時 healPunishMove（斜砍）權重 +healPunishBonus。命中結果從 BossController.OnMoveHit 拿。
@@ -68,6 +70,8 @@ namespace BossFight.Boss
             Sidestepping,
             /// <summary>墊步之後的後搖（喘息剩下的時間，站著面向玩家）。</summary>
             SidestepPause,
+            /// <summary>已經選好下一招，帶著架式繞半步再出手（接招節奏，Dec 25）。</summary>
+            Poising,
         }
 
         /// <summary>這次抽選的一個候選（Debug 面板顯示）。</summary>
@@ -159,6 +163,10 @@ namespace BossFight.Boss
         float sidestepRadius, sidestepFromAngle, sidestepAngle, sidestepPause;
         bool backstepping, backstepPending; // 這次是往後墊；墊完（含後搖）直接出後撤劍氣
         float pendingBonusWeight, activeBonusWeight;
+        float chainDebt; // 這一招省下來的後搖（秒），交給下一次接招或架式維持
+        BossMove poised; // 慢接：選好了、還沒出手的招
+        BerserkerCatMoveData lastOpener;
+        int pullStep;
         string pendingBonusReason, activeBonusReason;
 
         void Awake()
@@ -206,6 +214,15 @@ namespace BossFight.Boss
             HasSwordPoint = true;
         }
 
+        /// <summary>招式的後搖留給接招（Dec 25）：最多留 chainRecovery 秒，省下來的記著（不派生時補回架式維持）。沒有架式表時（F3 測試）不縮。</summary>
+        public float TrimRecovery(float full)
+        {
+            if (data == null) return full;
+            float kept = Mathf.Min(full, data.chainRecovery);
+            chainDebt = full - kept;
+            return kept;
+        }
+
         // ---------- IBossMoveSelector ----------
 
         public bool TryChoose(float dt, float distance, out BossMove move, out int candidateCount)
@@ -232,6 +249,7 @@ namespace BossFight.Boss
                     if (ActivityTime >= SheathTime) EnterStance(BerserkerCatStance.None, GameText.Get("debug.berserker_cat_selector.try_choose.0"));
                     return false;
                 case Activity.PullingOut:
+                    TickPullOut();
                     if (ActivityTime >= PullOutTime) EnterStance(BerserkerCatStance.RightBack, GameText.Get("debug.berserker_cat_selector.try_choose.1"));
                     return false;
                 case Activity.Dizzy:
@@ -245,9 +263,23 @@ namespace BossFight.Boss
                     EnterStance(BerserkerCatStance.None, GameText.Get("debug.berserker_cat_selector.try_choose.3"));
                     return false;
                 case Activity.Holding:
-                    boss.FaceTarget(dt);
-                    if (HoldTime >= HoldLimit) return Timeout(gap, out move, out candidateCount);
+                    Prowl(dt);
+                    if (HoldTime >= HoldLimit + chainDebt) return Timeout(gap, out move, out candidateCount);
                     return false;
+                case Activity.Poising:
+                    Prowl(dt);
+                    if (ActivityTime < ActivityDuration) return false;
+                    move = poised;
+                    poised = null;
+                    if (move != null && InReach(move, range))
+                    {
+                        candidateCount = 1;
+                        SetActivity(Activity.Attacking, 0f);
+                        return true;
+                    }
+                    move = null; // 玩家已經走遠或貼近：重新抽
+                    SetActivity(Activity.Choosing, 0f);
+                    break;
                 case Activity.Pacing:
                     if (gap < data.sidestepGap)
                     {
@@ -464,6 +496,7 @@ namespace BossFight.Boss
                     if (d.phase > boss.Phase.movePool) note = GameText.Format("debug.berserker_cat_selector.effective_weight.0", d.phase);
                     else if (!boss.IsReady(m)) note = GameText.Format("debug.berserker_cat_selector.effective_weight.3", boss.CooldownRemaining(m));
                     else if (!m.CanChoose) note = GameText.Get("debug.berserker_cat_selector.effective_weight.4");
+                    else if (followUpRequired && m == lastMove) note = GameText.Get("debug.berserker_cat_selector.effective_weight.14"); // 肩撞之後接的是刀，不是再撞一次
                     else if (m == lastMove && repeatCount >= data.sameMoveMaxRepeat) note = GameText.Format("debug.berserker_cat_selector.effective_weight.5", repeatCount);
                     else if (d.swordUse == BerserkerCatSwordUse.Throw && ThrownThisCombo) note = GameText.Get("debug.berserker_cat_selector.effective_weight.6");
                     else if (d.swordUse == BerserkerCatSwordUse.BareHand && BareHandUsed) note = GameText.Get("debug.berserker_cat_selector.effective_weight.7");
@@ -473,6 +506,11 @@ namespace BossFight.Boss
                     {
                         w += activeBonusWeight;
                         note = GameText.Format("debug.berserker_cat_selector.effective_weight.8", activeBonusWeight, activeBonusReason);
+                    }
+                    if (Stance == BerserkerCatStance.None && d == lastOpener && data.openerRepeatScale < 1f)
+                    {
+                        w *= data.openerRepeatScale;
+                        note = GameText.Format("debug.berserker_cat_selector.effective_weight.13", data.openerRepeatScale);
                     }
                     if (boss.TargetHealing && Range == BerserkerCatRange.Near && d == data.healPunishMove && data.healPunishBonus > 0f)
                     {
@@ -513,9 +551,18 @@ namespace BossFight.Boss
             {
                 case BerserkerCatChoiceKind.Move:
                     move = FindMove(pick.move);
+                    if (Stance == BerserkerCatStance.None) lastOpener = pick.move;
+                    LastChoice = pick.move.displayName;
+                    float wait = Stance == BerserkerCatStance.None || followUpRequired || attackRequired ? 0f : ChainWait();
                     followUpRequired = false;
                     attackRequired = false;
-                    LastChoice = pick.move.displayName;
+                    if (move != null && wait > 0f)
+                    {
+                        poised = move;
+                        move = null;
+                        SetActivity(Activity.Poising, wait);
+                        return false;
+                    }
                     SetActivity(Activity.Attacking, 0f);
                     return move != null;
                 case BerserkerCatChoiceKind.Hold:
@@ -544,6 +591,57 @@ namespace BossFight.Boss
                     return Retrieve(gap, null, out move, out _);
             }
             return false;
+        }
+
+        // 接招節奏：快接 = 0（收勢直接變蓄力）、慢接 = 帶著架式多等一下、其餘 = 照省下來的後搖
+        float ChainWait()
+        {
+            float r = UnityEngine.Random.value;
+            if (r < data.quickChainChance) return 0f;
+            if (r < data.quickChainChance + data.slowChainChance) return ScaleHold(UnityEngine.Random.Range(data.slowChainMin, Mathf.Max(data.slowChainMin, data.slowChainMax)));
+            return chainDebt;
+        }
+
+        // 慢接等完之後，這招還在玩家目前距離的候選裡（取刀技不看距離）
+        bool InReach(BossMove move, BerserkerCatRange range)
+        {
+            var list = data.Entry(Stance)?.At(range);
+            if (list == null) return false;
+            foreach (var c in list)
+            {
+                if (c != null && c.kind == BerserkerCatChoiceKind.Move && c.move == move.Data) return true;
+            }
+            return false;
+        }
+
+        // 在架式裡繞著玩家走；刀卡在地上（落地）時只轉向
+        void Prowl(float dt)
+        {
+            if (Stance == BerserkerCatStance.Landed) boss.FaceTarget(dt);
+            else Strafe(dt, data.prowlSpeed);
+        }
+
+        // 拔刀的動作：使勁 → 鬆一下 → 再使勁 → 拔出來（各段占拔刀時間的比例，純視覺）
+        static readonly float[] PullSteps = { 0f, 0.32f, 0.44f, 0.76f };
+
+        void TickPullOut()
+        {
+            if (poser == null) return;
+            float u = PullOutTime > 0f ? ActivityTime / PullOutTime : 1f;
+            while (pullStep < PullSteps.Length && u >= PullSteps[pullStep])
+            {
+                switch (pullStep++)
+                {
+                    case 0: poser.SetMovePose(BerserkerCatMovePose.PullStrainA, PullOutTime * 0.2f, 0.5f); break;
+                    case 1: poser.ClearMovePose(); continue;
+                    case 2: poser.SetMovePose(BerserkerCatMovePose.PullStrainB, PullOutTime * 0.18f, 0.5f); break;
+                    case 3: poser.Swing(BerserkerCatMovePose.PullFree, PullOutTime * 0.18f); break;
+                }
+                bool free = pullStep == PullSteps.Length;
+                boss.NotifyImpact(free ? BossImpactKind.BerserkerPullFree : BossImpactKind.BerserkerPull, poser.SwordTip);
+                if (sidestepDust != null)
+                    TimedFx.Spawn(sidestepDust, new Vector3(poser.SwordTip.x, transform.position.y + 0.1f, poser.SwordTip.z), Quaternion.Euler(0f, UnityEngine.Random.Range(0f, 360f), 0f), sidestepDustColor, sidestepDustSize * (free ? 1.4f : 0.6f));
+            }
         }
 
         // 上一招（狂嵐旋斬）沒派生：頭暈搖晃取代「維持 → 收刀」，搖完回到無（T43）
@@ -624,6 +722,8 @@ namespace BossFight.Boss
             {
                 case BossState.Telegraph:
                     moveBlocked = moveLaunched = false;
+                    chainDebt = 0f;
+                    poised = null;
                     hasEndOverride = false;
                     SetActivity(Activity.Attacking, 0f);
                     if (poser != null) poser.SetAction(BerserkerCatAction.None);
@@ -751,6 +851,8 @@ namespace BossFight.Boss
             hasEndOverride = false;
             pendingDizzy = activeDizzy = 0f;
             pendingBonusMove = activeBonusMove = null;
+            poised = null;
+            chainDebt = 0f;
         }
 
         void EnterStance(BerserkerCatStance next, string via)
@@ -763,7 +865,11 @@ namespace BossFight.Boss
             backstepPending = false;
             SetActivity(Activity.Choosing, 0f);
             if (next != BerserkerCatStance.Thrown) BareHandUsed = false;
-            if (poser != null) poser.SetStance(next);
+            if (poser != null)
+            {
+                poser.SetStance(next);
+                if (poser.MovePose.HasValue) poser.ClearMovePose(); // 拔刀的動作到這裡為止
+            }
 
             string line = GameText.Format("debug.berserker_cat_selector.enter_stance.0", BerserkerCatText.Stance(from), via, BerserkerCatText.Stance(next), ComboCount, ComboLimit);
             history.Insert(0, line);
@@ -797,10 +903,13 @@ namespace BossFight.Boss
             standing = false;
             bool moving = next == Activity.Pacing || next == Activity.Breather || next == Activity.Approaching ||
                           next == Activity.Dashing || next == Activity.SlowApproaching;
+            bool prowling = next == Activity.Holding || next == Activity.Poising;
+            if (prowling) paceSign = UnityEngine.Random.value < 0.5f ? -1f : 1f;
+            pullStep = 0;
             // 招式與暈眩的姿勢由招式、BossStunVisual 處理
             if (poser != null && next != Activity.Attacking && next != Activity.Stunned && boss.State != BossState.Stunned)
             {
-                poser.SetAction(next == Activity.Dashing ? BerserkerCatAction.Dash : moving ? BerserkerCatAction.Pace : BerserkerCatAction.None);
+                poser.SetAction(next == Activity.Dashing ? BerserkerCatAction.Dash : next == Activity.Approaching ? BerserkerCatAction.Stalk : moving ? BerserkerCatAction.Pace : prowling ? BerserkerCatAction.Prowl : BerserkerCatAction.None);
                 poser.SetTail(BerserkerCatTail.Low);
             }
         }
@@ -903,7 +1012,9 @@ namespace BossFight.Boss
         float RandomPaceTime() => UnityEngine.Random.Range(data.paceTimeMin, Mathf.Max(data.paceTimeMin, data.paceTimeMax));
 
         // 踱步：繞著玩家側移、距離不變；碰到場地邊緣就換方向
-        void Strafe(float dt)
+        void Strafe(float dt) => Strafe(dt, data.paceSpeed);
+
+        void Strafe(float dt, float speed)
         {
             var target = boss.Target;
             boss.FaceTarget(dt);
@@ -912,7 +1023,7 @@ namespace BossFight.Boss
             float radius = offset.magnitude;
             if (radius < 1e-3f) return;
             Vector3 tangent = Vector3.Cross(Vector3.up, offset / radius) * paceSign;
-            Vector3 next = transform.position + tangent * (data.paceSpeed * dt);
+            Vector3 next = transform.position + tangent * (speed * dt);
             Vector3 around = Flat(next - target.position);
             next = new Vector3(target.position.x, transform.position.y, target.position.z) + around.normalized * radius;
             Vector3 clamped = boss.ClampToArena(next);

@@ -152,7 +152,7 @@ namespace BossFight.Boss.Moves
             }
             Vector3 hitPoint = TargetCenter();
             if (slashPrefab != null)
-                TimedFx.Spawn(slashPrefab, hitPoint, Quaternion.LookRotation(chaseDir) * Quaternion.Euler(0f, 0f, 90f), slashColor, slashSize);
+                TimedFx.Spawn(Poser.BladeFx(slashPrefab), hitPoint, Quaternion.LookRotation(chaseDir) * Quaternion.Euler(0f, 0f, 90f), slashColor, slashSize);
             Impact(BossImpactKind.BerserkerSlash, hitPoint);
         }
 

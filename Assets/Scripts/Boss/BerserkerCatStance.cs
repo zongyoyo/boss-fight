@@ -43,6 +43,10 @@ namespace BossFight.Boss
         Sidestep,
         /// <summary>招式被打斷：踉蹌後仰。</summary>
         Hurt,
+        /// <summary>在架式裡繞著玩家走（收刀前、慢接下一招之前）：刀留在架式的位置，身體換重心（Dec 25）。</summary>
+        Prowl,
+        /// <summary>壓低身體、拖著刀逼近（Dec 25）。</summary>
+        Stalk,
     }
 
     /// <summary>狂戰貓招式的揮刀姿勢（BerserkerCatPoser.movePoses，T39）。往後加、不要插在中間。</summary>
@@ -162,6 +166,68 @@ namespace BossFight.Boss
         MoonFall,
         /// <summary>摔到地上：單膝跪地、左手與刀插進地面（接著就是頭暈的跪姿）。</summary>
         MoonSlam,
+        /// <summary>拖刀衝斬（Dec 25）：起跑前壓低、刀甩到身後。</summary>
+        DragGather,
+        /// <summary>拖刀衝斬：到玩家面前煞住。</summary>
+        DragBrake,
+        /// <summary>拖刀衝斬：刀從地面掃過正前方。</summary>
+        DragThrough,
+        /// <summary>拖刀衝斬：斜著撩到左上。</summary>
+        DragFollow,
+        /// <summary>拖刀衝斬：撩完收回來。</summary>
+        DragSettle,
+        /// <summary>突刺：刀平拉到右腰、刀尖對著玩家。</summary>
+        ThrustWindup,
+        /// <summary>突刺：弓步刺到底。</summary>
+        ThrustStrike,
+        /// <summary>突刺：抽刀。</summary>
+        ThrustSettle,
+        /// <summary>肩撞：左肩甲轉到前面。</summary>
+        BashWindup,
+        /// <summary>肩撞：撞出去。</summary>
+        BashStrike,
+        /// <summary>肩撞：身體打開，刀已經拉到右後。</summary>
+        BashSettle,
+        /// <summary>躍肩劈：把刀從左肩頂起來。</summary>
+        HopLift,
+        /// <summary>躍肩劈：踮著腳往後拉滿。</summary>
+        HopHang,
+        /// <summary>躍肩劈：劈到一半。</summary>
+        HopThrough,
+        /// <summary>躍肩劈：劈進地面。</summary>
+        HopLand,
+        /// <summary>十字月牙：刀拉到右上。</summary>
+        CrossWindup,
+        /// <summary>十字月牙：第一刀中途（右上往左下）。</summary>
+        CrossThroughA,
+        /// <summary>十字月牙：第一刀。</summary>
+        CrossFollowA,
+        /// <summary>十字月牙：從左邊繞回左上。</summary>
+        CrossTurn,
+        /// <summary>十字月牙：第二刀中途（左上往右下）。</summary>
+        CrossThroughB,
+        /// <summary>十字月牙：第二刀。</summary>
+        CrossFollowB,
+        /// <summary>瞬身背斬：在玩家背後現身，刀平拉在右後。</summary>
+        BlinkWindup,
+        /// <summary>瞬身背斬：橫掃中途。</summary>
+        BlinkThrough,
+        /// <summary>瞬身背斬：橫掃到左邊。</summary>
+        BlinkFollow,
+        /// <summary>瞬身背斬：轉身收刀。</summary>
+        BlinkSettle,
+        /// <summary>斜砍的第一段蓄力：先往左腰拉。</summary>
+        SlashGather,
+        /// <summary>拔刀：第一次使勁，拔不動。</summary>
+        PullStrainA,
+        /// <summary>拔刀：第二次使勁。</summary>
+        PullStrainB,
+        /// <summary>拔刀：拔出來、刀甩到右上。</summary>
+        PullFree,
+        /// <summary>走路換姿勢：刀從右邊甩上去。</summary>
+        FlourishUp,
+        /// <summary>走路換姿勢：刀往前甩下來。</summary>
+        FlourishDown,
     }
 
     /// <summary>尾巴的狀態（企劃書「肢體語言提示」）。</summary>

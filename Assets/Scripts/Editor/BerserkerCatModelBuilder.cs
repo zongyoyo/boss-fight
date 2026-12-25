@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using BossFight.Boss;
+using BossFight.Hazards;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -36,7 +37,7 @@ namespace BossFight.EditorTools
         };
 
         // 外觀：+Z 是前方，支點在腳底。關節由 BerserkerCatPoser 每幀擺姿勢（手臂與雙腿是兩段式 IK）
-        static void BuildModel(Transform root, BerserkerCatPoser poser, List<Renderer> flash, Material additive)
+        static void BuildModel(Transform root, BerserkerCatPoser poser, List<Renderer> flash, HazardBuilder.BerserkerFx fx)
         {
             // 獨立材質槽：匯入 FBX 時照名稱對應
             GetMat("BerserkerCat_Eye", new Color(1f, 0.85f, 0.3f), 0.8f, new Color(1.2f, 0.95f, 0.3f));
@@ -140,7 +141,7 @@ namespace BossFight.EditorTools
             var spine = Mount("Spine", swordModel);
             var blade = Mount("Blade", swordModel).GetComponent<Renderer>();
             var moon = Mount("Moon", swordModel).GetComponent<Renderer>();
-            var swordBlade = BuildBlade(swordModel, MountSword, spine, blade, moon, additive);
+            var swordBlade = BuildBlade(swordModel, MountSword, spine, blade, moon, fx);
             var bell = Mount("Bell", swordModel);
             bell.localPosition = Vector3.down * BellDrop;
             Object.DestroyImmediate(source);
@@ -154,7 +155,7 @@ namespace BossFight.EditorTools
             poser.blade = new[] { blade, moon };
             poser.swordBlade = swordBlade;
             poser.eyeLight = BuildEyeLight(head);
-            poser.eyeTrails = poser.eyes.Select(e => BuildEyeTrail(e.transform, head, additive)).ToArray();
+            poser.eyeTrails = poser.eyes.Select(e => BuildEyeTrail(e.transform, head, fx.additive)).ToArray();
             poser.bell = bell;
             foreach (var g in poser.bristleFur.Concat(poser.slitPupils).Concat(poser.eyelids)) g.SetActive(false);
             foreach (var r in poser.eyes) r.shadowCastingMode = ShadowCastingMode.Off;
@@ -166,14 +167,14 @@ namespace BossFight.EditorTools
         }
 
         // 刀的外觀：平常的鐵刀（刀背、刀身、裂紋）與炸開後的血月刃（刀身、發光的刃口與熱區、碎鐵片、火星）
-        static BerserkerCatBlade BuildBlade(Transform swordModel, Func<string, Transform> mount, Transform spine, Renderer blade, Renderer moon, Material additive)
+        static BerserkerCatBlade BuildBlade(Transform swordModel, Func<string, Transform> mount, Transform spine, Renderer blade, Renderer moon, HazardBuilder.BerserkerFx fx)
         {
             var crack = mount("Crack").GetComponent<Renderer>();
             var glow = mount("MoonGlow").GetComponent<Renderer>();
             var heat = mount("MoonHeat").GetComponent<Renderer>();
             var shards = new List<Transform>();
             for (int i = 1; i <= ShardCount; i++) shards.Add(mount($"Shard_{i}"));
-            var embers = BuildEmbers(swordModel, additive);
+            var embers = BuildEmbers(swordModel, fx.additive);
 
             var look = swordModel.gameObject.AddComponent<BerserkerCatBlade>();
             var moonParts = new List<GameObject> { moon.gameObject, glow.gameObject, heat.gameObject };
@@ -186,6 +187,8 @@ namespace BossFight.EditorTools
             so.FindProperty("glow").objectReferenceValue = glow;
             so.FindProperty("heat").objectReferenceValue = heat;
             so.FindProperty("embers").objectReferenceValue = embers;
+            SetObjects(so.FindProperty("ironFx"), new Object[] { LoadFx<TimedFx>(SlashFxPath), LoadFx<TimedFx>(RingFxPath), fx.thrust });
+            SetObjects(so.FindProperty("moonFx"), new Object[] { fx.moonSlash, fx.moonRing, fx.moonThrust });
             so.ApplyModifiedPropertiesWithoutUndo();
             foreach (var r in new[] { crack, glow, heat }) r.shadowCastingMode = ShadowCastingMode.Off;
             crack.gameObject.SetActive(false);

@@ -92,6 +92,10 @@ namespace BossFight.Boss.Moves
         /// <summary>這一刀往前踏多遠 (m)（斜砍的突進版改這裡）。</summary>
         protected virtual float LungeDistance => Sword.lungeDistance;
         protected virtual float LungeTime => Sword.lungeDuration;
+        /// <summary>預兆的這一刻還會轉向玩家（拖刀衝斬煞住之後鎖住方向）。</summary>
+        protected virtual bool TracksTarget => true;
+        /// <summary>地上的範圍從 BeginTelegraph 起幾秒填滿（瞬身背斬現身之後才開始畫）。</summary>
+        protected virtual float FillTime => TelegraphTime;
         /// <summary>判定持續的時間（秒）；水平斬轉 2 圈時加長（T43）。</summary>
         protected virtual float SwingDuration => Sword.swingTime;
         /// <summary>揮刀那一刻送的衝擊。</summary>
@@ -113,6 +117,9 @@ namespace BossFight.Boss.Moves
         /// <summary>出招中每幀（判定與踏步之外）。</summary>
         protected virtual void OnActiveTick(float dt) { }
 
+        /// <summary>這一刀的判定結束、進入後搖（刀砍進地面的裂痕）。</summary>
+        protected virtual void OnSwingEnd() { }
+
         /// <summary>這一刀送出的攻擊。</summary>
         protected virtual DamageInfo BuildDamage() =>
             new DamageInfo(Damage, Data.canBlock, Data.canParry, 0f, reaction: Sword.reaction, blockPushDistance: Sword.blockPushDistance);
@@ -122,7 +129,7 @@ namespace BossFight.Boss.Moves
         {
             if (slashPrefab == null) return;
             var rot = Quaternion.LookRotation(forward) * Quaternion.Euler(0f, 0f, slashTilt);
-            TimedFx.Spawn(slashPrefab, origin + forward * (Sword.reach * 0.35f) + Vector3.up * slashHeight, rot, slashColor, slashSize);
+            TimedFx.Spawn(Poser.BladeFx(slashPrefab), origin + forward * (Sword.reach * 0.35f) + Vector3.up * slashHeight, rot, slashColor, slashSize);
         }
 
         /// <summary>打到一個目標並結算完（ReportHit 之後）。</summary>
@@ -132,7 +139,8 @@ namespace BossFight.Boss.Moves
         protected virtual void ShowArea(Vector3 groundCenter, Vector3 forward)
         {
             if (area == null) return;
-            if (Sword.arcAngle >= 360f) area.ShowCircle(groundCenter, Sword.reach, Data.canBlock);
+            if (Sword.lineWidth > 0f) area.ShowRect(groundCenter, forward, Sword.reach, Sword.lineWidth, Data.canBlock);
+            else if (Sword.arcAngle >= 360f) area.ShowCircle(groundCenter, Sword.reach, Data.canBlock);
             else area.ShowSector(groundCenter, forward, Sword.reach, Sword.arcAngle, area.ColorFor(Data.canBlock));
             areaShown = true;
         }
@@ -140,7 +148,8 @@ namespace BossFight.Boss.Moves
         protected virtual void MoveArea(Vector3 groundCenter, Vector3 forward)
         {
             if (area == null || !areaShown) return;
-            if (Sword.arcAngle >= 360f) area.MoveCircle(groundCenter, Sword.reach);
+            if (Sword.lineWidth > 0f) area.MoveRect(groundCenter, forward, Sword.reach, Sword.lineWidth);
+            else if (Sword.arcAngle >= 360f) area.MoveCircle(groundCenter, Sword.reach);
             else area.MoveSector(groundCenter, forward, Sword.reach, Sword.arcAngle);
         }
 
@@ -166,12 +175,12 @@ namespace BossFight.Boss.Moves
 
         public override void TickTelegraph(float dt)
         {
-            base.TickTelegraph(dt);
+            if (TracksTarget) base.TickTelegraph(dt);
             timer += dt;
             lungeDir = Flat(Boss.transform.forward).normalized;
             plannedLunge = Mathf.Min(LungeDistance, RoomToTarget(lungeDir));
             MoveArea(AreaCenter(plannedLunge), lungeDir);
-            if (area != null) area.SetFill(TelegraphTime > 0f ? timer / TelegraphTime : 1f);
+            if (area != null) area.SetFill(FillTime > 0f ? timer / FillTime : 1f);
             OnTelegraphTick(dt);
         }
 
@@ -184,7 +193,8 @@ namespace BossFight.Boss.Moves
             var s = Sword;
             if (hitbox != null)
             {
-                hitbox.SetSector(new Vector3(0f, s.hitHeight * 0.5f, 0f), s.reach, s.hitHeight, s.arcAngle);
+                if (s.lineWidth > 0f) hitbox.SetBox(new Vector3(0f, s.hitHeight * 0.5f, s.reach * 0.5f), new Vector3(s.lineWidth, s.hitHeight, s.reach));
+                else hitbox.SetSector(new Vector3(0f, s.hitHeight * 0.5f, 0f), s.reach, s.hitHeight, s.arcAngle);
                 hitbox.Activate(BuildDamage());
                 hitOpen = true;
             }
@@ -212,6 +222,7 @@ namespace BossFight.Boss.Moves
         public override void BeginRecovery()
         {
             CloseHit();
+            OnSwingEnd();
         }
 
         public override void TickRecovery(float dt) => LungeStep(dt);

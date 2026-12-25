@@ -259,7 +259,7 @@ namespace BossFight.Boss.Moves
             }
             // 第一圈的衝擊在出招一開始已經有刀光；每圈都放環狀刀光、旋風煙塵
             if (spin == 0) Impact(BossImpactKind.BerserkerWhirl, c + Vector3.up * 1.5f);
-            TimedFx.Spawn(ringPrefab, c + Vector3.up * 1.2f, Quaternion.LookRotation(headings[spin]), ringColor, ringSize);
+            TimedFx.Spawn(Poser.BladeFx(ringPrefab), c + Vector3.up * 1.2f, Quaternion.LookRotation(headings[spin]), ringColor, ringSize);
             for (int i = 0; i < dustPerSpin; i++)
             {
                 float a = (i + spin * 0.5f) * Mathf.PI * 2f / Mathf.Max(1, dustPerSpin);
@@ -289,7 +289,7 @@ namespace BossFight.Boss.Moves
                 finisherArea.SetFill(1f);
                 finisherArea.Strike();
             }
-            TimedFx.Spawn(slashPrefab, origin + finisherHeading * (w.finisherReach * 0.35f) + Vector3.up * 1.4f,
+            TimedFx.Spawn(Poser.BladeFx(slashPrefab), origin + finisherHeading * (w.finisherReach * 0.35f) + Vector3.up * 1.4f,
                           Quaternion.LookRotation(finisherHeading) * Quaternion.Euler(0f, 0f, 90f), slashColor, slashSize);
             Impact(BossImpactKind.BerserkerUpswing, origin + finisherHeading * (w.finisherReach * 0.5f) + Vector3.up * 1.4f);
         }

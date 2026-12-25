@@ -40,6 +40,7 @@ namespace BossFight.Boss.Moves
             holdTime = Guard.RandomHoldTime();
             glinted = false;
             Poser.SetBladeGlow(true);
+            Poser.SetAction(BerserkerCatAction.Prowl); // 扛著刀換重心，不定格
         }
 
         public override bool TickActive(float dt)
@@ -59,6 +60,7 @@ namespace BossFight.Boss.Moves
         public override void End()
         {
             Poser.SetBladeGlow(false);
+            Poser.SetAction(BerserkerCatAction.None);
             Poser.ClearMovePose();
             Poser.ResetPose();
         }

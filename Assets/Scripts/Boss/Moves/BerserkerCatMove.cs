@@ -63,7 +63,11 @@ namespace BossFight.Boss.Moves
         }
 
         public override float TelegraphTime => Windup(Data.telegraphTime) + TelegraphBonus;
-        public override float RecoveryTime => Recovery(Data.recoveryTime);
+        public override float RecoveryTime => Chained(Recovery(Data.recoveryTime));
+
+        /// <summary>後搖留給接招（Dec 25）：不是懲罰窗口的後搖縮到 chainRecovery，省下來的交給選擇器（不派生時補回去）。</summary>
+        protected float Chained(float recovery) =>
+            selector != null && !RecoveryIsPunishWindow && Boss != null && Boss.CurrentMoveSource != MoveChoiceSource.Finisher ? selector.TrimRecovery(recovery) : recovery;
 
         /// <summary>目前的架式（沒有選擇器時當成無）。</summary>
         protected BerserkerCatStance CurrentStance => selector != null ? selector.Stance : BerserkerCatStance.None;

@@ -140,7 +140,7 @@ namespace BossFight.Boss.Moves
             if (area != null) area.Strike();
             Impact(BossImpactKind.BerserkerUpswing, swordPoint + Vector3.up);
             var rot = Quaternion.LookRotation(facing) * Quaternion.Euler(0f, 0f, 90f);
-            TimedFx.Spawn(slashPrefab, swordPoint + Vector3.up * 1.4f, rot, slashColor, slashSize);
+            TimedFx.Spawn(Poser.BladeFx(slashPrefab), swordPoint + Vector3.up * 1.4f, rot, slashColor, slashSize);
             TimedFx.Spawn(dustPrefab, swordPoint + Vector3.up * 0.3f, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), dustColor, dustSize);
             TimedFx.Spawn(dustPrefab, swordPoint + facing * 1.2f + Vector3.up * 0.5f, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), dustColor, dustSize * 0.8f);
         }
