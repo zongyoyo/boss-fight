@@ -15,8 +15,8 @@ namespace BossFight.EditorTools
     /// <summary>
     /// 狂戰貓的終結技「墜月」（T44，`docs/boss-berserker-cat.md`「終結技「墜月」」）：BerserkerCatBuilder 的一部分（Build Boss／Build Arena 會跑）。
     /// 資產（只在不存在時建立）：`Moves/Finisher/Return.asset`（歸位：怒吼的另一份資料，先後躍到場地中央）、`Moves/Finisher/Moonfall.asset`（墜月的全部數值）。
-    /// Boss prefab：刀月（BerserkerCatMoon：刀的複本、血紅的月、光暈、即時陰影的聚光燈〔只投渲染層 ShadowRenderingLayer〕、蓋住全場的判定）、
-    /// 三塊岩板（BerserkerCatSlab：外觀、碰撞、只投影子的方塊〔渲染層 ShadowRenderingLayer〕、冷藍描邊）、兩點金色貓眼（不在 Model 底下）、
+    /// Boss prefab：刀月（BerserkerCatMoon：刀的複本、血月的模型 SM_BloodMoon、天空與爆炸的特效〔BerserkerCatMoonSkyBuilder、BerserkerCatMoonBlastBuilder〕、即時陰影的聚光燈〔只投渲染層 ShadowRenderingLayer〕、蓋住全場的判定）、
+    /// 三塊岩板（BerserkerCatSlab：神殿石碑的外觀與碑文、外殼網格的碰撞與只投影子的複本〔渲染層 ShadowRenderingLayer〕、冷藍描邊）、兩點金色貓眼（不在 Model 底下）、
     /// 招式（歸位用 BerserkerCatRoarMove、墜月用 BerserkerCatMoonfallMove）與 Boss 根物件的 BerserkerCatFinisher（三裂用平常的跳斬）。
     /// 場景：BerserkerCatFinisherStage（Cutscene 層：場地轉暗、紅光，接場景的主光），接到 BattleManager 的 finisher。
     /// 外觀尺寸、顏色都是純視覺參數；玩法數值在 Moonfall.asset。
@@ -54,7 +54,7 @@ namespace BossFight.EditorTools
             }));
             list.Add(GetOrCreate<BerserkerCatMoonfallData>($"{FinisherDir}/Moonfall.asset", d =>
             {
-                InitFinisherCommon(d, "墜月", BerserkerCatStance.Landed, 2f, 0f, 0.8f); // 升月 2 秒；傷害倍率是月巡撲擊
+                InitFinisherCommon(d, "墜月", BerserkerCatStance.Landed, 2.2f, 0f, 0.8f); // 升月 2.2 秒；傷害倍率是月巡撲擊
             }));
         }
 
@@ -110,20 +110,7 @@ namespace BossFight.EditorTools
                 look.ApplyModifiedPropertiesWithoutUndo();
                 foreach (var r in blade.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = ShadowCastingMode.Off;
             }
-            Transform Ball(string name, Material mat)
-            {
-                var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                go.name = name;
-                Object.DestroyImmediate(go.GetComponent<Collider>());
-                go.transform.SetParent(node, false);
-                var r = go.GetComponent<Renderer>();
-                r.sharedMaterial = mat;
-                r.shadowCastingMode = ShadowCastingMode.Off;
-                r.receiveShadows = false;
-                return go.transform;
-            }
-            var orb = Ball("Orb", GetMat("BerserkerCat_Moon", new Color(0.45f, 0.02f, 0.02f), 0.2f, new Color(5f, 0.35f, 0.25f)));
-            var halo = fx.additive != null ? Ball("Halo", fx.additive) : null;
+            var orb = BuildMoonModel(node, out var shell, out var cracks, out var core, out var rings);
 
             var lightGo = new GameObject("MoonLight");
             lightGo.transform.SetParent(node, false);
@@ -152,71 +139,90 @@ namespace BossFight.EditorTools
             var hitNode = DaoDunDogBuilder.Node(node, "StrikeHitbox", Vector3.zero);
             var hitbox = HazardBuilder.AddHitbox(hitNode.gameObject, hurtLayer);
             DaoDunDogBuilder.SetReference(hitbox, "attacker", root);
-            var wind = BuildMoonWind(node, fx);
+            var sky = BerserkerCatMoonSkyBuilder.Build(node);
+            var blast = BerserkerCatMoonBlastBuilder.Build(node);
 
             var moon = node.gameObject.AddComponent<BerserkerCatMoon>();
             var so = new SerializedObject(moon);
             so.FindProperty("sword").objectReferenceValue = swordPivot;
             so.FindProperty("orb").objectReferenceValue = orb;
-            so.FindProperty("halo").objectReferenceValue = halo;
+            IntroCutsceneBuilder.SetArray(so.FindProperty("shell"), shell);
+            IntroCutsceneBuilder.SetArray(so.FindProperty("cracks"), cracks);
+            so.FindProperty("core").objectReferenceValue = core;
+            IntroCutsceneBuilder.SetArray(so.FindProperty("rings"), rings);
+            so.FindProperty("sky").objectReferenceValue = sky;
+            so.FindProperty("blast").objectReferenceValue = blast;
             so.FindProperty("moonLight").objectReferenceValue = light;
             so.FindProperty("strikeHitbox").objectReferenceValue = hitbox;
-            so.FindProperty("wind").objectReferenceValue = wind;
             so.ApplyModifiedPropertiesWithoutUndo();
             return moon;
         }
 
-        // 月亮膨脹時往球心吹的紅、白、黑三色風（細長的粒子；球殼半徑、壽命、初速由 BerserkerCatMoon 照月亮大小設定）
-        static ParticleSystem BuildMoonWind(Transform parent, HazardBuilder.BerserkerFx fx)
+        // 血月的模型（Art/Blender/assets/fx/SM_BloodMoon.py，直徑 1、正面朝 +Z）：外殼一片片、三組裂痕、核心、三段符文環，照名稱分給 BerserkerCatMoon。
+        // 全部換成 MoonShell 著色器：不吃場景的光與霧（遠處的濃霧會把月亮洗成一片灰），顏色由 BerserkerCatMoon 逐片改
+        static Transform BuildMoonModel(Transform parent, out List<Renderer> shell, out List<Renderer> cracks, out Renderer core, out List<Renderer> rings)
         {
-            var go = new GameObject("Wind");
-            go.transform.SetParent(parent, false);
-            var ps = go.AddComponent<ParticleSystem>();
-            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-            var main = ps.main;
-            main.loop = true;
-            main.playOnAwake = false;
-            main.duration = 1f;
-            main.startLifetime = 0.5f;
-            main.startSpeed = -14f;
-            main.startSize = new ParticleSystem.MinMaxCurve(0.12f, 0.32f);
-            var colors = new Gradient { mode = GradientMode.Fixed };
-            colors.SetKeys(new[]
+            shell = new List<Renderer>();
+            cracks = new List<Renderer>();
+            rings = new List<Renderer>();
+            core = null;
+            var model = ArtLibrary.Spawn("SM_BloodMoon", parent);
+            if (model == null)
             {
-                new GradientColorKey(new Color(3.5f, 0.12f, 0.08f), 0.4f),
-                new GradientColorKey(new Color(3f, 3f, 3f), 0.7f),
-                new GradientColorKey(new Color(0.02f, 0.01f, 0.01f), 1f),
-            }, new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) });
-            main.startColor = new ParticleSystem.MinMaxGradient(colors) { mode = ParticleSystemGradientMode.RandomColor };
-            main.maxParticles = 1500;
-            main.simulationSpace = ParticleSystemSimulationSpace.Local;
-            var emission = ps.emission;
-            emission.rateOverTime = 0f;
-            var shape = ps.shape;
-            shape.shapeType = ParticleSystemShapeType.Sphere;
-            shape.radius = 4f;
-            shape.radiusThickness = 0f;
-            var fade = ps.colorOverLifetime;
-            fade.enabled = true;
-            var gradient = new Gradient();
-            gradient.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
-                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.9f, 0.25f), new GradientAlphaKey(0.9f, 0.8f), new GradientAlphaKey(0f, 1f) });
-            fade.color = gradient;
-            var renderer = go.GetComponent<ParticleSystemRenderer>();
-            renderer.renderMode = ParticleSystemRenderMode.Stretch;
-            renderer.velocityScale = 0.12f;
-            renderer.lengthScale = 2f;
-            renderer.sharedMaterial = fx.alpha != null ? fx.alpha : fx.additive;
-            renderer.shadowCastingMode = ShadowCastingMode.Off;
-            renderer.receiveShadows = false;
-            return ps;
+                Debug.LogError("[BerserkerCat] 找不到血月的模型 SM_BloodMoon：先跑 Art/Blender/assets/fx/SM_BloodMoon.py、Unity 匯入，再重建。");
+                return DaoDunDogBuilder.Node(parent, "Orb", Vector3.zero);
+            }
+            model.name = "Orb";
+            foreach (var c in model.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
+            var palette = AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/Materials/M_Palette.mat");
+            var rock = GetMoonMaterial("BerserkerCat_MoonShell", palette != null ? palette.mainTexture : null, 0.85f, CullMode.Back);
+            var glow = GetMoonMaterial("BerserkerCat_MoonGlow", null, 0f, CullMode.Off);
+            var parts = new List<Renderer>(model.GetComponentsInChildren<Renderer>(true));
+            parts.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
+            foreach (var r in parts)
+            {
+                bool isShell = r.name.StartsWith("Moon_Shell");
+                if (isShell) shell.Add(r);
+                else if (r.name.StartsWith("Moon_Crack")) cracks.Add(r);
+                else if (r.name.StartsWith("Moon_Ring")) rings.Add(r);
+                else if (r.name.StartsWith("Moon_Core")) core = r;
+                var mats = new Material[r.sharedMaterials.Length];
+                for (int i = 0; i < mats.Length; i++) mats[i] = isShell ? rock : glow;
+                r.sharedMaterials = mats;
+                r.shadowCastingMode = ShadowCastingMode.Off;
+                r.receiveShadows = false;
+            }
+            if (shell.Count == 0 || cracks.Count != 3 || rings.Count != 3 || core == null)
+                Debug.LogError($"[BerserkerCat] 血月的部件不對：外殼 {shell.Count}、裂痕 {cracks.Count}（要 3）、符文環 {rings.Count}（要 3）、核心 {(core != null ? 1 : 0)}。");
+            return model.transform;
+        }
+
+        // 每次照這裡的值寫回（純視覺）
+        static Material GetMoonMaterial(string name, Texture texture, float shade, CullMode cull)
+        {
+            string path = $"Assets/Models/BerserkerCat/Materials/{name}.mat";
+            var shader = Shader.Find("BossFight/MoonShell");
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                mat = new Material(shader) { name = name };
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            mat.shader = shader;
+            mat.SetTexture("_BaseMap", texture);
+            mat.SetFloat("_Shade", shade);
+            mat.SetFloat("_Cull", (float)cull);
+            mat.SetColor("_RimColor", new Color(0.55f, 0.03f, 0.02f, 1f));
+            EditorUtility.SetDirty(mat);
+            return mat;
         }
 
         // 黑暗中的兩點金色貓眼：在 Boss 根物件底下（不在 Model 底下，藏起模型時照樣看得到），招式每幀擺到頭上
         static Transform[] BuildEyes(Transform root)
         {
             var node = DaoDunDogBuilder.Node(root, "FinisherEyes", Vector3.zero);
-            var mat = GetMat("BerserkerCat_EyeGlow", new Color(1f, 0.12f, 0.08f), 0.5f, new Color(9f, 0.5f, 0.3f));
+            var mat = GetMoonMaterial("BerserkerCat_FinisherEye", null, 0f, CullMode.Back); // 不吃光、不吃霧：在黑暗裡從遠處也看得到
+            mat.SetColor("_BaseColor", new Color(5f, 0.05f, 0.03f)); // 綠、藍再高就會變橘
             var eyes = new Transform[2];
             for (int i = 0; i < 2; i++)
             {
@@ -224,11 +230,19 @@ namespace BossFight.EditorTools
                 go.name = i == 0 ? "EyeL" : "EyeR";
                 Object.DestroyImmediate(go.GetComponent<Collider>());
                 go.transform.SetParent(node, false);
-                go.transform.localScale = new Vector3(0.13f, 0.07f, 0.06f);
+                go.transform.localScale = new Vector3(0.34f, 0.15f, 0.12f);
                 var r = go.GetComponent<Renderer>();
                 r.sharedMaterial = mat;
                 r.shadowCastingMode = ShadowCastingMode.Off;
                 r.receiveShadows = false;
+                var trail = go.AddComponent<TrailRenderer>(); // 繞著玩家走時拖一小段紅光
+                trail.sharedMaterial = mat;
+                trail.time = 0.28f;
+                trail.widthMultiplier = 0.11f;
+                trail.widthCurve = AnimationCurve.Linear(0f, 1f, 1f, 0f);
+                trail.minVertexDistance = 0.08f;
+                trail.shadowCastingMode = ShadowCastingMode.Off;
+                trail.receiveShadows = false;
                 go.SetActive(false);
                 eyes[i] = go.transform;
             }
@@ -238,31 +252,36 @@ namespace BossFight.EditorTools
         static BerserkerCatSlab BuildSlab(Transform root, int index, HazardBuilder.BerserkerFx fx)
         {
             var node = DaoDunDogBuilder.Node(root, $"Slab{index + 1}", Vector3.zero);
-            var rock = BuildSlabRockMesh(index);
-            var mat = GetMat("BerserkerCat_Slab", new Color(0.3f, 0.27f, 0.25f), 0.1f);
-
-            Transform Rock(string name, ShadowCastingMode shadows)
+            var model = LoadStele(index);
+            var visual = DaoDunDogBuilder.Node(node, "Visual", Vector3.zero);
+            // 外觀不投影子（畫面上的影子由影子網格投，跟判定一致）
+            Transform Part(string name, Transform parent, Mesh mesh, Material[] mats, ShadowCastingMode shadows)
             {
                 var go = new GameObject(name);
-                go.transform.SetParent(node, false);
-                go.AddComponent<MeshFilter>().sharedMesh = rock;
+                go.transform.SetParent(parent, false);
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
                 var r = go.AddComponent<MeshRenderer>();
-                r.sharedMaterial = mat;
+                r.sharedMaterials = mats;
                 r.shadowCastingMode = shadows;
                 return go.transform;
             }
-            // 外觀不投影子（畫面上的影子由影子網格投，跟判定一致）；影子網格只在刀月燈的渲染層
-            var visual = Rock("Visual", ShadowCastingMode.Off);
-            var proxy = Rock("ShadowProxy", ShadowCastingMode.ShadowsOnly);
+            var glyphMat = GetMoonMaterial("BerserkerCat_SteleGlyph", null, 0f, CullMode.Back);
+            Part("Stone", visual, model.stone, model.stoneMaterials, ShadowCastingMode.Off);
+            var glyphs = new List<Renderer>();
+            if (model.glow != null) glyphs.Add(Part("Glyphs", visual, model.glow, new[] { glyphMat }, ShadowCastingMode.Off).GetComponent<Renderer>());
+
+            // 影子網格：簡化的外殼，只在刀月燈的渲染層
+            var proxy = Part("ShadowProxy", node, model.hull, model.stoneMaterials, ShadowCastingMode.ShadowsOnly);
             var proxyRenderer = proxy.GetComponent<Renderer>();
             proxyRenderer.renderingLayerMask = (1u << ShadowRenderingLayer) | 1u;
             proxyRenderer.receiveShadows = false;
 
-            // 實心碰撞與影子判定：同一個網格（不是凸包，判定跟外觀、影子一致）
+            // 實心碰撞與影子判定：同一個外殼（不是凸包，判定跟影子一致）
             var bodyGo = new GameObject("Body");
             bodyGo.transform.SetParent(node, false);
+            bodyGo.layer = 2; // Ignore Raycast：擋人、不擋鏡頭
             var body = bodyGo.AddComponent<MeshCollider>();
-            body.sharedMesh = rock;
+            body.sharedMesh = model.hull;
             body.convex = false;
             body.enabled = false;
 
@@ -282,6 +301,18 @@ namespace BossFight.EditorTools
             line.receiveShadows = false;
             line.enabled = false;
 
+            // 石碑背後（遠離爆炸那一面）的冷藍小燈：躲的人看得到自己
+            var beaconGo = new GameObject("BeaconLight");
+            beaconGo.transform.SetParent(node, false);
+            beaconGo.transform.localPosition = new Vector3(0f, 1.7f, -2.2f);
+            var beacon = beaconGo.AddComponent<Light>();
+            beacon.type = LightType.Point;
+            beacon.color = new Color(0.4f, 0.75f, 1f);
+            beacon.range = 6.5f;
+            beacon.intensity = 0f;
+            beacon.shadows = LightShadows.None;
+            beacon.enabled = false;
+
             // 炸碎用的碎石（平常關著）與火花
             var debrisRoot = DaoDunDogBuilder.Node(node, "Debris", Vector3.zero);
             var debris = new List<Transform>();
@@ -289,9 +320,9 @@ namespace BossFight.EditorTools
             {
                 var chunk = new GameObject($"Chunk{k + 1}");
                 chunk.transform.SetParent(debrisRoot, false);
-                chunk.AddComponent<MeshFilter>().sharedMesh = BuildChunkMesh(k % ChunkMeshCount);
+                chunk.AddComponent<MeshFilter>().sharedMesh = model.chunks[k % model.chunks.Length];
                 var r = chunk.AddComponent<MeshRenderer>();
-                r.sharedMaterial = mat;
+                r.sharedMaterials = model.stoneMaterials;
                 r.shadowCastingMode = ShadowCastingMode.Off;
                 chunk.SetActive(false);
                 debris.Add(chunk.transform);
@@ -300,9 +331,11 @@ namespace BossFight.EditorTools
 
             var slab = node.gameObject.AddComponent<BerserkerCatSlab>();
             var so = new SerializedObject(slab);
-            so.FindProperty("visual").objectReferenceValue = visual.GetComponent<MeshFilter>();
+            so.FindProperty("visual").objectReferenceValue = visual;
             so.FindProperty("body").objectReferenceValue = body;
+            IntroCutsceneBuilder.SetArray(so.FindProperty("glyphs"), glyphs);
             so.FindProperty("shadowProxy").objectReferenceValue = proxy;
+            so.FindProperty("beaconLight").objectReferenceValue = beacon;
             so.FindProperty("outline").objectReferenceValue = line;
             so.FindProperty("dustPrefab").objectReferenceValue = fx.dust;
             so.FindProperty("glowPrefab").objectReferenceValue = fx.crackGlow;
@@ -314,7 +347,6 @@ namespace BossFight.EditorTools
         }
 
         const int DebrisPerSlab = 16;
-        const int ChunkMeshCount = 3;
 
         // 炸碎時噴一次的火花（往外的細長亮點，受重力落下）
         static ParticleSystem BuildBlastSparks(Transform parent, HazardBuilder.BerserkerFx fx)
@@ -357,136 +389,70 @@ namespace BossFight.EditorTools
             return ps;
         }
 
-        /// <summary>
-        /// 碎石的網格：約 1 m 的不規則小岩塊（兩圈 5 邊形加上下兩個尖，隨機起伏，平面著色），存成 Models/BerserkerCat/Meshes/SlabChunk{n}.asset（每次覆寫內容）。
-        /// </summary>
-        static Mesh BuildChunkMesh(int index)
+        struct Stele
         {
-            var mesh = GetMeshAsset($"Assets/Models/BerserkerCat/Meshes/SlabChunk{index + 1}.asset", $"SlabChunk{index + 1}");
-            var rng = new System.Random(5531 + index * 17);
-            float R(float a, float b) => a + (float)rng.NextDouble() * (b - a);
-            const int sides = 5;
-            var lo = new Vector3[sides];
-            var hi = new Vector3[sides];
-            for (int j = 0; j < sides; j++)
-            {
-                float a = (j + R(-0.25f, 0.25f)) * Mathf.PI * 2f / sides;
-                lo[j] = new Vector3(Mathf.Cos(a) * R(0.38f, 0.52f), R(-0.22f, -0.1f), Mathf.Sin(a) * R(0.38f, 0.52f));
-                float b = a + Mathf.PI / sides;
-                hi[j] = new Vector3(Mathf.Cos(b) * R(0.28f, 0.45f), R(0.08f, 0.22f), Mathf.Sin(b) * R(0.28f, 0.45f));
-            }
-            var topPeak = new Vector3(R(-0.1f, 0.1f), R(0.38f, 0.5f), R(-0.1f, 0.1f));
-            var bottomPeak = new Vector3(R(-0.1f, 0.1f), R(-0.45f, -0.35f), R(-0.1f, 0.1f));
-            var verts = new List<Vector3>();
-            var tris = new List<int>();
-            void Tri(Vector3 a, Vector3 b, Vector3 c)
-            {
-                if (Vector3.Dot(Vector3.Cross(b - a, c - a), (a + b + c) / 3f) < 0f) (b, c) = (c, b);
-                int k = verts.Count;
-                verts.Add(a);
-                verts.Add(b);
-                verts.Add(c);
-                tris.Add(k);
-                tris.Add(k + 1);
-                tris.Add(k + 2);
-            }
-            for (int j = 0; j < sides; j++)
-            {
-                int n = (j + 1) % sides;
-                Tri(lo[j], hi[j], lo[n]);
-                Tri(hi[j], hi[n], lo[n]);
-                Tri(hi[j], topPeak, hi[n]);
-                Tri(lo[j], lo[n], bottomPeak);
-            }
-            mesh.SetVertices(verts);
-            mesh.SetTriangles(tris, 0);
-            mesh.RecalculateNormals();
-            mesh.RecalculateBounds();
-            EditorUtility.SetDirty(mesh);
-            return mesh;
+            public Mesh stone, glow, hull;
+            public Material[] stoneMaterials;
+            public Mesh[] chunks;
         }
 
-        /// <summary>
-        /// 岩板的不規則岩石網格（試玩回饋 2）：腳底在 y = 0、頂在 y = 1、水平收在 ±0.5 的單位網格（BerserkerCatSlab 照寬、高、厚縮放），
-        /// 一圈圈不規則的多邊形往上收、頂端參差加一個尖，低面數平面著色。每塊一個種子，存成 Models/BerserkerCat/Meshes/SlabRock{n}.asset（每次覆寫內容、GUID 不變）。
-        /// 網格封閉、法線朝外（MeshCollider 的 Raycast 只打正面）。全是視覺參數。
-        /// </summary>
-        static Mesh BuildSlabRockMesh(int index)
+        // 三塊神殿石碑（Art/Blender/assets/env/SM_MoonStele.py，實際大小 SteleSize）：石頭、發光的碑文、外殼（碰撞、影子判定、投影子）換算成單位網格
+        // （腳底 y = 0、頂 y = 1、水平 ±0.5），BerserkerCatSlab 再照寬、高、厚縮放。碎塊在 A 的檔案裡，三塊共用。
+        static readonly Vector3 SteleSize = new Vector3(2.7f, 2.5f, 0.9f);
+
+        static Stele LoadStele(int index)
         {
-            var mesh = GetMeshAsset($"Assets/Models/BerserkerCat/Meshes/SlabRock{index + 1}.asset", $"SlabRock{index + 1}");
-            var rng = new System.Random(9173 + index * 31);
-            float R(float a, float b) => a + (float)rng.NextDouble() * (b - a);
+            string letter = ((char)('A' + index)).ToString();
+            string id = $"SM_MoonStele_{letter}";
+            var stele = new Stele
+            {
+                stone = UnitMesh(id, id, $"Stele{letter}_Stone", out var mats),
+                glow = UnitMesh(id, $"{id}_Glow", $"Stele{letter}_Glow", out _),
+                hull = UnitMesh(id, $"{id}_Hull", $"Stele{letter}_Hull", out _),
+                stoneMaterials = mats,
+                chunks = new Mesh[3],
+            };
+            for (int i = 0; i < 3; i++) stele.chunks[i] = PartMesh("SM_MoonStele_A", $"Chunk_{i + 1}", out _, out _);
+            return stele;
+        }
 
-            const int sides = 10;
-            float[] ringY = { 0f, 0.14f, 0.38f, 0.62f, 0.82f };
-            float[] taper = { 1f, 0.97f, 0.88f, 0.74f, 0.56f };
-            float leanX = R(-0.07f, 0.07f), leanZ = R(-0.05f, 0.05f);
-            var angle = new float[sides];
-            var column = new float[sides];
-            for (int j = 0; j < sides; j++)
+        static Mesh PartMesh(string id, string part, out Material[] materials, out Matrix4x4 toModel)
+        {
+            materials = new Material[0];
+            toModel = Matrix4x4.identity;
+            var asset = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Art/Models/Env/{id}.fbx");
+            if (asset != null)
             {
-                angle[j] = (j + R(-0.3f, 0.3f)) * Mathf.PI * 2f / sides;
-                column[j] = R(0.86f, 1f);
-            }
-            var rings = new List<Vector3[]>();
-            for (int i = 0; i < ringY.Length; i++)
-            {
-                var ring = new Vector3[sides];
-                for (int j = 0; j < sides; j++)
+                foreach (var filter in asset.GetComponentsInChildren<MeshFilter>(true))
                 {
-                    float r = 0.5f * taper[i] * column[j] * (i == 0 ? 1f : R(0.94f, 1f));
-                    ring[j] = new Vector3(Mathf.Cos(angle[j]) * r + leanX * ringY[i], ringY[i], Mathf.Sin(angle[j]) * r + leanZ * ringY[i]);
-                }
-                rings.Add(ring);
-            }
-            // 頂端：參差的一圈加一個尖
-            var top = new Vector3[sides];
-            for (int j = 0; j < sides; j++)
-            {
-                float y = R(0.86f, 0.96f);
-                float r = 0.5f * 0.34f * column[j] * R(0.85f, 1f);
-                top[j] = new Vector3(Mathf.Cos(angle[j]) * r + leanX * y, y, Mathf.Sin(angle[j]) * r + leanZ * y);
-            }
-            rings.Add(top);
-            var apex = new Vector3(leanX + R(-0.06f, 0.06f), 1f, leanZ + R(-0.03f, 0.03f));
-            var bottom = Vector3.zero;
-
-            var verts = new List<Vector3>();
-            var tris = new List<int>();
-            var inside = new Vector3(leanX * 0.35f, 0.35f, leanZ * 0.35f);
-            void Tri(Vector3 a, Vector3 b, Vector3 c)
-            {
-                Vector3 n = Vector3.Cross(b - a, c - a);
-                if (n.sqrMagnitude < 1e-12f) return;
-                if (Vector3.Dot(n, (a + b + c) / 3f - inside) < 0f) (b, c) = (c, b);
-                int k = verts.Count;
-                verts.Add(a);
-                verts.Add(b);
-                verts.Add(c);
-                tris.Add(k);
-                tris.Add(k + 1);
-                tris.Add(k + 2);
-            }
-            for (int i = 0; i + 1 < rings.Count; i++)
-            {
-                var lo = rings[i];
-                var hi = rings[i + 1];
-                for (int j = 0; j < sides; j++)
-                {
-                    int n = (j + 1) % sides;
-                    Tri(lo[j], hi[j], hi[n]);
-                    Tri(lo[j], hi[n], lo[n]);
+                    if (filter.name != part) continue;
+                    materials = filter.GetComponent<Renderer>().sharedMaterials;
+                    toModel = asset.transform.worldToLocalMatrix * filter.transform.localToWorldMatrix;
+                    return filter.sharedMesh;
                 }
             }
-            for (int j = 0; j < sides; j++)
+            Debug.LogError($"[BerserkerCat] 找不到石碑的部件 {id}/{part}：先跑 Art/Blender/assets/env/SM_MoonStele.py、Unity 匯入，再重建。");
+            return null;
+        }
+
+        // 複製成單位網格，存成 Models/BerserkerCat/Meshes/{assetName}.asset（每次覆寫內容、GUID 不變）
+        static Mesh UnitMesh(string id, string part, string assetName, out Material[] materials)
+        {
+            var source = PartMesh(id, part, out materials, out var toModel);
+            if (source == null) return null;
+            var mesh = GetMeshAsset($"Assets/Models/BerserkerCat/Meshes/{assetName}.asset", assetName);
+            var verts = source.vertices;
+            for (int i = 0; i < verts.Length; i++)
             {
-                int n = (j + 1) % sides;
-                Tri(top[j], apex, top[n]);
-                Tri(rings[0][j], rings[0][n], bottom);
+                Vector3 p = toModel.MultiplyPoint3x4(verts[i]);
+                verts[i] = new Vector3(p.x / SteleSize.x, p.y / SteleSize.y, p.z / SteleSize.z);
             }
-            mesh.SetVertices(verts);
-            mesh.SetTriangles(tris, 0);
-            mesh.RecalculateNormals();
+            mesh.indexFormat = source.indexFormat;
+            mesh.vertices = verts;
+            mesh.uv = source.uv;
+            mesh.subMeshCount = source.subMeshCount;
+            for (int s = 0; s < source.subMeshCount; s++) mesh.SetTriangles(source.GetTriangles(s), s);
+            mesh.RecalculateNormals(); // 頂點本來就照切面分開，算出來還是平面著色
             mesh.RecalculateBounds();
             EditorUtility.SetDirty(mesh);
             return mesh;
@@ -502,8 +468,6 @@ namespace BossFight.EditorTools
             so.FindProperty("telegraphPrefab").objectReferenceValue = LoadFx<GroundTelegraph>(TelegraphPath);
             so.FindProperty("afterimage").objectReferenceValue = parts.afterimage;
             IntroCutsceneBuilder.SetArray(so.FindProperty("eyes"), new List<Transform>(parts.finisher.eyes));
-            so.FindProperty("blastPrefab").objectReferenceValue = parts.fx.blast;
-            so.FindProperty("ringPrefab").objectReferenceValue = parts.fx.roar;
             so.FindProperty("dustPrefab").objectReferenceValue = parts.fx.dust;
         }
 

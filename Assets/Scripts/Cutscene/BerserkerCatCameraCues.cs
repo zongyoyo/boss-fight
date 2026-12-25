@@ -12,7 +12,9 @@ namespace BossFight.Cutscene
     /// 只訂閱 Boss 與墜月的事件，照 BerserkerCatCameraData 對 CameraController 登記構圖偏移（SetFraming／ClearFraming），Boss 不引用鏡頭：
     /// 上斬被格擋 → 略拉遠一段時間；上斬命中擊飛（直接命中或破防）→ 拉遠、看的點跟著玩家離地的高度往上，落地後還原；
     /// 跳斬（含墜月三裂）選定 → 上仰，落地時還原；狂嵐旋斬選定 → 拉遠，招式結束還原；暈眩 → 輕微拉近，暈眩結束還原；
-    /// 墜月觸發 → 拉遠到全場，三裂第一跳開始還原；升月 → 仰拍，月巡開始還原。轉階段、Boss 倒下時全部收掉。
+    /// 墜月（Dec 25 改版）：觸發 → 拉遠到全場；三裂 → 拉遠看三塊石碑（不用平常跳斬的上仰）；擲刀 → 仰拍，並請 CameraController 看向場地中央（SetFocus，到力竭為止：
+    /// Boss 隱身後鎖定會消失，沒有這個的話月亮、斬月、爆炸常常在畫面外）；第三聲鐘 → 拉近月亮前的剪影，斬下後還原；縮成亮點 → 視野往裡吸，爆炸時彈開。
+    /// 轉階段、Boss 倒下時全部收掉。
     /// 跳斬落地的 0.3 秒強烈震動在 CombatFeedbackData.berserkerJumpLand（FeedbackCue.shakeDuration），轉階段的臉部特寫是 T43 的演出。
     /// 玩家由 PlayerSpawner 交給 BindPlayer（擊飛時讀高度與動作）。
     /// </summary>
@@ -37,7 +39,10 @@ namespace BossFight.Cutscene
         public const string MoonRiseKey = "berserker.moonRise";
         public const string LeapKey = "berserker.moonLeap";
         public const string FinisherKey = "berserker.finisher";
-        static readonly string[] AllKeys = { UpswingBlockKey, LaunchKey, JumpKey, WhirlwindKey, StunKey, ReturnKey, MoonRiseKey, LeapKey, FinisherKey };
+        public const string CrackKey = "berserker.crack";
+        public const string ImplodeKey = "berserker.implode";
+        public const string FallKey = "berserker.moonFall";
+        static readonly string[] AllKeys = { UpswingBlockKey, LaunchKey, JumpKey, WhirlwindKey, StunKey, ReturnKey, MoonRiseKey, LeapKey, FinisherKey, CrackKey, ImplodeKey, FallKey };
 
         PlayerController player;
         float blockTimer = -1f;
@@ -129,6 +134,7 @@ namespace BossFight.Cutscene
             launching = false;
             blockTimer = -1f;
             foreach (var key in AllKeys) Clear(key, blendOut);
+            if (cameraController != null) cameraController.ClearFocus();
         }
 
         // ---------- 事件 ----------
@@ -136,7 +142,7 @@ namespace BossFight.Cutscene
         void HandleMoveChosen(BossMoveChoice choice)
         {
             if (data == null) return;
-            if (choice.move is BerserkerCatJumpSlashMove) Set(JumpKey, data.Jump, data.jumpIn, GameText.Get("debug.berserker_cat_camera.handle_move_chosen.0"));
+            if (choice.move is BerserkerCatJumpSlashMove && choice.source != MoveChoiceSource.Finisher) Set(JumpKey, data.Jump, data.jumpIn, GameText.Get("debug.berserker_cat_camera.handle_move_chosen.0"));
             else if (choice.move is BerserkerCatWhirlwindMove) Set(WhirlwindKey, data.Whirlwind, data.whirlwindIn, GameText.Get("debug.berserker_cat_camera.handle_move_chosen.1"));
         }
 
@@ -192,6 +198,12 @@ namespace BossFight.Cutscene
             if (data != null) Clear(StunKey, data.stunOut);
         }
 
+        // 看向場地中央（月亮、斬月、爆炸都在那裡）
+        void Focus(float smooth)
+        {
+            if (cameraController != null && boss != null) cameraController.SetFocus(boss.ArenaCenter, smooth, data.focusIdleDelay, data.focusNear);
+        }
+
         void HandleFinisherCue(BerserkerCatFinisherCue cue, float seconds)
         {
             if (data == null) return;
@@ -202,27 +214,45 @@ namespace BossFight.Cutscene
                     break;
                 case BerserkerCatFinisherCue.Crack:
                     Clear(ReturnKey, data.returnOut);
+                    Set(CrackKey, data.Crack, data.crackIn, GameText.Get("debug.berserker_cat_camera.handle_finisher_cue.4"));
                     break;
-                case BerserkerCatFinisherCue.MoonRise:
+                case BerserkerCatFinisherCue.Throw:
+                    Clear(CrackKey, data.crackOut);
+                    Focus(data.focusRiseSmooth);
                     Set(MoonRiseKey, data.MoonRise, data.moonRiseIn, GameText.Get("debug.berserker_cat_camera.handle_finisher_cue.1"));
                     Set(FinisherKey, data.Finisher, data.finisherIn, GameText.Get("debug.berserker_cat_camera.handle_finisher_cue.2"));
                     break;
                 case BerserkerCatFinisherCue.Patrol:
+                    Focus(data.focusGrowSmooth);
                     Clear(MoonRiseKey, data.moonRiseOut);
                     break;
                 case BerserkerCatFinisherCue.Leap:
+                    Focus(data.focusLeapSmooth);
                     Set(LeapKey, data.Leap, data.leapIn, GameText.Get("debug.berserker_cat_camera.handle_finisher_cue.3"));
                     break;
-                case BerserkerCatFinisherCue.Judged:
-                case BerserkerCatFinisherCue.Strike:
+                case BerserkerCatFinisherCue.Cut:
                     Clear(LeapKey, data.leapOut);
+                    break;
+                case BerserkerCatFinisherCue.Judged:
+                    Set(ImplodeKey, data.Implode, data.implodeIn, GameText.Get("debug.berserker_cat_camera.handle_finisher_cue.5"));
+                    break;
+                case BerserkerCatFinisherCue.Strike:
+                    Clear(ImplodeKey, data.implodeOut);
+                    break;
+                case BerserkerCatFinisherCue.Fall:
+                    Clear(FinisherKey, data.finisherOut); // 靠近一點看牠摔下來
+                    Set(FallKey, data.Fall, data.fallIn, GameText.Get("debug.berserker_cat_camera.handle_finisher_cue.6"));
                     break;
                 case BerserkerCatFinisherCue.Exhausted:
                 case BerserkerCatFinisherCue.Aborted:
                     Clear(ReturnKey, data.returnOut);
+                    Clear(CrackKey, data.crackOut);
                     Clear(MoonRiseKey, data.moonRiseOut);
                     Clear(LeapKey, data.leapOut);
+                    Clear(ImplodeKey, data.implodeOut);
+                    Clear(FallKey, data.fallOut);
                     Clear(FinisherKey, data.finisherOut);
+                    if (cameraController != null) cameraController.ClearFocus();
                     break;
             }
         }

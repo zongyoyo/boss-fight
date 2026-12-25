@@ -144,6 +144,24 @@ namespace BossFight.Boss
         Catch,
         /// <summary>轉階段：跪著慢慢抬頭瞪過來（眼睛變紅的特寫）。</summary>
         KneelGlare,
+        /// <summary>升月（墜月）：蹲低、雙手把刀拖在身後蓄力，眼睛往上瞪著玩家。</summary>
+        MoonGather,
+        /// <summary>擲刀上天經過：刀從後面甩到前上方，在這裡離手。</summary>
+        MoonHeave,
+        /// <summary>擲完：雙臂慢慢放下、挺胸仰望天空。</summary>
+        MoonGaze,
+        /// <summary>歸位：往後躍回場地中央。</summary>
+        LeapReturn,
+        /// <summary>躍到月亮前面舉刀（從下往上看的剪影）。</summary>
+        MoonHang,
+        /// <summary>斬月經過：刀越過頭頂。</summary>
+        MoonCleaveThrough,
+        /// <summary>斬月收刀：畫面上從左上砍到右下。</summary>
+        MoonCleave,
+        /// <summary>從天上摔下來：背朝下、手腳與刀被風往上拖。</summary>
+        MoonFall,
+        /// <summary>摔到地上：單膝跪地、左手與刀插進地面（接著就是頭暈的跪姿）。</summary>
+        MoonSlam,
     }
 
     /// <summary>尾巴的狀態（企劃書「肢體語言提示」）。</summary>

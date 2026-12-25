@@ -6,10 +6,12 @@ namespace BossFight.Boss
 {
     /// <summary>
     /// 墜月三裂掀起的岩板（T44，`docs/boss-berserker-cat.md`「終結技「墜月」」）：Boss prefab 的子物件，Awake 時脫離 Boss（三塊一組，BerserkerCatFinisher 輪流用）。
-    /// 外觀（visual）是不規則的岩石網格（試玩回饋 2：取代原本的方塊；腳底在 y = 0、頂在 y = 1、水平收在 ±0.5 的單位網格），
-    /// 實心碰撞（body，Default 層：擋玩家、擋鏡頭）是同一個網格的 MeshCollider；兩者都照 Raise 給的寬、高、厚縮放。本地 +Z 是厚度方向（朝場地中心），X 是寬度。
+    /// 外觀（visual，Dec 25 起是刻著碑文的神殿石碑，底下可以有發光的碑文）與實心碰撞（body：擋玩家；簡化過的外殼網格 hull）都是單位網格
+    /// （腳底在 y = 0、頂在 y = 1、水平收在 ±0.5），照 Raise 給的寬、高、厚縮放。本地 +Z 是厚度方向（朝場地中心），X 是寬度。
+    /// 碑文（glyphs）與背後的一盞冷藍小燈（beaconLight，照亮躲在後面的人）從長出來時就亮著，亮度由 SetBeacon 給：站在這塊的影子裡時更亮（「躲這裡」的提示，跟影子邊緣的描邊同色）。
+    /// 碰撞放在 Ignore Raycast 層：擋人，不擋鏡頭（鏡頭在高處看得過去；擋鏡頭的話站在石碑前面時會被擠到貼臉）。
     /// 影子判定：爆炸點（Dec 4 起在場地中央、約玩家跳起的高度）到玩家胸口的線段被 body 擋住就安全（Blocks，用 Collider.Raycast，只看這塊的碰撞）。
-    /// 畫面上的影子由另一個只投影子的同一個網格（shadowProxy，ShadowsOnly，渲染層只有刀月的燈會投它）投出：執行時複製一份網格，
+    /// 畫面上的影子由另一個只投影子的 hull 網格（shadowProxy，ShadowsOnly，渲染層只有刀月的燈會投它）投出：執行時複製一份網格，
     /// 每一點的高度 y 換成 scale × y + offset、最高 maxHeight（SetShadowMapping，由招式的 ShadowMapping 算），刀月的燈從上面照下來時
     /// 任何形狀的地上影子都剛好是「爆炸點 → 胸口被擋住」的範圍（岩板高過爆炸點，影子一路拉到場地邊緣）；岩板外觀本身不投影子。
     /// 影子邊緣的冷藍描邊（outline）：CollectChestShadowPoints 給出胸口高度以上的部分從爆炸點投到胸口平面的點，招式取凸包、壓回場地邊緣後交給 SetOutline。
@@ -21,11 +23,21 @@ namespace BossFight.Boss
     [DisallowMultipleComponent]
     public class BerserkerCatSlab : MonoBehaviour
     {
-        [Tooltip("外觀（不規則岩石的單位網格，腳底在 y = 0）")]
-        [SerializeField] MeshFilter visual;
-        [Tooltip("實心碰撞（同一個網格的 MeshCollider，同時是影子判定）")]
+        [Tooltip("外觀（單位網格，腳底在 y = 0；底下的 Renderer 一起開關）")]
+        [SerializeField] Transform visual;
+        [Tooltip("發光的碑文（底下的 Renderer；可以是空的）")]
+        [SerializeField] Renderer[] glyphs = new Renderer[0];
+        [Tooltip("碑文的顏色（亮度 1 時）")]
+        [SerializeField] [ColorUsage(false, true)] Color glyphColor = new Color(0.6f, 2.2f, 3.8f, 1f);
+        [Tooltip("石碑背後的冷藍小燈（不投影子）；留空 = 沒有")]
+        [SerializeField] Light beaconLight;
+        [Tooltip("小燈全亮時的強度")]
+        [Min(0f)] [SerializeField] float beaconIntensity = 8f;
+        [Tooltip("碑文亮度改變的速度（每秒）")]
+        [Min(0.1f)] [SerializeField] float beaconSpeed = 4f;
+        [Tooltip("實心碰撞（hull 的 MeshCollider，同時是影子判定）")]
         [SerializeField] Collider body;
-        [Tooltip("只投影子的同一個網格（ShadowsOnly）")]
+        [Tooltip("只投影子的 hull 網格（ShadowsOnly）")]
         [SerializeField] Transform shadowProxy;
         [Tooltip("影子邊緣的冷藍描邊")]
         [SerializeField] LineRenderer outline;
@@ -83,7 +95,9 @@ namespace BossFight.Boss
         /// <summary>實心碰撞（升好才開）。</summary>
         public Collider Body => body;
 
-        float timer, delay, riseTime, crumbleTime;
+        float timer, delay, riseTime, crumbleTime, beacon, beaconTarget;
+        MaterialPropertyBlock block;
+        static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         float shadowScale = 1f, shadowOffset, shadowMax = float.MaxValue;
         Mesh proxyMesh;
         Vector3[] proxyUnit = new Vector3[0], proxyVerts = new Vector3[0];
@@ -102,6 +116,7 @@ namespace BossFight.Boss
         {
             transform.SetParent(null, true);
             chunks = new Chunk[debris.Length];
+            block = new MaterialPropertyBlock();
             CacheOutlineGeometry();
             CacheShadowProxy();
             HideImmediate();
@@ -129,7 +144,8 @@ namespace BossFight.Boss
         // 描邊用：網格的頂點（同位置合併）與邊
         void CacheOutlineGeometry()
         {
-            var mesh = visual != null ? visual.sharedMesh : null;
+            var hull = body as MeshCollider; // 跟判定用同一個網格
+            var mesh = hull != null ? hull.sharedMesh : null;
             if (mesh == null || !mesh.isReadable) return;
             var verts = mesh.vertices;
             var tris = mesh.triangles;
@@ -185,6 +201,8 @@ namespace BossFight.Boss
             ApplyRise(0f);
             SetVisible(false);
             HideDebris();
+            beacon = 0f;
+            beaconTarget = 0.3f;
             Current = State.Waiting;
         }
 
@@ -198,6 +216,24 @@ namespace BossFight.Boss
             shadowOffset = offset;
             shadowMax = maxHeight;
             ApplyRise(RiseProgress);
+        }
+
+        /// <summary>碑文要多亮（0..1，慢慢變）：平常淡淡亮著，玩家躲進這塊的影子時全亮。</summary>
+        public void SetBeacon(float level) => beaconTarget = level;
+
+        void UpdateBeacon(float dt)
+        {
+            beacon = Mathf.MoveTowards(beacon, beaconTarget, beaconSpeed * dt);
+            if (beaconLight != null) beaconLight.intensity = beaconIntensity * beacon * RiseProgress;
+            Color c = glyphColor * Mathf.Lerp(0.12f, 1f, beacon);
+            c.a = 1f;
+            foreach (var g in glyphs)
+            {
+                if (g == null) continue;
+                g.GetPropertyBlock(block);
+                block.SetColor(BaseColorId, c);
+                g.SetPropertyBlock(block);
+            }
         }
 
         /// <summary>沉回地下（墜月判定之後）。</summary>
@@ -322,8 +358,8 @@ namespace BossFight.Boss
         /// </summary>
         public void CollectChestShadowPoints(Vector3 moon, float chest, List<Vector3> output)
         {
-            if (!Standing || visual == null) return;
-            var tr = visual.transform;
+            if (!Standing || body == null) return;
+            var tr = body.transform;
             float ground = transform.position.y;
             float moonH = moon.y - ground;
             if (moonH <= chest + 0.01f) return;
@@ -364,6 +400,7 @@ namespace BossFight.Boss
         void Update()
         {
             float dt = Time.deltaTime;
+            if (Current == State.Rising || Current == State.Up) UpdateBeacon(dt);
             switch (Current)
             {
                 case State.Waiting:
@@ -437,8 +474,8 @@ namespace BossFight.Boss
             float s = t * t * (3f - 2f * t);
             if (visual != null)
             {
-                visual.transform.localScale = new Vector3(Width, Height, Thickness);
-                visual.transform.localPosition = new Vector3(0f, Height * (s - 1f), 0f);
+                visual.localScale = new Vector3(Width, Height, Thickness);
+                visual.localPosition = new Vector3(0f, Height * (s - 1f), 0f);
             }
             if (shadowProxy != null && proxyMesh != null)
             {
@@ -460,6 +497,7 @@ namespace BossFight.Boss
         {
             if (visual != null) visual.gameObject.SetActive(on);
             if (shadowProxy != null) shadowProxy.gameObject.SetActive(on);
+            if (beaconLight != null) beaconLight.enabled = on;
         }
 
         void SpawnDust()

@@ -326,6 +326,31 @@ MonoBehaviour:
       id: sfx.berserker_cat.sidestep
     shake: 0
     shakeDuration: 0
+  berserkerMoonBloom:
+    sound:
+      id: sfx.berserker_cat.moon_bloom
+    shake: 0.2
+    shakeDuration: 0
+  berserkerMoonSwell:
+    sound:
+      id: sfx.berserker_cat.moon_swell
+    shake: 0
+    shakeDuration: 0
+  berserkerMoonToll:
+    sound:
+      id: sfx.berserker_cat.moon_toll
+    shake: 0.15
+    shakeDuration: 0
+  berserkerMoonCut:
+    sound:
+      id: sfx.berserker_cat.moon_cut
+    shake: 0.25
+    shakeDuration: 0
+  berserkerMoonImplode:
+    sound:
+      id: sfx.berserker_cat.moon_implode
+    shake: 0
+    shakeDuration: 0
   saplingHurt:
     sound:
       id: sfx.tutorial.sapling_hurt

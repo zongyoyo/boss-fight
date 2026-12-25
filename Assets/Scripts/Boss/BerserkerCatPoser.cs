@@ -208,11 +208,29 @@ namespace BossFight.Boss
             // ShoulderVia
             BerserkerCatPose.Sword(new Vector3(-0.2f, 1.7f, 0.95f), new Vector3(-0.5f, 0.95f, 0.25f), Vector3.up, 0.16f, 4, -8, headPitch: 4, leftHand: new Vector3(-0.95f, 1.2f, 0.35f)).Hips(-0.02f, 0).Lean(-4, 2).Look(2, 4).FootL(0.14f, 0, 0.1f).FootR(0.14f, 0, -0.1f),
             // MoonThrow
-            BerserkerCatPose.Empty(new Vector3(-0.95f, 1.7f, 0.35f), new Vector3(0.5f, 3.05f, 0.55f), 0.02f, -14f, -26f, yaw: -14f).Hips(0.05f, 0.2f).Lean(-8f, -14f).FootL(0.15f, 0f, 0.45f).FootR(0.15f, 0f, -0.35f).Mouth(0.8f),
+            BerserkerCatPose.Empty(new Vector3(-0.75f, 3.20f, 0.30f), new Vector3(0.62f, 3.35f, 0.45f), 0.00f, -18f, -38f, yaw: -6f).Hips(0f, 0.35f).Lean(-3f, -22f).FootL(0.10f, 0f, -0.25f).FootR(0.14f, 0f, -0.45f).Mouth(1.00f),
             // Catch
             BerserkerCatPose.Empty(new Vector3(-0.75f, 1.05f, 0.6f), new Vector3(1.35f, 2.15f, 0.65f), 0.34f, 10f, -2f, yaw: 14f).Grip(new Vector3(1.35f, 2.15f, 0.65f), new Vector3(0.75f, 0.15f, 0.65f), Vector3.down).Hips(0.05f, 0.05f).Lean(6f, 4f).FootL(0.12f, 0f, 0.4f).FootR(0.16f, 0f, -0.4f),
             // KneelGlare
             BerserkerCatPose.Sword(new Vector3(0.98f, 1.58f, 0.68f), new Vector3(0.02f, -1f, 0.1f), Vector3.forward, 0.68f, 24f, 8f, headPitch: -8f, leftHand: new Vector3(-0.62f, 0.17f, 0.75f), kneelRight: true, mouth: 0.4f).Hips(0.1f, -0.05f).Lean(10f, 8f).Look(-4f, 6f).FootL(0.15f, 0f, 0.45f),
+            // MoonGather
+            BerserkerCatPose.Sword(new Vector3(0.62f, 0.72f, 0.05f), new Vector3(0.45f, -0.12f, -0.88f), new Vector3(0f, -1f, 0.1f), 0.80f, 46f, 50f, twoHanded: true, headPitch: 4f).Hips(0.22f, -0.22f).Lean(16f, 16f).Look(-12f, -4f).FootL(0.35f, 0f, 0.60f).FootR(0.40f, 0f, -0.55f).Mouth(0.15f),
+            // MoonHeave
+            BerserkerCatPose.Sword(new Vector3(0.20f, 1.85f, 1.15f), new Vector3(0.05f, 0.45f, 0.89f), new Vector3(0f, 0.89f, -0.45f), 0.25f, 4f, 6f, twoHanded: true, headPitch: -8f).Hips(0f, 0.32f).Lean(0f, -8f).FootL(0.20f, 0f, 0.20f).FootR(0.20f, 0f, -0.45f).Mouth(0.70f),
+            // MoonGaze
+            BerserkerCatPose.Empty(new Vector3(-1.45f, 1.70f, 0.50f), new Vector3(1.40f, 1.95f, 0.45f), 0.10f, -12f, -48f, yaw: 8f).Hips(-0.05f, 0.20f).Lean(-4f, -20f).Look(-6f, 10f).FootL(0.20f, 0f, 0.30f).FootR(0.22f, 0f, -0.35f).Mouth(0.45f),
+            // LeapReturn
+            BerserkerCatPose.Sword(new Vector3(0.98f, 1.10f, 0.70f), new Vector3(0.62f, -0.12f, 0.78f), Vector3.down, 0.25f, 30f, -8f, headPitch: -8f, leftHand: new Vector3(-0.85f, 1.05f, 1.15f)).Hips(0f, -0.30f).Lean(-6f, 12f).Look(4f, 4f).FootL(0.10f, 0.35f, 0.65f).FootR(0.12f, 0.60f, 0.30f).Mouth(0.25f),
+            // MoonHang
+            BerserkerCatPose.Sword(new Vector3(0.98f, 2.90f, 0.70f), new Vector3(0.66f, 0.72f, 0.12f), new Vector3(-0.70f, 0.70f, 0f), 0.05f, 28f, 28f, headPitch: 14f, leftHand: new Vector3(-1.68f, 1.42f, 0.95f)).Hips(-0.10f, 0.10f).Lean(-24f, -14f).Look(-8f, 12f).FootL(0.25f, 0.85f, 0.25f).FootR(0.78f, 0.50f, -0.50f).Mouth(1.00f),
+            // MoonCleaveThrough
+            BerserkerCatPose.Sword(new Vector3(0.15f, 2.15f, 1.45f), new Vector3(0.25f, 0.30f, 0.92f), new Vector3(-0.60f, -0.75f, 0.30f), 0.15f, 36f, 4f, twoHanded: true, headPitch: 0f).Hips(0f, 0.20f).Lean(0f, 10f).FootL(0.10f, 0.60f, 0.10f).FootR(0.30f, 0.50f, -0.60f).Mouth(1.00f),
+            // MoonCleave
+            BerserkerCatPose.Sword(new Vector3(-0.50f, 1.00f, 1.10f), new Vector3(-0.80f, -0.58f, -0.05f), new Vector3(-0.50f, -0.50f, -0.70f), 0.10f, 58f, -40f, twoHanded: true, headPitch: 6f).Hips(0.10f, 0.15f).Lean(-16f, 26f).Look(10f, -6f).FootL(0.15f, 0.75f, -0.45f).FootR(0.35f, 0.95f, -0.15f).Mouth(0.80f),
+            // MoonFall
+            BerserkerCatPose.Sword(new Vector3(1.05f, 2.45f, 0.55f), new Vector3(0.40f, 0.86f, -0.10f), new Vector3(0.80f, -0.40f, 0f), 0.10f, -46f, 14f, headPitch: -52f, leftHand: new Vector3(-1.22f, 2.02f, 0.68f)).Hips(0f, 0f).Lean(14f, 12f).Look(14f, 22f).FootL(0.25f, 1.10f, 0.75f).FootR(0.05f, 0.75f, 0.90f).Mouth(0.35f),
+            // MoonSlam
+            BerserkerCatPose.Sword(new Vector3(1.02f, 1.32f, 0.88f), new Vector3(0.14f, -0.98f, 0.12f), Vector3.forward, 0.80f, 46f, 16f, headPitch: 26f, leftHand: new Vector3(-0.75f, 0.15f, 1.05f), kneelRight: true).Hips(0.08f, 0.05f).Lean(16f, 18f).Look(-6f, 12f).FootL(0.25f, 0f, 0.55f).Mouth(0.60f),
         };
 
         [Header("登場（T45）")]

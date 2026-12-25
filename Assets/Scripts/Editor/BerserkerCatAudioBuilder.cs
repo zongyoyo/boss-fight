@@ -4,7 +4,7 @@ using UnityEngine;
 namespace BossFight.EditorTools
 {
     /// <summary>
-    /// 狂戰貓的佔位合成音（T39）：揮刀、上斬、上斬被擋、水平斬、刀尖刮地、刀刃反光；T40 加哈氣、跳斬落地、擲刃出手、刀插地、消失、劍氣與鈴鐺；T41 加爪擊、起撲、撲空滑行、踢開；T42 加怒吼；T43 加接刀、狂嵐旋斬一圈、刀身裂紋亮起；T44 加墜月的六種；T45 加低沉呼嚕、打哈欠；
+    /// 狂戰貓的佔位合成音（T39）：揮刀、上斬、上斬被擋、水平斬、刀尖刮地、刀刃反光；T40 加哈氣、跳斬落地、擲刃出手、刀插地、消失、劍氣與鈴鐺；T41 加爪擊、起撲、撲空滑行、踢開；T42 加怒吼；T43 加接刀、狂嵐旋斬一圈、刀身裂紋亮起；T44 加墜月的六種；T45 加低沉呼嚕、打哈欠；Dec 25 加墜月新演出的五種（綻開、蓄勢、鐘、斬月、吸入）；
     /// 熔岩山頂（Dec 3）的遠雷與雨聲。Dec 9 起每個聲音都登記在音效對照表（SoundTableEditor.Ensure：表裡已經有檔案的列不動），
     /// 檔案只在不存在時生成（位置照 ID：Assets/Audio/Sfx/BerserkerCat、Sfx/Weather、Ambient/LavaSummit）；換成正式音效後重跑不會蓋掉。
     /// CombatFeedbackBuilder.BuildData、BerserkerCatBuilder（鈴鐺）、BerserkerCatSceneryBuilder（雷、雨）呼叫。
@@ -23,9 +23,11 @@ namespace BossFight.EditorTools
                 ("throw", "Throw", 0.4f, 0.7f), ("sword_stick", "Stick", 0.45f, 0.75f), ("vanish", "Vanish", 0.4f, 0.6f), ("blade_wave", "Wave", 0.6f, 0.85f),
                 ("claw", "Claw", 0.25f, 0.7f), ("pounce", "Pounce", 0.4f, 0.75f), ("pounce_slide", "Slide", 0.9f, 0.65f), ("kick", "Kick", 0.4f, 0.85f),
                 ("roar", "Roar", 1.1f, 0.9f), ("catch", "Catch", 0.35f, 0.7f), ("whirl", "Whirl", 0.4f, 0.8f), ("rage", "Rage", 1.2f, 0.9f),
-                ("slab_rise", "SlabRise", 0.9f, 0.85f), ("moon_rise", "MoonRise", 1.6f, 0.8f), ("heartbeat", "Heartbeat", 0.5f, 0.7f),
-                ("slab_bonk", "Bonk", 0.4f, 0.8f), ("moonfall", "Moonfall", 1.6f, 1f), ("slab_break", "SlabBreak", 1.4f, 1f),
+                ("slab_rise", "SlabRise", 0.9f, 0.85f), ("moon_rise", "MoonRise", 1.2f, 0.8f), ("heartbeat", "Heartbeat", 0.5f, 0.7f),
+                ("slab_bonk", "Bonk", 0.4f, 0.8f), ("moonfall", "Moonfall", 3f, 1f), ("slab_break", "SlabBreak", 1.4f, 1f),
                 ("purr", "Purr", 1.4f, 0.45f), ("yawn", "Yawn", 1.3f, 0.7f), ("sidestep", "Sidestep", 0.3f, 0.6f),
+                ("moon_bloom", "MoonBloom", 2.2f, 0.9f), ("moon_swell", "MoonSwell", 2.1f, 0.75f), ("moon_toll", "MoonToll", 3.2f, 1f),
+                ("moon_cut", "MoonCut", 0.7f, 0.95f), ("moon_implode", "MoonImplode", 0.6f, 0.85f),
             })
             {
                 string id = "sfx.berserker_cat." + row.Item1;
@@ -129,13 +131,25 @@ namespace BossFight.EditorTools
         {
             var samples = new float[Mathf.RoundToInt(duration * Rate)];
             var random = new System.Random(name.Length * 131);
-            float low = 0f;
+            float low = 0f, mid = 0f, deep = 0f;
+            // 淡入淡出的速率（1/秒）：預設約 17 ms 起、67 ms 收；重擊要硬的起音、長尾巴要慢收
+            float attack = 60f, release = 15f;
+            switch (name)
+            {
+                case "MoonBloom": attack = 500f; release = 4f; break;
+                case "MoonSwell": release = 150f; break; // 戛然而止（約 7 ms，不爆音）
+                case "MoonToll": attack = 700f; release = 3f; break;
+                case "MoonCut": attack = 500f; break;
+                case "Moonfall": attack = 2000f; release = 3f; break;
+            }
             for (int i = 0; i < samples.Length; i++)
             {
                 float t = i / (float)Rate, u = t / duration;
                 float noise = (float)random.NextDouble() * 2f - 1f;
                 low += (noise - low) * 0.05f;
-                float envelope = Mathf.Min(1f, t * 60f) * Mathf.Min(1f, (duration - t) * 15f);
+                mid += (noise - mid) * 0.3f;
+                deep += (low - deep) * 0.03f;
+                float envelope = Mathf.Min(1f, t * attack) * Mathf.Min(1f, (duration - t) * release);
                 float value;
                 switch (name)
                 {
@@ -208,9 +222,90 @@ namespace BossFight.EditorTools
                     case "SlabRise": // 岩板破土：低沉的轟隆加碎石
                         value = low * 2.2f * Mathf.Min(1f, u * 6f) * (1f - u) + noise * 0.35f * Mathf.Exp(-u * 3f) * (0.5f + 0.5f * Mathf.Sin(t * 2f * Mathf.PI * 23f));
                         break;
-                    case "MoonRise": // 刀擲上天：破風往上飄、遠去
-                        value = (noise - low) * 0.4f * (1f - u) * Mathf.Sin(u * Mathf.PI) + Mathf.Sin(2f * Mathf.PI * (180f + 420f * u) * t) * 0.15f * (1f - u);
+                    case "MoonRise": // 刀擲上天：旋轉的刀一聲聲破風，越轉越快越高、往上遠去
+                    {
+                        float spin = 0.5f - 0.5f * Mathf.Cos(2f * Mathf.PI * (5f * t + 14f * t * t * t / 3f));
+                        float air = (mid - low) * (1f - u) * 1.3f + (noise - mid) * (0.25f + 0.75f * u) * 0.6f;
+                        float phase = 2f * Mathf.PI * (280f * t + 1100f * t * u * u / 3f);
+                        float blade = Mathf.Sin(phase) * 0.2f + Mathf.Sin(2.76f * phase) * 0.09f;
+                        float fade = Mathf.Pow(Mathf.Clamp01(1f - u), 1.1f);
+                        value = (air * 1.5f + blade * (0.5f + u)) * (0.12f + 0.88f * spin * spin) * fade * 0.85f + low * 1.4f * Decay(14f, t);
                         break;
+                    }
+                    case "MoonBloom": // 刀尖「叮」一聲星芒，接著巨大的暗色低鳴打開（低音加五度、慢拍頻），上面浮一層像合唱的五度和弦
+                    {
+                        float ting = (Sine(3136f, t) * 0.36f + Sine(4699f, t) * 0.2f + Sine(6272f, t) * 0.08f) * Decay(7f, t) +
+                                     Sine(3143f, t) * 0.1f * Decay(2.5f, t);
+                        float s = Mathf.Max(0f, t - 0.07f);
+                        float open = Mathf.Clamp01(s / 0.16f) * Decay(1.1f, Mathf.Max(0f, s - 0.45f));
+                        float sub = Sine(46f, s) * 0.42f + Sine(47.3f, s) * 0.2f + Sine(69f, s) * 0.26f + Sine(92.6f, s) * 0.14f + Sine(138.5f, s) * 0.07f;
+                        float thump = low * 1.6f * Decay(5f, s) * Mathf.Clamp01(s * 200f);
+                        float choirIn = Mathf.Clamp01(s / 0.7f) * Decay(1.4f, Mathf.Max(0f, s - 0.9f));
+                        float vib = 0.35f * Sine(5.1f, t);
+                        float choir = Voice(184f, 1f, vib, t) + Voice(276f, 1.3f, vib, t) + Voice(368f, 1.6f, vib, t);
+                        value = (ting * 0.8f + sub * open * 0.62f + thump * 0.5f + choir * choirIn * 0.033f + (noise - mid) * 0.025f * choirIn) * 1.33f;
+                        break;
+                    }
+                    case "MoonSwell": // 從幾乎無聲推到繃緊：低鳴往上爬、氣音變亮、顫動越來越快，到尾端直接斷掉（接鐘聲）
+                    {
+                        float phase = 2f * Mathf.PI * (55f * t + 55f * t * u * u / 3f);
+                        float drone = Mathf.Sin(phase) * 0.3f + Mathf.Sin(1.5f * phase) * 0.22f + Mathf.Sin(2.01f * phase) * 0.18f +
+                                      Mathf.Sin(3.02f * phase) * 0.14f * u + Mathf.Sin(4.03f * phase) * 0.12f * u * u + Mathf.Sin(6.05f * phase) * 0.07f * u * u * u;
+                        float breath = (mid - low) * 0.9f * u + (noise - mid) * 0.22f * u * u;
+                        float whine = Mathf.Sin(2f * Mathf.PI * (330f * t + 520f * t * u * u * u / 4f)) * 0.09f * u * u * u;
+                        float tremolo = 1f - (0.15f + 0.45f * u) * (0.5f - 0.5f * Mathf.Cos(2f * Mathf.PI * (3f * t + 17f * t * u * u / 3f)));
+                        float gain = 0.025f + 0.975f * u * u * Mathf.Sqrt(u);
+                        value = (drone + breath + whine) * gain * tremolo * 0.8f;
+                        break;
+                    }
+                    case "MoonToll": // 寺廟大鐘（基音 62 Hz、不和諧泛音、慢拍頻）加硬槌頭；倒數用，軟削波補泛音讓小喇叭也聽得到
+                    {
+                        float body = Partial(1f, 0.42f, 0.7f, 0.7f, t) + Partial(2f, 0.34f, 0.9f, 1.1f, t) + Partial(2.4f, 0.3f, 1.1f, 1.6f, t) +
+                                     Partial(3f, 0.25f, 1.35f, 0.9f, t) + Partial(4.5f, 0.2f, 1.9f, 2.3f, t) + Partial(5.35f, 0.17f, 2.4f, 1.8f, t);
+                        float mallet = (noise - low) * 0.7f * Decay(70f, t) + mid * 1.2f * Decay(22f, t) +
+                                       Sine(551f, t) * 0.2f * Decay(8f, t) + Sine(827f, t) * 0.13f * Decay(12f, t);
+                        value = SoftClip((body * 1.15f + mallet) * 1.25f) * 0.83f;
+                        break;
+                    }
+                    case "MoonCut": // 極利的一刀、往下墜的金屬尖嘯，接著一聲深沉的崩裂
+                    {
+                        float near = (t - 0.06f) / 0.045f;
+                        float swish = ((noise - mid) * 0.9f + (mid - low) * 0.6f) * Mathf.Exp(-near * near);
+                        float s = Mathf.Max(0f, t - 0.035f);
+                        float phase = 2f * Mathf.PI * (1500f * s + 2800f * (1f - Decay(7f, s)) / 7f);
+                        float scream = (Mathf.Sin(phase) * 0.34f + Mathf.Sin(1.47f * phase) * 0.2f + Mathf.Sin(0.52f * phase) * 0.16f) *
+                                       Decay(7.5f, s) * Mathf.Clamp01(s * 250f);
+                        float c = Mathf.Max(0f, t - 0.23f);
+                        float crack = (noise * 0.9f * Decay(45f, c) + Mathf.Sin(2f * Mathf.PI * (42f * c + 110f * (1f - Decay(14f, c)) / 14f)) * 0.85f * Decay(8f, c) +
+                                       low * 2.2f * Decay(9f, c) + (noise - mid) * 0.25f * Decay(9f, c) * Mathf.Max(0f, Sine(31f, c))) *
+                                      Mathf.Clamp01((t - 0.23f) * 600f);
+                        value = SoftClip((swish + scream + crack) * 1.15f) * 0.83f;
+                        break;
+                    }
+                    case "MoonImplode": // 倒放般的吸入：音高與音量指數往上衝，最後 60 ms 全靜
+                    {
+                        float end = duration - 0.06f;
+                        float r = Mathf.Clamp01(t / end);
+                        float rate = Mathf.Log(1500f / 80f) / end;
+                        float phase = 2f * Mathf.PI * 80f * (Mathf.Exp(rate * t) - 1f) / rate;
+                        float tone = Mathf.Sin(phase) * 0.34f + Mathf.Sin(1.5f * phase) * 0.2f + Mathf.Sin(2.02f * phase) * 0.12f;
+                        float air = (mid - low) * (1f - r) * 1.4f + (noise - mid) * r * r * 0.75f;
+                        value = (tone + air) * Mathf.Exp(5f * (r - 1f)) * Mathf.Clamp01((end - t) * 250f) * 0.73f;
+                        break;
+                    }
+                    case "Moonfall": // 墜月爆炸：全場最重的一下。硬起音、低音 90 → 28 Hz、寬頻爆風拖長長的轟鳴，0.8 秒後碎石劈啪
+                    {
+                        float hit = noise * 1.1f * Decay(110f, t) + (noise - mid) * 0.5f * Decay(30f, t);
+                        float phase = 2f * Mathf.PI * (28f * t + 62f * (1f - Decay(3.2f, t)) / 3.2f);
+                        float sub = Mathf.Sin(phase) * 0.75f * Decay(0.95f, t) + Mathf.Sin(2f * phase) * 0.28f * Decay(2.6f, t);
+                        float blast = mid * 1.2f * Decay(4f, t) + (noise - low) * 0.22f * Decay(2.6f, t) + low * 2f * Decay(1.5f, t);
+                        float rumble = deep * 7f * Decay(0.75f, t) * (0.75f + 0.25f * Sine(3.7f, t) * Sine(1.3f, t));
+                        float s = Mathf.Max(0f, t - 0.8f);
+                        float grain = Mathf.Max(0f, Sine(23f, t) * Sine(7.3f, t));
+                        float debris = (noise - low) * grain * grain * grain * (0.6f + 0.4f * Sine(3.1f, t)) * Decay(1.3f, s) * Mathf.Clamp01(s * 5f) * 0.55f;
+                        value = SoftClip((hit + sub + blast + rumble + debris) * 1.05f) * 0.84f;
+                        break;
+                    }
                     case "Purr": // 低沉呼嚕：約 25 Hz 的顫動調變一個低音與氣音，吸氣、吐氣兩段
                         value = (Mathf.Sin(2f * Mathf.PI * 62f * t) * 0.5f + low * 1.8f) * (0.55f + 0.45f * Mathf.Sin(t * 2f * Mathf.PI * 25f)) *
                                 Mathf.Sin(Mathf.Min(1f, u * 2f) * Mathf.PI) * (u < 0.5f ? 0.8f : 1f);
@@ -229,9 +324,6 @@ namespace BossFight.EditorTools
                     case "Bonk": // 撞上岩板：悶悶的「哚」
                         value = Mathf.Sin(2f * Mathf.PI * (210f - 120f * u) * t) * Mathf.Exp(-t * 16f) * 0.9f + noise * Mathf.Exp(-t * 70f) * 0.3f;
                         break;
-                    case "Moonfall": // 墜月劈下：重拍加長長的轟鳴
-                        value = low * 2.6f * Mathf.Exp(-u * 3f) + Mathf.Sin(2f * Mathf.PI * 45f * t) * 0.6f * Mathf.Exp(-u * 2.5f) + noise * 0.45f * Mathf.Exp(-t * 6f);
-                        break;
                     case "SlabBreak": // 岩板炸碎（Dec 3 起取代崩解）：一聲爆裂、低沉的轟、後面碎石落地的劈啪
                         value = noise * 0.9f * Mathf.Exp(-t * 16f) + low * 2.6f * Mathf.Exp(-u * 2.6f) +
                                 Mathf.Sin(2f * Mathf.PI * (60f - 25f * u) * t) * 0.65f * Mathf.Exp(-u * 3.2f) +
@@ -248,6 +340,27 @@ namespace BossFight.EditorTools
                 samples[i] = Mathf.Clamp(value * envelope, -0.85f, 0.85f);
             }
             return samples;
+        }
+
+        static float Sine(float frequency, float t) => Mathf.Sin(2f * Mathf.PI * frequency * t);
+
+        static float Decay(float rate, float t) => Mathf.Exp(-rate * t);
+
+        // 軟削波：壓住峰值、不會削出平台
+        static float SoftClip(float x) => (float)System.Math.Tanh(x);
+
+        // 合唱的一個音：兩個微微走音的聲部加一點八度
+        static float Voice(float frequency, float depth, float vibrato, float t)
+        {
+            float w = 2f * Mathf.PI * frequency;
+            return Mathf.Sin(w * t + vibrato * depth) + Mathf.Sin(w * 1.007f * t - vibrato) + 0.3f * Mathf.Sin(w * 2.003f * t + vibrato);
+        }
+
+        // 鐘的一個泛音（基音 62 Hz 的倍數），旁邊差 beat Hz 的副音做出拍頻
+        static float Partial(float ratio, float amplitude, float decay, float beat, float t)
+        {
+            float frequency = 62f * ratio;
+            return (Sine(frequency, t) + 0.4f * Sine(frequency + beat, t)) * amplitude * Decay(decay, t);
         }
     }
 }

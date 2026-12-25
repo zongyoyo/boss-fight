@@ -34,6 +34,7 @@ namespace BossFight.Boss
         Mesh[] baked = new Mesh[0];
         MaterialPropertyBlock block;
         float age = -1f;
+        Color tint;
 
         void Awake()
         {
@@ -60,9 +61,10 @@ namespace BossFight.Boss
             }
         }
 
-        /// <summary>記下目前的姿勢，開始淡出（只留一個；再呼叫會蓋掉上一個）。</summary>
-        public void Capture()
+        /// <summary>記下目前的姿勢，開始淡出（只留一個；再呼叫會蓋掉上一個）。color 留空 = ghostColor。</summary>
+        public void Capture(Color? color = null)
         {
+            tint = color ?? ghostColor;
             if (ghostMaterial == null) return;
             for (int i = 0; i < parts.Count; i++)
             {
@@ -90,8 +92,8 @@ namespace BossFight.Boss
                 return;
             }
             float k = 1f - age / lifetime;
-            Color c = ghostColor * k;
-            c.a = ghostColor.a * k;
+            Color c = tint * k;
+            c.a = tint.a * k;
             block.SetColor(BaseColorId, c);
             var rp = new RenderParams(ghostMaterial)
             {

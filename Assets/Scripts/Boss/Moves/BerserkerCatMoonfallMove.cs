@@ -7,26 +7,25 @@ using UnityEngine;
 namespace BossFight.Boss.Moves
 {
     /// <summary>
-    /// 墜月的後半（T44，`docs/boss-berserker-cat.md`「終結技「墜月」」；Dec 4 使用者改了演出）：升月 → 膨脹 → 躍起砍下 → 墜落爆炸 → 落回中央。數值讀 BerserkerCatMoonfallData。
+    /// 墜月的後半（T44，`docs/boss-berserker-cat.md`「終結技「墜月」」）：升月 → 膨脹 → 安靜 → 躍到月前 → 斬月 → 墜落 → 亮點 → 爆炸 → 摔回中央。數值讀 BerserkerCatMoonfallData。
     /// 由 BerserkerCatFinisher 在三裂之後用 StartScriptedMove 出（MoveChoiceSource.Finisher）；岩板由 Finisher 交給 SetSlabs。
-    /// 預兆（升月，telegraphTime 秒）：後仰擲刀，手上的刀換成刀月（BerserkerCatMoon），垂直飛到場地中央上空 moonHeight、長成月（月光固定在更高的 lightHeight）；
-    /// 送 MoonRise（場地轉暗、音樂淡出）。結束時 Boss 隱入黑暗：模型藏起來，只剩兩點金色貓眼（eyes），關掉本體碰撞與鎖定。不送開頭的預兆閃光（SendsTelegraph）。
+    /// 預兆（升月，telegraphTime 秒）：蹲低蓄力 gatherTime → 把刀擲上天（Throw 提示）→ climbTime 秒飛到場地中央上空，綻開成月亮（MoonRise 提示：場地瞬間轉暗、音樂停）→ 剩下的時間仰望。
+    /// 月光固定在更高的 lightHeight。結束時 Boss 隱入黑暗：模型藏起來，只剩兩點紅色貓眼（eyes），關掉本體碰撞與鎖定。不送開頭的預兆閃光（SendsTelegraph）。
     /// 出招：
-    /// 1. 膨脹（Patrol 提示）：月亮停在中央上空越長越大（直徑到場地直徑 × growDiameterRatio）、從淡色轉成血紅，紅白黑三色的風往球心吹。
-    ///    膨脹的長度先取樣整個場地：從最遠的點跑到最近的影子要幾秒（跑速 = BossController.TargetRunSpeed），+ reactionTime 超過 growTime 就拉長（最多 maxGrowTime），
-    ///    簡單模式再加 moonfallCountdownBonus。鈴在 1/3、2/3 各響一聲（3D 鈴鐺在月亮的位置），每聲月光亮一級。
+    /// 1. 膨脹（Patrol 提示）：分三拍，每拍結尾鐘響一聲（前兩聲送 Bell），月亮跳大一截、多亮一組裂痕與一段符文環、月光亮一級、心跳更快；最後一次跳到場地直徑 × growDiameterRatio。
+    ///    膨脹的長度先取樣整個場地：從最遠的點跑到最近的影子要幾秒（跑速 = BossController.TargetRunSpeed），+ reactionTime 超過 growTime 就拉長（最多 maxGrowTime），簡單模式再加 moonfallCountdownBonus。
     ///    期間 Boss 在黑暗中繞著玩家潛伏（lurkRadius）；玩家不在影子裡連續 exposureTime 秒：Boss 現身、伏低搖臀（紅光、紅色撲擊路線、方向跟著玩家）
     ///    → 停頓（鎖定、飛機耳、紅眼閃、哈氣聲）→ 飛撲（基準傷害 × damageMultiplier、反應 pounceReaction、不壓制、不可格擋）。路線上有岩板就撞上去「哚」、愣住 bonkDazeTime 秒。撲完回到黑暗。
-    /// 2. 躍起（Leap 提示，第三聲鈴）：Boss 現身，leapTime 秒跳到月亮頂上，握住刀（手上的刀出現），slashDelay 秒後往下砍。
-    /// 3. 墜落：dropTime 秒內月亮落到場地中央 blastHeight（約玩家跳起的高度），直徑縮到 dropDiameter、轉白、特別亮；月光（影子）留在原地不動。
-    /// 4. 亮點（Judged 提示，BattleManager 放慢動作）：collapseTime 秒縮成一個亮點，停 pointHoldTime 秒。
-    /// 5. 爆炸（Strike 提示）：判定一次（爆炸點到玩家胸口被任一塊岩板擋住 = 安全），白色的圓環衝擊波從中央擴散，ringTime 秒到場地邊緣。
+    /// 2. 第三聲鐘（Leap 提示）：silenceTime 秒全部停住 → Boss 現身、leapTime 秒躍到月亮前面（從玩家背後看過去，剪影剛好襯在月面上）→ 舉刀停 poseTime 秒。
+    /// 3. 斬月（Cut 提示）：Boss 穿過月亮消失在黑暗裡，刀痕橫過月面，cutTime 秒後外殼炸開；dropTime 秒內白熱的核心落到場地中央 blastHeight（約玩家跳起的高度）、縮到 dropDiameter。
+    /// 4. 亮點（Judged 提示，BattleManager 放慢動作）：collapseTime 秒縮成一點、把四周吸進去，停 pointHoldTime 秒。
+    /// 5. 爆炸（Strike 提示，恢復全速）：判定一次（爆炸點到玩家胸口被任一塊岩板擋住 = 安全），圓環衝擊波從中央擴散，ringTime 秒到場地邊緣。
     ///    衝擊波碰到的岩板炸碎；碰到玩家時：安全的被推到離場地邊緣 survivorEdgeMargin 的地方（不扣血、反應 survivorReaction 倒地），
     ///    不安全的受 lethalDamage（無視格擋與無敵，翻滾也閃不過）、灰飛煙滅（DamageInfo.disintegrate）。即死的判定開著時是 LethalWindow（BattleManager 用它認出「月落」）。
-    /// 6. 衝擊波跑完再等 blastHoldTime 秒，Boss 從空中落回中央 fallTime 秒（強烈震動、塵土），招式結束；力竭的暈眩由 Finisher 接手。
+    /// 6. 衝擊波跑完再等 blastHoldTime 秒，Boss 從空中摔回中央（Fall 提示：場地開始恢復）fallTime 秒，著地後 slamTime 秒招式結束；力竭的暈眩由 Finisher 接手。
     /// 影子的畫面與判定一致：月光是月亮中心的即時陰影聚光燈，只投岩板的影子網格（見 BerserkerCatSlab；高度換算 ShadowMapping 讓地上的影子剛好是「爆炸點 → 胸口被擋住」的範圍），
-    /// 岩板邊緣再畫冷藍描邊（胸口的安全範圍）。爆炸點比胸口高一點、岩板比爆炸點高，影子一路拉到場地邊緣。
-    /// 這裡的數字（特效大小、顏色、貓眼位置）是純視覺參數；玩法數值都在資料。
+    /// 岩板邊緣再畫冷藍描邊（胸口的安全範圍）；玩家躲進哪一塊的影子，那一塊的碑文就更亮。爆炸點比胸口高一點、岩板比爆炸點高，影子一路拉到場地邊緣。
+    /// 中斷（F6、倒下）：月亮、判定、提示與特效立刻收掉，回到地面、恢復外觀與碰撞；岩板由 Finisher 處理。這裡沒有寫進資料的數字（特效大小、貓眼位置、刀的飛行曲線）是純視覺參數。
     /// </summary>
     [DisallowMultipleComponent]
     public class BerserkerCatMoonfallMove : BerserkerCatMove
@@ -45,34 +44,52 @@ namespace BossFight.Boss.Moves
         [Tooltip("兩點金色貓眼（不在 Model 底下，藏起模型時照樣看得到）")]
         [SerializeField] Transform[] eyes = new Transform[0];
         [Tooltip("貓眼在頭的哪裡（頭的本地座標，x 取左右對稱）")]
-        [SerializeField] Vector3 eyeOffset = new Vector3(0.12f, 0.06f, 0.3f);
+        [SerializeField] Vector3 eyeOffset = new Vector3(0.17f, 0.06f, 0.3f);
+        [Tooltip("貓眼的外角往上斜幾度")]
+        [SerializeField] float eyeSlant = 18f;
+        [Tooltip("黑暗中撲擊、躍起留下的殘影顏色（全場是紅的，白色殘影太突兀）")]
+        [SerializeField] [ColorUsage(true, true)] Color ghostColor = new Color(1.6f, 0.06f, 0.05f, 0.35f);
+        [Tooltip("撲擊路線的亮度倍率：血紅的月光下，平常的紅色提示會跟地板混在一起")]
+        [Min(1f)] [SerializeField] float routeBoost = 3.2f;
 
-        [Header("特效（視覺）")]
-        [Tooltip("升月結束時月亮的直徑 (m)，之後膨脹")]
-        [Min(0f)] [SerializeField] float riseDiameter = 3.2f;
+        [Header("月亮的大小（視覺）")]
+        [Tooltip("每一拍開始時的直徑 (m)；最後一聲鐘跳到最大（場地直徑 × growDiameterRatio）")]
+        [SerializeField] float[] beatDiameters = { 3.2f, 7f, 11.5f };
+        [Tooltip("一拍之中慢慢再脹大多少（比例），下一聲鐘再跳大")]
+        [Range(0f, 0.5f)] [SerializeField] float beatCreep = 0.1f;
+        [Tooltip("鐘響時跳大的時間（秒）與衝過頭的比例")]
+        [Min(0.01f)] [SerializeField] float beatJumpTime = 0.35f;
+        [Range(0f, 1f)] [SerializeField] float beatOvershoot = 0.18f;
+        [Tooltip("每一拍的心跳間隔乘多少（越後面越快）")]
+        [SerializeField] float[] heartbeatScale = { 1f, 0.75f, 0.5f };
+        [Tooltip("「推升」的聲音長幾秒：在下一聲鐘前這麼久開始播，剛好接到鐘聲")]
+        [Min(0f)] [SerializeField] float swellLead = 2.1f;
         [Tooltip("縮成亮點時的直徑 (m)")]
         [Min(0.01f)] [SerializeField] float pointDiameter = 0.2f;
-        [Tooltip("大爆炸（加算的球往外脹，帶點光源）")]
-        [SerializeField] TimedFx blastPrefab;
-        [SerializeField] [ColorUsage(true, true)] Color blastColor = new Color(4.5f, 4.2f, 4f, 1f);
-        [Min(0f)] [SerializeField] float blastSize = 3.5f;
-        [Tooltip("白色的圓環衝擊波（立起來的圓環，半徑 1、高 1；生成一份，招式自己縮放）")]
-        [SerializeField] TimedFx ringPrefab;
-        [SerializeField] [ColorUsage(true, true)] Color ringColor = new Color(6f, 6f, 6.5f, 1f);
-        [Tooltip("衝擊波的高度 (m)")]
-        [Min(0f)] [SerializeField] float ringHeight = 2.2f;
-        [Tooltip("落地、撲空的塵土")]
+
+        [Header("躍到月前、斬月（視覺）")]
+        [Tooltip("估計玩家的鏡頭在哪裡：玩家背後（遠離場地中央）幾公尺、多高；狂戰貓停在鏡頭與月亮下半部之間，剪影才會襯在月面上")]
+        [SerializeField] Vector2 viewer = new Vector2(11.2f, 4f);
+        [Tooltip("對準月面的哪裡（從月心往下幾倍半徑）")]
+        [Range(0f, 1f)] [SerializeField] float hangAim = 0.6f;
+        [Tooltip("停在鏡頭到月面的幾成處")]
+        [Range(0.2f, 0.9f)] [SerializeField] float hangShare = 0.5f;
+        [Tooltip("斬下去、穿過月亮消失的時間（秒）")]
+        [Min(0.01f)] [SerializeField] float dashTime = 0.14f;
+        [Tooltip("從多高的地方摔回來 (m)")]
+        [Min(1f)] [SerializeField] float fallHeight = 22f;
+
+        [Header("特效（視覺）")]
+        [Tooltip("起跳、落地、撲空的塵土")]
         [SerializeField] TimedFx dustPrefab;
         [SerializeField] Color dustColor = new Color(0.5f, 0.43f, 0.36f, 0.8f);
         [Min(0f)] [SerializeField] float dustSize = 2.4f;
         [Tooltip("描邊離地的高度 (m)")]
         [Min(0f)] [SerializeField] float outlineLift = 0.06f;
-        [Tooltip("擲刀的後仰佔升月的比例（之後刀離手）")]
-        [Range(0f, 1f)] [SerializeField] float throwShare = 0.2f;
-        [Tooltip("影子網格最高到刀月高度的幾倍（比燈低一點，高過它的部分壓平；影子已經遠超出場地）")]
+        [Tooltip("影子網格最高到月光高度的幾倍（比燈低一點，高過它的部分壓平；影子已經遠超出場地）")]
         [Range(0.5f, 0.99f)] [SerializeField] float shadowTopRatio = 0.92f;
 
-        public enum Stage { Idle, Rise, Grow, Leap, Drop, Point, Blast, Fall }
+        public enum Stage { Idle, Rise, Grow, Silence, Leap, Pose, Cut, Drop, Point, Blast, Fall, Slam }
         public enum PounceStage { Lurk, Wiggle, Pause, Leap, Daze, Recover }
 
         /// <summary>演出提示點（BerserkerCatFinisher 轉送）。</summary>
@@ -109,12 +126,12 @@ namespace BossFight.Boss.Moves
         const float MinSweep = 0.6f;
         // 撞岩板的射線高度 (m)
         const float BonkRayHeight = 1f;
+        // 膨脹分成幾拍（= 鐘響幾聲）
+        const int Tolls = 3;
         // 衝擊波碰到玩家時，判定開著幾秒
         const float StrikeHitTime = 0.1f;
         // 衝擊波跑到場地邊緣外多遠才停 (m)
         const float RingOvershoot = 2f;
-        // 躍起後在空中慢慢往下飄的速度 (m/s，視覺)
-        const float HoverSink = 1.2f;
 
         readonly List<BerserkerCatSlab> slabs = new List<BerserkerCatSlab>();
         readonly List<bool> slabHit = new List<bool>();
@@ -123,14 +140,10 @@ namespace BossFight.Boss.Moves
         readonly List<Vector3> safeCells = new List<Vector3>();
         readonly List<Vector3> openCells = new List<Vector3>();
         GroundTelegraph area;
-        Transform ring;
-        Renderer ringRenderer;
-        MaterialPropertyBlock block;
-        static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
 
-        float timer, pounceTimer, heartbeatTimer, lurkAngle, cooldown, strikeTimer;
-        bool thrown, hidden, slashed, strikeOpen, targetHit, bonk, pounceHitOpen;
-        Vector3 moonFrom, leapFrom, leapTo, fallFrom, fallTo, pounceStart, pounceDir;
+        float timer, pounceTimer, heartbeatTimer, lurkAngle, cooldown, strikeTimer, beatTime, jumpFrom;
+        bool thrown, bloomed, swelled, hidden, strikeOpen, targetHit, bonk, pounceHitOpen;
+        Vector3 moonFrom, leapFrom, leapTo, viewPoint, fallFrom, fallTo, pounceStart, pounceDir;
         float pounceLength, pounceTravelled;
 
         public void SetSlabs(IReadOnlyList<BerserkerCatSlab> value)
@@ -143,22 +156,10 @@ namespace BossFight.Boss.Moves
         void Awake()
         {
             if (Moonfall == null) Debug.LogError($"[狂戰貓] {name} 的資料不是 BerserkerCatMoonfallData。", this);
-            block = new MaterialPropertyBlock();
             if (telegraphPrefab != null)
             {
                 area = Instantiate(telegraphPrefab);
                 area.name = $"{name}_Telegraph";
-            }
-            if (ringPrefab != null)
-            {
-                // 圓環的 prefab 是一次性特效：拿掉自己計時的部分，由招式控制大小與顏色
-                var timed = Instantiate(ringPrefab);
-                timed.name = $"{name}_Shockwave";
-                timed.enabled = false;
-                ring = timed.transform;
-                ringRenderer = timed.GetComponentInChildren<Renderer>(true);
-                Destroy(timed);
-                ring.gameObject.SetActive(false);
             }
             SetEyes(false);
         }
@@ -166,7 +167,6 @@ namespace BossFight.Boss.Moves
         void OnDestroy()
         {
             if (area != null) Destroy(area.gameObject);
-            if (ring != null) Destroy(ring.gameObject);
         }
 
         void OnEnable()
@@ -185,11 +185,15 @@ namespace BossFight.Boss.Moves
 
         float FieldRadius => Boss.Arena != null ? Boss.Arena.radius : Moonfall.lurkRadius * 2f;
         Vector3 Center => OnGround(Boss.ArenaCenter);
-        Vector3 MoonTop => Center + Vector3.up * Moonfall.moonHeight;
         Vector3 LightTop => Center + Vector3.up * Moonfall.lightHeight;
         /// <summary>爆炸點：場地中央、blastHeight 高。</summary>
         public Vector3 BlastPoint => Center + Vector3.up * Moonfall.blastHeight;
         float MaxDiameter => FieldRadius * 2f * Moonfall.growDiameterRatio;
+        // 月亮下緣停在同一個高度：越小中心越低，正常視角一開始就看得到
+        Vector3 MoonAt(float diameter) => Center + Vector3.up * (Moonfall.moonHeight - (MaxDiameter - diameter) * 0.5f);
+        // 第 beat 拍（0 起算）開始時的直徑；3 = 最大
+        float BeatDiameter(int beat) => beat < beatDiameters.Length ? Mathf.Min(beatDiameters[beat], MaxDiameter) : MaxDiameter;
+        float BeatLength => Mathf.Max(0.01f, GrowDuration / Tolls);
 
         /// <summary>
         /// 岩板的影子網格的高度換算：月光從場地中央上空（高 L = lightHeight，跟月亮的位置分開）往下照，要讓地上的影子剛好是「爆炸點（高 Hb）→ 胸口（高 c）被擋住」的範圍，
@@ -235,7 +239,7 @@ namespace BossFight.Boss.Moves
         public override void BeginTelegraph()
         {
             timer = 0f;
-            thrown = slashed = strikeOpen = targetHit = hidden = false;
+            thrown = bloomed = swelled = strikeOpen = targetHit = hidden = false;
             LethalWindow = false;
             JudgedSafe = null;
             Exposure = 0f;
@@ -245,7 +249,7 @@ namespace BossFight.Boss.Moves
             WorstRunTime = 0f;
             CurrentStage = Stage.Rise;
             CurrentPounce = PounceStage.Lurk;
-            Poser.SetMovePose(BerserkerCatMovePose.ThrowWindup);
+            Poser.SetMovePose(BerserkerCatMovePose.MoonGather, Moonfall.gatherTime * 0.7f);
             Boss.SetBodyCollision(true);
         }
 
@@ -253,35 +257,76 @@ namespace BossFight.Boss.Moves
         {
             base.TickTelegraph(dt);
             timer += dt;
-            float total = Mathf.Max(0.01f, TelegraphTime);
-            float throwAt = total * throwShare;
-            if (!thrown && timer >= throwAt) Throw();
+            var m = Moonfall;
+            if (!thrown && timer >= m.gatherTime) Throw();
             if (!thrown || moon == null) return;
-            // 刀垂直往上飛到中央上空，後半段長成月、月光亮起
-            float u = Mathf.Clamp01((timer - throwAt) / Mathf.Max(0.01f, total - throwAt));
-            float ease = 1f - (1f - u) * (1f - u);
-            moon.Place(Vector3.Lerp(moonFrom, MoonTop, ease), Center, FieldRadius);
-            float grow = Mathf.Clamp01((u - 0.5f) * 2f);
-            moon.SetDiameter(riseDiameter * grow);
-            moon.SetTint(0f, 0f);
-            moon.SetBrightness(grow);
+            float d = BeatDiameter(0);
+            float t = timer - m.gatherTime;
+            float u = Mathf.Clamp01(t / m.climbTime);
+            // 刀往場地中央的上空飛：先往上衝，越高越慢，水平慢慢收到中央
+            Vector3 top = MoonAt(d);
+            float up = 1f - (1f - u) * (1f - u);
+            float across = u * u * (3f - 2f * u);
+            Vector3 flat = Vector3.Lerp(Flat(moonFrom), Flat(top), across);
+            moon.Place(new Vector3(flat.x, Mathf.Lerp(moonFrom.y, top.y, up), flat.z), Center, FieldRadius);
+            if (u >= 1f && !bloomed) Bloom();
+            if (!bloomed) return;
+            float bloom = t - m.climbTime;
+            moon.SetDiameter(d * Pop(bloom));
+            moon.SetBrightness(Mathf.Clamp01(bloom / beatJumpTime));
+            FaceMoon(false);
+            if (moon.Sky != null) moon.Sky.Follow(moon.Position, d * 0.5f, Mathf.Clamp01(bloom) * 0.25f);
         }
 
         void Throw()
         {
             thrown = true;
-            Poser.Swing(BerserkerCatMovePose.MoonThrow, 0.16f, BerserkerCatMovePose.ThrowThrough, 0.35f);
+            Poser.Swing(BerserkerCatMovePose.MoonThrow, 0.16f, BerserkerCatMovePose.MoonHeave, 0.4f, BerserkerCatMovePose.MoonGaze);
             moonFrom = Poser.GripPosition;
             Poser.SetSwordHeld(false);
+            Boss.SetLockable(false); // 鎖定放掉，鏡頭才能轉去看月亮
             if (moon != null)
             {
                 moon.Show(moonFrom);
                 moon.PinLight(true, LightTop);
+                moon.SetDiameter(0f);
                 moon.SetSwordVisible(true);
+                if (moon.Sky != null) moon.Sky.Begin(moon.Sword, Center, FieldRadius);
             }
             if (Bell != null) Bell.Ring(moonFrom);
+            if (dustPrefab != null) TimedFx.Spawn(dustPrefab, OnGround(Boss.transform.position) + Vector3.up * 0.3f, Quaternion.identity, dustColor, dustSize);
             Impact(BossImpactKind.BerserkerMoonRise, moonFrom);
-            OnCue?.Invoke(BerserkerCatFinisherCue.MoonRise, Mathf.Max(0f, TelegraphTime - timer));
+            OnCue?.Invoke(BerserkerCatFinisherCue.Throw, Moonfall.climbTime);
+        }
+
+        // 刀到最高點：綻開成月亮，場地瞬間轉暗
+        void Bloom()
+        {
+            bloomed = true;
+            if (moon != null)
+            {
+                moon.SetSwordVisible(false);
+                moon.SetTint(0f, 0f);
+                moon.SetRunes(0f);
+                moon.SetCracks(0f);
+                FaceMoon(true);
+                if (moon.Sky != null) moon.Sky.Apex(moon.Position);
+            }
+            Impact(BossImpactKind.BerserkerMoonBloom, MoonAt(BeatDiameter(0)));
+            OnCue?.Invoke(BerserkerCatFinisherCue.MoonRise, beatJumpTime);
+        }
+
+        // 跳大：beatJumpTime 秒到 1，中間衝過頭再收回來
+        float Pop(float t)
+        {
+            float u = Mathf.Clamp01(t / beatJumpTime);
+            return 1f - (1f - u) * (1f - u) + beatOvershoot * Mathf.Sin(u * Mathf.PI) * (1f - u);
+        }
+
+        // 月亮的正面（碑文環、裂痕）轉向玩家
+        void FaceMoon(bool instant)
+        {
+            if (moon != null && Boss.Target != null) moon.FaceTowards(Boss.Target.position, instant);
         }
 
         // ---------- 出招 ----------
@@ -289,13 +334,8 @@ namespace BossFight.Boss.Moves
         public override void BeginActive()
         {
             if (!thrown) Throw();
+            if (!bloomed) Bloom();
             var m = Moonfall;
-            if (moon != null)
-            {
-                moon.Place(MoonTop, Center, FieldRadius);
-                moon.SetDiameter(riseDiameter);
-                moon.SetBrightness(1f);
-            }
             Hide(true);
             var target = Boss.Target;
             Vector3 fromTarget = target != null ? Flat(Boss.transform.position - target.position) : Vector3.forward;
@@ -311,6 +351,9 @@ namespace BossFight.Boss.Moves
                            + Boss.Difficulty.moonfallCountdownBonus; // 簡單模式（T46）加在拉長之後
             if (float.IsInfinity(WorstRunTime)) Debug.LogWarning("[狂戰貓] 墜月：場地上沒有任何影子（岩板沒升起來？），膨脹用最長的時間。", this);
             SetStage(Stage.Grow);
+            beatTime = beatJumpTime; // 第一拍的大小已經綻開好了
+            swelled = false;
+            jumpFrom = BeatDiameter(0);
             OnCue?.Invoke(BerserkerCatFinisherCue.Patrol, GrowDuration);
             OnCue?.Invoke(BerserkerCatFinisherCue.Countdown, GrowDuration);
         }
@@ -323,13 +366,21 @@ namespace BossFight.Boss.Moves
             switch (CurrentStage)
             {
                 case Stage.Grow: TickGrow(dt); break;
-                case Stage.Leap: TickMoonLeap(); break;
-                case Stage.Drop: TickDrop(dt); break;
-                case Stage.Point: TickPoint(dt); break;
+                case Stage.Silence: TickSilence(dt); break;
+                case Stage.Leap: TickMoonLeap(dt); break;
+                case Stage.Pose: TickPose(dt); break;
+                case Stage.Cut: TickCut(); break;
+                case Stage.Drop: TickDrop(); break;
+                case Stage.Point: TickPoint(); break;
                 case Stage.Blast: TickBlast(); break;
-                case Stage.Fall: done = TickFall(); break;
+                case Stage.Fall: TickFall(); break;
+                case Stage.Slam: done = timer >= Moonfall.slamTime; break;
             }
-            if (CurrentStage >= Stage.Grow && CurrentStage <= Stage.Point) UpdateOutlines();
+            if (CurrentStage >= Stage.Grow && CurrentStage <= Stage.Point)
+            {
+                TargetShadowed = TargetInShadow();
+                UpdateShelter();
+            }
             return done;
         }
 
@@ -344,45 +395,68 @@ namespace BossFight.Boss.Moves
         void TickGrow(float dt)
         {
             var m = Moonfall;
-            float u = Mathf.Clamp01(timer / Mathf.Max(0.01f, GrowDuration));
-            if (moon != null)
+            // 前兩聲鐘在 1/3、2/3；第三聲在膨脹結束、撲擊收完之後
+            while (Bells < Tolls - 1 && timer >= (Bells + 1) * BeatLength) Toll();
+            if (!swelled && timer >= (Bells + 1) * BeatLength - swellLead)
             {
-                moon.Place(MoonTop, Center, FieldRadius);
-                moon.SetDiameter(Mathf.Lerp(riseDiameter, MaxDiameter, u));
-                moon.SetTint(u, 0f);
-                moon.SetWind(Mathf.Lerp(0.35f, 1f, u));
+                swelled = true;
+                Impact(BossImpactKind.BerserkerMoonSwell, MoonAt(MaxDiameter));
             }
-
-            int due = Mathf.Min(2, Mathf.FloorToInt(u * 3f + 1e-4f));
-            while (Bells < due) RingBell();
+            GrowMoon(dt, Mathf.Clamp01((timer - Bells * BeatLength) / BeatLength));
 
             heartbeatTimer -= dt;
             if (heartbeatTimer <= 0f)
             {
-                heartbeatTimer = m.heartbeatInterval;
+                heartbeatTimer = m.heartbeatInterval * (Bells < heartbeatScale.Length ? heartbeatScale[Bells] : 1f);
                 Impact(BossImpactKind.BerserkerHeartbeat, Boss.Target != null ? Boss.Target.position : Center);
             }
 
-            TargetShadowed = TargetInShadow();
             if (CurrentPounce == PounceStage.Lurk)
             {
                 Lurk(dt);
                 cooldown = Mathf.Max(0f, cooldown - dt);
-                Exposure = TargetShadowed ? 0f : Exposure + dt;
+                Exposure = TargetInShadow() ? 0f : Exposure + dt;
                 bool timeLeft = timer + m.pounceWiggleTime + m.pouncePauseTime + m.pounceLeapTime < GrowDuration;
                 if (Exposure >= m.exposureTime + Boss.Difficulty.moonlightExposureBonus && cooldown <= 0f && timeLeft && Boss.Target != null) BeginPounce();
             }
             else TickPounce(dt);
 
-            if (timer >= GrowDuration && CurrentPounce == PounceStage.Lurk) BeginLeapToMoon();
+            if (timer >= GrowDuration && CurrentPounce == PounceStage.Lurk) BeginSilence();
         }
 
-        void RingBell()
+        // 月亮的大小：鐘響時從原本的大小跳到這一拍的大小（衝過頭再收回來），一拍之中再慢慢脹大一點
+        void GrowMoon(float dt, float progress)
         {
+            if (moon == null) return;
+            beatTime += dt;
+            float d = Mathf.LerpUnclamped(jumpFrom, BeatDiameter(Bells), Pop(beatTime));
+            if (Bells < Tolls) d *= 1f + beatCreep * progress;
+            moon.Place(MoonAt(d), Center, FieldRadius);
+            moon.SetDiameter(d);
+            float tension = Mathf.Clamp01((Bells + progress) / Tolls);
+            moon.SetTint(Mathf.Clamp01(Bells / (float)(Tolls - 1) * 0.75f + progress * 0.25f), 0f);
+            FaceMoon(false);
+            if (moon.Sky != null) moon.Sky.Follow(moon.Position, d * 0.5f, Mathf.Lerp(0.25f, 1f, tension));
+        }
+
+        // 一聲鐘：月亮跳大、多亮一組裂痕與一段符文環、月光亮一級
+        void Toll()
+        {
+            jumpFrom = BeatDiameter(Bells) * (1f + beatCreep);
             Bells++;
-            if (moon != null) moon.SetBrightness(1f + Bells);
-            if (Bell != null && moon != null) Bell.Ring(moon.Position);
-            if (Bells < 3) OnCue?.Invoke(BerserkerCatFinisherCue.Bell, Bells);
+            beatTime = 0f;
+            swelled = false;
+            heartbeatTimer = 0f;
+            if (moon != null)
+            {
+                moon.SetBrightness(1f + Bells);
+                moon.SetCracks(Bells);
+                moon.SetRunes(Bells);
+                if (moon.Sky != null) moon.Sky.Toll(Bells, moon.Position, BeatDiameter(Bells) * 0.5f);
+                if (Bell != null) Bell.Ring(moon.Position);
+            }
+            Impact(BossImpactKind.BerserkerMoonToll, MoonAt(MaxDiameter));
+            if (Bells < Tolls) OnCue?.Invoke(BerserkerCatFinisherCue.Bell, Bells);
         }
 
         // 在黑暗中繞著玩家：往潛伏距離靠、沿切線繞，不出場地
@@ -414,7 +488,9 @@ namespace BossFight.Boss.Moves
             Telegraph(false, m.pounceWiggleTime + m.pouncePauseTime); // 紅光與紅色預兆聲（不可格擋）
             if (area != null)
             {
-                area.ShowRect(OnGround(Boss.transform.position), pounceDir, pounceLength + Boss.BodyRadius, m.pouncePathWidth, false);
+                Color route = area.Tint(false);
+                route = new Color(route.r * routeBoost, route.g * 0.5f, route.b * 0.5f, route.a); // 只加亮紅色：三色一起加亮會變成白的，看起來像可以格擋
+                area.ShowRect(OnGround(Boss.transform.position), pounceDir, pounceLength + Boss.BodyRadius, m.pouncePathWidth, route);
                 area.SetFill(0f);
             }
         }
@@ -499,7 +575,7 @@ namespace BossFight.Boss.Moves
             pounceTravelled = 0f;
             pounceStart = OnGround(Boss.transform.position);
             Pounces++;
-            if (afterimage != null) afterimage.Capture();
+            if (afterimage != null) afterimage.Capture(ghostColor);
             Poser.Swing(BerserkerCatMovePose.PounceLeap, m.pounceLeapTime * 0.5f);
             if (area != null)
             {
@@ -578,83 +654,128 @@ namespace BossFight.Boss.Moves
             pounceHitOpen = false;
         }
 
-        // ---------- 躍起、砍下 ----------
+        // ---------- 安靜、躍到月前、斬月 ----------
 
-        // 第三聲鈴：Boss 現身，跳到月亮頂上
+        // 第三聲鐘：月亮跳到最大，然後全部停住
+        void BeginSilence()
+        {
+            var m = Moonfall;
+            Toll();
+            SetStage(Stage.Silence);
+            OnCue?.Invoke(BerserkerCatFinisherCue.Leap, m.silenceTime + m.leapTime + m.poseTime + m.cutTime + m.dropTime);
+        }
+
+        void TickSilence(float dt)
+        {
+            GrowMoon(dt, 0f);
+            if (timer >= Moonfall.silenceTime) BeginLeapToMoon();
+        }
+
+        // Boss 現身，躍到月亮前面：停在「玩家的鏡頭 → 月面下半」的線上，看過去就是襯在月亮上的剪影
         void BeginLeapToMoon()
         {
             var m = Moonfall;
-            RingBell();
             SetStage(Stage.Leap);
-            slashed = false;
             Hide(false);
             Boss.SetBodyCollision(false);
             Boss.SetLockable(false);
             leapFrom = Boss.transform.position;
-            leapTo = MoonTop + Vector3.up * (MaxDiameter * 0.5f + m.leapClearance);
-            var target = Boss.Target;
-            Vector3 face = target != null ? Flat(target.position - Center) : Flat(Boss.transform.forward);
-            if (face.sqrMagnitude > 1e-4f) Boss.transform.rotation = Quaternion.LookRotation(face);
-            Poser.Swing(BerserkerCatMovePose.JumpAir, m.leapTime * 0.7f, BerserkerCatMovePose.JumpRise, 0.4f);
-            if (afterimage != null) afterimage.Capture();
+            Vector3 outward = Boss.Target != null ? Flat(Boss.Target.position - Center) : -Flat(Boss.transform.forward);
+            float distance = outward.magnitude;
+            outward = distance > 0.1f ? outward / distance : Vector3.back;
+            viewPoint = Center + outward * (distance + viewer.x) + Vector3.up * viewer.y;
+            Vector3 aim = MoonAt(MaxDiameter) + Vector3.down * (MaxDiameter * 0.5f * hangAim);
+            leapTo = Vector3.Lerp(viewPoint, aim, hangShare);
+            Boss.transform.rotation = Quaternion.LookRotation(outward);
+            Poser.SetSwordHeld(null); // 刀回到手上：血月刃
+            Poser.Swing(BerserkerCatMovePose.MoonHang, m.leapTime, BerserkerCatMovePose.JumpRise, 0.35f);
+            if (afterimage != null) afterimage.Capture(ghostColor);
             Impact(BossImpactKind.BerserkerPounce, leapFrom + Vector3.up);
             if (dustPrefab != null) TimedFx.Spawn(dustPrefab, OnGround(leapFrom) + Vector3.up * 0.3f, Quaternion.identity, dustColor, dustSize);
-            OnCue?.Invoke(BerserkerCatFinisherCue.Leap, m.leapTime + m.slashDelay + m.dropTime);
         }
 
-        void TickMoonLeap()
+        void TickMoonLeap(float dt)
         {
-            var m = Moonfall;
-            float u = Mathf.Clamp01(timer / Mathf.Max(0.01f, m.leapTime));
+            float u = Mathf.Clamp01(timer / Moonfall.leapTime);
             float side = u * u * (3f - 2f * u);
-            float up = 1f - (1f - u) * (1f - u);
+            float up = 1f - (1f - u) * (1f - u) * (1f - u);
             Vector3 flat = Vector3.Lerp(Flat(leapFrom), Flat(leapTo), side);
             Boss.transform.position = new Vector3(flat.x, Mathf.Lerp(leapFrom.y, leapTo.y, up), flat.z);
-            if (moon != null) moon.SetWind(1f);
-            if (u >= 1f && !slashed)
-            {
-                // 握住刀月裡的刀
-                slashed = true;
-                if (moon != null) moon.SetSwordVisible(false);
-                Poser.SetSwordHeld(null);
-            }
-            if (timer >= m.leapTime + m.slashDelay) Slash();
+            GrowMoon(dt, 0f);
+            if (u < 1f) return;
+            SetStage(Stage.Pose);
+            Poser.GlintBlade();
+            Impact(BossImpactKind.BerserkerGlint, leapTo);
         }
 
-        // 往下砍：月亮開始墜落，月光本來就固定在 LightTop（地上的影子不變）
-        void Slash()
+        void TickPose(float dt)
         {
-            Poser.Swing(BerserkerCatMovePose.JumpChop, Mathf.Min(0.2f, Moonfall.dropTime), BerserkerCatMovePose.ChopThrough, 0.45f);
-            Impact(BossImpactKind.BerserkerSlash, MoonTop + Vector3.up * (MaxDiameter * 0.5f));
-            if (moon != null)
-            {
-                moonFrom = moon.Position;
-                moon.SetWind(0f);
-            }
+            GrowMoon(dt, 0f);
+            if (timer >= Moonfall.poseTime) Cleave();
+        }
+
+        // 斬月：穿過月亮，刀痕橫過整個月面
+        void Cleave()
+        {
+            var m = Moonfall;
+            SetStage(Stage.Cut);
+            Poser.Swing(BerserkerCatMovePose.MoonCleave, dashTime, BerserkerCatMovePose.MoonCleaveThrough, 0.45f);
+            Impact(BossImpactKind.BerserkerMoonCut, moon != null ? moon.Position : MoonAt(MaxDiameter));
+            if (moon != null && moon.Blast != null) moon.Blast.Cut(moon.Orb, MaxDiameter * 0.5f, viewPoint, m.cutTime + m.dropTime * 0.4f);
+            OnCue?.Invoke(BerserkerCatFinisherCue.Cut, m.cutTime);
+        }
+
+        void TickCut()
+        {
+            var m = Moonfall;
+            float dash = Mathf.Clamp01(timer / dashTime);
+            Vector3 through = MoonAt(MaxDiameter);
+            Boss.transform.position = Vector3.Lerp(leapTo, through, dash * dash);
+            if (dash >= 1f) Vanish();
+            if (moon != null) moon.SetTint(1f, Mathf.Clamp01(timer / Mathf.Max(0.01f, m.cutTime)) * 0.6f);
+            if (timer < m.cutTime) return;
+            Vanish();
             SetStage(Stage.Drop);
+            moonFrom = MoonAt(MaxDiameter);
+            if (moon == null) return;
+            moon.Shatter();
+            if (moon.Sky != null) moon.Sky.Trail(moon.Orb);
+        }
+
+        // 穿進月亮之後看不見（貓眼也不亮），爆炸完才從天上掉下來
+        void Vanish()
+        {
+            if (hidden) return;
+            Hide(true);
+            SetEyes(false);
+            Boss.transform.position = Center + Vector3.up * fallHeight;
         }
 
         // ---------- 墜落、亮點 ----------
 
-        void TickDrop(float dt)
+        void TickDrop()
         {
             var m = Moonfall;
             float u = Mathf.Clamp01(timer / Mathf.Max(0.01f, m.dropTime));
-            float fall = u * u; // 越落越快
             if (moon != null)
             {
-                moon.Place(Vector3.Lerp(moonFrom, BlastPoint, fall), Center, FieldRadius);
+                moon.Place(Vector3.Lerp(moonFrom, BlastPoint, u * u), Center, FieldRadius); // 越落越快
                 moon.SetDiameter(Mathf.Lerp(MaxDiameter, m.dropDiameter, 1f - (1f - u) * (1f - u)));
-                moon.SetTint(1f, u);
+                moon.SetTint(1f, Mathf.Lerp(0.6f, 1f, u));
+                if (moon.Blast != null) moon.Blast.SetCutRadius(Mathf.Lerp(MaxDiameter, m.dropDiameter, 1f - (1f - u) * (1f - u)) * 0.5f);
             }
-            Boss.transform.position += Vector3.down * (HoverSink * dt);
-            TargetShadowed = TargetInShadow();
             if (u < 1f) return;
             SetStage(Stage.Point);
+            if (moon != null)
+            {
+                if (moon.Sky != null) moon.Sky.Trail(null);
+                if (moon.Blast != null) moon.Blast.Implode(BlastPoint, m.collapseTime + m.pointHoldTime);
+            }
+            Impact(BossImpactKind.BerserkerMoonImplode, BlastPoint);
             OnCue?.Invoke(BerserkerCatFinisherCue.Judged, m.collapseTime + m.pointHoldTime);
         }
 
-        void TickPoint(float dt)
+        void TickPoint()
         {
             var m = Moonfall;
             float u = Mathf.Clamp01(timer / Mathf.Max(0.01f, m.collapseTime));
@@ -663,16 +784,14 @@ namespace BossFight.Boss.Moves
                 moon.Place(BlastPoint, Center, FieldRadius);
                 moon.SetDiameter(Mathf.Lerp(m.dropDiameter, pointDiameter, u * u));
                 moon.SetTint(1f, 1f);
-                moon.SetBrightness(4f + u * 2f);
+                moon.SetBrightness(Mathf.Lerp(1f + Tolls, 0f, u)); // 光也被吸進去
             }
-            Boss.transform.position += Vector3.down * (HoverSink * dt);
-            TargetShadowed = TargetInShadow();
-            if (timer >= m.collapseTime + m.pointHoldTime) Blast();
+            if (timer >= m.collapseTime + m.pointHoldTime) Explode();
         }
 
         // ---------- 爆炸、衝擊波 ----------
 
-        void Blast()
+        void Explode()
         {
             var m = Moonfall;
             JudgedSafe = TargetInShadow();
@@ -686,13 +805,8 @@ namespace BossFight.Boss.Moves
             {
                 moon.Flash();
                 moon.SetOrbVisible(false);
-            }
-            if (blastPrefab != null) TimedFx.Spawn(blastPrefab, BlastPoint, Quaternion.identity, blastColor, blastSize);
-            if (ring != null)
-            {
-                ring.gameObject.SetActive(true);
-                ring.SetPositionAndRotation(Center, Quaternion.identity);
-                ApplyRing(0f);
+                if (moon.Blast != null) moon.Blast.Blast(BlastPoint, Center, FieldRadius, m.ringTime);
+                if (moon.Sky != null) moon.Sky.BlowOpen(m.ringTime + m.blastHoldTime);
             }
             Impact(BossImpactKind.BerserkerMoonfall, BlastPoint);
             OnCue?.Invoke(BerserkerCatFinisherCue.Strike, m.ringTime);
@@ -703,7 +817,7 @@ namespace BossFight.Boss.Moves
             var m = Moonfall;
             float u = Mathf.Clamp01(timer / Mathf.Max(0.01f, m.ringTime));
             RingRadius = (FieldRadius + RingOvershoot) * u;
-            ApplyRing(u);
+            if (moon != null && moon.Blast != null) moon.Blast.SetRing(RingRadius, u);
 
             // 衝擊波碰到的岩板炸碎（碰到靠中央的那一面）
             for (int i = 0; i < slabs.Count; i++)
@@ -731,22 +845,7 @@ namespace BossFight.Boss.Moves
                 strikeTimer += Time.deltaTime;
                 if (strikeTimer >= StrikeHitTime) CloseStrike();
             }
-            if (u >= 1f && ring != null) ring.gameObject.SetActive(false);
             if (u >= 1f && !strikeOpen && timer >= m.ringTime + m.blastHoldTime) BeginFall();
-        }
-
-        void ApplyRing(float u)
-        {
-            if (ring == null) return;
-            float r = Mathf.Max(0.05f, RingRadius);
-            ring.localScale = new Vector3(r, ringHeight * Mathf.Lerp(1f, 0.35f, u), r);
-            if (ringRenderer == null) return;
-            float k = u < 0.7f ? 1f : Mathf.Clamp01((1f - u) / 0.3f);
-            Color c = ringColor * k;
-            c.a = k;
-            ringRenderer.GetPropertyBlock(block);
-            block.SetColor(BaseColorId, c);
-            ringRenderer.SetPropertyBlock(block);
         }
 
         void StrikeTarget(float radius)
@@ -792,12 +891,11 @@ namespace BossFight.Boss.Moves
             LethalWindow = false;
         }
 
-        // ---------- 落回中央 ----------
+        // ---------- 摔回中央 ----------
 
         void BeginFall()
         {
             SetStage(Stage.Fall);
-            fallFrom = Boss.transform.position;
             Vector3 land = Center;
             var target = Boss.Target;
             if (target != null)
@@ -806,25 +904,33 @@ namespace BossFight.Boss.Moves
                 Vector3 off = Flat(land - target.position);
                 float clear = Boss.BodyRadius + Boss.TargetBodyRadius + 0.3f;
                 if (off.magnitude < clear) land = OnGround(target.position) + (off.sqrMagnitude > 1e-4f ? off.normalized : Vector3.forward) * clear;
+                Vector3 face = Flat(target.position - land);
+                if (face.sqrMagnitude > 1e-4f) Boss.transform.rotation = Quaternion.LookRotation(face);
             }
             fallTo = OnGround(Boss.ClampToArena(land));
-            Poser.SetMovePose(BerserkerCatMovePose.JumpChop);
+            fallFrom = fallTo + Vector3.up * fallHeight;
+            Boss.transform.position = fallFrom;
+            Hide(false);
+            Boss.SetBodyCollision(false);
+            Boss.SetLockable(false);
+            Poser.SetMovePoseImmediate(BerserkerCatMovePose.MoonFall);
+            if (moon != null && moon.Blast != null) moon.Blast.Aftermath(Center, FieldRadius);
+            OnCue?.Invoke(BerserkerCatFinisherCue.Fall, Moonfall.fallTime);
         }
 
-        bool TickFall()
+        void TickFall()
         {
             float u = Mathf.Clamp01(timer / Moonfall.fallTime);
-            Vector3 flat = Vector3.Lerp(Flat(fallFrom), Flat(fallTo), u);
-            float y = Mathf.Lerp(fallFrom.y, fallTo.y, u * u);
-            Boss.transform.position = new Vector3(flat.x, y, flat.z);
-            if (u < 1f) return false;
+            Boss.transform.position = Vector3.Lerp(fallFrom, fallTo, u * u);
+            if (u < 1f) return;
+            SetStage(Stage.Slam);
             Boss.transform.position = fallTo;
             Boss.SetBodyCollision(true);
             Boss.SetLockable(true);
+            Poser.Swing(BerserkerCatMovePose.MoonSlam, 0.08f);
             if (moon != null) moon.Hide();
             Impact(BossImpactKind.BerserkerJumpLand, fallTo);
-            if (dustPrefab != null) TimedFx.Spawn(dustPrefab, fallTo + Vector3.up * 0.3f, Quaternion.identity, dustColor, dustSize * 1.4f);
-            return true;
+            if (dustPrefab != null) TimedFx.Spawn(dustPrefab, fallTo + Vector3.up * 0.3f, Quaternion.identity, dustColor, dustSize * 1.6f);
         }
 
         // ---------- 收尾 ----------
@@ -834,11 +940,18 @@ namespace BossFight.Boss.Moves
             CloseStrike();
             ClosePounceHit();
             if (area != null) area.HideImmediate();
-            if (ring != null) ring.gameObject.SetActive(false);
-            if (moon != null) moon.Hide();
+            if (moon != null)
+            {
+                moon.Hide();
+                if (CurrentStage < Stage.Blast) // 中途打斷：特效也立刻收；爆炸之後的餘燼讓它們自己飄完
+                {
+                    if (moon.Sky != null) moon.Sky.StopAll();
+                    if (moon.Blast != null) moon.Blast.StopAll();
+                }
+            }
             foreach (var s in slabs) s.HideOutline();
             Hide(false);
-            if (CurrentStage != Stage.Fall || Boss.transform.position.y > GroundY + 0.01f)
+            if (CurrentStage != Stage.Slam)
                 Boss.transform.position = OnGround(Boss.ClampToArena(Boss.transform.position));
             Boss.SetBodyCollision(true);
             Boss.SetLockable(true);
@@ -907,7 +1020,14 @@ namespace BossFight.Boss.Moves
 
         void SetEyes(bool on)
         {
-            foreach (var e in eyes) if (e != null) e.gameObject.SetActive(on);
+            foreach (var e in eyes)
+            {
+                if (e == null) continue;
+                e.gameObject.SetActive(on);
+            }
+            if (!on) return;
+            UpdateEyes();
+            foreach (var e in eyes) if (e != null && e.TryGetComponent<TrailRenderer>(out var trail)) trail.Clear(); // 不要從上次的位置拖一條線過來
         }
 
         void UpdateEyes()
@@ -919,16 +1039,19 @@ namespace BossFight.Boss.Moves
                 var o = eyeOffset;
                 o.x *= i % 2 == 0 ? -1f : 1f;
                 eyes[i].position = Poser.head.TransformPoint(o);
+                eyes[i].rotation = Poser.head.rotation * Quaternion.Euler(0f, 0f, i % 2 == 0 ? -eyeSlant : eyeSlant);
             }
         }
 
-        // 每塊岩板的胸口安全範圍（岩石胸口以上的部分從爆炸點投到胸口平面的凸包，超出場地的壓回場地邊緣）畫成冷藍描邊
-        void UpdateOutlines()
+        // 每塊岩板的安全範圍：碑文亮起（玩家躲在哪一塊後面，那一塊更亮），胸口以上的部分從爆炸點投到胸口平面的凸包（超出場地的壓回場地邊緣）畫成冷藍描邊
+        void UpdateShelter()
         {
             var m = Moonfall;
             Vector3 mp = BlastPoint;
+            var target = Boss.Target;
             foreach (var s in slabs)
             {
+                s.SetBeacon(target != null && s.Blocks(mp, Chest(target.position)) ? 1f : 0.45f);
                 hullInput.Clear();
                 if (s.Standing) s.CollectChestShadowPoints(mp, m.chestHeight, hullInput);
                 if (hullInput.Count < 3)

@@ -61,6 +61,8 @@ MonoBehaviour:
     model: {fileID: 919132149155446097, guid: 59de4b2617db29e439fce2ee9dfdca30, type: 3}
   - id: SM_Blacksmith
     model: {fileID: 919132149155446097, guid: 0a46d958de935fe4e91576273791f89a, type: 3}
+  - id: SM_BloodMoon
+    model: {fileID: 919132149155446097, guid: c60f70116e8fa4e4585c85e3e9798a57, type: 3}
   - id: SM_Bush_A
     model: {fileID: 919132149155446097, guid: 7ddfa07161681214f9c50d73dfe42457, type: 3}
   - id: SM_Bush_B
@@ -161,6 +163,12 @@ MonoBehaviour:
     model: {fileID: 919132149155446097, guid: ceecc752a57acc741ba2a3563d73c6ec, type: 3}
   - id: SM_Log_B
     model: {fileID: 919132149155446097, guid: d06f388f3255b6846805d437a9c847a1, type: 3}
+  - id: SM_MoonStele_A
+    model: {fileID: 919132149155446097, guid: 94b3d1651f0b8634c8d3b3338d7603e9, type: 3}
+  - id: SM_MoonStele_B
+    model: {fileID: 919132149155446097, guid: c0ff157890752154ca25940dc4fd509b, type: 3}
+  - id: SM_MoonStele_C
+    model: {fileID: 919132149155446097, guid: a533bc4b5982209429b3cd659f016bde, type: 3}
   - id: SM_Mountain_A
     model: {fileID: 919132149155446097, guid: 5e2810a1b9888f84ca2398d9437d4cae, type: 3}
   - id: SM_Mountain_B

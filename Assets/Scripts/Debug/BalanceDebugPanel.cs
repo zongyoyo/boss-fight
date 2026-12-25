@@ -442,6 +442,15 @@ namespace BossFight.DebugTools
             AddKnob(s, GameText.Get("debug.balance_panel.build_berserker_camera_knobs.34"), cam, nameof(BerserkerCatCameraData.leapIn), 0f, 3f, 0.05f);
             AddKnob(s, GameText.Get("debug.balance_panel.build_berserker_camera_knobs.35"), cam, nameof(BerserkerCatCameraData.leapOut), 0f, 3f, 0.05f);
             AddKnob(s, GameText.Get("debug.balance_panel.build_berserker_camera_knobs.36"), cam, nameof(BerserkerCatCameraData.finisherDistance), -5f, 20f, 0.1f);
+            AddKnob(s, GameText.Get("debug.balance_panel.build_berserker_camera_knobs.43"), cam, nameof(BerserkerCatCameraData.crackDistance), -5f, 15f, 0.1f);
+            AddKnob(s, GameText.Get("debug.balance_panel.build_berserker_camera_knobs.44"), cam, nameof(BerserkerCatCameraData.crackPitch), -30f, 50f, 1f);
+            AddKnob(s, GameText.Get("debug.balance_panel.build_berserker_camera_knobs.45"), cam, nameof(BerserkerCatCameraData.finisherFov), -20f, 40f, 1f);
+            AddKnob(s, GameText.Get("debug.balance_panel.build_berserker_camera_knobs.46"), cam, nameof(BerserkerCatCameraData.leapFov), -30f, 30f, 1f);
+            AddKnob(s, GameText.Get("debug.balance_panel.build_berserker_camera_knobs.47"), cam, nameof(BerserkerCatCameraData.implodeFov), -30f, 30f, 1f);
+            AddKnob(s, GameText.Get("debug.balance_panel.build_berserker_camera_knobs.48"), cam, nameof(BerserkerCatCameraData.focusRiseSmooth), 0.05f, 3f, 0.05f);
+            AddKnob(s, GameText.Get("debug.balance_panel.build_berserker_camera_knobs.49"), cam, nameof(BerserkerCatCameraData.focusGrowSmooth), 0.05f, 3f, 0.05f);
+            AddKnob(s, GameText.Get("debug.balance_panel.build_berserker_camera_knobs.50"), cam, nameof(BerserkerCatCameraData.focusLeapSmooth), 0.05f, 3f, 0.05f);
+            AddKnob(s, GameText.Get("debug.balance_panel.build_berserker_camera_knobs.51"), cam, nameof(BerserkerCatCameraData.focusIdleDelay), 0f, 5f, 0.1f);
             AddKnob(s, GameText.Get("debug.balance_panel.build_berserker_camera_knobs.37"), cam, nameof(BerserkerCatCameraData.finisherRise), -2f, 15f, 0.1f);
             AddKnob(s, GameText.Get("debug.balance_panel.build_berserker_camera_knobs.38"), cam, nameof(BerserkerCatCameraData.finisherPitch), -60f, 30f, 1f);
             AddKnob(s, GameText.Get("debug.balance_panel.build_berserker_camera_knobs.39"), cam, nameof(BerserkerCatCameraData.finisherLookHeight), -3f, 20f, 0.1f);
@@ -860,7 +869,7 @@ namespace BossFight.DebugTools
             AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.16"), d, nameof(BerserkerCatMoonfallData.maxGrowTime), 0.5f, 25f, 0.5f);
             AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.17"), d, nameof(BerserkerCatMoonfallData.reactionTime), 0f, 2f, 0.05f);
             AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.18"), d, nameof(BerserkerCatMoonfallData.leapTime), 0.05f, 2f, 0.05f);
-            AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.19"), d, nameof(BerserkerCatMoonfallData.slashDelay), 0f, 1f, 0.01f);
+            AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.19"), d, nameof(BerserkerCatMoonfallData.poseTime), 0f, 1f, 0.01f);
             AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.20"), d, nameof(BerserkerCatMoonfallData.dropTime), 0.05f, 2f, 0.05f);
             AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.21"), d, nameof(BerserkerCatMoonfallData.dropDiameter), 0.1f, 5f, 0.05f);
             AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.22"), d, nameof(BerserkerCatMoonfallData.collapseTime), 0.01f, 1f, 0.01f);
@@ -880,6 +889,11 @@ namespace BossFight.DebugTools
             AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.36"), d, nameof(BerserkerCatMoonfallData.pounceReaction), 0f, 6f, 1f);
             AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.37"), d, nameof(BerserkerCatMoonfallData.bonkDazeTime), 0f, 3f, 0.05f);
             AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.38"), d, nameof(BerserkerCatMoonfallData.pounceCooldown), 0f, 5f, 0.1f);
+            AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.39"), d, nameof(BerserkerCatMoonfallData.gatherTime), 0f, 2f, 0.05f);
+            AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.40"), d, nameof(BerserkerCatMoonfallData.climbTime), 0.1f, 3f, 0.05f);
+            AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.41"), d, nameof(BerserkerCatMoonfallData.silenceTime), 0f, 2f, 0.05f);
+            AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.42"), d, nameof(BerserkerCatMoonfallData.cutTime), 0f, 2f, 0.05f);
+            AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.43"), d, nameof(BerserkerCatMoonfallData.slamTime), 0f, 2f, 0.05f);
         }
 
         void AddGuardianMoveKnobs(Section m, GuardianMoveData g)

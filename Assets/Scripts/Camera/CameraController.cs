@@ -21,6 +21,7 @@ namespace BossFight.Cameras
     /// 各自淡入淡出（SmoothStep）後相加，疊在兩台鏡頭原本的構圖上：自由視角的距離與看的點、鎖定視角目標設定（LockOnTarget）的距離與俯仰也都加上；
     /// 自由視角的俯仰是「加上這一幀的變化量」，玩家照常能轉。沒人登記時完全不動（狂戰貓的 BerserkerCatCameraCues 用，OIIA 貓、序章沒有）。
     /// 淡入淡出用真實時間，timeScale 0（暫停、畫面停頓）時停住。
+    /// 看向一點（SetFocus）：自由視角慢慢轉到「玩家背後、面向那個點」，玩家一轉視角就讓開，停手一會兒再接著轉（墜月用：Boss 隱身後鎖定消失，月亮與爆炸才不會在畫面外）。
     /// </summary>
     [DisallowMultipleComponent]
     public class CameraController : MonoBehaviour, IPlayerBinding
@@ -70,6 +71,13 @@ namespace BossFight.Cameras
         CinemachineRotationComposer freeComposer, lockOnComposer;
         float freeLookHeight, lockOnLookHeight; // 兩台鏡頭看的點原本的高度
         float freeOrbitHeight, lockOnOrbitHeight; // 兩台鏡頭軌道中心原本的高度（riseHeight 加在上面）
+        float freeFov, lockOnFov;                 // 兩台鏡頭原本的視野
+
+        // 看向一點（SetFocus）
+        bool focusing;
+        Vector3 focusPoint;
+        float focusSmoothTime, focusIdleDelay, focusNear, sinceLook;
+        float focusYawVelocity, focusPitchVelocity;
 
         /// <summary>目前疊在鏡頭上的構圖偏移（各來源淡入淡出後相加；Debug 與驗收讀）。</summary>
         public CameraFraming Framing => framing;
@@ -152,6 +160,8 @@ namespace BossFight.Cameras
             if (lockOnComposer != null) lockOnLookHeight = lockOnComposer.TargetOffset.y;
             freeOrbitHeight = freeLookOrbit.TargetOffset.y;
             lockOnOrbitHeight = lockOnOrbit.TargetOffset.y;
+            freeFov = freeLookCamera.Lens.FieldOfView;
+            lockOnFov = lockOnCamera.Lens.FieldOfView;
             freeShake = freeLookCamera.GetComponent<CinemachineImpulseListener>();
             lockOnShake = lockOnCamera.GetComponent<CinemachineImpulseListener>();
             if (freeShake != null) freeShakeGain = freeShake.Gain;
@@ -202,7 +212,11 @@ namespace BossFight.Cameras
                 UpdateLockOnYaw();
                 UpdateLockOnFraming();
             }
-            else if (!InputLocked) ApplyLook();
+            else
+            {
+                if (!InputLocked) ApplyLook();
+                UpdateFocus();
+            }
         }
 
         /// <summary>鎖住或解除視角的輸入（演出用；鎖定的輸入由 PlayerController.SetInputLocked 鎖）。</summary>
@@ -354,6 +368,49 @@ namespace BossFight.Cameras
             e.rate = blendOut > 0f ? 1f / blendOut : float.PositiveInfinity;
         }
 
+        /// <summary>
+        /// 自由視角慢慢轉到玩家背後、面向 point（俯仰也回到預設）：smoothTime 是平滑時間，玩家轉視角時讓開、停手 idleDelay 秒後再接著轉；
+        /// 玩家離 point 水平不到 nearDistance 時不轉（方向會亂跳）。鎖定中不作用，解除鎖定後接手。
+        /// </summary>
+        public void SetFocus(Vector3 point, float smoothTime, float idleDelay, float nearDistance)
+        {
+            if (!focusing)
+            {
+                focusYawVelocity = focusPitchVelocity = 0f;
+                sinceLook = idleDelay; // 剛開始時立刻轉
+            }
+            focusing = true;
+            focusPoint = point;
+            focusSmoothTime = Mathf.Max(0.01f, smoothTime);
+            focusIdleDelay = idleDelay;
+            focusNear = nearDistance;
+        }
+
+        /// <summary>不再看向 SetFocus 的點；視角停在目前的角度，交還給玩家。</summary>
+        public void ClearFocus() => focusing = false;
+
+        /// <summary>正在看向 SetFocus 的點（Debug 與驗收讀）。</summary>
+        public bool Focusing => focusing;
+
+        void UpdateFocus()
+        {
+            sinceLook += Time.deltaTime;
+            if (!focusing || player == null || Time.deltaTime <= 0f) return;
+            Vector3 to = focusPoint - player.transform.position;
+            to.y = 0f;
+            float weight = Mathf.InverseLerp(focusNear * 0.5f, focusNear, to.magnitude);
+            if (sinceLook < focusIdleDelay || weight <= 0f)
+            {
+                focusYawVelocity = focusPitchVelocity = 0f;
+                return;
+            }
+            float smooth = focusSmoothTime / weight;
+            ref var h = ref freeLookOrbit.HorizontalAxis;
+            h.Value = h.ClampValue(Mathf.SmoothDampAngle(h.Value, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg, ref focusYawVelocity, smooth));
+            ref var p = ref freeLookOrbit.VerticalAxis;
+            p.Value = Mathf.SmoothDamp(p.Value, p.ClampValue(p.Center + appliedFreePitch), ref focusPitchVelocity, smooth);
+        }
+
         /// <summary>這個來源目前有沒有登記（還在淡出也算）。</summary>
         public bool HasFraming(string key) => !string.IsNullOrEmpty(key) && framings.ContainsKey(key);
 
@@ -383,8 +440,17 @@ namespace BossFight.Cameras
             // riseHeight：軌道與看的點一起往上（鏡頭升高、視線角度不變）
             freeLookOrbit.TargetOffset = new Vector3(freeLookOrbit.TargetOffset.x, freeOrbitHeight + framing.riseHeight, freeLookOrbit.TargetOffset.z);
             lockOnOrbit.TargetOffset = new Vector3(lockOnOrbit.TargetOffset.x, lockOnOrbitHeight + framing.riseHeight, lockOnOrbit.TargetOffset.z);
+            SetFov(freeLookCamera, freeFov + framing.fov);
+            SetFov(lockOnCamera, lockOnFov + framing.fov);
             if (freeComposer != null) freeComposer.TargetOffset = new Vector3(freeComposer.TargetOffset.x, freeLookHeight + framing.lookHeight + framing.riseHeight * FreeRiseAimScale(), freeComposer.TargetOffset.z);
             if (lockOnComposer != null) lockOnComposer.TargetOffset = new Vector3(lockOnComposer.TargetOffset.x, lockOnLookHeight + framing.lookHeight + framing.riseHeight, lockOnComposer.TargetOffset.z);
+        }
+
+        static void SetFov(CinemachineCamera cam, float fov)
+        {
+            var lens = cam.Lens;
+            lens.FieldOfView = Mathf.Clamp(fov, 10f, 110f);
+            cam.Lens = lens;
         }
 
         // 鏡頭被擋住、被拉近跟隨點時（岩板就在玩家背後），升高的看的點照比例降回來，不然近距離看著頭上 riseHeight 的點會變成往上看
@@ -476,6 +542,7 @@ namespace BossFight.Cameras
 
             Vector2 delta = fromPointer ? v * Stats.mouseSensitivity : v * (Stats.stickSensitivity * Time.deltaTime);
             if (options != null) delta *= options.LookSensitivity;
+            if (delta.sqrMagnitude > 1e-4f) sinceLook = 0f;
             ref var h = ref freeLookOrbit.HorizontalAxis;
             ref var p = ref freeLookOrbit.VerticalAxis;
             h.Value = h.ClampValue(h.Value + delta.x);

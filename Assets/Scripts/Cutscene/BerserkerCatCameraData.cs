@@ -53,29 +53,62 @@ namespace BossFight.Cutscene
         [Min(0f)] public float returnIn = 0.5f;
         [Min(0f)] public float returnOut = 0.8f;
 
-        [Header("墜月・升月：鏡頭仰拍刀月（升月到膨脹開始）")]
-        public float moonRisePitch = -25f;
-        public float moonRiseLookHeight = 6f;
-        public float moonRiseDistance = 0f;
-        [Min(0f)] public float moonRiseIn = 0.6f;
-        [Min(0f)] public float moonRiseOut = 0.8f;
+        [Header("墜月・三裂：拉遠、抬高一點，三塊石碑立在哪裡看得清楚（取代平常跳斬的上仰）")]
+        public float crackDistance = 4.5f;
+        public float crackPitch = 9f;
+        public float crackLookHeight = 0.6f;
+        [Min(0f)] public float crackIn = 0.5f;
+        [Min(0f)] public float crackOut = 0.6f;
 
-        [Header("墜月・躍起：狂戰貓跳向月亮、砍下、月亮墜落（躍起到爆炸，Dec 4）")]
-        public float leapPitch = -22f;
-        public float leapLookHeight = 5f;
-        public float leapDistance = 2f;
-        [Min(0f)] public float leapIn = 0.4f;
+        [Header("墜月・看向場地中央：升月到力竭，自由視角自己轉到玩家背後、面向月亮（玩家轉視角就讓開）")]
+        [Tooltip("升月時轉過去的平滑時間（秒）")]
+        [Min(0.01f)] public float focusRiseSmooth = 0.32f;
+        [Tooltip("膨脹時（玩家在跑位）慢慢跟著轉的平滑時間（秒）")]
+        [Min(0.01f)] public float focusGrowSmooth = 0.9f;
+        [Tooltip("第三聲鐘之後的平滑時間（秒）")]
+        [Min(0.01f)] public float focusLeapSmooth = 0.22f;
+        [Tooltip("玩家轉過視角後，停手幾秒才再接著轉")]
+        [Min(0f)] public float focusIdleDelay = 1.2f;
+        [Tooltip("玩家離場地中央多近就不轉 (m，太近方向會亂跳)")]
+        [Min(0f)] public float focusNear = 4f;
+
+        [Header("墜月・升月：仰拍飛上去的刀與綻開的月亮（擲刀到膨脹開始）")]
+        public float moonRisePitch = -9f;
+        public float moonRiseLookHeight = 0f;
+        public float moonRiseDistance = -2f;
+        [Min(0f)] public float moonRiseIn = 0.45f;
+        [Min(0f)] public float moonRiseOut = 1f;
+
+        [Header("墜月・躍起：狂戰貓停在月亮前面、斬月（第三聲鐘到斬下）")]
+        public float leapPitch = -6f;
+        public float leapLookHeight = 0f;
+        public float leapDistance = -1.5f;
+        [Tooltip("視野加多少（度，負 = 拉近）")]
+        public float leapFov = -5f;
+        [Min(0f)] public float leapIn = 0.55f;
         [Min(0f)] public float leapOut = 0.35f;
 
-        [Header("墜月・全程拉遠：升月到力竭（Dec 4 使用者：正常視角不抬頭也看得到月亮）")]
+        [Header("墜月・亮點：月亮縮成一點時往裡吸（視野變窄），爆炸時彈開")]
+        public float implodeFov = -10f;
+        [Min(0f)] public float implodeIn = 0.4f;
+        [Min(0f)] public float implodeOut = 0.12f;
+
+        [Header("墜月・摔落：狂戰貓從天上摔下來到著地，視野拉近看著中央")]
+        public float fallFov = -24f;
+        [Min(0f)] public float fallIn = 0.45f;
+        [Min(0f)] public float fallOut = 0.8f;
+
+        [Header("墜月・全程：升月到力竭（Dec 4 使用者：正常視角不抬頭也看得到月亮）")]
         [Tooltip("拉遠 (m)")]
-        public float finisherDistance = 7f;
+        public float finisherDistance = 6f;
         [Tooltip("整個鏡頭軌道往上升 (m)：鏡頭跟看的點一起升高，從高處平視才看得到天上的月亮，被岩板擠近時也不會變成往上看")]
-        public float finisherRise = 4f;
-        [Tooltip("俯仰（負 = 往上看；鏡頭預設往下 15°，-8.5 = 往下約 6.5°）")]
-        public float finisherPitch = -8.5f;
+        public float finisherRise = 4.6f;
+        [Tooltip("俯仰（負 = 往上看；鏡頭預設往下 15°，-23 = 往上約 8°）")]
+        public float finisherPitch = -23f;
         [Tooltip("看的點往上 (m)")]
         public float finisherLookHeight = 0f;
+        [Tooltip("視野加多少（度）：天上的月亮與腳邊的影子同時在畫面裡")]
+        public float finisherFov = 14f;
         [Min(0f)] public float finisherIn = 1f;
         [Min(0f)] public float finisherOut = 1f;
 
@@ -88,8 +121,11 @@ namespace BossFight.Cutscene
         public CameraFraming Whirlwind => new CameraFraming(whirlwindDistance, whirlwindPitch, 0f);
         public CameraFraming Stun => new CameraFraming(stunDistance, 0f, 0f);
         public CameraFraming Return => new CameraFraming(returnDistance, returnPitch, 0f);
+        public CameraFraming Crack => new CameraFraming(crackDistance, crackPitch, crackLookHeight);
         public CameraFraming MoonRise => new CameraFraming(moonRiseDistance, moonRisePitch, moonRiseLookHeight);
-        public CameraFraming Leap => new CameraFraming(leapDistance, leapPitch, leapLookHeight);
-        public CameraFraming Finisher => new CameraFraming(finisherDistance, finisherPitch, finisherLookHeight, finisherRise);
+        public CameraFraming Leap => new CameraFraming(leapDistance, leapPitch, leapLookHeight, 0f, leapFov);
+        public CameraFraming Fall => new CameraFraming(0f, 0f, 0f, 0f, fallFov);
+        public CameraFraming Implode => new CameraFraming(0f, 0f, 0f, 0f, implodeFov);
+        public CameraFraming Finisher => new CameraFraming(finisherDistance, finisherPitch, finisherLookHeight, finisherRise, finisherFov);
     }
 }

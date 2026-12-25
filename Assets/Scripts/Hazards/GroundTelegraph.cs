@@ -65,6 +65,9 @@ namespace BossFight.Hazards
         float segmentPhase, segmentHalfWidth;
 
         public bool IsVisible => visible;
+        /// <summary>地面預兆的分類色（白 = 可格擋、紅 = 不可格擋）；場地本身是紅光時，招式可以拿來加亮再畫。</summary>
+        public Color Tint(bool blockable) => Palette.Ground(blockable);
+
         TelegraphPaletteData Palette => TelegraphPaletteData.Resolve(palette, this);
         public Color BlockableColor => Palette.groundBlockable;
         public Color UnblockableColor => Palette.groundUnblockable;

@@ -7,9 +7,11 @@ using UnityEngine.Rendering.Universal;
 namespace BossFight.Cutscene
 {
     /// <summary>
-    /// 墜月（T44）的場地光線：只訂閱 BerserkerCatFinisher.OnCue。升月（MoonRise）那段秒數內全場轉為暗紅與黑：主光變暗變紅、熔岩發光熄掉（lava）、環境光與霧壓暗、
-    /// 漸層天空換成暗紅（執行期的材質複本，不改資產）、一層全域 Volume（濾色、曝光、暗角，權重 = 進度）；月亮爆炸（Strike）白光閃過全場；
-    /// 力竭（Exhausted）或中止（Aborted）時花 restoreTime 秒恢復。場景卸載時還原改過的全域設定。
+    /// 墜月（T44，Dec 25 改版）的場地光線：只訂閱 BerserkerCatFinisher.OnCue。
+    /// 擲刀（Throw）到刀飛到最高點，天色先暗到 gatherDarkness；刀綻開成月亮（MoonRise）那一刻一下子全暗：主光變暗變紅、熔岩發光熄掉（lava）、環境光與霧壓暗、
+    /// 漸層天空換成暗紅（執行期的材質複本，不改資產）、一層全域 Volume（濾色、曝光、暗角，權重 = 進度）。
+    /// 每響一聲鐘（Bell、Leap）地平線與環境光再紅一級、暗角再緊一點；縮成亮點（Judged）全場的光被吸走；爆炸（Strike）白光一閃就收，不蓋住衝擊波；
+    /// 狂戰貓從天上摔下來（Fall）時開始恢復，花 restoreTime 秒；中止（Aborted）也恢復。場景卸載時還原改過的全域設定。
     /// 主光的影子在墜月期間照舊；月光（刀月的聚光燈）由 Boss 那邊的 BerserkerCatMoon 管。這裡的數字都是純視覺參數。
     /// </summary>
     [DisallowMultipleComponent]
@@ -33,23 +35,43 @@ namespace BossFight.Cutscene
         [SerializeField] Color darkSkyTop = new Color(0.02f, 0.0f, 0.01f);
         [SerializeField] Color darkSkyHorizon = new Color(0.22f, 0.03f, 0.03f);
         [SerializeField] Color darkSkyBottom = new Color(0.05f, 0.01f, 0.01f);
-        [SerializeField] Color darkColorFilter = new Color(1f, 0.72f, 0.72f);
-        [SerializeField] float darkExposure = -0.9f;
-        [Range(0f, 1f)] [SerializeField] float darkVignette = 0.45f;
+        [SerializeField] Color darkColorFilter = new Color(1f, 0.78f, 0.78f);
+        [SerializeField] float darkExposure = -0.45f;
+        [Range(0f, 1f)] [SerializeField] float darkVignette = 0.36f;
+        [Tooltip("刀飛上去時先暗到幾成")]
+        [Range(0f, 1f)] [SerializeField] float gatherDarkness = 0.45f;
+
+        [Header("越來越紅（視覺，每響一聲鐘一級，三級到頂）")]
+        [SerializeField] Color hotAmbient = new Color(0.1f, 0.022f, 0.026f);
+        [SerializeField] Color hotFog = new Color(0.16f, 0.022f, 0.024f);
+        [SerializeField] Color hotSkyHorizon = new Color(0.62f, 0.05f, 0.04f);
+        [SerializeField] Color hotSkyTop = new Color(0.1f, 0.004f, 0.012f);
+        [Range(0f, 1f)] [SerializeField] float hotVignette = 0.46f;
+        [Tooltip("變紅的速度（每秒幾級）")]
+        [Min(0.1f)] [SerializeField] float heatSpeed = 3f;
+
+        [Header("縮成亮點：光被吸走（視覺）")]
+        [SerializeField] float implodeExposure = -1.6f;
+        [Range(0f, 1f)] [SerializeField] float implodeVignette = 0.6f;
         [Tooltip("全域 Volume 的優先度（蓋在場景的後處理上面）")]
         [SerializeField] float volumePriority = 50f;
 
         [Header("爆炸的白光與恢復（視覺）")]
         [Tooltip("墜月爆炸（Strike）那一刻的濾色（Dec 4 起是刺眼的白光，原本是紅光）")]
         [SerializeField] [ColorUsage(false, true)] Color strikeColorFilter = new Color(1.5f, 1.45f, 1.4f);
-        [Min(0.01f)] [SerializeField] float strikeFlashTime = 0.6f;
-        [Min(0.01f)] [SerializeField] float restoreTime = 1.2f;
+        [Tooltip("爆炸那一刻的曝光")]
+        [SerializeField] float strikeExposure = 2.2f;
+        [Tooltip("白光收掉的時間（秒）：先很快、再慢慢")]
+        [Min(0.01f)] [SerializeField] float strikeFlashTime = 0.45f;
+        [Tooltip("爆炸之後先恢復到幾成暗（看得到地上的焦痕與碎石），狂戰貓摔下來時再全亮")]
+        [Range(0f, 1f)] [SerializeField] float afterDarkness = 0.55f;
+        [Min(0.01f)] [SerializeField] float restoreTime = 1.1f;
 
         static readonly int TopId = Shader.PropertyToID("_TopColor");
         static readonly int HorizonId = Shader.PropertyToID("_HorizonColor");
         static readonly int BottomId = Shader.PropertyToID("_BottomColor");
 
-        float darkness, from, to, fadeTime, fadeTimer, flash;
+        float darkness, from, to, fadeTime, fadeTimer, flash, heat, heatTarget, implode, implodeRate;
         bool initialized;
         Color sunColor, ambient, ambientSky, ambientEquator, ambientGround, fogColor, skyTop, skyHorizon, skyBottom;
         float sunIntensity;
@@ -100,6 +122,7 @@ namespace BossFight.Cutscene
         void OnDisable()
         {
             if (finisher != null) finisher.OnCue -= HandleCue;
+            heat = implode = 0f;
             if (initialized) Apply(0f, 0f); // 場景卸載、離開 Play：還原全域天色
         }
 
@@ -117,18 +140,34 @@ namespace BossFight.Cutscene
         {
             switch (cue)
             {
+                case BerserkerCatFinisherCue.Throw:
+                    heatTarget = 0f;
+                    FadeTo(gatherDarkness, seconds);
+                    break;
                 case BerserkerCatFinisherCue.MoonRise:
                     FadeTo(1f, seconds);
                     if (lightning != null) lightning.SetDimmed(true);
                     break;
-                case BerserkerCatFinisherCue.Strike: flash = 1f; break;
-                case BerserkerCatFinisherCue.Exhausted:
+                case BerserkerCatFinisherCue.Bell: heatTarget = seconds; break; // 第幾聲
+                case BerserkerCatFinisherCue.Leap: heatTarget = MaxHeat; break;
+                case BerserkerCatFinisherCue.Judged: implodeRate = 1f / Mathf.Max(0.01f, seconds); break;
+                case BerserkerCatFinisherCue.Strike:
+                    flash = 1f;
+                    implode = implodeRate = 0f;
+                    heatTarget = 1f;
+                    FadeTo(afterDarkness, seconds + 0.3f); // seconds = 衝擊波跑到邊緣的時間
+                    break;
+                case BerserkerCatFinisherCue.Fall:
                 case BerserkerCatFinisherCue.Aborted:
+                    heatTarget = 0f;
+                    implode = implodeRate = 0f;
                     FadeTo(0f, restoreTime);
                     if (lightning != null) lightning.SetDimmed(false);
                     break;
             }
         }
+
+        const float MaxHeat = 3f;
 
         void FadeTo(float target, float seconds)
         {
@@ -148,41 +187,53 @@ namespace BossFight.Cutscene
                 darkness = Mathf.Lerp(from, to, u * u * (3f - 2f * u));
                 changed = true;
             }
+            if (!Mathf.Approximately(heat, heatTarget))
+            {
+                heat = Mathf.MoveTowards(heat, heatTarget, heatSpeed * Time.deltaTime);
+                changed = true;
+            }
+            if (implodeRate > 0f && implode < 1f)
+            {
+                implode = Mathf.Min(1f, implode + implodeRate * Time.deltaTime);
+                changed = true;
+            }
             if (flash > 0f)
             {
                 flash = Mathf.Max(0f, flash - Time.deltaTime / strikeFlashTime);
                 changed = true;
             }
-            if (changed) Apply(darkness, flash);
+            if (changed) Apply(darkness, flash * flash);
         }
 
-        void Apply(float t, float red)
+        void Apply(float t, float white)
         {
+            float hot = heat / MaxHeat;
+            Color ambientDark = Color.Lerp(darkAmbient, hotAmbient, hot);
             if (sun != null)
             {
                 sun.color = Color.Lerp(sunColor, darkSunColor, t);
                 sun.intensity = Mathf.Lerp(sunIntensity, darkSunIntensity, t);
             }
             for (int i = 0; i < bossLights.Length; i++) if (bossLights[i] != null) bossLights[i].intensity = bossIntensities[i] * (1f - t);
-            RenderSettings.ambientLight = Color.Lerp(ambient, darkAmbient, t);
-            RenderSettings.ambientSkyColor = Color.Lerp(ambientSky, darkAmbient, t);
-            RenderSettings.ambientEquatorColor = Color.Lerp(ambientEquator, darkAmbient, t);
-            RenderSettings.ambientGroundColor = Color.Lerp(ambientGround, darkAmbient, t);
-            RenderSettings.fogColor = Color.Lerp(fogColor, darkFog, t);
+            RenderSettings.ambientLight = Color.Lerp(ambient, ambientDark, t);
+            RenderSettings.ambientSkyColor = Color.Lerp(ambientSky, ambientDark, t);
+            RenderSettings.ambientEquatorColor = Color.Lerp(ambientEquator, ambientDark, t);
+            RenderSettings.ambientGroundColor = Color.Lerp(ambientGround, ambientDark, t);
+            RenderSettings.fogColor = Color.Lerp(fogColor, Color.Lerp(darkFog, hotFog, hot), t);
             foreach (var g in lava) if (g != null) g.SetFade(t);
             if (skyCopy != null)
             {
-                skyCopy.SetColor(TopId, Color.Lerp(skyTop, darkSkyTop, t));
-                if (skyCopy.HasProperty(HorizonId)) skyCopy.SetColor(HorizonId, Color.Lerp(skyHorizon, darkSkyHorizon, t));
+                skyCopy.SetColor(TopId, Color.Lerp(skyTop, Color.Lerp(darkSkyTop, hotSkyTop, hot), t));
+                if (skyCopy.HasProperty(HorizonId)) skyCopy.SetColor(HorizonId, Color.Lerp(skyHorizon, Color.Lerp(darkSkyHorizon, hotSkyHorizon, hot), t));
                 if (skyCopy.HasProperty(BottomId)) skyCopy.SetColor(BottomId, Color.Lerp(skyBottom, darkSkyBottom, t));
                 RenderSettings.skybox = t > 0f ? skyCopy : originalSky;
             }
             if (volume != null)
             {
-                colors.colorFilter.Override(Color.Lerp(darkColorFilter, strikeColorFilter, red));
-                colors.postExposure.Override(darkExposure * t);
-                vignette.intensity.Override(darkVignette);
-                volume.weight = Mathf.Max(t, red);
+                colors.colorFilter.Override(Color.Lerp(darkColorFilter, strikeColorFilter, white));
+                colors.postExposure.Override(Mathf.Lerp(darkExposure + implodeExposure * implode, strikeExposure, white));
+                vignette.intensity.Override(Mathf.Lerp(Mathf.Lerp(darkVignette, hotVignette, hot), implodeVignette, implode) * (1f - white));
+                volume.weight = Mathf.Max(t, white);
             }
         }
     }

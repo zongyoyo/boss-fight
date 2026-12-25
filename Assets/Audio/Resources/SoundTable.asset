@@ -1057,3 +1057,53 @@ MonoBehaviour:
     maxDistance: 40
     placeholder: 1
     note: 
+  - id: sfx.berserker_cat.moon_bloom
+    clips:
+    - {fileID: 8300000, guid: 1e185ec8e98704940bba7e076e68d427, type: 3}
+    volume: 0.9
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.berserker_cat.moon_swell
+    clips:
+    - {fileID: 8300000, guid: df3b3a8c07415c94ab8765086ad9d373, type: 3}
+    volume: 0.75
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.berserker_cat.moon_toll
+    clips:
+    - {fileID: 8300000, guid: 4038b35de7f86b3439d47b1a332eb6aa, type: 3}
+    volume: 1
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.berserker_cat.moon_cut
+    clips:
+    - {fileID: 8300000, guid: 30888995fe8b4d048b79c2390c68d4b4, type: 3}
+    volume: 0.95
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.berserker_cat.moon_implode
+    clips:
+    - {fileID: 8300000, guid: 3fdedc0cffb8c334296f5576e803923b, type: 3}
+    volume: 0.85
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 

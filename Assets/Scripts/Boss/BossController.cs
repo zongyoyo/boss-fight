@@ -175,6 +175,16 @@ namespace BossFight.Boss
         BerserkerYawn,
         /// <summary>狂戰貓：玩家幾乎貼近時往左或往右墊一步（Dec 4）。</summary>
         BerserkerSidestep,
+        /// <summary>狂戰貓：墜月的刀升到最高點，綻開成月亮（Dec 25）。</summary>
+        BerserkerMoonBloom,
+        /// <summary>狂戰貓：墜月每一拍開始時往上推的嗡鳴，推到下一聲鐘（Dec 25）。</summary>
+        BerserkerMoonSwell,
+        /// <summary>狂戰貓：墜月倒數的三聲鐘（Dec 25；刀柄的小鈴鐺只有測試開關打開時才響，倒數要另外有聲音）。</summary>
+        BerserkerMoonToll,
+        /// <summary>狂戰貓：墜月躍起後斬斷月亮的一刀（Dec 25）。</summary>
+        BerserkerMoonCut,
+        /// <summary>狂戰貓：墜月爆炸前把一切吸進亮點（Dec 25）。</summary>
+        BerserkerMoonImplode,
     }
 
     /// <summary>一次招式的衝擊，OnMoveImpact 送出。</summary>

@@ -402,6 +402,9 @@ namespace BossFight.Battle
                         slowMotionUntil = Time.unscaledTime + settings.finisherSlowMotionTime;
                     }
                     break;
+                case BerserkerCatFinisherCue.Strike:
+                    if (slowMotionUntil >= 0f) slowMotionUntil = 0f; // 爆炸那一刻恢復全速：衝擊波要快
+                    break;
                 case BerserkerCatFinisherCue.Exhausted:
                 case BerserkerCatFinisherCue.Aborted:
                     if (audioManager != null) audioManager.RestartBattleMusic(); // BGM 重新進入

@@ -82,7 +82,7 @@ namespace BossFight.Boss.Moves
             if (leaping)
             {
                 Boss.SetBodyCollision(false);
-                Poser.Swing(BerserkerCatMovePose.JumpAir, LeapTime * 0.7f, BerserkerCatMovePose.JumpRise, 0.4f);
+                Poser.SetMovePose(BerserkerCatMovePose.LeapReturn, 0.1f, 0.4f);
             }
             else Poser.SetMovePose(BerserkerCatMovePose.RoarRise, Windup(Roar.riseTime) * 0.6f);
             if (area != null) area.ShowCircle(Center, Roar.pushRadius, Data.canBlock);
