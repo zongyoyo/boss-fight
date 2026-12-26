@@ -57,6 +57,7 @@ MonoBehaviour:
   radius: 0.5
   height: 1
   innerRadius: 0
+  arcAngle: 360
 --- !u!114 &6600839791379374874
 MonoBehaviour:
   m_ObjectHideFlags: 0

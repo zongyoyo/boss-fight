@@ -106,7 +106,7 @@ namespace BossFight.DebugTools
             typeof(BossStats).IsAssignableFrom(t) || typeof(BossPhaseData).IsAssignableFrom(t) ||
             typeof(BossMoveData).IsAssignableFrom(t) || typeof(GuardianBattleData).IsAssignableFrom(t) ||
             typeof(TrainingSaplingData).IsAssignableFrom(t) || typeof(DaisyMentorData).IsAssignableFrom(t) ||
-            typeof(BerserkerCatStanceData).IsAssignableFrom(t) || typeof(BerserkerCatData).IsAssignableFrom(t);
+            typeof(BerserkerCatStanceData).IsAssignableFrom(t) || typeof(OiiaCatComboData).IsAssignableFrom(t) || typeof(BerserkerCatData).IsAssignableFrom(t);
 
         IBattleDebugTarget Target => battle as IBattleDebugTarget;
 
@@ -518,7 +518,30 @@ namespace BossFight.DebugTools
                         AddKnob(p, GameText.Get("debug.balance_panel.build_knobs.18"), phase, nameof(BossPhaseData.recoveryFloor), 0f, 2f, 0.05f);
                         AddKnob(p, GameText.Get("debug.balance_panel.build_knobs.19"), phase, nameof(BossPhaseData.holdWeightScale), 0f, 2f, 0.05f);
                     }
+                    if (FindClone<OiiaCatComboData>() != null)
+                    {
+                        AddKnob(p, GameText.Get("debug.balance_panel.build_knobs.126"), phase, nameof(BossPhaseData.comboMin), 1f, 8f, 1f);
+                        AddKnob(p, GameText.Get("debug.balance_panel.build_knobs.127"), phase, nameof(BossPhaseData.comboMax), 1f, 10f, 1f);
+                        AddKnob(p, GameText.Get("debug.balance_panel.build_knobs.128"), phase, nameof(BossPhaseData.chainChance), 0f, 1f, 0.05f);
+                        AddKnob(p, GameText.Get("debug.balance_panel.build_knobs.122"), phase, nameof(BossPhaseData.slowLinkChance), 0f, 1f, 0.05f);
+                        AddKnob(p, GameText.Get("debug.balance_panel.build_knobs.123"), phase, nameof(BossPhaseData.slowLinkMin), 0f, 2f, 0.05f);
+                        AddKnob(p, GameText.Get("debug.balance_panel.build_knobs.124"), phase, nameof(BossPhaseData.slowLinkMax), 0f, 2f, 0.05f);
+                    }
                 }
+            }
+
+            var combos = FindClone<OiiaCatComboData>();
+            if (combos != null)
+            {
+                var c = new Section { title = GameText.Get("debug.balance_panel.build_knobs.129") };
+                sections[1].Add(c);
+                AddKnob(c, GameText.Get("debug.balance_panel.build_knobs.119"), combos, nameof(OiiaCatComboData.openerRepeatScale), 0f, 1f, 0.05f);
+                AddKnob(c, GameText.Get("debug.balance_panel.build_knobs.130"), combos, nameof(OiiaCatComboData.rearChance), 0f, 1f, 0.05f);
+                AddKnob(c, GameText.Get("debug.balance_panel.build_knobs.131"), combos, nameof(OiiaCatComboData.rearAngle), 0f, 180f, 5f);
+                AddKnob(c, GameText.Get("debug.balance_panel.build_knobs.132"), combos, nameof(OiiaCatComboData.dizzySpins), 1f, 6f, 1f);
+                AddKnob(c, GameText.Get("debug.balance_panel.build_knobs.133"), combos, nameof(OiiaCatComboData.dizzyTime), 0f, 6f, 0.1f);
+                AddKnob(c, GameText.Get("debug.balance_panel.build_knobs.134"), combos, nameof(OiiaCatComboData.prowlSpeed), 0f, 2f, 0.05f);
+                AddKnob(c, GameText.Get("debug.balance_panel.build_knobs.135"), combos, nameof(OiiaCatComboData.prowlDistance), 0f, 10f, 0.1f);
             }
 
             var stances = FindClone<BerserkerCatStanceData>();
@@ -601,6 +624,8 @@ namespace BossFight.DebugTools
                             AddKnob(m, GameText.Get("debug.balance_panel.build_knobs.64"), d, nameof(PawSwipeData.finisherDamage), 0f, 100f, 1f);
                         AddKnob(m, GameText.Get("debug.balance_panel.build_knobs.65"), d, nameof(PawSwipeData.lungeDistance), 0f, 3f, 0.05f);
                         AddKnob(m, GameText.Get("debug.balance_panel.build_knobs.66"), d, nameof(PawSwipeData.lungeDuration), 0.01f, 0.5f, 0.01f);
+                        AddKnob(m, GameText.Get("debug.balance_panel.build_knobs.136"), d, nameof(PawSwipeData.heldChance), 0f, 1f, 0.05f);
+                        AddKnob(m, GameText.Get("debug.balance_panel.build_knobs.137"), d, nameof(PawSwipeData.heldInterval), 0.1f, 2f, 0.05f);
                         if (paw.enhancedFinisher)
                             AddKnob(m, GameText.Get("debug.balance_panel.build_knobs.67"), d, nameof(PawSwipeData.finisherLungeDistance), 0f, 3f, 0.05f);
                     }
@@ -609,6 +634,7 @@ namespace BossFight.DebugTools
                     AddKnob(m, d is ThunderCircleData ? GameText.Get("debug.balance_panel.build_knobs.70") : GameText.Get("debug.balance_panel.build_knobs.71"), d, nameof(BossMoveData.recoveryTime), 0f, 6f, 0.1f);
                     AddKnob(m, GameText.Get("debug.balance_panel.build_knobs.72"), d, nameof(BossMoveData.weight), 0f, 5f, 0.1f);
                     if (d is GuardianMoveData g) AddGuardianMoveKnobs(m, g);
+                    AddOiiaCatMoveKnobs(m, d);
                 }
             }
 
@@ -933,6 +959,55 @@ namespace BossFight.DebugTools
             AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.41"), d, nameof(BerserkerCatMoonfallData.silenceTime), 0f, 2f, 0.05f);
             AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.42"), d, nameof(BerserkerCatMoonfallData.cutTime), 0f, 2f, 0.05f);
             AddKnob(m, GameText.Get("debug.balance_panel.add_moonfall_knobs.43"), d, nameof(BerserkerCatMoonfallData.slamTime), 0f, 2f, 0.05f);
+        }
+
+        // OIIA 貓連招那一批新招自己的欄位
+        void AddOiiaCatMoveKnobs(Section m, BossMoveData d)
+        {
+            switch (d)
+            {
+                case TailSweepData _:
+                    AddKnob(m, GameText.Get("debug.balance_panel.build_knobs.138"), d, nameof(TailSweepData.reach), 1f, 8f, 0.1f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.build_knobs.139"), d, nameof(TailSweepData.angle), 30f, 360f, 5f);
+                    break;
+                case HeadButtData _:
+                    AddKnob(m, GameText.Get("debug.balance_panel.build_knobs.140"), d, nameof(HeadButtData.dashDistance), 0f, 10f, 0.1f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.build_knobs.141"), d, nameof(HeadButtData.dashTime), 0.05f, 1f, 0.01f);
+                    break;
+                case BackHopData _:
+                    AddKnob(m, GameText.Get("debug.balance_panel.build_knobs.142"), d, nameof(BackHopData.hopDistance), 0f, 10f, 0.1f);
+                    break;
+                case HairballData _:
+                    AddKnob(m, GameText.Get("debug.balance_panel.build_knobs.143"), d, nameof(HairballData.speed), 1f, 30f, 0.5f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.build_knobs.144"), d, nameof(HairballData.returnDamage), 0f, 100f, 1f);
+                    break;
+                case SpinClawData _:
+                    AddKnob(m, GameText.Get("debug.balance_panel.build_knobs.145"), d, nameof(SpinClawData.turnsMax), 1f, 6f, 1f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.build_knobs.146"), d, nameof(SpinClawData.beat), 0.2f, 2f, 0.02f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.build_knobs.138"), d, nameof(SpinClawData.radius), 1f, 6f, 0.1f);
+                    break;
+                case AfterimageData _:
+                    AddKnob(m, GameText.Get("debug.balance_panel.build_knobs.147"), d, nameof(AfterimageData.passDistance), 0f, 8f, 0.1f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.build_knobs.148"), d, nameof(AfterimageData.echoDelay), 0.2f, 2f, 0.05f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.build_knobs.149"), d, nameof(AfterimageData.echoDamage), 0f, 60f, 1f);
+                    break;
+                case GrandSpinData _:
+                    AddKnob(m, GameText.Get("debug.balance_panel.build_knobs.150"), d, nameof(GrandSpinData.stareTime), 0f, 3f, 0.05f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.build_knobs.151"), d, nameof(GrandSpinData.zoneRadius), 1f, 4f, 0.1f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.build_knobs.152"), d, nameof(GrandSpinData.zoneOrbit), 0f, 9f, 0.1f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.build_knobs.153"), d, nameof(GrandSpinData.zoneSpeedFirst), 0f, 5f, 0.1f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.build_knobs.154"), d, nameof(GrandSpinData.zoneSpeedLast), 0f, 5f, 0.1f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.build_knobs.155"), d, nameof(GrandSpinData.beatTime), 0.5f, 5f, 0.05f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.build_knobs.163"), d, nameof(GrandSpinData.breakTime), 0f, 2f, 0.05f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.build_knobs.156"), d, nameof(GrandSpinData.reactionTime), 0f, 3f, 0.05f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.build_knobs.157"), d, nameof(GrandSpinData.maxBeatTime), 1f, 8f, 0.1f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.build_knobs.158"), d, nameof(GrandSpinData.beatDamage), 0f, 50f, 1f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.build_knobs.159"), d, nameof(GrandSpinData.silenceTime), 0f, 2f, 0.05f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.build_knobs.160"), d, nameof(GrandSpinData.waveTime), 0.2f, 2f, 0.05f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.build_knobs.161"), d, nameof(GrandSpinData.waveWidth), 0.2f, 4f, 0.1f);
+                    AddKnob(m, GameText.Get("debug.balance_panel.build_knobs.162"), d, nameof(GrandSpinData.landingStunTime), 0f, 10f, 0.1f);
+                    break;
+            }
         }
 
         void AddGuardianMoveKnobs(Section m, GuardianMoveData g)

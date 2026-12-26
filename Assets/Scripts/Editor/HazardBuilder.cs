@@ -577,12 +577,21 @@ namespace BossFight.EditorTools
             BuildExtraFx();
             result.lightning = BuildLightning(result.telegraph, result.bolt, result.impactRing, hurtLayer);
             result.damageNumber = BuildDamageNumber();
-            result.tornado = BuildTornado(result.telegraph, ringWall, fxMat, hurtLayer);
+            result.tornado = BuildTornado(result.telegraph, hurtLayer);
             result.grandSpin = BuildGrandSpin(result.telegraph, BuildSafeZone(result.telegraph), hurtLayer);
 
             AssetDatabase.SaveAssets();
             Debug.Log($"[Hazard] 地面提示、Hazard 與特效已建立：{PrefabDir}");
             return result;
+        }
+
+        /// <summary>貼著地面掃過去的一大片弧光（OIIA 貓的甩尾、陀螺連爪）：張角 200 度、外半徑 1，生成時乘判定半徑。</summary>
+        internal static TimedFx BuildSweepFx()
+        {
+            var fxMat = GetFxMaterial();
+            if (fxMat == null) return null;
+            return BuildFx("Fx_OiiaSweep", BuildSlashMesh("Fx_OiiaSweep", 200f, 1f, 0.3f), fxMat, 0.3f, new Vector3(0.82f, 1f, 0.82f), new Vector3(1.04f, 1f, 1.04f),
+                           new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(0.3f, 0.85f), new Keyframe(1f, 0f)), 0f);
         }
 
         // ---------- Renderer ----------
@@ -638,7 +647,7 @@ namespace BossFight.EditorTools
         }
 
         /// 加算、雙面、吃頂點色的 Particles/Unlit；顏色由 TimedFx／ShockwaveRing 用 MaterialPropertyBlock 改 _BaseColor。
-        static Material GetFxMaterial()
+        internal static Material GetFxMaterial()
         {
             DaoDunDogBuilder.EnsureFolder(MatDir);
             string path = $"{MatDir}/Fx_Additive.mat";
@@ -766,43 +775,26 @@ namespace BossFight.EditorTools
             return SavePrefab(go, "LightningStrike").GetComponent<LightningStrike>();
         }
 
-        /// 龍捲風：地上的紅圈，加上幾層由下往上越來越大的環牆（和衝擊波同一個網格、同一個加算材質），TornadoVortex 讓它們各自旋轉。
-        static TornadoVortex BuildTornado(GroundTelegraph telegraphPrefab, Mesh ringWall, Material fxMat, int hurtLayer)
+        /// 龍捲風：地上的紅圈、一張網格的風（CatTornadoBuilder）、甩出去的碎石。
+        static TornadoVortex BuildTornado(GroundTelegraph telegraphPrefab, int hurtLayer)
         {
-            const int layerCount = 5;
             var go = new GameObject("TornadoVortex");
             var hitbox = AddHitbox(go, hurtLayer);
-
             var circle = (GroundTelegraph)PrefabUtility.InstantiatePrefab(telegraphPrefab);
             circle.name = "Circle";
             circle.transform.SetParent(go.transform, false);
-
-            var layers = new Transform[layerCount];
-            var renderers = new Renderer[layerCount];
-            for (int i = 0; i < layerCount; i++)
-            {
-                var layer = new GameObject($"Layer{i + 1}");
-                layer.transform.SetParent(go.transform, false);
-                layer.AddComponent<MeshFilter>().sharedMesh = ringWall;
-                var renderer = layer.AddComponent<MeshRenderer>();
-                renderer.sharedMaterial = fxMat;
-                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                renderer.receiveShadows = false;
-                layers[i] = layer.transform;
-                renderers[i] = renderer;
-            }
 
             var vortex = go.AddComponent<TornadoVortex>();
             var so = new SerializedObject(vortex);
             so.FindProperty("hitbox").objectReferenceValue = hitbox;
             so.FindProperty("circle").objectReferenceValue = circle;
-            SetArray(so.FindProperty("layers"), layers);
-            SetArray(so.FindProperty("layerRenderers"), renderers);
+            so.FindProperty("wind").objectReferenceValue = Draw(go.transform, "Wind", CatTornadoBuilder.BuildMesh(), GetShaderMaterial("Fx_CatTornado", "BossFight/Cat Tornado"));
+            so.FindProperty("debris").objectReferenceValue = BuildDebris(go.transform, "Debris", BuildSlabMesh(), GetDustMaterial(), new Color(0.24f, 0.22f, 0.28f), new Vector2(0.12f, 0.34f), new Vector2(0.5f, 0.95f), 1.7f, 90);
             so.ApplyModifiedPropertiesWithoutUndo();
             return SavePrefab(go, "TornadoVortex").GetComponent<TornadoVortex>();
         }
 
-        /// 大迴旋的安全區：地上的圓圈（顏色在 SafeZone 上指定）與圈中央的漂浮盾牌（T14 佔位標記）。
+        /// 大迴旋的安全圈：地上的圓圈（顏色在 SafeZone 上指定）、圈中央的漂浮盾牌、最後撐起來的低面數護罩。
         static SafeZone BuildSafeZone(GroundTelegraph telegraphPrefab)
         {
             var go = new GameObject("SafeZone");
@@ -810,9 +802,14 @@ namespace BossFight.EditorTools
             circle.name = "Circle";
             circle.transform.SetParent(go.transform, false);
             var shield = BuildShieldMarker(go.transform);
+            var dome = Draw(go.transform, "Dome", BuildDomeMesh(), GetShaderMaterial("Fx_ShieldDome", "BossFight/Shield Dome"));
             var zone = go.AddComponent<SafeZone>();
+            DaoDunDogBuilder.SetReference(zone, "dome", dome);
             DaoDunDogBuilder.SetReference(zone, "circle", circle);
             DaoDunDogBuilder.SetReference(zone, "shield", shield);
+            DaoDunDogBuilder.SetReference(zone, "curtain", Draw(go.transform, "Curtain", BuildRingWallMesh(), GetFxMaterial()));
+            DaoDunDogBuilder.SetReference(zone, "beam", Draw(go.transform, "Beam", BuildRingWallMesh(), GetFxMaterial()));
+            DaoDunDogBuilder.SetReference(zone, "shards", BuildDebris(go.transform, "Shards", BuildSlabMesh(), GetGlowMat("Fx_ShieldFace", Color.blue, Color.blue), Color.white, new Vector2(0.16f, 0.36f), new Vector2(0.5f, 0.85f), 1.9f, 60));
             return SavePrefab(go, "SafeZone").GetComponent<SafeZone>();
         }
 
@@ -867,29 +864,209 @@ namespace BossFight.EditorTools
             return mat;
         }
 
-        /// 大迴旋的全場判定：Hitbox、落地時整片閃紅光的地面提示；安全區執行時生成在底下。
+        static Renderer Draw(Transform parent, string name, Mesh mesh, Material mat)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var r = go.AddComponent<MeshRenderer>();
+            r.sharedMaterial = mat;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            return r;
+        }
+
+        // 自製 shader 的材質（顏色是 shader 的預設值，之後在材質上調）；只在不存在時建立
+        internal static Material GetShaderMaterial(string name, string shader)
+        {
+            DaoDunDogBuilder.EnsureFolder(MatDir);
+            string path = $"{MatDir}/{name}.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat != null) return mat;
+            mat = new Material(Shader.Find(shader)) { name = name };
+            AssetDatabase.CreateAsset(mat, path);
+            return mat;
+        }
+
+        // 半徑 1、高 1 的半球，切成一片一片的菱形面板：UV = (每片的亂數, 邊線的亮度)
+        static Mesh BuildDomeMesh()
+        {
+            const int Around = 9, Up = 4;
+            var v = new List<Vector3>(); var n = new List<Vector3>(); var uv = new List<Vector2>(); var tris = new List<int>();
+            Vector3 P(int row, float col)
+            {
+                float up = Mathf.Min(row / (float)Up, 1f) * Mathf.PI * 0.5f, a = (col + (row % 2) * 0.5f) * Mathf.PI * 2f / Around;
+                return new Vector3(Mathf.Cos(up) * Mathf.Sin(a), Mathf.Sin(up), Mathf.Cos(up) * Mathf.Cos(a));
+            }
+            var random = new System.Random(77);
+            void Tri(Vector3 a, Vector3 b, Vector3 c)
+            {
+                Vector3 mid = (a + b + c) / 3f, normal = Vector3.Cross(b - a, c - a).normalized;
+                if (Vector3.Dot(normal, mid) < 0f) normal = -normal;
+                float tone = (float)random.NextDouble();
+                foreach (var (p, q) in new[] { (a, b), (b, c), (c, a) }) // 往面中心收一圈，外圈是亮邊
+                {
+                    Vector3 pi = Vector3.Lerp(p, mid, 0.13f), qi = Vector3.Lerp(q, mid, 0.13f);
+                    int i = v.Count;
+                    v.AddRange(new[] { p, q, qi, pi, mid });
+                    uv.AddRange(new[] { new Vector2(tone, 1f), new Vector2(tone, 1f), new Vector2(tone, 0f), new Vector2(tone, 0f), new Vector2(tone, 0f) });
+                    for (int k = 0; k < 5; k++) n.Add(normal);
+                    tris.AddRange(new[] { i, i + 1, i + 2, i, i + 2, i + 3, i + 3, i + 2, i + 4 });
+                }
+            }
+            for (int row = 0; row < Up; row++)
+                for (int col = 0; col < Around; col++)
+                {
+                    int shift = row % 2; // 單數排往旁邊錯半格
+                    Tri(P(row, col), P(row, col + 1), P(row + 1, col + shift));
+                    if (row + 1 < Up) Tri(P(row + 1, col), P(row + 1, col + 1), P(row, col + 1 - shift));
+                }
+            return SaveShaded("Fx_ShieldDome", v, n, uv, tris);
+        }
+
+        // 半徑 1、高 1 的一圈浪：一片片往旋轉方向倒的尖牙，前後兩排；UV = (這一面的熱度, 亂數)
+        static Mesh BuildSpinWaveMesh()
+        {
+            var v = new List<Vector3>(); var n = new List<Vector3>(); var uv = new List<Vector2>(); var tris = new List<int>();
+            var random = new System.Random(41);
+            float R() => (float)random.NextDouble();
+            void Tri(Vector3 a, Vector3 b, Vector3 c, float heat)
+            {
+                var look = new Vector2(heat, R());
+                foreach (var p in new[] { a, b, c }) { tris.Add(v.Count); v.Add(p); n.Add(Vector3.up); uv.Add(look); }
+            }
+            Vector3 P(float turn, float r, float y) => new Vector3(Mathf.Sin(turn) * r, y, Mathf.Cos(turn) * r);
+            void Row(int count, float radius, float height, float lean, float heat)
+            {
+                float step = Mathf.PI * 2f / count;
+                for (int i = 0; i < count; i++)
+                {
+                    float a = i * step, tall = height * Mathf.Lerp(0.62f, 1f, R()), over = lean * step * Mathf.Lerp(0.8f, 1.25f, R());
+                    Vector3 left = P(a - step * 0.12f, radius, 0f), right = P(a + step * 1.12f, radius, 0f), belly = P(a + step * 0.5f, radius + 0.035f, tall * 0.34f);
+                    Vector3 shoulder = P(a + step * 0.35f + over * 0.5f, radius - 0.015f, tall * 0.7f), tip = P(a + step * 0.5f + over, radius + 0.06f, tall);
+                    Tri(left, belly, shoulder, heat * 0.55f);
+                    Tri(belly, tip, shoulder, heat * 0.8f);
+                    Tri(right, tip, belly, heat * 0.3f);
+                    Tri(left, right, belly, heat * 1.15f);
+                    // 浪背的一條亮邊
+                    Vector3 edge = P(a + step * 0.28f + over * 0.45f, radius - 0.015f, tall * 0.76f);
+                    Tri(shoulder, tip, edge, 1.1f);
+                }
+            }
+            Row(22, 1f, 1f, 2.3f, 0.75f);
+            Row(17, 0.93f, 0.6f, 1.9f, 0.5f);
+            return SaveShaded("Fx_SpinWave", v, n, uv, tris);
+        }
+
+        // 翹起來的石板碎塊：不規則的扁方塊，每面自己的法線
+        static Mesh BuildSlabMesh()
+        {
+            var top = new[] { new Vector3(-0.55f, 0.09f, -0.34f), new Vector3(-0.42f, 0.1f, 0.4f), new Vector3(0.2f, 0.08f, 0.47f), new Vector3(0.58f, 0.1f, 0.02f), new Vector3(0.3f, 0.09f, -0.45f) };
+            var v = new List<Vector3>(); var n = new List<Vector3>(); var uv = new List<Vector2>(); var tris = new List<int>();
+            void Tri(Vector3 a, Vector3 b, Vector3 c)
+            {
+                Vector3 normal = Vector3.Cross(b - a, c - a).normalized;
+                foreach (var p in new[] { a, b, c }) { tris.Add(v.Count); v.Add(p); n.Add(normal); uv.Add(Vector2.zero); }
+            }
+            Vector3 Under(Vector3 p) => new Vector3(p.x * 0.82f, -p.y, p.z * 0.8f);
+            for (int i = 0; i < top.Length; i++)
+            {
+                Vector3 a = top[i], b = top[(i + 1) % top.Length];
+                Tri(new Vector3(0f, 0.12f, 0f), a, b);
+                Tri(new Vector3(0f, -0.13f, 0f), Under(b), Under(a));
+                Tri(a, Under(a), b);
+                Tri(b, Under(a), Under(b));
+            }
+            return SaveShaded("Fx_Slab", v, n, uv, tris);
+        }
+
+        static Mesh SaveShaded(string assetName, List<Vector3> v, List<Vector3> n, List<Vector2> uv, List<int> tris)
+        {
+            string path = $"{MeshDir}/{assetName}.asset";
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (mesh == null)
+            {
+                mesh = new Mesh { name = assetName };
+                AssetDatabase.CreateAsset(mesh, path);
+            }
+            mesh.Clear();
+            mesh.SetVertices(v);
+            mesh.SetNormals(n);
+            mesh.SetUVs(0, uv);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateBounds();
+            EditorUtility.SetDirty(mesh);
+            return mesh;
+        }
+
+        // 由 GrandSpinField 一顆一顆放（Emit），這裡只負責飛、翻、縮小
+        static ParticleSystem BuildDebris(Transform parent, string name, Mesh mesh, Material mat, Color color, Vector2 size, Vector2 life, float gravity, int max)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main;
+            main.loop = false;
+            main.playOnAwake = false;
+            main.startSpeed = 0f;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(life.x, life.y);
+            main.startSize = new ParticleSystem.MinMaxCurve(size.x, size.y);
+            main.startRotation3D = true;
+            main.startColor = color;
+            main.gravityModifier = gravity;
+            main.maxParticles = max;
+            var emission = ps.emission;
+            emission.enabled = false;
+            var shape = ps.shape;
+            shape.enabled = false;
+            var spin = ps.rotationOverLifetime;
+            spin.enabled = true;
+            spin.separateAxes = true;
+            spin.x = spin.z = new ParticleSystem.MinMaxCurve(-5f, 5f);
+            spin.y = new ParticleSystem.MinMaxCurve(-2f, 2f);
+            var shrink = ps.sizeOverLifetime;
+            shrink.enabled = true;
+            shrink.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(0.7f, 0.9f), new Keyframe(1f, 0f)));
+            var renderer = go.GetComponent<ParticleSystemRenderer>();
+            renderer.sharedMaterial = mat;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            if (mesh != null)
+            {
+                renderer.renderMode = ParticleSystemRenderMode.Mesh;
+                renderer.mesh = mesh;
+                renderer.alignment = ParticleSystemRenderSpace.World;
+            }
+            else
+            {
+                renderer.renderMode = ParticleSystemRenderMode.Stretch; // 水花：沿著飛的方向拉長
+                renderer.lengthScale = 1.6f;
+                renderer.velocityScale = 0.06f;
+            }
+            return ps;
+        }
+
+        /// 大迴旋的場地：判定、圈外的紅色地面提示、落地的衝擊波（波牆、石板碎塊、積水）；安全圈執行時生成在底下。
         static GrandSpinField BuildGrandSpin(GroundTelegraph telegraphPrefab, SafeZone zonePrefab, int hurtLayer)
         {
             var go = new GameObject("GrandSpinField");
             var hitbox = AddHitbox(go, hurtLayer);
 
-            var flash = (GroundTelegraph)PrefabUtility.InstantiatePrefab(telegraphPrefab);
-            flash.name = "Flash";
-            flash.transform.SetParent(go.transform, false);
+            var floor = (GroundTelegraph)PrefabUtility.InstantiatePrefab(telegraphPrefab);
+            floor.name = "Floor";
+            floor.transform.SetParent(go.transform, false);
 
             var field = go.AddComponent<GrandSpinField>();
             var so = new SerializedObject(field);
             so.FindProperty("hitbox").objectReferenceValue = hitbox;
-            so.FindProperty("flash").objectReferenceValue = flash;
+            so.FindProperty("floor").objectReferenceValue = floor;
+            so.FindProperty("wave").objectReferenceValue = Draw(go.transform, "Wave", BuildSpinWaveMesh(), GetShaderMaterial("Fx_SpinWave", "BossFight/Spin Wave"));
+            so.FindProperty("slabs").objectReferenceValue = BuildDebris(go.transform, "Slabs", BuildSlabMesh(), GetDustMaterial(), new Color(0.2f, 0.22f, 0.27f), new Vector2(0.5f, 1.15f), new Vector2(0.55f, 0.85f), 1.6f, 300);
+            so.FindProperty("splash").objectReferenceValue = BuildDebris(go.transform, "Splash", null, ArenaWeatherBuilder.Particle("Fx_Rain", null, true), new Color(0.75f, 0.85f, 1f, 0.55f), new Vector2(0.05f, 0.12f), new Vector2(0.35f, 0.65f), 1.8f, 800);
             so.FindProperty("zonePrefab").objectReferenceValue = zonePrefab;
             so.ApplyModifiedPropertiesWithoutUndo();
             return SavePrefab(go, "GrandSpinField").GetComponent<GrandSpinField>();
-        }
-
-        static void SetArray<T>(SerializedProperty list, T[] values) where T : Object
-        {
-            list.arraySize = values.Length;
-            for (int i = 0; i < values.Length; i++) list.GetArrayElementAtIndex(i).objectReferenceValue = values[i];
         }
 
         /// 傷害數字：粗體白字，加一層往右下、往後偏一點的黑色陰影；字型用 Unity 內建的 LegacyRuntime.ttf。

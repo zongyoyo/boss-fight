@@ -21,7 +21,12 @@ MonoBehaviour:
   moveSpeed: 4.5
   stationary: 0
   turnSpeedOverride: 0
-  chainChance: 0
+  chainChance: 0.65
+  comboMin: 3
+  comboMax: 5
+  slowLinkChance: 0.2
+  slowLinkMin: 0.15
+  slowLinkMax: 0.35
   moveIntervalMin: 0.3
   moveIntervalMax: 0.3
   cooldownMultiplier: 0.75

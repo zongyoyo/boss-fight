@@ -23,7 +23,7 @@ namespace BossFight.Boss.Moves
         [Tooltip("落地的衝擊環")]
         [SerializeField] TimedFx impactPrefab;
         [SerializeField] [ColorUsage(true, true)] Color impactColor = new Color(2.6f, 2.6f, 2.6f, 1f);
-        [SerializeField] [ColorUsage(true, true)] Color phantomImpactColor = new Color(2.4f, 0.5f, 0.4f, 1f);
+        [SerializeField] [ColorUsage(true, true)] Color phantomImpactColor = new Color(1.3f, 1f, 3f, 1f);
         [Tooltip("幻影（執行時生成 phantomCount 隻）")]
         [SerializeField] BossPhantom phantomPrefab;
         [Tooltip("本體戴的發光項圈（平常隱藏）")]
@@ -32,7 +32,7 @@ namespace BossFight.Boss.Moves
         [SerializeField] MagicCircle magicCircle;
         [Tooltip("落地後伏低的程度（0..1）")]
         [Range(0f, 1f)] [SerializeField] float landingCrouch = 0.6f;
-        [Tooltip("破綻時伏低的程度（0..1）")]
+        [Tooltip("要接下一招時，落地後伏低的程度（0..1）；不接就趴在地上")]
         [Range(0f, 1f)] [SerializeField] float recoveryCrouch = 0.3f;
         [Tooltip("幻影轉向玩家的速度（度/秒）")]
         [Min(0f)] [SerializeField] float phantomTurnSpeed = 360f;
@@ -210,7 +210,12 @@ namespace BossFight.Boss.Moves
         public override void BeginRecovery()
         {
             hitbox.Deactivate();
-            poser.SetCrouch(recoveryCrouch);
+            if (NextInCombo != null) poser.SetCrouch(recoveryCrouch);
+            else
+            {
+                poser.SetCrouch(0f);
+                poser.SetAct(OiiaCatAct.Sprawl);
+            }
             foreach (var p in pouncers)
             {
                 if (p.phantom != null) p.phantom.Vanish();

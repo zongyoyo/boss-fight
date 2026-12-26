@@ -23,8 +23,10 @@ namespace BossFight.Boss.Moves
 
         SpinShockwaveData wave;
         GroundTelegraph circle;
-        float timer;
+        float timer, startSpin;
         int wavesLeft;
+
+        public override bool Spins => true;
 
         void Awake()
         {
@@ -42,6 +44,7 @@ namespace BossFight.Boss.Moves
         public override void BeginTelegraph()
         {
             timer = 0f;
+            startSpin = Mathf.Max(spinSpeed * startSpinRatio, poser.SpinSpeed); // 從別的旋轉接過來：不先慢下來
             circle.ShowCircle(OnGround(Boss.transform.position), wave.telegraphRadius, Data.canBlock);
         }
 
@@ -50,7 +53,7 @@ namespace BossFight.Boss.Moves
             base.TickTelegraph(dt);
             timer += dt;
             float t = TelegraphTime > 0f ? Mathf.Clamp01(timer / TelegraphTime) : 1f;
-            poser.SetSpinImmediate(spinSpeed * Mathf.Lerp(startSpinRatio, 1f, t));
+            poser.SetSpinImmediate(Mathf.Lerp(startSpin, spinSpeed, t));
             circle.MoveCircle(OnGround(Boss.transform.position), wave.telegraphRadius);
             circle.SetFill(t);
         }
@@ -93,7 +96,12 @@ namespace BossFight.Boss.Moves
             return false;
         }
 
-        public override void BeginRecovery() => poser.SetSpin(0f);
+        public override void BeginRecovery()
+        {
+            if (NextInCombo != null && NextInCombo.Spins) return; // 接的也是旋轉：不停下來
+            poser.SetSpin(0f);
+            if (NextInCombo == null) poser.SetAct(OiiaCatAct.Shake);
+        }
 
         public override void End()
         {

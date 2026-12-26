@@ -125,6 +125,24 @@ namespace BossFight.Boss
                 case BossImpactKind.BerserkerCrossWave: return Data.berserkerCrossWave;
                 case BossImpactKind.BerserkerPull: return Data.berserkerPull;
                 case BossImpactKind.BerserkerPullFree: return Data.berserkerPullFree;
+                case BossImpactKind.OiiaTailSweep: return Data.oiiaTailSweep;
+                case BossImpactKind.OiiaDash: return Data.oiiaDash;
+                case BossImpactKind.OiiaHeadButt: return Data.oiiaHeadButt;
+                case BossImpactKind.OiiaHiss: return Data.oiiaHiss;
+                case BossImpactKind.OiiaGag: return Data.oiiaGag;
+                case BossImpactKind.OiiaSpit: return Data.oiiaSpit;
+                case BossImpactKind.OiiaHairballPop: return Data.oiiaHairballPop;
+                case BossImpactKind.OiiaSpinClaw: return Data.oiiaSpinClaw;
+                case BossImpactKind.OiiaSpinStare: return Data.oiiaSpinStare;
+                case BossImpactKind.OiiaSpinRise: return Data.oiiaSpinRise;
+                case BossImpactKind.OiiaSpinNoteO: return Data.oiiaSpinNoteO;
+                case BossImpactKind.OiiaSpinNoteI: return Data.oiiaSpinNoteI;
+                case BossImpactKind.OiiaSpinNoteLast: return Data.oiiaSpinNoteLast;
+                case BossImpactKind.OiiaSpinTick: return Data.oiiaSpinTick;
+                case BossImpactKind.OiiaSpinBreak: return Data.oiiaSpinBreak;
+                case BossImpactKind.OiiaSpinBeat: return Data.oiiaSpinBeat;
+                case BossImpactKind.OiiaSpinDive: return Data.oiiaSpinDive;
+                case BossImpactKind.OiiaSpinTopple: return Data.oiiaSpinTopple;
                 default: return default;
             }
         }

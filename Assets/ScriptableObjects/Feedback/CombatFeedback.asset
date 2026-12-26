@@ -386,6 +386,96 @@ MonoBehaviour:
       id: sfx.berserker_cat.pull_free
     shake: 0.12
     shakeDuration: 0
+  oiiaTailSweep:
+    sound:
+      id: sfx.oiia_cat.tail_sweep
+    shake: 0.12
+    shakeDuration: 0
+  oiiaDash:
+    sound:
+      id: sfx.oiia_cat.dash
+    shake: 0.04
+    shakeDuration: 0
+  oiiaHeadButt:
+    sound:
+      id: sfx.oiia_cat.head_butt
+    shake: 0.22
+    shakeDuration: 0
+  oiiaHiss:
+    sound:
+      id: sfx.oiia_cat.hiss
+    shake: 0
+    shakeDuration: 0
+  oiiaGag:
+    sound:
+      id: sfx.oiia_cat.gag
+    shake: 0
+    shakeDuration: 0
+  oiiaSpit:
+    sound:
+      id: sfx.oiia_cat.spit
+    shake: 0.06
+    shakeDuration: 0
+  oiiaHairballPop:
+    sound:
+      id: sfx.oiia_cat.hairball_pop
+    shake: 0.08
+    shakeDuration: 0
+  oiiaSpinClaw:
+    sound:
+      id: sfx.oiia_cat.spin_claw
+    shake: 0.12
+    shakeDuration: 0
+  oiiaSpinStare:
+    sound:
+      id: sfx.oiia_cat.ult_stare
+    shake: 0
+    shakeDuration: 0
+  oiiaSpinRise:
+    sound:
+      id: sfx.oiia_cat.ult_rise
+    shake: 0.3
+    shakeDuration: 0
+  oiiaSpinNoteO:
+    sound:
+      id: sfx.oiia_cat.ult_note_o
+    shake: 0.12
+    shakeDuration: 0
+  oiiaSpinNoteI:
+    sound:
+      id: sfx.oiia_cat.ult_note_i
+    shake: 0.15
+    shakeDuration: 0
+  oiiaSpinNoteLast:
+    sound:
+      id: sfx.oiia_cat.ult_note_last
+    shake: 0.18
+    shakeDuration: 0
+  oiiaSpinTick:
+    sound:
+      id: sfx.oiia_cat.ult_tick
+    shake: 0
+    shakeDuration: 0
+  oiiaSpinBeat:
+    sound:
+      id: sfx.oiia_cat.ult_beat
+    shake: 0.25
+    shakeDuration: 0
+  oiiaSpinDive:
+    sound:
+      id: sfx.oiia_cat.ult_dive
+    shake: 0.1
+    shakeDuration: 0
+  oiiaSpinTopple:
+    sound:
+      id: sfx.oiia_cat.ult_topple
+    shake: 0
+    shakeDuration: 0
+  oiiaSpinBreak:
+    sound:
+      id: sfx.oiia_cat.ult_zone_break
+    shake: 0.15
+    shakeDuration: 0
   saplingHurt:
     sound:
       id: sfx.tutorial.sapling_hurt

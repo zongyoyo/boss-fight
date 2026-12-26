@@ -135,9 +135,11 @@ namespace BossFight.Core
             }
             for (int i = 0; i < ambientSources.Length; i++)
             {
-                if (ambientSources[i] != null) ambientSources[i].volume = ambientBaseVolumes[i] * sfxLevel;
+                if (ambientSources[i] != null) ambientSources[i].volume = ambientBaseVolumes[i] * sfxLevel * ambientLevel;
             }
         }
+
+        float ambientLevel = 1f, ambientTarget = 1f, ambientRate;
 
         /// <summary>從頭開始播戰鬥音樂（循環）；已經在播就不重來。對照表那一列沒有檔案時什麼都不做。</summary>
         public void PlayBattleMusic()
@@ -168,6 +170,13 @@ namespace BossFight.Core
         {
             StopMusic();
             PlayBattleMusic();
+        }
+
+        /// <summary>環境音（雨聲、風聲）在 seconds 秒內變成原本的 level 倍（0 = 全靜；大迴旋停住的那一瞬間用）。</summary>
+        public void SetAmbientLevel(float level, float seconds)
+        {
+            ambientTarget = Mathf.Clamp01(level);
+            ambientRate = seconds > 0f ? 1f / seconds : float.PositiveInfinity;
         }
 
         /// <summary>
@@ -201,6 +210,11 @@ namespace BossFight.Core
 
         void Update()
         {
+            if (!Mathf.Approximately(ambientLevel, ambientTarget))
+            {
+                ambientLevel = Mathf.MoveTowards(ambientLevel, ambientTarget, ambientRate * Time.deltaTime);
+                ApplySfxVolume();
+            }
             if (fadeTime <= 0f || musicSource == null) return;
             fadeElapsed += Time.unscaledDeltaTime;
             ApplyMusicVolume();

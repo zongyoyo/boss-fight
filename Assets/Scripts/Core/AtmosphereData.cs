@@ -94,6 +94,26 @@ namespace BossFight.Core
         [Min(1f)] public float poolHeight = 18f;
         [Range(1f, 179f)] public float poolAngle = 88f;
 
+        [Header("漩渦（OIIA 大迴旋；ArenaAtmosphere.SetWhirl）")]
+        [Tooltip("雲繞著場地中心轉的速度（度/秒）：最內圈、最外圈")]
+        public Vector2 whirlCloudSpeed = new Vector2(46f, 16f);
+        [Tooltip("雲往中間收多少（0.3 = 離中心近三成）")]
+        [Range(0f, 0.9f)] public float whirlPull = 0.22f;
+        [Tooltip("雲縮小多少（1 = 全部被捲走，只剩大迴旋的雲渦）")]
+        [Range(0f, 1f)] public float whirlShrink = 1f;
+        [Tooltip("雨被捲著橫飛的速度 (m/s)")]
+        [Min(0f)] public float whirlRain = 19f;
+        [Tooltip("雲的底面、側面、上面變成的顏色")]
+        public Color whirlCloudUnder = new Color(0.05f, 0.012f, 0.02f);
+        public Color whirlCloudSide = new Color(0.2f, 0.03f, 0.04f);
+        public Color whirlCloudTop = new Color(0.42f, 0.09f, 0.1f);
+        [Tooltip("天空、地平線與霧變成的顏色")]
+        public Color whirlSkyTop = new Color(0.05f, 0.008f, 0.018f);
+        public Color whirlSkyHorizon = new Color(0.24f, 0.05f, 0.06f);
+        public Color whirlFog = new Color(0.15f, 0.045f, 0.06f);
+        [Tooltip("空地月光變成的顏色")]
+        public Color whirlPool = new Color(1f, 0.42f, 0.36f);
+
         [Header("只照 Boss 的補光（渲染層 ArtTools.BossLightLayer）")]
         public Color bossKeyColor = new Color(0.8f, 0.88f, 1f);
         [Min(0f)] public float bossKeyIntensity = 0.7f;

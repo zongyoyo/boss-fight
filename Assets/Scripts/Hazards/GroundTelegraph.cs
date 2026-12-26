@@ -185,6 +185,13 @@ namespace BossFight.Hazards
             if (visible) Apply();
         }
 
+        /// <summary>換顏色，其他不變（大迴旋的安全圈快要熄滅時變橘色、閃）。Show 會重設。</summary>
+        public void SetTint(Color tint)
+        {
+            tintColor = tint;
+            if (visible) Apply();
+        }
+
         /// <summary>整體濃淡 0..1（還沒輪到的那一段畫淡一點）。Show 會重設成 1。</summary>
         public void SetStrength(float value)
         {

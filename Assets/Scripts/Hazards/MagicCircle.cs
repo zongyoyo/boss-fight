@@ -12,8 +12,9 @@ namespace BossFight.Hazards
     /// 脈動（SetPulse）是隨節拍一下一下變亮再衰減，第 6 鏡音樂開始後打開，之後戰鬥中一直維持。
     /// 半徑讀 ArenaData.magicCircleRadius；轉階段的「由紫轉紅、擴大到場地邊緣」由 Timeline 的 MagicCircleTrack 推 SetColorBlend（0 紫 → 1 紅）
     /// 與 SetExpand（0 原本半徑 → 1 場地邊緣），第二階段維持紅色、全場大小。
-    /// 第二階段的招式：幻影分身召喚時 Flicker（法陣一明一暗閃爍）；OIIA 大迴旋用 SetDarkZones 讓安全區裡的符文熄滅（最多 MaxDarkZones 個圓，
-    /// SetDarkZoneStrength 0 = 沒熄滅、1 = 全暗），shader 的 _Holes 存圓心、Size.y 存半徑、Params.w 存熄滅程度。
+    /// 第二階段的招式：幻影分身召喚時 Flicker（法陣一明一暗閃爍）；OIIA 大迴旋讓整個法陣轉起來（SpinBy），用 SetDarkZones 讓安全圈裡的符文熄滅
+    /// （最多 MaxDarkZones 個圓，SetDarkZoneStrength 0 = 沒熄滅、1 = 全暗），shader 的 _Holes 與 Size.zw 存圓心、Size.y 存半徑、Params.w 存熄滅程度；
+    /// 每拍 Burst 亮一下。SetIdleSpin 是大招之後留下來的慢慢轉。
     /// 每個實例用自己的材質複本。這裡的數字全是視覺參數。
     /// </summary>
     [DisallowMultipleComponent]
@@ -59,14 +60,20 @@ namespace BossFight.Hazards
         [Tooltip("亮的那一下的亮度（倍率）")]
         [Min(1f)] [SerializeField] float flickerHigh = 2.2f;
 
+        [Header("亮一下（大迴旋每拍結尾）")]
+        [Tooltip("亮起來時額外增加的亮度（倍率）")]
+        [Min(0f)] [SerializeField] float burstStrength = 3f;
+        [Tooltip("暗下來的時間（秒）")]
+        [Min(0.01f)] [SerializeField] float burstTime = 0.5f;
+
         static readonly int ColorId = Shader.PropertyToID("_Color");
         static readonly int ParamsId = Shader.PropertyToID("_Params");
         static readonly int StyleId = Shader.PropertyToID("_Style");
         static readonly int SizeId = Shader.PropertyToID("_Size");
         static readonly int HolesId = Shader.PropertyToID("_Holes");
 
-        /// <summary>SetDarkZones 最多幾個圓（shader 的 _Holes 放得下的數量）。</summary>
-        public const int MaxDarkZones = 2;
+        /// <summary>SetDarkZones 最多幾個圓（shader 的 _Holes 與 Size.zw 放得下的數量）。</summary>
+        public const int MaxDarkZones = 3;
         // 沒用到的熄滅區放到很遠的地方
         const float UnusedHoleOffset = 1e4f;
 
@@ -76,6 +83,7 @@ namespace BossFight.Hazards
         readonly Vector3[] darkZones = new Vector3[MaxDarkZones];
         int darkZoneCount;
         float darkZoneRadius, darkZoneStrength;
+        float spin, idleSpin, burst;
 
         /// <summary>目前半徑 (m)。</summary>
         public float Radius => radius;
@@ -147,6 +155,19 @@ namespace BossFight.Hazards
         /// <summary>法陣一明一暗閃爍 duration 秒（幻影分身召喚），疊在脈動上。</summary>
         public void Flicker(float duration) => flickerTimer = Mathf.Max(flickerTimer, duration);
 
+        /// <summary>整個法陣再轉 degrees 度（從上面看順時針）。</summary>
+        public void SpinBy(float degrees)
+        {
+            spin = Mathf.Repeat(spin + degrees, 360f);
+            Turn();
+        }
+
+        /// <summary>之後自己每秒轉幾度（0 = 不轉）。</summary>
+        public void SetIdleSpin(float degreesPerSecond) => idleSpin = degreesPerSecond;
+
+        /// <summary>整個法陣亮一下再暗回來。</summary>
+        public void Burst() => burst = 1f;
+
         /// <summary>
         /// 這些位置（世界座標，只看水平）半徑 zoneRadius 內的符文熄滅，最多 MaxDarkZones 個；熄滅程度用 SetDarkZoneStrength 推（大迴旋的安全區）。
         /// </summary>
@@ -179,21 +200,25 @@ namespace BossFight.Hazards
         {
             pulseTime += Time.deltaTime;
             flickerTimer = Mathf.Max(0f, flickerTimer - Time.deltaTime);
+            burst = Mathf.Max(0f, burst - Time.deltaTime / burstTime);
+            if (idleSpin != 0f) SpinBy(idleSpin * Time.deltaTime);
             Apply();
         }
 
-        // 熄滅區的圓心離法陣中心的位移（m，x 東、y 北，和 shader 的 UV 同方向）
+        // 熄滅區的圓心離法陣中心的位移（m，沿著轉過的法陣的右與前，和 shader 的 UV 同方向）
         Vector2 HoleOffset(int i)
         {
             if (i >= darkZoneCount) return new Vector2(UnusedHoleOffset, UnusedHoleOffset);
-            Vector3 d = darkZones[i] - transform.position;
+            Vector3 d = Quaternion.Euler(0f, -spin, 0f) * (darkZones[i] - transform.position);
             return new Vector2(d.x, d.z);
         }
 
+        // 投影器朝下（+Z = 世界下方），沒轉時 +Y 朝北；UV 的 U 朝東、V 朝北
+        void Turn() => transform.rotation = Quaternion.LookRotation(Vector3.down, Quaternion.Euler(0f, spin, 0f) * Vector3.forward);
+
         void ApplySize()
         {
-            // 投影器朝下（+Z = 世界下方），+Y 朝北；UV 的 U 朝東、V 朝北
-            transform.rotation = Quaternion.LookRotation(Vector3.down, Vector3.forward);
+            Turn();
             projector.size = new Vector3(radius * 2f, radius * 2f, depth);
             projector.pivot = Vector3.zero;
             material.SetVector(SizeId, new Vector4(radius * 2f, 0f, 0f, 0f));
@@ -207,13 +232,14 @@ namespace BossFight.Hazards
 
             float beat = Mathf.Repeat(pulseTime * pulseRate, 1f);
             float intensity = 1f + pulseWeight * pulseStrength * Mathf.Exp(-beat * pulseDecay);
+            intensity += burstStrength * burst * burst;
             if (flickerTimer > 0f) intensity *= Mathf.Repeat(flickerTimer * flickerRate, 1f) < 0.5f ? flickerLow : flickerHigh;
             Brightness = intensity;
             float dark = darkZoneCount > 0 ? darkZoneStrength : 0f;
             material.SetVector(ParamsId, new Vector4(draw, lit, intensity, dark));
             material.SetVector(StyleId, new Vector4(lineWidth, 1f, emission, segments));
-            material.SetVector(SizeId, new Vector4(radius * 2f, darkZoneRadius, 0f, 0f));
-            Vector2 a = HoleOffset(0), b = HoleOffset(1);
+            Vector2 a = HoleOffset(0), b = HoleOffset(1), c = HoleOffset(2);
+            material.SetVector(SizeId, new Vector4(radius * 2f, darkZoneRadius, c.x, c.y));
             material.SetVector(HolesId, new Vector4(a.x, a.y, b.x, b.y));
         }
     }

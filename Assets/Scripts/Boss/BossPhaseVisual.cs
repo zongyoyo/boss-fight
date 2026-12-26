@@ -23,7 +23,7 @@ namespace BossFight.Boss
         [Range(0f, 1f)] [SerializeField] float rimLevel = 1f;
         [Tooltip("場地邊緣電光的強度每秒變化多少")]
         [Min(0.01f)] [SerializeField] float rimFade = 0.5f;
-        [Tooltip("殘影複製這個模型底下所有的 MeshRenderer")]
+        [Tooltip("殘影複製這個模型底下所有的網格；蒙皮的那幾塊每次拍下當時的姿勢")]
         [SerializeField] Transform model;
         [Tooltip("殘影材質（半透明、吃 _BaseColor）")]
         [SerializeField] Material ghostMaterial;
@@ -39,7 +39,7 @@ namespace BossFight.Boss
 
         struct Part
         {
-            public Mesh mesh;
+            public Mesh mesh;                 // 蒙皮的是 null，用殘影自己拍下的那一份
             public Renderer renderer;
             public Transform transform;
         }
@@ -48,6 +48,7 @@ namespace BossFight.Boss
         {
             public Matrix4x4[] matrices;
             public bool[] visible;
+            public Mesh[] posed;
             public float age;
             public readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
         }
@@ -68,6 +69,19 @@ namespace BossFight.Boss
                 if (r == null || filter.sharedMesh == null) continue;
                 parts.Add(new Part { mesh = filter.sharedMesh, renderer = r, transform = filter.transform });
             }
+            foreach (var skin in model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                if (skin.sharedMesh != null) parts.Add(new Part { renderer = skin, transform = skin.transform });
+            }
+        }
+
+        void OnDestroy()
+        {
+            ghosts.AddRange(pool);
+            foreach (var g in ghosts)
+            {
+                foreach (var mesh in g.posed) if (mesh != null) Destroy(mesh);
+            }
         }
 
         void OnEnable()
@@ -84,7 +98,9 @@ namespace BossFight.Boss
 
         void HandleStateChanged(BossState state)
         {
-            if (state == BossState.Defeated) rimTarget = 0f;
+            if (state != BossState.Defeated) return;
+            rimTarget = 0f;
+            if (aura != null) aura.SetIntensity(0f);
         }
 
         void HandlePhaseChanged(BossPhaseData phase)
@@ -112,7 +128,7 @@ namespace BossFight.Boss
             {
                 float speed = (transform.position - lastPosition).magnitude / dt;
                 timer += dt;
-                if (speed >= minSpeed && timer >= interval)
+                if (speed >= minSpeed && timer >= interval && (boss.CurrentMove == null || boss.CurrentMove.LeavesAfterimage))
                 {
                     timer = 0f;
                     Capture();
@@ -146,12 +162,16 @@ namespace BossFight.Boss
             {
                 g.matrices = new Matrix4x4[parts.Count];
                 g.visible = new bool[parts.Count];
+                g.posed = new Mesh[parts.Count];
             }
             for (int i = 0; i < parts.Count; i++)
             {
                 var p = parts[i];
                 g.visible[i] = p.renderer.enabled && p.renderer.gameObject.activeInHierarchy;
                 g.matrices[i] = p.transform.localToWorldMatrix;
+                if (!(p.renderer is SkinnedMeshRenderer skin) || !g.visible[i]) continue;
+                if (g.posed[i] == null) g.posed[i] = new Mesh { name = "Afterimage" };
+                skin.BakeMesh(g.posed[i], true);
             }
             g.age = 0f;
             ghosts.Add(g);
@@ -171,7 +191,7 @@ namespace BossFight.Boss
             };
             for (int i = 0; i < parts.Count; i++)
             {
-                if (g.visible[i]) Graphics.RenderMesh(rp, parts[i].mesh, 0, g.matrices[i]);
+                if (g.visible[i]) Graphics.RenderMesh(rp, parts[i].mesh != null ? parts[i].mesh : g.posed[i], 0, g.matrices[i]);
             }
         }
     }

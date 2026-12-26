@@ -198,6 +198,46 @@ namespace BossFight.Core
         [Tooltip("刀從地上拔出來（Dec 25）")]
         public FeedbackCue berserkerPullFree = new FeedbackCue("sfx.berserker_cat.pull_free", 0.12f);
 
+        [Header("OIIA 貓的連招新招")]
+        [Tooltip("甩尾橫掃：尾巴掃過去")]
+        public FeedbackCue oiiaTailSweep = new FeedbackCue("sfx.oiia_cat.tail_sweep", 0.12f);
+        [Tooltip("蹬地衝出去（頭槌、殘影爪）")]
+        public FeedbackCue oiiaDash = new FeedbackCue("sfx.oiia_cat.dash", 0.04f);
+        [Tooltip("頭槌撞到人")]
+        public FeedbackCue oiiaHeadButt = new FeedbackCue("sfx.oiia_cat.head_butt", 0.22f);
+        [Tooltip("炸毛哈氣（後跳前）")]
+        public FeedbackCue oiiaHiss = new FeedbackCue("sfx.oiia_cat.hiss", 0f);
+        [Tooltip("乾嘔一下（毛球的預兆）")]
+        public FeedbackCue oiiaGag = new FeedbackCue("sfx.oiia_cat.gag", 0f);
+        [Tooltip("吐出毛球")]
+        public FeedbackCue oiiaSpit = new FeedbackCue("sfx.oiia_cat.spit", 0.06f);
+        [Tooltip("毛球破掉")]
+        public FeedbackCue oiiaHairballPop = new FeedbackCue("sfx.oiia_cat.hairball_pop", 0.08f);
+        [Tooltip("陀螺連爪的每一下")]
+        public FeedbackCue oiiaSpinClaw = new FeedbackCue("sfx.oiia_cat.spin_claw", 0.12f);
+
+        [Header("OIIA 大迴旋")]
+        [Tooltip("突然停住（刮唱片）")]
+        public FeedbackCue oiiaSpinStare = new FeedbackCue("sfx.oiia_cat.ult_stare", 0f);
+        [Tooltip("彈起來升空")]
+        public FeedbackCue oiiaSpinRise = new FeedbackCue("sfx.oiia_cat.ult_rise", 0.3f);
+        [Tooltip("第一拍 O")]
+        public FeedbackCue oiiaSpinNoteO = new FeedbackCue("sfx.oiia_cat.ult_note_o", 0.12f);
+        [Tooltip("中間的拍子 I")]
+        public FeedbackCue oiiaSpinNoteI = new FeedbackCue("sfx.oiia_cat.ult_note_i", 0.15f);
+        [Tooltip("最後一拍 I（最高最急）")]
+        public FeedbackCue oiiaSpinNoteLast = new FeedbackCue("sfx.oiia_cat.ult_note_last", 0.18f);
+        [Tooltip("拍子裡的滴答")]
+        public FeedbackCue oiiaSpinTick = new FeedbackCue("sfx.oiia_cat.ult_tick", 0f);
+        [Tooltip("一拍結束、圈外判定")]
+        public FeedbackCue oiiaSpinBeat = new FeedbackCue("sfx.oiia_cat.ult_beat", 0.25f);
+        [Tooltip("鑽頭往下砸 A")]
+        public FeedbackCue oiiaSpinDive = new FeedbackCue("sfx.oiia_cat.ult_dive", 0.1f);
+        [Tooltip("像快停的陀螺晃幾圈坐倒")]
+        public FeedbackCue oiiaSpinTopple = new FeedbackCue("sfx.oiia_cat.ult_topple", 0f);
+        [Tooltip("一個安全圈碎掉")]
+        public FeedbackCue oiiaSpinBreak = new FeedbackCue("sfx.oiia_cat.ult_zone_break", 0.15f);
+
         [Header("序章角色")]
         [Tooltip("小樹精被砍中（木頭聲）")]
         public FeedbackCue saplingHurt = new FeedbackCue("sfx.tutorial.sapling_hurt", 0f);

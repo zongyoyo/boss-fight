@@ -7,6 +7,7 @@ namespace BossFight.Boss.Moves
     /// <summary>
     /// 貓掌連拍（第一階段，近距離）／貓掌三連拍（第二階段）：預兆舉起右爪並轉向玩家，地上 Boss 前方的長方形範圍慢慢填滿；
     /// 填滿那一刻右爪拍下（第一下），接著另一隻爪舉起、範圍重新填色，strikeInterval 秒後拍下一下，共 strikeCount 下。方向在第一下鎖定。
+    /// 有 heldChance 的機率第二下慢半拍（heldInterval）：地上的範圍也填得比較慢，照著填滿的時間擋就對。
     /// 每一下都會讓範圍閃亮並在前方出現爪痕，同時沿攻擊方向往前踏（PawSwipeData.lungeDistance，踏到玩家身前就停）。數值讀 PawSwipeData；可擋、可盾反（白光）。
     /// enhancedFinisher：最後一下前改送一次預兆（finisherCanBlock 決定白光或紅光，BossMove.Telegraph），地上換成放大 finisherRangeScale 倍的範圍，
     /// finisherInterval 秒後以 finisher 的傷害、可擋、可盾反拍下，帶電時在落點劈一道閃電。
@@ -40,7 +41,7 @@ namespace BossFight.Boss.Moves
         GroundTelegraph area;
         float timer;
         int strikeIndex;
-        bool hitOpen;
+        bool hitOpen, held;
         // 地上範圍目前的倍率（強化的最後一下會放大）；0 = 已經收掉
         float areaScale;
         // 這一下的踏步：方向、總距離（0 = 沒在踏）、經過時間、已走距離
@@ -86,6 +87,7 @@ namespace BossFight.Boss.Moves
 
         public override void BeginActive()
         {
+            held = Random.value < paw.heldChance;
             strikeIndex = 0;
             timer = 0f;
             Strike();
@@ -117,8 +119,8 @@ namespace BossFight.Boss.Moves
             return !hitOpen;
         }
 
-        // 拍第 index 下之前要等幾秒（從上一下算）
-        float IntervalBefore(int index) => paw.IsFinisher(index) ? paw.finisherInterval : paw.strikeInterval;
+        // 拍第 index 下之前要等幾秒（從上一下算）；這次抽到「慢半拍」時第二下舉著爪子多等一會
+        float IntervalBefore(int index) => paw.IsFinisher(index) ? paw.finisherInterval : held && index == 1 ? paw.heldInterval : paw.strikeInterval;
 
         void Strike()
         {
@@ -171,7 +173,7 @@ namespace BossFight.Boss.Moves
             lungeTime += dt;
             float t = Mathf.Clamp01(lungeTime / paw.lungeDuration);
             float travelled = lungeTotal * (1f - (1f - t) * (1f - t));
-            float step = Mathf.Min(travelled - lungeTravelled, RoomToTarget());
+            float step = Mathf.Min(travelled - lungeTravelled, RoomToTarget(lungeDir, paw.lungeStopGap));
             lungeTravelled = travelled;
             if (t >= 1f) lungeTotal = 0f;
             if (step <= 0f) return;
@@ -181,26 +183,13 @@ namespace BossFight.Boss.Moves
                 area.MoveRect(OnGround(Boss.transform.position), lungeDir, paw.hitReach * areaScale, paw.hitWidth * areaScale);
         }
 
-        // 沿踏步方向還能走多遠才碰到玩家（兩邊的身體半徑加上 lungeStopGap）；玩家不在前進路線上時不限制
-        float RoomToTarget()
-        {
-            var target = Boss.Target;
-            if (target == null) return float.PositiveInfinity;
-            Vector3 to = Flat(target.position - Boss.transform.position);
-            float along = Vector3.Dot(to, lungeDir);
-            if (along <= 0f) return float.PositiveInfinity;
-            float r = Boss.BodyRadius + Boss.TargetBodyRadius + paw.lungeStopGap;
-            float lateralSqr = Mathf.Max(0f, to.sqrMagnitude - along * along);
-            if (lateralSqr >= r * r) return float.PositiveInfinity;
-            return Mathf.Max(0f, along - Mathf.Sqrt(r * r - lateralSqr));
-        }
-
         public override void BeginRecovery()
         {
             hitOpen = false;
             hitbox.Deactivate();
             poser.SetPaw(true, PawPose.Rest);
             poser.SetPaw(false, PawPose.Rest);
+            if (NextInCombo == null) poser.SetAct(OiiaCatAct.Lick);
         }
 
         // 最後一下的判定比踏步短，踏完剩下的部分

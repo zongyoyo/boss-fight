@@ -21,6 +21,9 @@ namespace BossFight.Boss.Moves
         TornadoVortex vortex;
         float timer, startSpin;
 
+        public override bool Spins => true;
+        public override bool LeavesAfterimage => false;
+
         void Awake()
         {
             tornado = Data as TornadoData;

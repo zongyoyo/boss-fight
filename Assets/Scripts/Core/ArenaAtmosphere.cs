@@ -6,7 +6,8 @@ namespace BossFight.Core
     /// 競技場的天色：主光源、環境光（Trilight）、霧、天空盒與雷雲，依暴風進度在 AtmosphereData 的「平靜」與「暴風雨」之間插值。
     /// 開場第 3 鏡由 Timeline 的 StormTrack 把進度從 0 推到 1；沒有開場時（或開場結束後）維持 1。
     /// 雷雲是子物件，場景裡擺的位置就是聚集後的位置；進度 0 時往外推到 cloudScatter 倍遠、縮小，進度 1 時回到原位。
-    /// 天空盒用執行期的複本插值，不會改到材質資產。全是視覺效果，沒有判定。
+    /// OIIA 大迴旋時 SetWhirl 把整片天捲成漩渦：雲往中間收、越內圈轉越快、變成血紅，雨被捲著橫飛；SetBlow 是衝擊波把雲往外推開的那一下。
+    /// 天空盒與雲用執行期的複本插值，不會改到材質資產。全是視覺效果，沒有判定。
     /// </summary>
     [DisallowMultipleComponent]
     public class ArenaAtmosphere : MonoBehaviour
@@ -30,10 +31,18 @@ namespace BossFight.Core
         Vector3[] cloudHome;
         Vector3[] cloudScale;
         float[] rainRates;
-        float flash, drift;
+        float flash, blow;
+        float[] cloudTurn;
+        Quaternion[] cloudFacing;
+        Material cloudMaterial, cloudAsset;
+        bool swirling;
+
+        /// <summary>漩渦的強度 0..1。</summary>
+        public float Whirl { get; private set; }
 
         static readonly int TopId = Shader.PropertyToID("_TopColor");
         static readonly int HorizonId = Shader.PropertyToID("_HorizonColor");
+        static readonly int CloudUnderId = Shader.PropertyToID("_UnderColor"), CloudSideId = Shader.PropertyToID("_SideColor");
 
         void Awake()
         {
@@ -49,11 +58,14 @@ namespace BossFight.Core
             int n = clouds != null ? clouds.Length : 0;
             cloudHome = new Vector3[n];
             cloudScale = new Vector3[n];
+            cloudTurn = new float[n];
+            cloudFacing = new Quaternion[n];
             for (int i = 0; i < n; i++)
             {
                 if (clouds[i] == null) continue;
                 cloudHome[i] = clouds[i].localPosition;
                 cloudScale[i] = clouds[i].localScale;
+                cloudFacing[i] = clouds[i].localRotation;
             }
             rainRates = new float[rain.Length];
             for (int i = 0; i < rain.Length; i++) if (rain[i] != null) rainRates[i] = rain[i].emission.rateOverTime.constant;
@@ -73,12 +85,73 @@ namespace BossFight.Core
         void OnDestroy()
         {
             if (sky != null) Destroy(sky);
+            if (cloudMaterial != null) Destroy(cloudMaterial);
         }
 
         void Update()
         {
-            drift += data.cloudDrift * Time.deltaTime;
+            float dt = Time.deltaTime;
+            for (int i = 0; i < cloudTurn.Length; i++)
+            {
+                float outer = Mathf.InverseLerp(data.cloudRing.x, data.cloudRing.y, new Vector2(cloudHome[i].x, cloudHome[i].z).magnitude);
+                cloudTurn[i] = Mathf.Repeat(cloudTurn[i] + (data.cloudDrift + Mathf.Lerp(data.whirlCloudSpeed.x, data.whirlCloudSpeed.y, outer) * Whirl) * dt, 360f);
+            }
             PlaceClouds();
+            if (swirling) SwirlRain();
+        }
+
+        /// <summary>漩渦的強度 0..1：雲收攏、加速、變紅，雨橫飛，天空與月光變紅。</summary>
+        public void SetWhirl(float strength)
+        {
+            strength = Mathf.Clamp01(strength);
+            if (!enabled || Mathf.Approximately(strength, Whirl)) return;
+            Whirl = strength;
+            swirling = true;
+            if (cloudMaterial == null) CopyCloudMaterial();
+            if (cloudMaterial != null)
+            {
+                cloudMaterial.SetColor(CloudUnderId, Color.Lerp(cloudAsset.GetColor(CloudUnderId), data.whirlCloudUnder, strength));
+                cloudMaterial.SetColor(CloudSideId, Color.Lerp(cloudAsset.GetColor(CloudSideId), data.whirlCloudSide, strength));
+                cloudMaterial.SetColor(TopId, Color.Lerp(cloudAsset.GetColor(TopId), data.whirlCloudTop, strength));
+            }
+            if (pool != null) pool.color = Color.Lerp(data.poolColor, data.whirlPool, strength);
+            ApplySky();
+        }
+
+        /// <summary>把雲往外推開多少（0 = 原位，1 = 推到一倍遠）。</summary>
+        public void SetBlow(float amount) => blow = Mathf.Max(0f, amount);
+
+        void CopyCloudMaterial()
+        {
+            foreach (var cloud in clouds)
+            {
+                if (cloud == null) continue;
+                foreach (var r in cloud.GetComponentsInChildren<Renderer>(true))
+                {
+                    if (cloudMaterial == null)
+                    {
+                        cloudAsset = r.sharedMaterial;
+                        cloudMaterial = new Material(cloudAsset) { name = "StormCloud_Runtime" };
+                    }
+                    r.sharedMaterial = cloudMaterial;
+                }
+            }
+        }
+
+        // 雨跟著鏡頭走，所以拿雨區中心在場地上的方位當切線方向，整區一起往那邊飛
+        void SwirlRain()
+        {
+            foreach (var ps in rain)
+            {
+                if (ps == null || !ps.velocityOverLifetime.enabled) continue;
+                Vector3 from = ps.transform.position - transform.position;
+                from.y = 0f;
+                Vector3 along = from.sqrMagnitude > 1f ? Vector3.Cross(Vector3.up, from.normalized) : Vector3.right;
+                var velocity = ps.velocityOverLifetime;
+                velocity.x = new ParticleSystem.MinMaxCurve(Mathf.Lerp(data.rainWind, along.x * data.whirlRain, Whirl));
+                velocity.z = new ParticleSystem.MinMaxCurve(along.z * data.whirlRain * Whirl);
+            }
+            if (Whirl <= 0f) swirling = false;
         }
 
         void HandleFlash(float level)
@@ -127,25 +200,32 @@ namespace BossFight.Core
             var a = data.calm;
             var b = data.storm;
             sky.Lerp(a.skybox, b.skybox, Storm);
+            if (Whirl > 0f)
+            {
+                sky.SetColor(TopId, Color.Lerp(sky.GetColor(TopId), data.whirlSkyTop, Whirl));
+                sky.SetColor(HorizonId, Color.Lerp(sky.GetColor(HorizonId), data.whirlSkyHorizon, Whirl));
+            }
             if (flash > 0f)
             {
                 sky.SetColor(TopId, sky.GetColor(TopId) + data.flashSky * (flash * 0.6f));
                 sky.SetColor(HorizonId, sky.GetColor(HorizonId) + data.flashSky * flash);
             }
-            RenderSettings.fogColor = Color.Lerp(a.fogColor, b.fogColor, Storm) + data.flashFog * flash;
+            RenderSettings.fogColor = Color.Lerp(Color.Lerp(a.fogColor, b.fogColor, Storm), data.whirlFog, Whirl) + data.flashFog * flash;
         }
 
         void PlaceClouds()
         {
-            var turn = Quaternion.Euler(0f, drift, 0f);
+            float near = (1f - data.whirlPull * Whirl) * (1f + blow);
             for (int i = 0; i < cloudHome.Length; i++)
             {
                 var cloud = clouds[i];
                 if (cloud == null) continue;
-                Vector3 home = turn * cloudHome[i];
+                var turn = Quaternion.Euler(0f, cloudTurn[i], 0f);
+                Vector3 home = turn * new Vector3(cloudHome[i].x * near, cloudHome[i].y, cloudHome[i].z * near);
+                cloud.localRotation = turn * cloudFacing[i];
                 Vector3 far = new Vector3(home.x * data.cloudScatter, home.y, home.z * data.cloudScatter);
                 cloud.localPosition = Vector3.Lerp(far, home, Storm);
-                cloud.localScale = cloudScale[i] * Mathf.Lerp(data.cloudStartScale, 1f, Storm);
+                cloud.localScale = cloudScale[i] * (Mathf.Lerp(data.cloudStartScale, 1f, Storm) * Mathf.Max(0.001f, 1f - data.whirlShrink * Whirl));
             }
         }
     }

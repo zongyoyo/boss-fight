@@ -16,7 +16,7 @@ Oct 30, 2026 · Phase 0 產出（量測自 `claude/prologue-fixes` alpha-3.0.0 �
 | 程式 | 收集什麼 | 對模型的要求 |
 | --- | --- | --- |
 | `DaoDunDogAnimator` | 角色底下所有 Renderer（受擊無敵閃爍） | 無 |
-| `BossPhaseVisual`（OIIA 二階段殘影） | `Model` 底下所有 MeshFilter，用 ghost 材質畫 | 只畫第一個 submesh：一個部件一個材質，多材質的部件拆成兩個物件 |
+| `BossPhaseVisual`（OIIA 二階段殘影） | `Model` 底下所有 MeshFilter 與 SkinnedMeshRenderer（拍下當時的姿勢），用 ghost 材質畫 | 只畫第一個 submesh：一個部件一個材質，多材質的部件拆成兩個物件 |
 | `BossTelegraphFlash`、`TrainingSaplingVisual` | Builder 列進 `renderers` 的清單 | 新部件要列進清單（Builder 依 Model 底下的 Renderer 列） |
 
 ### 1.2 Pivot 保留、網格換掉（建議的換法）
@@ -45,30 +45,35 @@ Oct 30, 2026 · Phase 0 產出（量測自 `claude/prologue-fixes` alpha-3.0.0 �
 | 角色 | 現有視覺包圍盒（寬 × 高 × 深） | 碰撞 | Hurtbox（trigger） |
 | --- | --- | --- | --- |
 | 刀盾狗 | 約 1.0 × 1.33 × 1.0（頭頂 1.32；盾往左外伸到 x −0.91） | CharacterController r 0.5、h 1.4、中心 (0, 0.7, 0) | Capsule r 0.45、h 1.4 |
-| OIIA 貓 | 1.6 × 2.68 × 1.6（身體 0–2.5、耳尖 2.68） | Capsule r 0.8、h 2.5（Default 層） | Capsule r 0.9、h 2.7 |
+| OIIA 貓 | 身體寬 1.6、耳尖 3.2、鼻尖到屁股 3.7（尾巴另外 2.2） | 根物件的 Capsule r 0.8、h 2.5（Default 層）；看得到的身體由 `BossBodyBlocker` 擋 | 根物件的 Capsule r 0.9、h 2.7，加頭與屁股各一顆 |
 | 大樹守衛 | 高 11；肩寬約 5、樹冠寬 6.5；樹根外伸到半徑約 3 | Capsule r 1.1、h 2（只有底部 2 m） | Capsule r 1.1、h 2 |
 | 菊花老師 | 0.83 × 1.33 × 0.16（莖 0–0.8、花 0.51–1.33） | 無 | Box 0.45 × 0.6 × 0.25，中心 (0, 0.3, 0) |
 | 小樹精 | 0.8 × 1.77 × 0.6（身體 0.26–1.46、葉到 1.77） | Capsule r 0.35、h 1.3（Default 層，kinematic Rigidbody） | Box 0.45 × 0.9 × 0.45 |
 | 狂戰貓 | 肩寬約 1.7、高約 3.1（耳尖 3.5），刀長 3.4 | 根物件的 Capsule（`BerserkerCat.asset` 的 bodyRadius、bodyHeight） | Capsule |
 | 村長（場景物件，ChiefBuilder） | 1.6 × 1.8（兜帽尖），手杖到 2.35 | 根物件的 Capsule 半徑 0.5 × 1.8 | 無 |
 
-參考：刀盾狗身高 1.33 m，OIIA 貓是它的 2 倍高。
+參考：刀盾狗身高 1.33 m，OIIA 貓的耳尖約是它的 2.4 倍高。
 
-## 3. OIIA 貓（`Prefabs/OiiaCat.prefab`，BossBuilder）
+## 3. OIIA 貓（`Prefabs/OiiaCat.prefab`，BossBuilder＋OiiaCatModelBuilder）
 
-| 節點 | pivot 位置 | 誰動它、怎麼動 | 模型要求 |
-| --- | --- | --- | --- |
-| `Model` | (0, 0, 0)，腳底中心 | OiiaCatPoser：旋轉 = 倒地 × 受擊 × (伏低前傾 14°／抬頭後仰 −20°、繞 Y 自轉、扭屁股與撞暈左右擺 ±14°)；縮放 Y 伏低到 0.7、受擊壓扁 8% | 整隻貓（身體、耳、眼、鼻、尾）都在它底下；伏低是**整個 Model 壓扁**，造型壓到 0.7 倍高仍要像貓 |
-| `PawL`／`PawR` | 靜止 (∓0.45, 0.8, 0.72) | OiiaCatPoser **只改位置、不轉**：靜止 (±0.45, 0.8, 0.72)、舉起 (±0.6, 2.75, 0.35)、拍下 (±0.25, 0.45, 1.7) | 現在是浮空的肉球手（沒有手臂）。要做有前腳的貓得改 Poser，見第 9 節 |
-| `Collar` | (0, 1.45, 0)，平時關閉 | PhantomPounceMove 開關整個 GameObject（幻影分身時亮） | 獨立物件、`OiiaCat_Collar` 材質，套在脖子上 |
-| `StunStars` | (0, 2.95, 0)，平時關閉 | BossStunVisual 開關並旋轉；底下 5 顆星 | 換成 5 個 `SM_DizzyStar` |
-| `AimPoint` | (0, 1.25, 0) | 鎖定鏡頭與處決標記 | 胸口高度，不動 |
+模型 `CH_OiiaCat`。關節位置寫在兩個地方：`CH_OiiaCat.py` 開頭與 `OiiaCatModelBuilder` 的常數，改一邊要改另一邊。單位是設計圖的公尺，乘 1.2 是遊戲的公尺（要改大小就改 `CH_OiiaCat.py` 的 `SCALE` 與 `OiiaCatModelBuilder.Unit`，兩邊一樣；鏡頭、星星、電光、受擊範圍會跟著走）；原點在前後腳中間的地面，`OiiaCatPoser.backset` 再把整隻往後挪，根物件（攻擊距離從這裡量）落在胸口下方。
 
-- 身體、耳、眼、鼻現在是 `Model` 直接底下的獨立物件（`Body`、`EarL/R`、`EarInnerL/R`、`EyeL/R`、`Nose`），程式不轉它們，可以併成一個身體網格；尾巴（新增）也掛 `Model` 底下、不動。
-- 要過的姿勢檢查：靜止、雙爪舉起（爪在 2.75 m，頭頂 2.68 m 的上方）、單爪拍下（爪往前伸到 1.7 m）、伏低 0.7 倍 + 前傾 14°、自轉 720°/秒（剪影）、往側邊倒 80°（耳、爪不能穿進地面）。
-- 二階段殘影複製 `Model` 底下所有 MeshFilter。
+| 部件 | 掛在 | 說明 |
+| --- | --- | --- |
+| `Body` | 蒙皮：`Hips`、`Waist`、`Chest` 與四條腿各 `_Upper`、`_Lower`、`_Foot` | 肚子以下的頂點只跟著腿；腿是兩段式 IK，前腳手肘往後彎、後腳膝蓋往前彎 |
+| `Tail` | 蒙皮：`Tail0..7` | 模型裡是水平往後伸直；每節的方向各自用彈簧追 |
+| `Head`（掛上後改名 `Skull`）、`Teeth`、`Whiskers`、`Eyes_*` | `Head`（支點在脖子） | 頭的朝向自己管，不跟著胸口轉；眼睛五塊只開一塊 |
+| `Jaw`、`JawTeeth` | `Head` 底下，支點在顎關節 | 閉嘴時剛好貼著上唇 |
+| `Ear_L`、`Ear_R` | `Head` 底下，支點在耳根 | 不可格擋的招往後貼 |
+| `Collar` | `Chest`，平時關閉 | PhantomPounceMove 開關；獨立材質 `OiiaCat_Collar` |
+| `StunStars` | `Head`，平時關閉 | 5 個 `SM_DizzyStar`，BossStunVisual 開關並旋轉 |
+| `HurtRear`、`HurtHead` | `Hips`、`Head` 骨頭 | 受擊範圍，跟著姿勢動 |
+| `BossBodyBlocker` 的兩段 | 根物件的元件，量 `Hips` → `Chest` 與 `Head` | 俯視的膠囊形，把陷進去的玩家推出來 |
+| `AimPoint` | 根物件 (0, 1.25, 0) | 鎖定鏡頭與處決標記 |
 
-**幻影**（`Prefabs/OiiaCatPhantom.prefab`）：`Model` 底下只有 `Body`、`EarL`、`EarR`、`PawL`、`PawR`，材質全是 `OiiaCat_Ghost`，BossPhantom 用 `_BaseColor` 淡出；Hurtbox 同本體。重用本體的網格，換材質就好。
+**幻影**（`Prefabs/OiiaCatPhantom.prefab`）：同一個模型與 Poser（`startEnraged`），材質換成 `OiiaCat_Phantom`，BossPhantom 用 `_BaseColor` 淡入淡出；沒有實心碰撞。
+
+**投擲物**（`Prefabs/Throwables/CapturedOiia.prefab`）：ThrowableBuilder 把本體定格在飛撲的姿勢（`OiiaCatPoser.Freeze`）、換漩渦眼、臉朝飛行方向；大小固定（`ModelUnit`，Boss 放大之前的 0.75 倍），不跟著 Boss 變。
 
 ## 4. 刀盾狗（`Prefabs/Characters/DaoDunDog.prefab`，DaoDunDogBuilder）
 
@@ -200,12 +205,7 @@ Oct 30, 2026 · Phase 0 產出（量測自 `claude/prologue-fixes` alpha-3.0.0 �
 
 ### OIIA 貓
 
-| # | 事項 | 草稿 | 企劃書／程式 | 選項 |
-| --- | --- | --- | --- | --- |
-| C1 | 體型 | 寫實虎斑貓，主要是四腳站立，也有坐姿 | 企劃書：圓胖豆形身體、頭身相連、肉球手；程式：直立 2.5 m 的膠囊，爪子浮空、舉到 2.75 m | (a) 以草稿的**坐姿**為基準（坐著的貓剪影接近現有直立膠囊），前腳做成短胖、肉球朝前，Poser 不改；(b) 四腳站立：Poser 要改成轉前腳，伏低、舉爪、碰撞體都要重調，工作量大 |
-| C2 | 尾巴 | 有，長尾 | 企劃書建議加、Poser 不控制 | 加，坐姿時繞到身側 |
-| C3 | 項圈 | 草稿沒畫 | 程式要（幻影分身時亮） | 照程式保留 |
-| C4 | 幻影 | 紫色鬼火包身體、眼睛發光、有碎片 | 企劃書：重用本體網格，只換 `OiiaCat_Ghost` 材質；幻影 prefab 沒有眼睛 | 鬼火與碎片放 Phase 8 特效；發光眼睛要的話幻影補上眼睛部件（獨立發光材質） |
+已定案（Dec 25，使用者決定）：四腳站立、有長尾、照程式保留項圈、幻影是紫色鬼火。見第 3 節。
 
 ### 刀盾狗
 

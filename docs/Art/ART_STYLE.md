@@ -205,7 +205,7 @@ Phase 6 與 7 互不相依，可依開發進度對調（Nov 5 使用者決定：
 
 ## 建模目標：角色與 Boss
 
-角色保留「剛體部件」架構：每個會動的部位是獨立網格，軸心在關節，名稱沿用現有層級，所以 `OiiaCatPoser`、`DaoDunDogAnimator`、`GuardianPoser` 不用重寫。不做骨架與蒙皮，因為現在的程序動畫用不到，而綁骨刷權重也是腳本最難做好的部分。角色不抄 How to Fish 的造型，只共用它的渲染規則。
+角色保留「剛體部件」架構：每個會動的部位是獨立網格，軸心在關節，名稱沿用現有層級，所以 `OiiaCatPoser`、`DaoDunDogAnimator`、`GuardianPoser` 不用重寫。剛體部件做不出來的（守衛的藤條、村長的斗篷、兩隻貓 Boss 的身體與尾巴）由 Builder 複製網格、照位置算權重做成蒙皮。角色不抄 How to Fish 的造型，只共用它的渲染規則。
 
 共通規則：
 
@@ -214,17 +214,15 @@ Phase 6 與 7 互不相依，可依開發進度對調（Nov 5 使用者決定：
 - 頭暈星星統一成一個 `SM_DizzyStar`（五角星擠出，約 20 面），貓、守衛、小樹精共用，取代 `SaplingStar`。
 - 每個主要角色開工前，你先給一張正面＋側面草稿。
 
-### OIIA 貓（主 Boss，Phase 3，角色管線的試做）
+### OIIA 貓（主 Boss）
 
-- **擱置（Nov 5，使用者決定）**：角色建模先暫停，遊戲中繼續用 BossBuilder 的佔位模型；`CH_OiiaCat.py`、`T_OiiaCat.png` 與下面的設定都保留，之後回來接著做（接 Unity 時 OiiaCatPoser 與 BossBuilder 怎麼改另外問）。
-- **照計畫圖（Phase 3 第四輪，使用者決定）**：坐姿貓的效果不好，改成**四腳站立**，完全照計畫圖 `Art/草圖/OIIA/OIIA.png` 做，**不管面數與戰鬥動畫設定**（原本的坐姿、可伸縮手臂 ArmL／ArmR、爪子掛點 PawL／PawR 都不再適用；接進 Unity 時 OiiaCatPoser 與 BossBuilder 要另外改，先問）。
-- **著色與貼圖**：照計畫圖的三角切面用**平面著色**（只有眼球平滑），花紋畫在專屬貼圖上（不走共用色票，條紋可以跨過切面）。
-- **造型**：比例照計畫圖的側面（1 px ≈ 1 cm）：耳尖約 2.9 m、背約 2.0 m、肚子下緣約 0.8 m、鼻尖到屁股約 3.2 m、頭寬約 1.5 m（含臉頰毛）。身體是一團 metaball 融合（頭、臉頰毛、口鼻、下巴、眉骨、脖子、胸、軀幹、臀、肩胛、大腿、四條腿與腳掌），減面到約 3,600 面讓切面看得出來；眼睛是壓扁的眼球貼在臉上、壓在眉骨下，一條斜切的上眼皮（內側低、外側高 = 不爽，畫在眼睛上、顏色接頭上的毛，切邊一條深色）加一點下眼皮（杏仁眼），黃綠虹膜、橢圓瞳孔、反光左右鏡像；耳朵是凹的三角板、有厚度、粉紅內耳；尾巴從臀部垂到地面、尾尖往前勾；鬍鬚是細管（白色材質 `OiiaCat_Whisker`）。
-- **花紋與材質**：`T_OiiaCat`（2048²）由建模腳本依 3D 位置畫出：灰褐底毛（背深、肚子淺）、背線、身側斷續直紋、大腿弧紋、腿上橫紋、額頭 M 與頭頂直紋、臉頰兩條紋、白色口鼻／下巴／胸口 V／腳掌、鼻子、嘴、鬍鬚毛孔、虹膜、瞳孔與反光、粉紅內耳；材質 `OiiaCat_Body`（URP Lit，開 Emission 給預兆閃光）。項圈仍是獨立材質槽（幻影分身時發光），套在脖子上。
-- **部件**：`Body`（原點四腳中間的地面）、`EarL`／`EarR`（耳根）、`Tail`（尾根）、`Whiskers`、`Collar`（脖子上項圈的中心）、`GhostEyes`（只給幻影）。
-- **面數**：使用者決定不限（目前約 4,500：身體 3,600、尾巴 400、鬍鬚 180、項圈 160、耳朵各 108）。
-- **幻影版**：身體、耳、尾巴直接重用，換 `OiiaCat_Ghost` 材質，另加發光眼睛 `GhostEyes`（只留眼皮下露出的部分）。
-- **驗收**：四視角與臉部特寫跟計畫圖對得上（站姿、比例、花紋、不爽的眼神）；戰鬥姿勢（舉爪、伏低、旋轉、倒地）等接 Unity 時另外訂。
+- **照四視角圖四腳站立（Dec 25，使用者決定）**：比例照 `Art/草圖/OIIA/OIIA四視角圖.png` 量（213 px = 1 m），整隻再乘 1.2，耳尖 3.2 m（使用者看過第一版後要大隻一點；跟狂戰貓差不多高）。腳本 `Art/Blender/assets/char/CH_OiiaCat.py`，部件與骨架在 `CHARACTER_INTERFACE.md` 第 3 節。
+- **造型**：身體是軀幹、脖子、四條腿、腳掌融合後減面到 1,500 面；頭左右對稱、逐點照圖取點（不減面，臉才不會歪），下巴、耳朵、尾巴、鬍鬚另外做。整隻約 2,400 面。
+- **花紋與材質**：平面著色，花紋畫在專屬貼圖 `T_OiiaCat`（2048²，每個三角形一塊，照 3D 位置算顏色，條紋可以跨過切面）；同一次輸出 `T_OiiaCat_Glow`（條紋與紅眼的遮罩，第二階段發光用）。條紋、毛色的邊界都是腳本裡的折線，要改花紋改那幾張表。這兩張不是色票：匯入時是 Trilinear、有 mipmap、高品質壓縮（`ArtImportPostprocessor` 只把 `T_Palette*` 當色票）。
+- **眼睛**：半瞇、睜大、閉、漩渦（轉暈）、紅眼五種，各是一塊臉，切換時只開一塊；小小的橄欖綠，不加大反光（使用者不喜歡大眼珠）。
+- **第二階段**：條紋發紅光、紅眼細瞳、尾巴豎直炸毛，加原本的紅色電光與殘影。
+- **幻影**：照 `Art/草圖/OIIA/OIIA-幻影.png`，同一個模型換 `OiiaCat_Phantom`（shader `CatGhost`：先寫深度再上色，身體裡面的面不會透出來），紫色半透明、眼睛發光、往上飄碎片。
+- **驗收**：四視角與臉部特寫跟圖對得上；每一招從側面看剪影就分得出來。
 
 ### 刀盾狗（玩家，Phase 4）
 
@@ -458,7 +456,7 @@ Phase 2 的做法（`Scripts/Editor/PrologueSceneryBuilder`，Build Prologue 會
 | `Fx_SeedBlast` | 種子色的碎片加一圈環 | 40–100 |
 | `Fx_GuardianArea`、`GuardianAreaStrike` | 從地面戳出的彎曲樹根 `SM_RootThorn`（Dec 23 完成） | 每根 94 |
 | `Fx_GuardianBark`、`Fx_SaplingLeaves` | 粒子改成網格粒子：樹皮片、葉片各 4–8 面 | 每片 4–8 |
-| `TornadoVortex` 龍捲風 | 5 層扭轉的 8–10 邊圓錐，UV 捲動加旋轉 | 每層 30–80 |
+| `TornadoVortex` 龍捲風（Dec 26 完成） | 貓身上的條紋甩成的風帶：灰黑寬帶加紅條紋往上捲、腳邊一圈尖浪、碎石落葉；一張網格，形狀在 `CatTornado.shader` 的頂點裡算 | 全部約 1200 |
 | `SafeZone` 漂浮圓盾 | 重用刀盾狗的盾網格，盾面換十字紋色格 | 200–500 |
 | 序章 `Fire` | 和營火共用 2–3 層火焰片 | 30–80 |
 | 轉階段電光 `RimArcs` | 保留 LineRenderer，改成鋸齒折線、硬邊亮色，沿著撞牆圈的巨根爬行 | — |
@@ -479,8 +477,7 @@ Phase 2 的做法（`Scripts/Editor/PrologueSceneryBuilder`，Build Prologue 會
 | `Arena_Ground`、`Sand`、`Stone`、`StoneDark`、`Gate`、`ScaleRef` | `M_Palette` 色格 |
 | `DaoDunDog_*`（9 個） | `M_Palette` |
 | `TestDog_*`（4 個） | `M_Palette_TestDog`（第二張色票） |
-| `OiiaCat_Fur`、`Dark`、`EarInner`、`Star` | `M_Palette` |
-| `OiiaCat_Collar`、`OiiaCat_Ghost` | 保留（獨立材質槽） |
+| `OiiaCat_Body`、`Glow`、`Collar`、`Ghost`、`Phantom` | 保留（貼圖與獨立材質槽） |
 | 守衛 `Bark`、`Seed` | `M_Palette` |
 | 守衛 `LeafGreen`、`LeafGreenDark`、`Crack`、`StunGold` | 保留（換色、發光） |
 | 守衛 `LeafBlade`、`FallingLeaves`、`VineTrail` | 保留（特效） |

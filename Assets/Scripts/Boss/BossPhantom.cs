@@ -22,7 +22,7 @@ namespace BossFight.Boss
         [Tooltip("模型的根（藏起來時整個關掉）")]
         [SerializeField] GameObject model;
         [SerializeField] Renderer[] renderers;
-        [SerializeField] [ColorUsage(true, true)] Color color = new Color(1.6f, 0.15f, 0.12f, 0.42f);
+        [SerializeField] [ColorUsage(true, true)] Color color = new Color(0.72f, 0.58f, 1.9f, 0.62f);
         [Tooltip("預兆最亮時乘在顏色上的倍率")]
         [Min(1f)] [SerializeField] float glowIntensity = 2.5f;
         [Tooltip("預兆期間每秒閃幾下")]
@@ -31,7 +31,7 @@ namespace BossFight.Boss
         [Min(0.01f)] [SerializeField] float fadeTime = 0.25f;
         [Tooltip("碎掉時的特效（可留空）")]
         [SerializeField] TimedFx shatterPrefab;
-        [SerializeField] [ColorUsage(true, true)] Color shatterColor = new Color(2.4f, 0.5f, 0.4f, 1f);
+        [SerializeField] [ColorUsage(true, true)] Color shatterColor = new Color(1.3f, 1f, 3f, 1f);
         [Min(0f)] [SerializeField] float shatterSize = 2.2f;
 
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");

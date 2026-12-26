@@ -220,6 +220,8 @@ namespace BossFight.EditorTools
             TransitionCutsceneBuilder.Build();
             // 戰鬥 UI 引用這裡重建的 BattleManager 與開場（字卡），BattleManager 的 T9 欄位也在那邊接
             BattleUIBuilder.Build();
+            // 大迴旋的舞台引用這裡重建的天色、魔法陣、AudioManager、BattleManager
+            GrandSpinStageBuilder.Build();
             // 打擊回饋的音效經這裡重建的 AudioManager 播放
             CombatFeedbackBuilder.Wire();
 
@@ -263,11 +265,9 @@ namespace BossFight.EditorTools
                 return node;
             }
 
-            // 貓臉：兩眼中間稍低；狗臉：頭在角色上的位置，換到出生點、面向 Boss 時的位置
-            Vector3 catFace = L.P(0f, 1.85f, -0.6f);
-            var eyeL = boss.transform.Find("Model/EyeL");
-            var eyeR = boss.transform.Find("Model/EyeR");
-            if (eyeL != null && eyeR != null) catFace = (eyeL.position + eyeR.position) * 0.5f + Vector3.down * 0.12f;
+            // 貓臉：坐著時兩眼中間稍低（設計圖的公尺乘 Unit，貓改大小時跟著走）；狗臉：頭在角色上的位置，換到出生點、面向 Boss 時的位置
+            const float cat = BossBuilder.Unit;
+            Vector3 catFace = L.P(0f, 2.01f * cat, -0.65f * cat);
             Vector3 dogFace = L.spawn + Vector3.up;
             var head = player.transform.Find("Model/Body/Head");
             if (head != null)
@@ -279,7 +279,7 @@ namespace BossFight.EditorTools
             Add("OverviewFocus", L.P(0f, 0f, -3f));
             Add("CircleCenter", L.center);
             Add("SkyFocus", L.P(0f, 4.5f, 0f));
-            Add("CatBody", L.P(0f, 1.3f, 0f));
+            Add("CatBody", L.P(0f, 1.41f * cat, 0f));
             Add("CatFace", catFace);
             Add("DogFace", dogFace);
             Add("Standoff", (L.center + L.spawn) * 0.5f + Vector3.up * 1.1f);
@@ -294,17 +294,18 @@ namespace BossFight.EditorTools
             var lens = freeLook != null ? freeLook.Lens : LensSettings.Default;
             var shots = new Dictionary<string, CinemachineCamera>();
 
+            const float cat = BossBuilder.Unit; // 只拍貓的鏡頭：距離跟著貓的大小，構圖不變
             Vector3 catFace = t["CatFace"].position;
             Vector3 dogFace = t["DogFace"].position;
             shots[Shot1] = Shot(parent, Shot1, OrbitPoint(L, 24f, 17f, L.gateAngle + 35f), t["OverviewFocus"], 50f, lens);
             shots[Shot2] = Shot(parent, Shot2, L.P(0f, 28f, -5f), t["CircleCenter"], 55f, lens);
             shots[Shot3] = Shot(parent, Shot3, L.P(-6f, 1f, -10.5f), t["SkyFocus"], 60f, lens);
             shots[Shot4] = Shot(parent, Shot4, L.P(0.8f, 1.6f, -5.5f), t["CatBody"], 50f, lens);
-            shots[Shot5a] = Shot(parent, Shot5a, catFace - L.fwd * 1.9f + Vector3.down * 0.15f, t["CatFace"], 38f, lens);
+            shots[Shot5a] = Shot(parent, Shot5a, catFace - L.fwd * (2.07f * cat) + Vector3.down * (0.16f * cat), t["CatFace"], 38f, lens);
             shots[Shot5b] = Shot(parent, Shot5b, dogFace + L.fwd * 2.1f + Vector3.up * 0.05f, t["DogFace"], 38f, lens);
             // 從左側（玩家入場方向的左邊）拍：T0 的比例參考膠囊在出生點右側，這樣會被狗擋在後面
             shots[Shot5c] = Shot(parent, Shot5c, t["Standoff"].position - L.right * 10f + Vector3.up * 0.3f, t["Standoff"], 45f, lens);
-            shots[Shot6] = Shot(parent, Shot6, L.P(1.8f, 1.4f, -3.4f), t["CatBody"], 45f, lens);
+            shots[Shot6] = Shot(parent, Shot6, L.P(1.96f * cat, 1.52f * cat, -3.7f * cat), t["CatBody"], 45f, lens);
 
             // 第 3 鏡：閃電劈下時震動（CameraShaker 由 Timeline 推 Perlin 雜訊的強度）
             var cam3 = shots[Shot3];

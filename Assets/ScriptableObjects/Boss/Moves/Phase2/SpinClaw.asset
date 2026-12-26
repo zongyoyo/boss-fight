@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1b9da73597eaec94992999b5bb675ad8, type: 3}
+  m_Name: SpinClaw
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.Moves.SpinClawData
+  displayName:
+    key: boss.moves.phase2.spin_claw.display_name
+  phase: 2
+  minDistance: 0
+  maxDistance: 5.5
+  cooldown: 8
+  weight: 1
+  distanceWeights: 0
+  nearDistance: 0
+  nearWeight: 0
+  farWeight: 0
+  telegraphTime: 0.65
+  recoveryTime: 1.2
+  damage: 14
+  canBlock: 1
+  canParry: 1
+  turnsMin: 2
+  turnsMax: 3
+  beat: 0.58
+  stepDistance: 1.8
+  stepTime: 0.24
+  stopGap: 0.8
+  turnLimit: 70
+  radius: 2.8
+  hitHeight: 1.8
+  hitWindow: 0.1
+  lockTime: 0.28

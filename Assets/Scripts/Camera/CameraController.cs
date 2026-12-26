@@ -360,6 +360,12 @@ namespace BossFight.Cameras
             e.rate = blendIn > 0f ? 1f / blendIn : float.PositiveInfinity;
         }
 
+        /// <summary>換掉一個已經登記的來源的偏移值，淡入的進度不變；沒有這個來源時不做事。</summary>
+        public void UpdateFraming(string key, CameraFraming value)
+        {
+            if (!string.IsNullOrEmpty(key) && framings.TryGetValue(key, out var e)) e.value = value;
+        }
+
         /// <summary>收掉一個來源的構圖偏移：權重在 blendOut 秒內淡到 0 後移除。沒有這個來源時不做事。</summary>
         public void ClearFraming(string key, float blendOut)
         {

@@ -32,7 +32,7 @@ namespace BossFight.EditorTools
             var tools = Object.FindAnyObjectByType<BossDebugTools>();
             if (tools == null)
             {
-                Debug.LogWarning("[Balance] 場景裡沒有 BossDebugTools（Tools > Boss > Build Boss Placeholder 會建立 DebugTools），平衡面板沒有接上。");
+                Debug.LogWarning("[Balance] 場景裡沒有 BossDebugTools（Tools > Boss > Build Boss 會建立 DebugTools），平衡面板沒有接上。");
                 return null;
             }
             var battle = DebugToolsBuilder.FindBattleTarget(out var boss);

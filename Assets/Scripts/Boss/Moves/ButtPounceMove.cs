@@ -23,7 +23,7 @@ namespace BossFight.Boss.Moves
         [SerializeField] [ColorUsage(true, true)] Color impactColor = new Color(2.6f, 2.6f, 2.6f, 1f);
         [Tooltip("落地後伏低的程度（0..1）")]
         [Range(0f, 1f)] [SerializeField] float landingCrouch = 0.6f;
-        [Tooltip("破綻時伏低的程度（0..1）")]
+        [Tooltip("要接下一招時，落地後伏低的程度（0..1）；不接就趴在地上")]
         [Range(0f, 1f)] [SerializeField] float recoveryCrouch = 0.3f;
 
         ButtPounceData pounce;
@@ -69,7 +69,12 @@ namespace BossFight.Boss.Moves
         public override void BeginRecovery()
         {
             hitbox.Deactivate();
-            poser.SetCrouch(recoveryCrouch);
+            if (NextInCombo != null) poser.SetCrouch(recoveryCrouch);
+            else
+            {
+                poser.SetCrouch(0f);
+                poser.SetAct(OiiaCatAct.Sprawl);
+            }
         }
 
         public override void End() => runner.Stop();

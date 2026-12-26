@@ -64,5 +64,11 @@
   "boss.berserker_cat.moves.phase1.bash.display_name": "肩撞",
   "boss.berserker_cat.moves.phase1.hop_chop.display_name": "躍肩劈",
   "boss.berserker_cat.moves.phase2.cross_wave.display_name": "十字月牙",
-  "boss.berserker_cat.moves.phase2.blink_slash.display_name": "瞬身背斬"
+  "boss.berserker_cat.moves.phase2.blink_slash.display_name": "瞬身背斬",
+  "boss.moves.phase1.tail_sweep.display_name": "甩尾橫掃",
+  "boss.moves.phase1.head_butt.display_name": "頭槌",
+  "boss.moves.phase1.hairball.display_name": "吐毛球",
+  "boss.moves.phase1.back_hop.display_name": "炸毛後跳",
+  "boss.moves.phase2.spin_claw.display_name": "陀螺連爪",
+  "boss.moves.phase2.afterimage.display_name": "殘影爪"
 }

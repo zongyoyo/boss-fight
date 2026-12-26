@@ -1,26 +1,18 @@
 """
-OIIA 貓 CH_OiiaCat（ART_STYLE「OIIA 貓」、CHARACTER_INTERFACE 第 3 節）。
+OIIA 貓 CH_OiiaCat（照 Art/草圖/OIIA/OIIA四視角圖.png）：四腳站立、一臉不爽的虎斑貓。
 
-Phase 3 使用者決定：
-  C4 幻影加發光眼睛；專屬貼圖（T_OiiaCat，不走共用色票）；耳朵有厚度；
-  第四輪：坐姿效果不好，改成四腳站立，完全照計畫圖（Art/草圖/OIIA/OIIA.png）做，不管面數與戰鬥動畫設定
-  （C1 坐姿、可伸縮手臂、爪子掛點都不再適用）。
+    blender -b --factory-startup -P Art/Blender/assets/char/CH_OiiaCat.py            # 建模、貼圖、合成圖、.blend、FBX
+    ... -- --no-export     只出預覽
 
-做法：
-  身體（頭、臉頰、口鼻、脖子、胸、軀幹、臀、四條腿與腳掌）是一團 metaball → 轉網格、切平腳底、減面、
-  平面著色（計畫圖的三角切面）；
-  眼睛：壓扁的眼球貼在臉上（平滑著色），上半部用一條斜切的上眼皮蓋掉（內側低、外側高 = 不爽，眼皮畫在眼球上，
-  顏色接頭上的毛），下眼皮也蓋一點（杏仁眼），兩眼左右鏡像；眼球併進 Body；
-  耳朵是凹的三角板加厚；尾巴從臀部垂到地面、尾尖往前勾；鬍鬚是細管（白色材質）；
-  花紋、白毛、鼻子、嘴、虹膜都畫在同一張貼圖上（依 3D 位置算顏色）。
-
-部件（物件名 = Unity 節點名，原點 = pivot）：
-  Body（原點四腳中間的地面）、EarL／EarR（耳根）、Tail（尾根）、Whiskers（材質 OiiaCat_Whisker）、
-  Collar（脖子上項圈的中心，材質 OiiaCat_Collar）、GhostEyes（只給幻影，材質 OiiaCat_GhostEye）。
-
-座標：下面的數字都寫成 Unity 的 Model 空間 (x 右, y 上, z 前)，U() 換成 Blender（x = −x、y = −z、z = y）。
+比例直接量四視角圖：圖上 213 px = 1 m（耳尖 2.65），最後整隻乘 SCALE。下面的座標都是圖上的公尺，正面朝 −Y、+X 是貓的左手邊（Unity 的 −X）。
+- Body（軀幹、脖子、四條腿）是一整張皮：先做光滑的形體，再減面成大塊不規則的切面，Unity 端加骨頭權重（OiiaCatModelBuilder）。
+- Head 逐點照圖取點（HALF_FACE）；眼睛那一塊三角形另外拿出來，每種表情一份（同樣的三角形、不同的貼圖），換表情就是換物件。
+- 花紋畫在 T_OiiaCat（每個三角形自己一塊，用 3D 位置算顏色，所以接縫看不出來），條紋的遮罩是 T_OiiaCat_Glow（第二階段發光）。
+- 尾巴水平往後伸直（骨架的靜止姿勢），合成圖裡才彎成圖上的樣子。
 """
+
 import importlib
+import json
 import math
 import os
 import random
@@ -29,10 +21,12 @@ import sys
 import bmesh
 import bpy
 import numpy as np
-from mathutils import Matrix, Quaternion, Vector
+from mathutils import Vector
 from mathutils.bvhtree import BVHTree
+from mathutils.geometry import delaunay_2d_cdt
 
-_LIB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "lib")
+_HERE = os.path.dirname(os.path.abspath(__file__))
+_LIB = os.path.join(_HERE, "..", "..", "lib")
 if _LIB not in sys.path:
     sys.path.insert(0, _LIB)
 import lowpoly_kit as kit  # noqa: E402
@@ -40,871 +34,852 @@ import lowpoly_kit as kit  # noqa: E402
 importlib.reload(kit)
 
 NAME = "CH_OiiaCat"
-SEED = 31
-BUDGET = (2000, 20000)       # 使用者決定不管面數（只防止爆量）
-BODY_TRIS = 2800             # 身體減面後的面數（計畫圖的切面大小）
-TEX_SIZE = 2048
-TEX_NAME = "T_OiiaCat"
-UV_ANGLE = 40.0              # Smart UV Project 的角度上限：太大時腳邊的皺褶會投影到同一塊（UV 重疊）
-MAT_BODY = "OiiaCat_Body"
+TEX, GLOW = "T_OiiaCat", "T_OiiaCat_Glow"
+SIZE = 2048
+SCALE = 1.2
 
-# 比例照計畫圖的側面（1 px ≈ 1 cm）：耳尖約 2.75 m、背 2.0 m、肚子下緣 0.8 m、鼻尖到屁股約 3.4 m
-HEAD_C = (0.0, 2.05, 1.2)      # 頭的中心
-COLLAR_C = (0.0, 1.72, 0.88)    # 項圈的中心（脖子，pivot）
-COLLAR_AXIS = (0.0, 0.62, 0.78)  # 脖子的方向（胸口往頭）
-EYE_AT = (0.26, 2.12)           # 右眼在臉上的位置 (x, y)
-EYE_R = 0.15
-EYE_DEPTH = 0.3                # 眼睛前後壓扁的比例：扁的鏡片貼在臉上，不是一顆球
-EYE_PROUD = 0.02               # 鏡片中心高出頭皮多少（太少的話眼睛邊緣會被頭吃掉）
-LID_SLOPE = 0.55                 # 上眼皮斜切的斜率：外側高、內側低 = 不爽
-LID_K = 0.06                    # 上眼皮切線離眼睛中心（眼球半徑的比例；越小蓋越多）
-LOW_K = 0.72                    # 下眼皮：眼睛局部 y 低於 −LOW_K 的部分是毛（杏仁眼）
-
-# 面的區域（zone，畫貼圖時依它選配色）
-Z_FUR, Z_EYE, Z_EAR_FRONT, Z_TAIL, Z_EAR_BACK = range(5)
-
-# 顏色（sRGB），對照色票 cat_* 與草稿
-C_FUR = (0x8A, 0x7F, 0x72)
-C_FUR_DARK = (0x6E, 0x64, 0x59)
-C_STRIPE = (0x45, 0x3D, 0x36)
-C_CREAM = (0xE9, 0xE1, 0xD3)
-C_NOSE = (0xA8, 0x64, 0x5C)
-C_EAR_IN = (0xD9, 0xA4, 0xA0)
-C_PAD = (0xD9, 0x8E, 0x8A)
-C_DARK = (0x2B, 0x22, 0x20)
-C_IRIS = (0xA8, 0xB8, 0x5C)
-C_IRIS_RIM = (0x5E, 0x72, 0x34)
-C_SCLERA = (0xD8, 0xD2, 0xB4)
-C_WHITE = (0xF5, 0xF2, 0xEA)
+# 關節（圖上的公尺；OiiaCatModelBuilder 有同一份，改一邊要改另一邊）
+HIPS = Vector((0, 0.80, 1.45))
+CHEST = Vector((0, -0.62, 1.42))
+NECK = Vector((0, -0.92, 1.66))
+JAW = Vector((0, -1.14, 1.575))
+EAR = Vector((0.37, -1.15, 2.30))
+TAIL = Vector((0, 1.12, 1.68))
+TAIL_LENGTH = 1.80
+COLLAR = Vector((0, -0.97, 1.64))
 
 
-def U(x, y, z):
-    """Unity Model 空間 → Blender。"""
-    return Vector((-x, -z, y))
+def V(*a):
+    return Vector(a)
 
 
-def to_unity(v):
-    """Blender → Unity Model 空間（numpy 陣列 (..., 3) 也可以）。"""
-    if isinstance(v, np.ndarray):
-        return np.stack([-v[..., 0], v[..., 2], -v[..., 1]], axis=-1)
-    return Vector((-v.x, v.z, -v.y))
+# ---------------------------------------------------------------- 光滑的形體 → 大塊切面
+
+def loft(bm, stations, sides=28, power=2.3):
+    """stations：[(中心, 橫軸向量, 縱軸向量)]，超橢圓截面，兩端封起來。"""
+    loops = []
+    for c, a, b in stations:
+        c, a, b = Vector(c), Vector(a), Vector(b)
+        row = []
+        for k in range(sides):
+            t = 2 * math.pi * k / sides
+            x, y = math.cos(t), math.sin(t)
+            row.append(bm.verts.new(c + a * math.copysign(abs(x) ** (2 / power), x) + b * math.copysign(abs(y) ** (2 / power), y)))
+        loops.append(row)
+    for p, q in zip(loops, loops[1:]):
+        for k in range(sides):
+            j = (k + 1) % sides
+            bm.faces.new((p[k], p[j], q[j], q[k]))
+    for row in (loops[0], loops[-1]):
+        bm.faces.new(row)
 
 
-# ---------------------------------------------------------------- 網格工具
-
-def metaball_bmesh(elems, resolution, threshold=0.6):
-    """metaball → bmesh（Blender 座標）。elems：(中心 Unity, 半徑 Unity (x, y, z), 硬度, 負的[, 傾斜 度])；
-    半徑是想要的表面半徑（單一元素時），換算成 metaball 的 size。傾斜是繞前方軸轉，正 = 靠外側那端抬高
-    （左右依中心的 x 自動鏡像）。"""
-    mb = bpy.data.metaballs.new("_mb")
-    mb.resolution = mb.render_resolution = resolution
-    mb.threshold = threshold
-    for c, r, stiff, neg, *tilt in elems:
-        e = mb.elements.new(type="ELLIPSOID")
-        e.co = U(*c)
-        if tilt:
-            # 繞 Blender +Y（= Unity 的後方）轉：Blender 局部 x 轉向 (cos θ, 0, −sin θ)
-            side = 1 if c[0] >= 0 else -1
-            e.rotation = Quaternion(Vector((0, 1, 0)), math.radians(tilt[0]) * side)
-        e.radius = 1.0
-        # 單一元素的表面在 size × q，q = sqrt(1 − (threshold / stiffness)^(1/3))
-        q = math.sqrt(1 - (threshold / stiff) ** (1 / 3))
-        e.size_x, e.size_y, e.size_z = r[0] / q, r[2] / q, r[1] / q  # Blender (x, y, z) = Unity (x, z, y)
-        e.stiffness = stiff
-        e.use_negative = neg
-    ob = bpy.data.objects.new("_mb", mb)
-    bpy.context.scene.collection.objects.link(ob)
-    dg = bpy.context.evaluated_depsgraph_get()
-    mesh = bpy.data.meshes.new_from_object(ob.evaluated_get(dg))
-    bpy.data.objects.remove(ob, do_unlink=True)
-    bpy.data.metaballs.remove(mb)
-    bm = bmesh.new()
-    bm.from_mesh(mesh)
-    bpy.data.meshes.remove(mesh)
-    return bm
+def blob(bm, center, radii):
+    verts = bmesh.ops.create_icosphere(bm, subdivisions=4, radius=1.0)["verts"]
+    bmesh.ops.transform(bm, matrix=kit.placement(center, (0, 0, 0), radii), verts=verts)
 
 
-def apply_modifier(bm, kind, **props):
-    """對 bmesh 套一個修改器（減面、加厚），回傳新的 bmesh（舊的釋放）。"""
-    mesh = bpy.data.meshes.new("_mod")
+def facet(bm, voxel, smooth, tris, wobble, seed, flat_floor=False):
+    """融合成一張封閉的皮，表面加一點起伏再減面：切面大小平均、方向不規則，像圖上的樣子。左右對稱。"""
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    mesh = bpy.data.meshes.new("_solid")
     bm.to_mesh(mesh)
     bm.free()
-    ob = bpy.data.objects.new("_mod", mesh)
-    bpy.context.scene.collection.objects.link(ob)
-    mod = ob.modifiers.new("m", kind)
-    for k, v in props.items():
-        setattr(mod, k, v)
-    dg = bpy.context.evaluated_depsgraph_get()
-    out = bpy.data.meshes.new_from_object(ob.evaluated_get(dg))
-    bpy.data.objects.remove(ob, do_unlink=True)
-    bpy.data.meshes.remove(mesh)
-    bm = bmesh.new()
-    bm.from_mesh(out)
-    bpy.data.meshes.remove(out)
-    return bm
+    obj = bpy.data.objects.new("_solid", mesh)
+    bpy.context.scene.collection.objects.link(obj)
 
-
-def decimate(bm, tris):
-    bmesh.ops.triangulate(bm, faces=bm.faces[:])
-    ratio = min(1.0, tris / max(len(bm.faces), 1))
-    return apply_modifier(bm, "DECIMATE", decimate_type="COLLAPSE", ratio=ratio)
-
-
-def flatten_bottom(bm, height=0.0):
-    """切掉 y < height 的部分並補平（坐在地上）。"""
-    geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
-    res = bmesh.ops.bisect_plane(bm, geom=geom, plane_co=U(0, height, 0), plane_no=U(0, 1, 0), clear_inner=True)
-    cut = [e for e in res["geom_cut"] if isinstance(e, bmesh.types.BMEdge)]
-    bmesh.ops.holes_fill(bm, edges=cut, sides=0)
-
-
-def new_bmesh():
-    """先建好 zone、mask 兩個圖層（之後才加圖層的話，已經拿到的面、頂點參照會失效）。"""
-    bm = bmesh.new()
-    bm.faces.layers.int.new("zone")
-    bm.verts.layers.float.new("mask")
-    return bm
-
-
-def set_zone(bm, faces, zone):
-    layer = bm.faces.layers.int.get("zone") or bm.faces.layers.int.new("zone")
-    for f in faces:
-        f[layer] = zone
-
-
-def set_mask(bm, verts, fn):
-    layer = bm.verts.layers.float.get("mask") or bm.verts.layers.float.new("mask")
-    for v in verts:
-        v[layer] = fn(v)
-
-
-def tube(bm, path_u, radii, sides, cap=True):
-    """沿路徑的圓管（每個點一圈），兩端各收成一點。回傳 (面, {頂點: 長度比例 t})。"""
-    pts = [U(*p) for p in path_u]
-    n = len(pts)
-    lengths = [0.0]
-    for a, b in zip(pts, pts[1:]):
-        lengths.append(lengths[-1] + (b - a).length)
-    total = lengths[-1]
-    rings = []
-    prev_side = None
-    for i, p in enumerate(pts):
-        t = (pts[min(i + 1, n - 1)] - pts[max(i - 1, 0)]).normalized()
-        if prev_side is None:
-            side = t.cross(Vector((0, 0, 1)))
-            if side.length < 1e-6:
-                side = t.orthogonal()
+    def apply():
+        done = bpy.data.meshes.new_from_object(obj.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+        obj.modifiers.clear()
+        obj.data = done
+    r = obj.modifiers.new("r", "REMESH")
+    r.mode, r.voxel_size = "VOXEL", voxel
+    s = obj.modifiers.new("s", "SMOOTH")
+    s.factor, s.iterations = 0.5, smooth
+    apply()
+    half = bmesh.new()
+    half.from_mesh(obj.data)
+    bmesh.ops.bisect_plane(half, geom=half.verts[:] + half.edges[:] + half.faces[:], plane_co=(0, 0, 0), plane_no=(1, 0, 0), clear_inner=True)
+    rng = random.Random(seed)
+    waves = [(V(rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1)).normalized() * rng.uniform(9, 15), rng.uniform(0, 6.28)) for _ in range(9)]
+    for v in half.verts:
+        if flat_floor and v.co.z < 0.03:
+            v.co.z = 0
         else:
-            side = prev_side - t * prev_side.dot(t)  # 沿路徑平行移動，管子才不會扭
-        side.normalize()
-        prev_side = side
-        up = t.cross(side).normalized()
-        rings.append([bm.verts.new(p + (side * math.cos(2 * math.pi * k / sides) +
-                                        up * math.sin(2 * math.pi * k / sides)) * radii[i])
-                      for k in range(sides)])
-    faces = []
-    for r0, r1 in zip(rings, rings[1:]):
-        for k in range(sides):
-            faces.append(bm.faces.new((r0[k], r0[(k + 1) % sides], r1[(k + 1) % sides], r1[k])))
-    params = {v: lengths[i] / total for i, ring in enumerate(rings) for v in ring}
-    if cap:
-        for ring, p, d, r, t in ((rings[0], pts[0], pts[0] - pts[1], radii[0], 0.0),
-                                 (rings[-1], pts[-1], pts[-1] - pts[-2], radii[-1], 1.0)):
-            tip = bm.verts.new(p + d.normalized() * r * 0.8)
-            params[tip] = t
-            for k in range(sides):
-                faces.append(bm.faces.new((ring[(k + 1) % sides], ring[k], tip)))
-    bmesh.ops.recalc_face_normals(bm, faces=faces)
-    return faces, params
-
-
-def catmull(points, times=2):
-    """Catmull-Rom 每兩點插一個中點（端點延伸）。"""
-    for _ in range(times):
-        out = []
-        n = len(points)
-        for i in range(n - 1):
-            p0, p1, p2, p3 = points[max(i - 1, 0)], points[i], points[i + 1], points[min(i + 2, n - 1)]
-            out += [p1, tuple((-a + 9 * b + 9 * c - d) / 16 for a, b, c, d in zip(p0, p1, p2, p3))]
-        out.append(points[-1])
-        points = out
-    return points
-
-
-def surface_hit(tree, start_u, dir_u):
-    d = U(*dir_u)
-    hit, normal, _, _ = tree.ray_cast(U(*start_u), d.normalized())
-    if hit is None:
-        raise RuntimeError(f"射線沒打到身體：{start_u} → {dir_u}")
-    return hit, normal
-
-
-def merge(dst, src):
-    """把 src 的幾何（連同 zone、mask）併進 dst，src 釋放。"""
-    mesh = bpy.data.meshes.new("_merge")
-    src.to_mesh(mesh)
-    src.free()
-    dst.from_mesh(mesh)
-    bpy.data.meshes.remove(mesh)
-
-
-# ---------------------------------------------------------------- 部件
-
-# 身體 metaball：(中心, 半徑, 硬度, 負的)；硬度 3 = 部位分明，2 = 融得比較開
-def _pair(c, r, stiff):
-    """左右一對（c 是右邊那個）。"""
-    return [((c[0], c[1], c[2]), r, stiff, False), ((-c[0], c[1], c[2]), r, stiff, False)]
-
-
-BODY_ELEMS = [
-    # 頭（寬約 1.3，大頭）與臉頰毛（頭的下緣往外鼓）
-    (HEAD_C, (0.62, 0.5, 0.48), 3.0, False),
-    *_pair((0.42, 1.84, 1.32), (0.35, 0.3, 0.32), 3.0),
-    # 眉骨：眼睛上方往前壓（不爽的眼神，眼睛不會像凸出來的球）
-    *_pair((0.24, 2.25, 1.52), (0.2, 0.07, 0.12), 3.0),
-    # 口鼻兩團、下巴、鼻樑（往前凸）
-    *_pair((0.1, 1.86, 1.68), (0.14, 0.11, 0.12), 3.0),
-    ((0, 1.72, 1.62), (0.11, 0.07, 0.09), 3.0, False),
-    ((0, 1.99, 1.68), (0.09, 0.07, 0.09), 3.0, False),
-    # 脖子、胸、軀幹、臀（融得開，背是一條順的線）
-    ((0, 1.72, 0.88), (0.42, 0.42, 0.38), 2.0, False),
-    ((0, 1.38, 0.62), (0.5, 0.58, 0.5), 2.0, False),
-    ((0, 1.42, -0.15), (0.54, 0.6, 1.0), 2.0, False),
-    ((0, 1.47, -0.85), (0.52, 0.58, 0.5), 2.0, False),
-    # 肩胛、後腿的大腿（往兩側鼓）
-    *_pair((0.32, 1.45, 0.62), (0.25, 0.5, 0.32), 3.0),
-    *_pair((0.32, 1.4, -0.8), (0.27, 0.56, 0.48), 3.0),
-    # 前腳：上臂、前臂、腳掌（腳掌往前長）
-    *_pair((0.39, 0.95, 0.68), (0.19, 0.42, 0.22), 3.0),
-    *_pair((0.4, 0.42, 0.74), (0.16, 0.38, 0.17), 3.0),
-    *_pair((0.4, 0.1, 0.82), (0.18, 0.11, 0.23), 3.0),
-    # 後腳：大腿下段、跗關節（往後斜）、腳掌
-    *_pair((0.37, 0.85, -0.7), (0.21, 0.38, 0.29), 3.0),
-    *_pair((0.37, 0.42, -0.92), (0.15, 0.35, 0.17), 3.0),
-    *_pair((0.37, 0.1, -0.8), (0.17, 0.11, 0.23), 3.0),
-]
-
-
-_EYES = {}
-
-
-def setup_eyes(tree):
-    """從正前方往臉上打射線，眼睛朝那一點的法線、鏡片中心高出頭皮 EYE_PROUD（建身體後呼叫一次）。"""
-    for side in (-1, 1):
-        hit, normal = surface_hit(tree, (EYE_AT[0] * side, EYE_AT[1], 4.0), (0, 0, -1))
-        fwd = to_unity(normal).normalized()
-        out = Vector((0, 1, 0)).cross(fwd).normalized()
-        if out.x * side < 0:
-            out = -out
-        up = fwd.cross(out).normalized()
-        if up.y < 0:
-            up = -up
-        c = to_unity(hit) - fwd * (EYE_R * EYE_DEPTH - EYE_PROUD)
-        _EYES[side] = (c, fwd, up, out)
-
-
-def eye_frame(side):
-    """眼睛的中心、前方、往上、往外（都是 Unity 向量）。"""
-    return _EYES[side]
-
-
-# 上眼皮的斜切面，用眼睛的局部座標（x 往外、y 往上、z 往前，眼球是單位球）：q·LID_N > LID_K 的是眼皮
-LID_N = Vector((-LID_SLOPE, 1, 0)).normalized()
-
-
-def eye_matrix(side, grow=0.0):
-    """眼睛局部座標（單位球）→ Blender：x 往外、y 往上、z 往前，前後壓扁成 EYE_DEPTH。"""
-    c, fwd, up, out = eye_frame(side)
-    r = EYE_R + grow
-    m = Matrix.Identity(4)
-    for i, axis in enumerate((U(*out) * r, U(*up) * r, U(*fwd) * (r * EYE_DEPTH))):
-        m.col[i][:3] = axis
-    m.col[3][:3] = U(*c)
-    return m
-
-
-def eye_local(p, side):
-    """Unity 座標 (N,3) → 眼睛局部座標（沒壓扁的單位球方向，已正規化）。"""
-    c, fwd, up, out = eye_frame(side)
-    d = p - np.array(c)
-    q = np.stack([d @ np.array(out) / EYE_R, d @ np.array(up) / EYE_R, d @ np.array(fwd) / (EYE_R * EYE_DEPTH)], 1)
-    return q / np.maximum(np.linalg.norm(q, axis=1), 1e-9)[:, None]
-
-
-def place_eye(part, side, grow=0.0):
-    bmesh.ops.transform(part, matrix=eye_matrix(side, grow), verts=part.verts)
-    bmesh.ops.recalc_face_normals(part, faces=part.faces[:])  # 換軸有鏡像，繞序交給 recalc
-    return part
-
-
-def add_eyes(bm):
-    """壓扁的眼球（Z_EYE）併進 Body；上眼皮畫在眼球上（paint_eye）。"""
-    for side in (-1, 1):
-        part = new_bmesh()
-        bmesh.ops.create_uvsphere(part, u_segments=22, v_segments=10, radius=1.0)  # 邊緣是圓，段數多一點
-        set_zone(part, part.faces, Z_EYE)
-        merge(bm, place_eye(part, side))
+            v.co += v.normal * wobble * sum(math.sin(v.co.dot(k) + p) for k, p in waves) / 3
+        if v.co.x < 1e-3:
+            v.co.x = 0
+    half.to_mesh(obj.data)
+    half.free()
+    n = sum(len(p.vertices) - 2 for p in obj.data.polygons)
+    d = obj.modifiers.new("d", "DECIMATE")
+    d.ratio = tris / 2 / n
+    apply()
+    out = kit.new_bmesh()
+    out.from_mesh(obj.data)
+    bpy.data.objects.remove(obj, do_unlink=True)
+    for v in out.verts:
+        if v.is_boundary or abs(v.co.x) < 0.012:
+            v.co.x = 0
+    geom = out.verts[:] + out.edges[:] + out.faces[:]
+    copy = bmesh.ops.duplicate(out, geom=geom)["geom"]
+    dup = [g for g in copy if isinstance(g, bmesh.types.BMVert)]
+    for v in dup:
+        v.co.x = -v.co.x
+    bmesh.ops.remove_doubles(out, verts=[v for v in out.verts if abs(v.co.x) < 1e-6], dist=1e-4)
+    bmesh.ops.triangulate(out, faces=out.faces[:])
+    bmesh.ops.recalc_face_normals(out, faces=out.faces[:])
+    return out
 
 
 def build_body():
-    bm = metaball_bmesh(BODY_ELEMS, 0.03)
-    flatten_bottom(bm)
-    bm = decimate(bm, BODY_TRIS)
-    set_zone(bm, bm.faces, Z_FUR)
-    set_mask(bm, bm.verts, lambda v: 0.0)
-    tree = BVHTree.FromBMesh(bm)
-    setup_eyes(tree)
-    add_eyes(bm)
-    return bm, tree
-
-
-def build_ear(side, tree):
-    """凹的三角耳：三角形網格（中間往後凹、耳尖往外彎）加厚 0.05；前面（Z_EAR_FRONT）中間畫粉紅（mask = 內耳權重）。"""
-    hit, _ = surface_hit(tree, (0.3 * side, 3.2, HEAD_C[2] - 0.05), (0, -1, 0))
-    root = to_unity(hit) - Vector((0, 0.07, 0))
-    W, H, CUP, ROWS = 0.22, 0.5, 0.08, 6
-    # 耳朵的局部軸：往外傾 16°、往後 8°（計畫圖：大耳朵、豎直）
-    tilt = Quaternion(Vector((0, 0, 1)), math.radians(-16 * side)) @ Quaternion(Vector((1, 0, 0)), math.radians(-8))
-    ax, ay, az = tilt @ Vector((1, 0, 0)), tilt @ Vector((0, 1, 0)), tilt @ Vector((0, 0, 1))
     bm = bmesh.new()
-    mask = bm.verts.layers.float.new("mask")
-    grid = []
-    for i in range(ROWS + 1):
-        t = i / ROWS
-        count = ROWS - i + 1
-        row = []
-        for j in range(count):
-            s = (j / (count - 1) * 2 - 1) if count > 1 else 0.0   # −1..1 橫向
-            x = s * W * (1 - t) + 0.04 * side * t * t                # 耳尖往外彎
-            z = -CUP * (1 - s * s) * math.sin(math.pi * min(t * 1.1, 1))
-            v = bm.verts.new(U(*(root + ax * x + ay * (H * t) + az * z)))
-            v[mask] = max(0.0, 1 - abs(s) / 0.62) * (1.0 if 0.08 < t < 0.82 else 0.0)
-            row.append(v)
-        grid.append(row)
-    for i in range(ROWS):
-        a, b = grid[i], grid[i + 1]
-        for j in range(len(b)):
-            bm.faces.new((a[j], a[j + 1], b[j]))
-            if j + 1 < len(b):
-                bm.faces.new((a[j + 1], b[j + 1], b[j]))
-    front = U(*az)
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
-    if sum((f.normal for f in bm.faces), Vector()).dot(front) < 0:
-        for f in bm.faces:
+    torso = [(-1.10, 1.42, 1.00, 0.20), (-1.0, 1.78, 0.84, 0.40), (-0.8, 1.94, 0.70, 0.53), (-0.5, 1.95, 0.67, 0.58), (-0.1, 1.97, 0.71, 0.60),
+             (0.35, 2.03, 0.74, 0.65), (0.75, 1.99, 0.74, 0.68), (1.05, 1.87, 0.80, 0.60), (1.21, 1.68, 0.95, 0.44), (1.30, 1.45, 1.12, 0.18)]
+    loft(bm, [((0, y, (t + b) / 2), (w, 0, 0), (0, 0, (t - b) / 2)) for y, t, b, w in torso], power=2.2)
+    for c, r in (((0, -0.70, 1.74), (0.46, 0.44, 0.40)), ((0, -0.94, 1.70), (0.43, 0.36, 0.42)), ((0, -1.02, 1.42), (0.38, 0.30, 0.34)),
+                 ((0, -0.97, 1.22), (0.42, 0.30, 0.38)), ((0, -0.90, 0.95), (0.36, 0.23, 0.30))):
+        blob(bm, c, r)
+    front = [(1.45, -0.66, 0.34, 0.22, 0.34), (1.25, -0.70, 0.365, 0.25, 0.36), (1.0, -0.75, 0.37, 0.235, 0.31), (0.8, -0.75, 0.36, 0.205, 0.24), (0.6, -0.745, 0.345, 0.182, 0.20),
+             (0.4, -0.755, 0.335, 0.162, 0.168), (0.22, -0.765, 0.335, 0.162, 0.158), (0.05, -0.78, 0.345, 0.165, 0.16)]
+    hind = [(1.62, 0.78, 0.36, 0.22, 0.32), (1.42, 0.76, 0.41, 0.27, 0.42), (1.2, 0.75, 0.425, 0.285, 0.46), (1.0, 0.78, 0.43, 0.27, 0.42), (0.8, 0.83, 0.42, 0.235, 0.33),
+            (0.62, 0.91, 0.39, 0.20, 0.25), (0.45, 1.0, 0.365, 0.168, 0.185), (0.28, 1.0, 0.35, 0.155, 0.15), (0.05, 0.97, 0.35, 0.16, 0.15)]
+    for s in (1, -1):
+        for leg in (front, hind):
+            loft(bm, [((x * s, y, z), (rx, 0, 0), (0, ry, 0)) for z, y, x, rx, ry in leg], power=2.4)
+        for y0, x in ((-1.11, 0.36), (0.65, 0.355)):          # 腳掌：扁的圓角方塊
+            loft(bm, [((x * s, y0 + d, h / 2), (w, 0, 0), (0, 0, h / 2)) for d, w, h in
+                      ((0.0, 0.12, 0.15), (0.035, 0.172, 0.205), (0.12, 0.197, 0.245), (0.28, 0.19, 0.27), (0.46, 0.165, 0.27))], power=2.9)
+    return facet(bm, 0.022, 9, 1500, 0.010, 11, True)
+
+
+# ---------------------------------------------------------------- 頭：右半邊逐點照圖取點
+
+CENTER = V(0, -1.13, 1.93)
+HALF_FACE = [
+    # 正中線：嘴 → 鼻 → 額頭 → 後腦
+    (0, -1.665, 1.572), (0, -1.692, 1.632), (0, -1.722, 1.66), (0, -1.75, 1.705), (0, -1.705, 1.752), (0, -1.668, 1.845), (0, -1.655, 1.95), (0, -1.62, 2.09),
+    (0, -1.53, 2.24), (0, -1.37, 2.375), (0, -1.16, 2.455), (0, -0.93, 2.41), (0, -0.74, 2.24), (0, -0.64, 2.02), (0, -0.64, 1.76), (0, -0.84, 1.50),
+    # 嘴裡（下巴另外做）
+    (0, -1.45, 1.585), (0, -1.15, 1.56), (0.17, -1.42, 1.58), (0.28, -1.34, 1.565), (0.26, -1.12, 1.55),
+    # 鼻子與口鼻
+    (0.088, -1.698, 1.748), (0.048, -1.712, 1.69), (0.10, -1.69, 1.63), (0.165, -1.655, 1.675), (0.235, -1.60, 1.635), (0.215, -1.60, 1.565), (0.105, -1.668, 1.567),
+    (0.115, -1.645, 1.775), (0.31, -1.475, 1.555), (0.37, -1.36, 1.505), (0.41, -1.20, 1.475),
+    # 眼睛一圈：內眼角、下緣、外眼角、上緣，外面再一圈（眉骨、眼袋）
+    (0.105, -1.622, 1.822), (0.20, -1.598, 1.772), (0.31, -1.545, 1.795), (0.405, -1.455, 1.905), (0.405, -1.468, 1.975), (0.27, -1.572, 1.945), (0.15, -1.632, 1.885), (0.255, -1.585, 1.86),
+    (0.10, -1.655, 1.945), (0.21, -1.632, 2.0), (0.335, -1.565, 2.045), (0.46, -1.42, 2.045),
+    # 臉頰與下顎：最寬在 0.62
+    (0.215, -1.572, 1.715), (0.345, -1.50, 1.70), (0.45, -1.375, 1.79), (0.525, -1.27, 1.91), (0.40, -1.385, 1.615), (0.52, -1.22, 1.70), (0.622, -1.07, 1.885), (0.585, -1.05, 1.69),
+    (0.50, -1.10, 1.57), (0.585, -1.12, 2.08), (0.44, -0.98, 1.49),
+    # 額頭、耳根、後腦
+    (0.13, -1.60, 2.10), (0.265, -1.545, 2.16), (0.41, -1.405, 2.17), (0.15, -1.485, 2.265), (0.32, -1.37, 2.285), (0.505, -1.235, 2.225), (0.21, -1.25, 2.425), (0.40, -1.16, 2.36),
+    (0.545, -1.05, 2.20), (0.22, -0.97, 2.41), (0.43, -0.93, 2.26), (0.59, -0.86, 1.98), (0.56, -0.83, 1.74), (0.23, -0.74, 2.22), (0.43, -0.70, 2.02), (0.41, -0.66, 1.74), (0.27, -0.80, 1.50),
+]
+EYE_RING = [(0.105, 1.822), (0.20, 1.772), (0.31, 1.795), (0.405, 1.905), (0.405, 1.975), (0.27, 1.945), (0.15, 1.885)]
+EYES = ("Half", "Wide", "Closed", "Dizzy", "Rage")
+
+
+def inside(p, poly):
+    hit = False
+    for (x0, y0), (x1, y1) in zip(poly, poly[1:] + poly[:1]):
+        if (y0 > p[1]) != (y1 > p[1]) and p[0] < (x1 - x0) * (p[1] - y0) / (y1 - y0) + x0:
+            hit = not hit
+    return hit
+
+
+def build_head():
+    """回傳 (頭, 眼睛那一塊)；眼睛的三角形從頭上拿掉。"""
+    pts = [V(*p) for p in HALF_FACE] + [V(-p[0], p[1], p[2]) for p in HALF_FACE if p[0] > 0]
+
+    def flat(p):
+        d = (p - CENTER).normalized()
+        ang = math.degrees(math.acos(max(-1, min(1, -d.y))))
+        r = math.hypot(d.x, d.z)
+        return Vector((d.x / r * ang, d.z / r * ang)) if r > 1e-6 else Vector((0, 0))
+    uv = [flat(p) for p in pts]
+    index = {tuple(round(c, 4) for c in p): i for i, p in enumerate(pts)}
+    edges = []
+    for s in (1, -1):
+        ring = [next(i for i, p in enumerate(pts) if abs(p.x - s * x) < 1e-4 and abs(p.z - z) < 1e-4) for x, z in EYE_RING]
+        edges += list(zip(ring, ring[1:] + ring[:1]))
+        for a, b in (((0.088, -1.698, 1.748), (0.048, -1.712, 1.69)), ((0.048, -1.712, 1.69), (0, -1.722, 1.66)), ((0.088, -1.698, 1.748), (0, -1.705, 1.752)),
+                     ((0, -1.665, 1.572), (0.105, -1.668, 1.567)), ((0.105, -1.668, 1.567), (0.215, -1.60, 1.565)), ((0.215, -1.60, 1.565), (0.31, -1.475, 1.555))):
+            edges.append(tuple(index[tuple(round(c, 4) for c in (q[0] * s if q[0] else 0, q[1], q[2]))] for q in (a, b)))
+    done = delaunay_2d_cdt(uv, edges, [], 0, 1e-5)
+    head, eye = kit.new_bmesh(), kit.new_bmesh()
+    verts = {}
+
+    def vert(bm, i):
+        key = (id(bm), i)
+        if key not in verts:
+            verts[key] = bm.verts.new(pts[done[3][i][0]])
+        return verts[key]
+
+    def add(bm, tri):
+        f = bm.faces.new([vert(bm, i) for i in tri])
+        f.normal_update()
+        if f.normal.dot(f.calc_center_median() - CENTER) < 0:
             f.normal_flip()
-    bm = apply_modifier(bm, "SOLIDIFY", thickness=0.05, offset=-1.0, use_rim=True)
-    zone = bm.faces.layers.int.new("zone")
-    for f in bm.faces:
-        f[zone] = Z_EAR_FRONT if f.normal.dot(front) > 0.3 else Z_EAR_BACK
-    return bm, root
+    for tri in done[2]:
+        c = sum((pts[done[3][i][0]] for i in tri), V(0, 0, 0)) / 3
+        add(eye if c.y < -1.4 and inside((abs(c.x), c.z), EYE_RING) else head, tri)
+    rim = [e for e in head.edges if len(e.link_faces) == 1 and all(v.co.y > -1.2 for v in e.verts)]
+    if rim:                       # 後腦收尾
+        back = head.verts.new(sum((v.co for e in rim for v in e.verts), V(0, 0, 0)) / (2 * len(rim)) + V(0, 0.05, 0))
+        for e in rim:
+            f = head.faces.new((e.verts[0], e.verts[1], back))
+            f.normal_update()
+            if f.normal.dot(f.calc_center_median() - CENTER) < 0:
+                f.normal_flip()
+    return head, eye
+
+
+def shell(rows, close=True):
+    """點排成格子的一塊皮，rows 是一圈圈的點（頭尾相接）。"""
+    bm = kit.new_bmesh()
+    rows = [[bm.verts.new(p) for p in row] for row in rows]
+    for a, b in zip(rows, rows[1:]):
+        for k in range(len(a) if close else len(a) - 1):
+            j = (k + 1) % len(a)
+            bm.faces.new((a[k], a[j], b[j]))
+            bm.faces.new((a[k], b[j], b[k]))
+    return bm, rows
+
+
+def build_jaw():
+    """下巴：上面是嘴巴裡面（深紅）與兩顆下犬齒，下面是奶油色的下巴。"""
+    lip = [(0, -1.662, 1.566), (0.108, -1.660, 1.561), (0.212, -1.594, 1.558), (0.305, -1.465, 1.548), (0.34, -1.24, 1.545)]
+    low = [(0, -1.655, 1.50), (0.105, -1.632, 1.492), (0.19, -1.565, 1.492), (0.27, -1.43, 1.49), (0.31, -1.20, 1.485)]
+    keel = [(0, -1.585, 1.425), (0.065, -1.55, 1.422), (0.115, -1.46, 1.418), (0.15, -1.33, 1.412), (0.16, -1.16, 1.42)]
+
+    def loop(half):
+        return [V(-x, y, z) for x, y, z in reversed(half[1:])] + [V(*p) for p in half]
+    bm, rows = shell([loop(lip), loop(low), loop(keel)], close=False)
+    mid = [bm.verts.new((0, y, z)) for y, z in ((-1.50, 1.535), (-1.24, 1.53))]
+    n = len(lip) - 1
+    top = rows[0]
+    for k in range(len(top) - 1):
+        m = mid[0] if n - 3 <= k <= n + 2 else mid[1]
+        bm.faces.new((top[k + 1], top[k], m))
+    bm.faces.new((top[n - 3], mid[1], mid[0]))
+    bm.faces.new((top[n + 3], mid[0], mid[1]))
+    bot = rows[2]
+    for k in range(n):
+        if k < n - 1:
+            bm.faces.new((bot[k], bot[k + 1], bot[-2 - k], bot[-1 - k]))
+        else:
+            bm.faces.new((bot[k], bot[k + 1], bot[k + 2]))
+    bm.faces.new([top[0], rows[1][0], bot[0], bot[-1], rows[1][-1], top[-1], mid[1]])
+    bmesh.ops.triangulate(bm, faces=bm.faces[:])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    return bm
+
+
+def cone(bm, base, tip, r, sides=5):
+    base, tip = V(*base), V(*tip)
+    d = (tip - base).normalized()
+    a = d.orthogonal().normalized()
+    b = d.cross(a)
+    ring = [bm.verts.new(base + (a * math.cos(2 * math.pi * k / sides) + b * math.sin(2 * math.pi * k / sides)) * r) for k in range(sides)]
+    end = bm.verts.new(tip)
+    for k in range(sides):
+        bm.faces.new((ring[k], ring[(k + 1) % sides], end))
+    bm.faces.new(list(reversed(ring)))
+
+
+def build_teeth(up):
+    bm = kit.new_bmesh()
+    for s in (1, -1):
+        if up:
+            cone(bm, (0.125 * s, -1.585, 1.59), (0.12 * s, -1.575, 1.475), 0.026)
+            cone(bm, (0.04 * s, -1.62, 1.58), (0.04 * s, -1.615, 1.545), 0.014, 4)
+        else:
+            cone(bm, (0.095 * s, -1.57, 1.54), (0.092 * s, -1.57, 1.62), 0.02)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    return bm
+
+
+def build_ear(s):
+    """凹的三角耳：前面一圈邊、中間凹進去，後面鼓起來。"""
+    rim = [(0.175, -1.31, 2.37), (0.285, -1.345, 2.50), (0.42, -1.365, 2.585), (0.61, -1.335, 2.67), (0.615, -1.245, 2.50), (0.60, -1.14, 2.31), (0.555, -1.04, 2.08)]
+    deep = [(0.28, -1.235, 2.34), (0.35, -1.255, 2.43), (0.45, -1.275, 2.505), (0.565, -1.28, 2.59), (0.55, -1.19, 2.45), (0.52, -1.09, 2.31), (0.47, -1.02, 2.16)]
+    back = [(0.20, -1.13, 2.36), (0.30, -1.13, 2.50), (0.43, -1.17, 2.58), (0.607, -1.325, 2.665), (0.615, -1.09, 2.46), (0.60, -0.97, 2.27), (0.54, -0.90, 2.06)]
+    bm = kit.new_bmesh()
+    def row(ps):
+        return [bm.verts.new((x * s, y, z)) for x, y, z in ps]
+    r, d = row(rim), row(deep)
+    b = [r[3] if i == 3 else bm.verts.new((x * s, y, z)) for i, (x, y, z) in enumerate(back)]
+    pit = bm.verts.new((0.42 * s, -1.10, 2.30))
+    ridge = bm.verts.new((0.44 * s, -0.955, 2.36))
+    for k in range(6):
+        bm.faces.new((r[k], r[k + 1], d[k + 1]))
+        bm.faces.new((r[k], d[k + 1], d[k]))
+        bm.faces.new((d[k], d[k + 1], pit))
+        for tri in ((r[k], b[k], b[k + 1]), (r[k], b[k + 1], r[k + 1])):
+            if len(set(tri)) == 3:
+                bm.faces.new(tri)
+        if len({b[k], b[k + 1], ridge}) == 3:
+            bm.faces.new((b[k + 1], b[k], ridge))
+    bm.faces.new((d[0], pit, d[6], r[6], b[6], ridge, b[0], r[0]))
+    bmesh.ops.triangulate(bm, faces=bm.faces[:])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    return bm
 
 
 def build_tail():
-    """尾巴：從臀部往後垂到地面，尾尖貼地往右前勾（計畫圖的側面），尾尖深色。mask = 長度比例。"""
-    path = catmull([(0.0, 1.72, -1.22), (0.0, 1.52, -1.58), (0.04, 1.05, -1.72), (0.08, 0.58, -1.72),
-                    (0.13, 0.27, -1.62), (0.2, 0.2, -1.42), (0.26, 0.3, -1.3)], 2)
-    n = len(path)
-    radii = [0.13 - 0.05 * (i / (n - 1)) ** 1.5 for i in range(n)]
-    bm = new_bmesh()
-    faces, params = tube(bm, path, radii, 8)
-    set_zone(bm, faces, Z_TAIL)
-    set_mask(bm, bm.verts, lambda v: params.get(v, 0.0))
-    return bm, Vector(path[0])
+    """水平往後伸直；粗細照圖：根部粗、尾尖圓鈍。"""
+    rows, sides = [], 8
+    radii = [(0.0, 0.17), (0.09, 0.172), (0.18, 0.165), (0.28, 0.158), (0.38, 0.152), (0.48, 0.148), (0.58, 0.146), (0.68, 0.148), (0.78, 0.154), (0.87, 0.156), (0.94, 0.135), (0.985, 0.08)]
+    r = random.Random(5)
+    for i, (t, rad) in enumerate(radii):
+        turn = 0.5 * (i % 2)
+        rows.append([TAIL + V(math.cos(2 * math.pi * (k + turn) / sides) * rad * r.uniform(0.95, 1.05), t * TAIL_LENGTH + r.uniform(-0.015, 0.015), math.sin(2 * math.pi * (k + turn) / sides) * rad * r.uniform(0.95, 1.05))
+                     for k in range(sides)])
+    bm = kit.new_bmesh()
+    loops = [[bm.verts.new(p) for p in row] for row in rows]
+    for i, (a, b) in enumerate(zip(loops, loops[1:])):
+        for k in range(sides):
+            j = (k + 1) % sides
+            tris = ((a[k], a[j], b[k]), (a[j], b[j], b[k])) if i % 2 == 0 else ((a[k], a[j], b[j]), (a[k], b[j], b[k]))
+            for t in tris:
+                bm.faces.new(t)
+    for loop_, at in ((loops[0], TAIL + V(0, -0.12, 0)), (loops[-1], TAIL + V(0, TAIL_LENGTH, 0))):
+        tip = bm.verts.new(at)
+        for k in range(sides):
+            bm.faces.new((loop_[k], loop_[(k + 1) % sides], tip))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    return bm
 
 
 def build_whiskers():
-    """鬍鬚：口鼻兩側各三根細管，往外、略往下彎。"""
-    bm = bmesh.new()
-    for side in (-1, 1):
-        for k, (y0, y1) in enumerate(((1.88, 1.96), (1.85, 1.83), (1.82, 1.7))):
-            a = Vector((0.17 * side, y0, 1.73 - 0.02 * k))
-            b = Vector((0.88 * side, y1, 1.5 - 0.04 * k))
-            mid = (a + b) / 2 + Vector((0, 0.03, 0.04))
-            path = [tuple(a), tuple((a + mid) / 2), tuple(mid), tuple((mid + b) / 2), tuple(b)]
-            tube(bm, path, [0.008, 0.007, 0.006, 0.004, 0.002], 3)
+    bm = kit.new_bmesh()
+    for s in (1, -1):
+        for root, mid, tip in (((0.20, -1.625, 1.66), (0.45, -1.56, 1.715), (0.78, -1.36, 1.665)), ((0.215, -1.615, 1.635), (0.47, -1.55, 1.66), (0.80, -1.34, 1.56)),
+                               ((0.215, -1.61, 1.61), (0.45, -1.54, 1.60), (0.74, -1.36, 1.455)), ((0.20, -1.61, 1.59), (0.40, -1.55, 1.555), (0.62, -1.42, 1.38))):
+            p, q, r = (V(c[0] * s, c[1], c[2]) for c in (root, mid, tip))
+            curve = [p.lerp(q, t).lerp(q.lerp(r, t), t) for t in (0, 0.33, 0.66, 1)]
+            kit.add_tube(bm, curve, [0.0075, 0.007, 0.005, 0], sides=3, cell="paper.l")
     return bm
 
 
 def build_collar(tree):
-    """項圈：套在脖子上（垂直於脖子的方向），從中心往外打射線找半徑，方形截面的圈。"""
+    """幻影分身時發光的項圈：斜斜繞著脖子一圈，貼著身體的皮往外 3 cm。"""
+    x, up = V(1, 0, 0), (V(0, -0.60, 1.99) - V(0, -1.31, 1.36)).normalized()
+    n = x.cross(up).normalized()
+    bm = kit.new_bmesh()
     sides = 20
-    c, axis = Vector(COLLAR_C), Vector(COLLAR_AXIS).normalized()
-    side = Vector((1, 0, 0))
-    up = axis.cross(side).normalized()
-    inner = []
-    for k in range(sides):
-        a = 2 * math.pi * k / sides
-        d = side * math.cos(a) + up * math.sin(a)
-        # 從脖子裡往外打：第一個打到的就是脖子的表面（從外面打會先打到臉頰）
-        hit, _ = surface_hit(tree, tuple(c), tuple(d))
-        inner.append(to_unity(hit))
-    bm = bmesh.new()
-    rings = []
-    for dy, grow in ((-0.06, -0.01), (-0.06, 0.045), (0.06, 0.045), (0.06, -0.01)):
-        rings.append([bm.verts.new(U(*(p + (p - c - axis * axis.dot(p - c)).normalized() * grow + axis * dy)))
-                      for p in inner])
-    for i in range(4):
-        r0, r1 = rings[i], rings[(i + 1) % 4]
+    rows = []
+    for off, lift in ((-0.05, 0.0), (-0.04, 0.045), (0.04, 0.045), (0.05, 0.0)):
+        row = []
         for k in range(sides):
-            bm.faces.new((r0[k], r0[(k + 1) % sides], r1[(k + 1) % sides], r1[k]))
+            a = 2 * math.pi * k / sides
+            d = x * math.cos(a) + up * math.sin(a)
+            hit = tree.ray_cast(COLLAR + d * 2, -d)[0]
+            row.append(bm.verts.new(hit + d * lift + n * off))
+        rows.append(row)
+    for a, b in zip(rows, rows[1:]):
+        for k in range(sides):
+            j = (k + 1) % sides
+            bm.faces.new((a[k], a[j], b[j], b[k]))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     return bm
 
 
-def build_ghost_eyes():
-    """幻影的發光眼睛：比眼球大一點的球的前半，上面照上眼皮切掉（跟本體的眼形一樣）。"""
-    bm = bmesh.new()
-    for side in (-1, 1):
-        part = bmesh.new()
-        bmesh.ops.create_uvsphere(part, u_segments=22, v_segments=10, radius=1.0)
-        # 在局部座標切：上眼皮以上不要、後半不要，再擺到眼睛的位置（比眼球大一點）
-        bmesh.ops.bisect_plane(part, geom=part.verts[:] + part.edges[:] + part.faces[:],
-                               plane_co=LID_N * LID_K, plane_no=LID_N, clear_outer=True)
-        bmesh.ops.bisect_plane(part, geom=part.verts[:] + part.edges[:] + part.faces[:],
-                               plane_co=(0, 0, 0), plane_no=(0, 0, 1), clear_inner=True)
-        merge(bm, place_eye(part, side, 0.008))
-    return bm
+# ---------------------------------------------------------------- 花紋
+
+BACK, SIDE, LOW, DARK = (0.375, 0.315, 0.27), (0.545, 0.45, 0.37), (0.66, 0.555, 0.45), (0.205, 0.165, 0.15)
+CREAM, SOCK, PINK, NOSE, MOUTH = (0.93, 0.85, 0.74), (0.96, 0.92, 0.86), (0.80, 0.58, 0.50), (0.60, 0.33, 0.27), (0.42, 0.12, 0.13)
+
+# 側面的條紋：(y, z) 折線、最粗的寬度；從 ±X 兩側投到皮上。沿著折線兩頭收尖
+SIDE_STRIPES = [
+    ([(-0.58, 1.93), (-0.80, 1.72), (-1.02, 1.48), (-1.22, 1.25)], 0.115), ([(-0.52, 1.80), (-0.70, 1.58), (-0.84, 1.42), (-1.0, 1.26)], 0.14),
+    ([(-0.42, 1.90), (-0.46, 1.6), (-0.47, 1.3), (-0.43, 0.93)], 0.13), ([(-0.17, 1.93), (-0.19, 1.6), (-0.21, 1.35), (-0.25, 1.03)], 0.085),
+    ([(0.13, 1.95), (0.11, 1.65), (0.06, 1.35), (0.0, 1.0)], 0.12), ([(0.50, 1.95), (0.46, 1.72), (0.35, 1.42), (0.27, 1.0)], 0.165),
+    ([(0.92, 1.80), (0.90, 1.55), (0.84, 1.28)], 0.13), ([(1.10, 1.66), (1.08, 1.45), (1.0, 1.24)], 0.13),
+    ([(1.17, 1.06), (0.95, 1.03), (0.72, 0.93), (0.52, 0.80)], 0.115), ([(1.17, 0.76), (0.98, 0.74), (0.80, 0.66), (0.66, 0.57)], 0.10), ([(1.18, 0.53), (1.02, 0.50), (0.86, 0.43)], 0.075),
+    ([(-0.42, 1.10), (-0.62, 1.05), (-0.85, 1.03), (-1.08, 0.96)], 0.105), ([(-0.46, 0.82), (-0.65, 0.78), (-0.85, 0.75), (-1.0, 0.70)], 0.09), ([(-0.56, 0.58), (-0.72, 0.565), (-0.90, 0.53)], 0.07),
+]
+# 正面的條紋：(x, z)，從 −Y 投到身體上
+FRONT_STRIPES = [([(0.50, 1.50), (0.34, 1.36), (0.18, 1.22), (0.0, 1.14)], 0.115), ([(0.55, 1.18), (0.40, 1.10), (0.24, 1.0), (0.14, 0.93)], 0.09),
+                 ([(0.58, 0.90), (0.42, 0.90), (0.26, 0.82), (0.17, 0.75)], 0.10), ([(0.54, 0.64), (0.40, 0.66), (0.25, 0.64)], 0.08), ([(0.50, 0.50), (0.36, 0.50), (0.24, 0.48)], 0.065)]
+# 頭上的條紋：正面 (x, z) 與側面 (y, z)
+FACE_STRIPES = [([(0.030, 1.98), (0.045, 2.16), (0.035, 2.42)], 0.075), ([(0.155, 2.04), (0.165, 2.18), (0.13, 2.40)], 0.095), ([(0.255, 2.05), (0.30, 2.18), (0.29, 2.34)], 0.08),
+                ([(0.40, 1.965), (0.49, 1.925), (0.60, 1.90)], 0.07), ([(0.30, 1.775), (0.40, 1.80), (0.52, 1.80)], 0.05), ([(0.13, 1.76), (0.115, 1.80), (0.12, 1.84)], 0.035),
+                ([(0.40, 2.10), (0.47, 2.09), (0.55, 2.06)], 0.045)]
+SKULL_STRIPES = [([(-1.40, 1.945), (-1.22, 1.90), (-1.03, 1.87)], 0.085), ([(-1.20, 1.73), (-1.02, 1.70), (-0.86, 1.62)], 0.08), ([(-1.05, 2.12), (-0.88, 2.0), (-0.74, 1.84)], 0.09), ([(-1.0, 2.38), (-0.84, 2.22), (-0.70, 2.0)], 0.10)]
 
 
-# ---------------------------------------------------------------- 物件與材質
-
-def finish(obj, material):
-    """三角化、指定材質（kit.finalize 是色票用的，這隻貓走專屬貼圖）。
-    平面著色（計畫圖的三角切面），只有眼球平滑（眼睛是一片亮面，不要切面）。"""
-    mesh = obj.data
-    bm = bmesh.new()
-    bm.from_mesh(mesh)
-    bmesh.ops.triangulate(bm, faces=bm.faces[:])
-    bm.to_mesh(mesh)
-    bm.free()
-    zone = mesh.attributes.get("zone")
-    for p in mesh.polygons:
-        p.use_smooth = bool(zone) and zone.data[p.index].value == Z_EYE
-    if not mesh.uv_layers:
-        mesh.uv_layers.new(name="UVMap")
-    mesh.materials.clear()
-    mesh.materials.append(material)
-
-
-def body_material(image):
-    """Blender 端的預覽材質（Workbench 的 Texture 模式讀它的圖）；Unity 端同名材質另外建。"""
-    mat = bpy.data.materials.get(MAT_BODY) or bpy.data.materials.new(MAT_BODY)
-    mat.use_nodes = True
-    nodes = mat.node_tree.nodes
-    nodes.clear()
-    out = nodes.new("ShaderNodeOutputMaterial")
-    bsdf = nodes.new("ShaderNodeBsdfPrincipled")
-    tex = nodes.new("ShaderNodeTexImage")
-    tex.image = image
-    mat.node_tree.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
-    mat.node_tree.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
-    nodes.active = tex
-    return mat
+def project(tree, line, axis, mirror=True):
+    """把一條折線投到皮上，加密成 3D 的點，回傳左右兩條。"""
+    pts = []
+    for (a0, b0), (a1, b1) in zip(line, line[1:]):
+        for k in range(4):
+            t = k / 4
+            pts.append((a0 + (a1 - a0) * t, b0 + (b1 - b0) * t))
+    pts.append(line[-1])
+    out = []
+    for a, b in pts:
+        o, d = (V(3, a, b), V(-1, 0, 0)) if axis == "x" else (V(a, -4, b), V(0, 1, 0))
+        hit = tree.ray_cast(o, d)[0]
+        if hit is not None:
+            out.append(hit)
+    lines = [np.array([tuple(p) for p in out])]
+    if mirror:
+        lines.append(lines[0] * np.array([-1, 1, 1]))
+    return lines
 
 
-def view3d_override():
-    for window in bpy.context.window_manager.windows:
-        for area in window.screen.areas:
-            if area.type == "VIEW_3D":
-                return dict(window=window, area=area, region=next(r for r in area.regions if r.type == "WINDOW"))
-    raise RuntimeError("找不到 3D 視窗（Smart UV Project 要在有視窗的 Blender 裡跑）")
-
-
-def uv_islands(bm, uv):
-    """依 UV 相連分島（面的清單）。"""
-    key = {}
-    for f in bm.faces:
-        for l in f.loops:
-            key.setdefault((l.vert.index, round(l[uv].uv.x, 6), round(l[uv].uv.y, 6)), []).append(f)
-    seen, islands = set(), []
-    for f in bm.faces:
-        if f.index in seen:
-            continue
-        stack, island = [f], []
-        while stack:
-            g = stack.pop()
-            if g.index in seen:
-                continue
-            seen.add(g.index)
-            island.append(g)
-            for l in g.loops:
-                for h in key[(l.vert.index, round(l[uv].uv.x, 6), round(l[uv].uv.y, 6))]:
-                    if h.index not in seen:
-                        stack.append(h)
-        islands.append(island)
-    return islands
-
-
-def unwrap(objs):
-    """所有貼圖部件一起 Smart UV Project，眼球的島放大 2.5 倍（虹膜、瞳孔要清楚）再一起排。"""
-    scene = objs[0].users_scene[0]
-    layer = scene.view_layers[0]
-    with bpy.context.temp_override(**view3d_override(), scene=scene, view_layer=layer):
-        if bpy.context.object and bpy.context.object.mode != "OBJECT":
-            bpy.ops.object.mode_set(mode="OBJECT")
-        for o in scene.objects:
-            o.select_set(False)
-        for o in objs:
-            o.hide_set(False)
-            o.select_set(True)
-        layer.objects.active = objs[0]
-        bpy.ops.object.mode_set(mode="EDIT")
-        bpy.ops.mesh.select_all(action="SELECT")
-        bpy.ops.uv.smart_project(angle_limit=math.radians(UV_ANGLE), island_margin=0.004, scale_to_bounds=False)
-        for o in objs:
-            bm = bmesh.from_edit_mesh(o.data)
-            bm.faces.ensure_lookup_table()
-            zone = bm.faces.layers.int.get("zone")
-            uv = bm.loops.layers.uv.active
-            for island in uv_islands(bm, uv):
-                if zone and any(f[zone] == Z_EYE for f in island):
-                    loops = [l for f in island for l in f.loops]
-                    c = sum((l[uv].uv for l in loops), Vector((0, 0))) / len(loops)
-                    for l in loops:
-                        l[uv].uv = c + (l[uv].uv - c) * 2.5
-            bmesh.update_edit_mesh(o.data)
-        # UV 選取跟網格同步，才會排到每一個島（不然放大過的眼球島會疊在別的島上）
-        tool = scene.tool_settings
-        sync = tool.use_uv_select_sync
-        tool.use_uv_select_sync = True
-        bpy.ops.mesh.select_all(action="SELECT")
-        bpy.ops.uv.pack_islands(rotate=True, margin=0.004)
-        tool.use_uv_select_sync = sync
-        bpy.ops.object.mode_set(mode="OBJECT")
-
-
-# ---------------------------------------------------------------- 貼圖
-
-def rgb(c):
-    return np.array(c, dtype=np.float64) / 255.0
-
-
-def smooth(e0, e1, x):
-    t = np.clip((x - e0) / (e1 - e0), 0, 1)
+def ss(a, b, x):
+    t = np.clip((x - a) / (b - a), 0, 1)
     return t * t * (3 - 2 * t)
 
 
-def vnoise(p, scale, seed=0):
-    """3D value noise（numpy），輸出約 −1..1。"""
-    q = p * scale + seed * 17.13
-    i = np.floor(q)
-    f = q - i
-    f = f * f * (3 - 2 * f)
-    out = 0
-    for dx in (0, 1):
-        for dy in (0, 1):
-            for dz in (0, 1):
-                o = np.array([dx, dy, dz])
-                h = np.modf(np.abs(np.sin((i + o) @ np.array([127.1, 311.7, 74.7])) * 43758.5453))[0]
-                w = (f[:, 0] if dx else 1 - f[:, 0]) * (f[:, 1] if dy else 1 - f[:, 1]) * (f[:, 2] if dz else 1 - f[:, 2])
-                out = out + w * h
-    return out * 2 - 1
-
-
-def band(x, duty):
-    """週期 1 的條紋：1 = 條紋上，邊緣抗鋸齒一點。"""
-    d = np.abs((x % 1.0) - 0.5)
-    return smooth(duty * 0.5 + 0.03, duty * 0.5 - 0.03, 0.5 - d)
-
-
-def seg_dist(p, a, b):
-    """2D 點（N,2）到線段 ab 的距離。"""
-    a, b = np.array(a, dtype=np.float64), np.array(b, dtype=np.float64)
-    ab = b - a
-    t = np.clip(((p - a) @ ab) / (ab @ ab), 0, 1)
-    return np.linalg.norm(p - (a + t[:, None] * ab), axis=1)
-
-
-def mix(color, other, w):
-    return color * (1 - w[:, None]) + rgb(other) * w[:, None]
-
-
-def paint_fur(p, n):
-    """身體的顏色（照計畫圖）：灰褐底毛、背線、身側直紋、大腿弧紋、腿上橫紋、額頭的 M 與頭頂直紋、
-    臉頰兩條；白毛（口鼻、下巴、胸口的 V、腳掌）、粉紅鼻子、嘴。p、n 是 Unity 座標 (N,3)。"""
-    x, y, z = p[:, 0], p[:, 1], p[:, 2]
-    ax = np.abs(x)
-    hx, hy, hz = HEAD_C
-    wob = vnoise(p, 6.0, 1) * 0.5 + vnoise(p, 13.0, 2) * 0.25
-    broken = smooth(-0.35, 0.05, vnoise(p, 4.0, 5))   # 條紋斷斷續續，不是一圈圈的環
-    color = np.tile(rgb(C_FUR), (len(p), 1))
-    # 背上略深、肚子下面略淺
-    color = mix(color, C_FUR_DARK, smooth(0.3, 0.85, n[:, 1]) * 0.4)
-    color = mix(color, C_CREAM, smooth(-0.4, -0.85, n[:, 1]) * smooth(1.2, 0.9, y) * 0.35)
-
-    head = np.hypot(np.hypot(x / 0.75, (y - hy) / 0.6), (z - hz) / 0.6) < 1.0
-    leg = (y < 0.95) & ~head
-    haunch = (ax > 0.12) & (z < -0.35) & (y > 0.6) & ~head
-    torso = ~head & ~leg & ~haunch
-
-    stripes = np.zeros(len(p))
-    # 軀幹：繞著身體的直紋（頂上往前彎成 V、往下往後斜），肚子下面淡掉
-    s = (z + 0.3 * (ax / 0.5) ** 2 + 0.12 * (2.0 - y)) / 0.27 + wob * 0.35
-    stripes = np.where(torso, band(s, 0.34) * smooth(0.9, 1.15, y) * broken, stripes)
-    # 背線：沿脊椎一條深色
-    spine = smooth(0.13, 0.07, ax + wob * 0.02) * smooth(0.55, 0.8, n[:, 1])
-    stripes = np.where(torso | haunch, np.maximum(stripes, spine * 0.85), stripes)
-    # 大腿：繞著大腿中心的弧紋
-    ring = np.hypot((z + 0.8) / 0.5, (y - 1.3) / 0.55)
-    arcs = band(ring / 0.3 + wob * 0.25, 0.3) * smooth(0.45, 0.6, ring) * smooth(1.25, 1.05, ring)
-    stripes = np.where(haunch, np.maximum(arcs * broken, spine * 0.85), stripes)
-    # 腿：橫紋，腳掌白
-    stripes = np.where(leg, band(y / 0.2 + wob * 0.3, 0.36) * smooth(0.22, 0.32, y) * smooth(0.2, 0.0, n[:, 1] - 0.5)
-                       * broken, stripes)
-    # 頭：額頭的 M（眉心往上越過頭頂的三條直紋）
-    up = (y > 2.2) & (z > hz - 0.5)
-    m_lines = band((x + 0.065) / 0.13 + wob * 0.15, 0.4) * smooth(0.22, 0.15, ax) * smooth(2.2, 2.27, y)
-    stripes = np.where(head & up, np.maximum(stripes, m_lines), stripes)
-    # 後腦：橫紋接到脖子
-    nape = head & (z < hz - 0.05)
-    stripes = np.where(nape, np.maximum(stripes, band((y - 0.6 * z) / 0.22 + wob * 0.3, 0.32) * broken), stripes)
-    # 臉頰：外眼角往後兩條
-    cheek = head & (ax > 0.38) & (y > 1.76) & (y < 2.21) & (z > hz - 0.3)
-    for off in (0.0, -0.11):
-        line = np.abs(y - (2.09 + off - 0.32 * (ax - 0.38))) + wob * 0.01
-        taper = smooth(0.76, 0.5, ax)
-        stripes = np.where(cheek, np.maximum(stripes, smooth(0.032 * taper + 0.004, 0.016 * taper, line) * taper),
-                           stripes)
-    color = mix(color, C_STRIPE, stripes)
-
-    # 白毛
-    edge = wob * 0.03
-    face_front = smooth(0.15, 0.35, n[:, 2]) * smooth(hz + 0.2, hz + 0.32, z)
-    muzzle = smooth(1.0, 0.85, np.hypot(x / 0.34, (y - 1.82) / 0.19) + edge) * face_front
-    chin = smooth(0.2, 0.14, ax + edge) * smooth(1.82, 1.76, y) * (z > 1.3) * (y > 1.55)
-    w = 0.06 + 0.28 * smooth(1.0, 1.7, y)   # 胸口白毛的半寬：下巴下面寬、往下收成 V
-    bib = (smooth(w + 0.02, w - 0.02, ax + edge) * smooth(0.1, 0.35, n[:, 2]) * (z > 0.6)
-           * smooth(0.95, 1.1, y) * smooth(1.85, 1.75, y))
-    feet = smooth(0.26, 0.18, y + edge)
-    color = mix(color, C_CREAM, np.clip(np.maximum.reduce([muzzle, chin, bib, feet]), 0, 1))
-
-    # 鼻子（倒三角）與嘴（人字往下撇）
-    p2 = np.stack([x, y], axis=1)
-    on_face = z > hz + 0.3
-    nose = on_face & (y > 1.895) & (y < 2.01) & (ax < (y - 1.895) * 1.05 + 0.006)
-    color[nose] = rgb(C_NOSE)
-    mouth = np.minimum.reduce([seg_dist(p2, (0, 1.895), (0, 1.835)),
-                               seg_dist(p2, (0, 1.835), (0.05, 1.815)), seg_dist(p2, (0, 1.835), (-0.05, 1.815)),
-                               seg_dist(p2, (0.05, 1.815), (0.1, 1.79)), seg_dist(p2, (-0.05, 1.815), (-0.1, 1.79))])
-    color[on_face & (mouth < 0.009)] = rgb(C_DARK)
-    # 鬍鬚的毛孔（口鼻兩側三點）
-    for dx, dy in ((0.09, 1.87), (0.14, 1.86), (0.115, 1.835)):
-        color[on_face & (np.hypot(ax - dx, y - dy) < 0.011)] = rgb(C_STRIPE)
-    return color
-
-
-def paint_eye(p, n):
-    """Q 版眼睛：大片黃綠虹膜（外圈一圈深綠）、粗橢圓瞳孔、反光（左右鏡像，兩眼長得一樣）；
-    上面一條斜切的上眼皮（內側低、外側高），眼皮的顏色接頭上的毛，切邊畫一條深色。"""
-    out = paint_fur(p, n)
-    for side in (-1, 1):
-        sel = (p[:, 0] * side) > 0
-        if not sel.any():
+def stripes(p, lines, soft=0.004):
+    """p 到每條條紋的距離 → 0..1 的遮罩；邊緣是一根根的毛尖。lines：[(3D 折線, 寬)]。"""
+    mask = np.zeros(len(p))
+    for pts, width in lines:
+        near = np.all((p > pts.min(0) - width) & (p < pts.max(0) + width), axis=1)
+        if not near.any():
             continue
-        q = eye_local(p[sel], side)
-        po, py, front = q[:, 0], q[:, 1], q[:, 2]
-        col = np.tile(rgb(C_SCLERA), (len(q), 1))
-        iris = front > math.cos(math.radians(70))
-        t = np.clip((1 - front) / (1 - math.cos(math.radians(70))), 0, 1)[:, None]
-        col = np.where(iris[:, None], rgb(C_IRIS) * (1 - t * 0.35) + rgb(C_IRIS_RIM) * t * 0.35, col)
-        col[iris & (front < math.cos(math.radians(64)))] = rgb(C_IRIS_RIM)
-        col[iris & ((po / 0.3) ** 2 + ((py + 0.1) / 0.42) ** 2 < 1)] = rgb(C_DARK)
-        # 反光：一大一小，在瞳孔靠外眼角、眼皮蓋不到的地方
-        col[iris & ((po - 0.2) ** 2 + (py - 0.0) ** 2 < 0.11 ** 2)] = rgb(C_WHITE)
-        col[iris & ((po + 0.12) ** 2 + (py + 0.36) ** 2 < 0.05 ** 2)] = rgb(C_WHITE)
-        # 上眼皮：切線以上是毛，切線下緣一條深色；下眼皮也蓋一點（杏仁眼），邊緣一條細的深色
-        cut = q @ np.array(LID_N)
-        lid = (cut > LID_K) | (py < -LOW_K)
-        col[(cut > LID_K - 0.09) & ~lid] = rgb(C_DARK)
-        col[(py < -LOW_K + 0.05) & ~lid] = rgb(C_DARK)
-        col[lid] = out[sel][lid]
-        out[sel] = col
+        q = p[near]
+        seg = np.linalg.norm(np.diff(pts, axis=0), axis=1)
+        total = seg.sum()
+        best, along, side, start = np.full(len(q), 1e9), np.zeros(len(q)), np.zeros(len(q)), 0.0
+        middle = pts.mean(0)
+        out = np.array([middle[0], 0.0, middle[2] - 1.4]) if abs(middle[0]) > 0.2 else np.array([0.0, -1.0, 0.3])
+        for a, b, length in zip(pts, pts[1:], seg):
+            if length < 1e-6:
+                continue
+            t = np.clip(((q - a) @ (b - a)) / length ** 2, 0, 1)
+            d = np.linalg.norm(q - a - t[:, None] * (b - a), axis=1)
+            take = d < best
+            best[take], along[take] = d[take], start + t[take] * length
+            side[take] = np.sign((q[take] - a) @ np.cross(b - a, out))
+            start += length
+        u = along / total
+        body = np.sin(np.pi * np.clip(0.08 + 0.89 * u, 0, 1)) ** 0.7
+        phase = pts[0].sum() * 7 + side * 1.7
+        teeth = 1.08 - 0.20 * ((along / 0.095 + phase) % 1.0) - 0.15 * ((along / 0.061 + phase * 1.9) % 1.0)
+        mask[near] = np.maximum(mask[near], 1 - ss(-soft, soft, best - width / 2 * body * teeth))
+    return mask
+
+
+def mix(c, color, w):
+    return c * (1 - w[:, None]) + np.asarray(color) * w[:, None]
+
+
+def poly_mask(x, z, poly, soft=0.004):
+    """2D 多邊形內部（帶抗鋸齒）。"""
+    poly = np.asarray(poly, dtype=float)
+    hit = np.zeros(len(x), bool)
+    best = np.full(len(x), 1e9)
+    for (x0, y0), (x1, y1) in zip(poly, np.roll(poly, -1, axis=0)):
+        cross = (y0 > z) != (y1 > z)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            hit ^= cross & (x < (x1 - x0) * (z - y0) / (y1 - y0) + x0)
+        dx, dy = x1 - x0, y1 - y0
+        t = np.clip(((x - x0) * dx + (z - y0) * dy) / (dx * dx + dy * dy + 1e-12), 0, 1)
+        best = np.minimum(best, np.hypot(x - x0 - t * dx, z - y0 - t * dy))
+    return ss(-soft, soft, np.where(hit, best, -best))
+
+
+def line_mask(x, z, line, width, soft=0.003):
+    best = np.full(len(x), 1e9)
+    for (x0, y0), (x1, y1) in zip(line, line[1:]):
+        dx, dy = x1 - x0, y1 - y0
+        t = np.clip(((x - x0) * dx + (z - y0) * dy) / (dx * dx + dy * dy + 1e-12), 0, 1)
+        best = np.minimum(best, np.hypot(x - x0 - t * dx, z - y0 - t * dy))
+    return 1 - ss(-soft, soft, best - width / 2)
+
+
+MUZZLE = [(0, 1.40), (0, 1.655), (0.05, 1.70), (0.10, 1.735), (0.17, 1.72), (0.235, 1.665), (0.31, 1.60), (0.40, 1.60), (0.44, 1.50), (0.40, 1.40)]
+UNDER_EYE = [(0.10, 1.80), (0.125, 1.755), (0.20, 1.73), (0.31, 1.76), (0.36, 1.80), (0.30, 1.80), (0.20, 1.775)]
+OVER_EYE = [(0.085, 1.84), (0.14, 1.89), (0.26, 1.945), (0.37, 1.985), (0.30, 1.995), (0.20, 1.965), (0.165, 2.02), (0.125, 2.17), (0.095, 2.10), (0.075, 1.96)]
+
+
+class Painter:
+    """每個部件一個 paint(p, n, 三角形的顏色) → (顏色, 發光)。p 是圖上的公尺。"""
+
+    def __init__(self, body, head):
+        self.body = [(l, w) for line, w in SIDE_STRIPES for l in project(body, line, "x")] + [(l, w) for line, w in FRONT_STRIPES for l in project(body, line, "y")]
+        self.head = [(l, w) for line, w in FACE_STRIPES for l in project(head, line, "y")] + [(l, w) for line, w in SKULL_STRIPES for l in project(head, line, "x")]
+
+    def coat(self, p, n):
+        """底毛：背深、身側中、下面淺；整面一個顏色（依三角形的朝向與高度），不做雜點。"""
+        up = ss(0.35, 0.75, n[:, 2])
+        low = ss(0.95, 0.70, p[:, 2]) * 0.55 + ss(-0.25, -0.75, n[:, 2]) * 0.6
+        c = np.tile(np.asarray(SIDE), (len(p), 1))
+        return mix(mix(c, LOW, np.clip(low, 0, 1)), BACK, up)
+
+    def body_paint(self, p, n, fc, fn):
+        c = self.coat(fc, fn)
+        glow = stripes(p, self.body)
+        spine = (1 - ss(0.045, 0.055, np.abs(p[:, 0]))) * ss(1.5, 1.6, p[:, 2]) * ss(-0.7, -0.55, p[:, 1])
+        glow = np.maximum(glow, spine)
+        # 肚子、胸口的奶油色：胸口是上寬下窄的 V，跟脖子的圖一樣
+        belly = ss(0.92, 0.88, fc[:, 2]) * ss(-0.60, -0.45, fc[:, 1]) * ss(0.50, 0.38, fc[:, 1]) * (fc[:, 2] > 0.6)
+        bib = poly_mask(np.abs(p[:, 0]), p[:, 2], [(0, 0.5), (0.13, 0.62), (0.20, 0.82), (0.13, 1.0), (0.18, 1.12), (0.30, 1.42), (0.36, 1.62), (0, 1.62)]) * ss(-0.78, -0.86, p[:, 1])
+        c = mix(c, CREAM, np.maximum(belly * 0.7, bib))
+        neck = stripes(p, self.body[len(SIDE_STRIPES) * 2:len(SIDE_STRIPES) * 2 + 2])
+        glow = np.where(bib > 0.5, neck, glow)
+        c = mix(c, DARK, glow * 0.92)
+        front = np.where(p[:, 1] < 0, p[:, 1] + 0.86, p[:, 1] - 0.90)      # 襪子：腳掌前半與腳趾
+        sock = ss(0.235, 0.225, p[:, 2] + 0.35 * front + 0.012 * np.abs((p[:, 0] / 0.05) % 1 * 2 - 1))
+        c = mix(c, SOCK, sock)
+        glow = glow * (1 - sock)
+        # 肉球：腳底
+        for y0 in (-0.86, 0.90):
+            for x, y, r in ((0.36, y0 + 0.02, 0.085), (0.25, y0 - 0.115, 0.038), (0.325, y0 - 0.155, 0.04), (0.40, y0 - 0.155, 0.04), (0.47, y0 - 0.115, 0.038)):
+                c = mix(c, PINK, (1 - ss(r - 0.004, r + 0.004, np.hypot(np.abs(p[:, 0]) - x, p[:, 1] - y))) * (p[:, 2] < 0.02))
+        return c, glow
+
+    def head_fur(self, p, fc, fn):
+        c = self.coat(fc + np.array([0, 0, -0.3]), fn * np.array([1, 1, 0.8]))
+        ax, z = np.abs(p[:, 0]), p[:, 2]
+        front = ss(-1.18, -1.30, p[:, 1])
+        glow = stripes(p, self.head)
+        cream = np.maximum(poly_mask(ax, z, MUZZLE), poly_mask(ax, z, UNDER_EYE) * 0.75) * front
+        brow = poly_mask(ax, z, OVER_EYE) * front
+        glow = glow * (1 - poly_mask(ax, z, MUZZLE) * front)
+        c = mix(mix(c, (0.80, 0.69, 0.57), brow), CREAM, cream)
+        c = mix(c, DARK, glow * 0.92)
+        return c, glow
+
+    def head_paint(self, p, n, fc, fn):
+        c, glow = self.head_fur(p, fc, fn)
+        ax, z, front = np.abs(p[:, 0]), p[:, 2], p[:, 1] < -1.4
+        inner = (fn[:, 2] < -0.6) & (fc[:, 1] < -1.05) & (fc[:, 2] < 1.60) & (np.abs(fc[:, 0]) < 0.34)
+        nose = poly_mask(ax, z, [(-0.01, 1.66), (0.048, 1.69), (0.088, 1.735), (0.08, 1.752), (-0.01, 1.756)]) * front
+        c = mix(c, NOSE, nose)
+        nostril = line_mask(ax, z, [(0.036, 1.695), (0.062, 1.712)], 0.014) * front
+        line = np.maximum(line_mask(p[:, 0], z, [(0, 1.655), (0, 1.60)], 0.011), line_mask(ax, z, [(0, 1.602), (0.045, 1.578), (0.10, 1.572), (0.17, 1.582), (0.225, 1.566)], 0.014)) * front
+        for x0, z0 in ((0.135, 1.665), (0.175, 1.678), (0.215, 1.668), (0.145, 1.635), (0.19, 1.645), (0.225, 1.632), (0.165, 1.61)):
+            line = np.maximum(line, (1 - ss(0.006, 0.010, np.hypot(ax - x0, z - z0))) * 0.75 * front)
+        c = mix(c, (0.12, 0.08, 0.07), np.maximum(line, nostril))
+        c = mix(c, MOUTH, inner.astype(float))
+        # 眼角往鼻子的深色線，跟眼線接在一起
+        c = mix(c, (0.13, 0.09, 0.08), line_mask(ax, z, [(0.125, 1.832), (0.098, 1.805), (0.098, 1.775)], 0.020) * front)
+        return c, glow * (1 - inner)
+
+    def eye_paint(self, state):
+        up_line = [(0.108, 1.818), (0.155, 1.868), (0.26, 1.922), (0.395, 1.958)]
+        shapes = {"Half": up_line + [(0.372, 1.868), (0.315, 1.812), (0.235, 1.784), (0.165, 1.79)],
+                  "Wide": [(0.112, 1.83), (0.15, 1.905), (0.225, 1.955), (0.32, 1.965), (0.39, 1.93), (0.39, 1.86), (0.325, 1.80), (0.235, 1.777), (0.16, 1.787)]}
+        shapes["Rage"] = shapes["Half"]
+        lid = [(0.115, 1.818), (0.19, 1.80), (0.275, 1.812), (0.345, 1.855), (0.392, 1.93)]
+
+        def paint(p, n, fc, fn):
+            c, glow = self.head_fur(p, fc, fn)
+            ax, z = np.abs(p[:, 0]), p[:, 2]
+            ink = (0.075, 0.055, 0.05)
+            if state == "Closed":
+                return mix(c, ink, line_mask(ax, z, lid, 0.022)), glow * 0
+            if state == "Dizzy":
+                x0, z0 = 0.255, 1.868
+                r, a = np.hypot(ax - x0, (z - z0) * 1.08), np.arctan2(z - z0, (ax - x0))
+                disc = 1 - ss(0.088, 0.094, r)
+                swirl = np.abs((r / 0.034 - a / (2 * np.pi)) % 1.0 - 0.5) * 0.034
+                c = mix(c, CREAM, disc)
+                return mix(c, ink, np.maximum((1 - ss(0.0045, 0.0075, swirl)) * disc, line_mask(r, np.zeros_like(r), [(0.09, 0), (0.0901, 0)], 0.012))), glow * 0
+            shape = shapes[state]
+            m = poly_mask(ax, z, shape)
+            cx, cz, rx, rz = {"Half": (0.258, 1.868, 0.062, 0.074), "Wide": (0.255, 1.873, 0.058, 0.066), "Rage": (0.262, 1.862, 0.013, 0.075)}[state]
+            r = np.hypot((ax - cx) / rx, (z - cz) / rz)
+            iris = np.tile(np.asarray((0.44, 0.47, 0.27) if state != "Rage" else (1.0, 0.12, 0.05)), (len(p), 1))
+            iris = mix(iris, (0.21, 0.23, 0.13) if state != "Rage" else (0.75, 0.03, 0.03), ss(0.045, 0.0, np.minimum(1.0, np.abs(z - np.interp(ax, [q[0] for q in up_line], [q[1] for q in up_line])))) * 0.8 if state != "Wide" else ss(0.075, 0.09, np.hypot(ax - cx, z - cz)))
+            iris = mix(iris, (0.04, 0.03, 0.03), 1 - ss(0.94, 1.06, r))
+            c = c * (1 - m[:, None]) + iris * m[:, None]
+            edge = line_mask(ax, z, shape + shape[:1], 0.013)
+            if state != "Wide":
+                edge = np.maximum(edge, line_mask(ax, z, up_line, 0.026))
+            c = mix(c, ink, edge)
+            hot = m * (1 - edge) * ss(0.94, 1.06, r) if state == "Rage" else glow * 0
+            return c, hot
+        return paint
+
+    def ear_paint(self, p, n, fc, fn):
+        c = np.tile(np.asarray(BACK) * 0.9, (len(p), 1))
+        ax = np.abs(fc[:, 0])
+        depth = fn[:, 1] < 0.05
+        rim = [(0.175, 2.37), (0.285, 2.50), (0.42, 2.585), (0.61, 2.67), (0.615, 2.50), (0.60, 2.31), (0.555, 2.08)]
+        edge = line_mask(np.abs(p[:, 0]), p[:, 2], rim, 0.044)
+        inner = np.tile(np.asarray((0.93, 0.76, 0.66)), (len(p), 1))
+        inner = mix(inner, (0.78, 0.56, 0.48), ss(-0.35, 0.1, fn[:, 0] * np.sign(fc[:, 0])) * 0.5)
+        inner = mix(inner, np.asarray(SIDE) * 0.95, edge)
+        c[depth] = inner[depth]
+        return c, np.zeros(len(p))
+
+    def jaw_paint(self, p, n, fc, fn):
+        c = np.tile(np.asarray(CREAM), (len(p), 1))
+        inside_ = (fn[:, 2] > 0.35) & (fc[:, 2] > 1.52)
+        c[inside_] = MOUTH
+        tongue = inside_ & (np.abs(p[:, 0]) < 0.10)
+        c[tongue] = (0.78, 0.36, 0.36)
+        back = fc[:, 1] > -1.3
+        c[back & ~inside_] = LOW
+        return c, np.zeros(len(p))
+
+    def tail_paint(self, p, n, fc, fn):
+        t = (p[:, 1] - TAIL.y) / TAIL_LENGTH
+        c = self.coat(fc + np.array([0, 0, 0.2]), fn)
+        wob = 0.018 * np.abs((np.arctan2(p[:, 2] - TAIL.z, p[:, 0]) / 0.42) % 1 * 2 - 1)
+        glow = np.zeros(len(p))
+        for a, w in ((0.12, 0.05), (0.28, 0.055), (0.44, 0.06), (0.60, 0.065)):
+            glow = np.maximum(glow, 1 - ss(-0.003, 0.003, np.abs(t - a) - w / 2 - wob * 0.6 + 0.008))
+        glow = np.maximum(glow, ss(0.748, 0.754, t + wob))
+        return mix(c, DARK, glow * 0.92), glow
+
+    def tooth_paint(self, p, n, fc, fn):
+        return np.tile(np.asarray((0.97, 0.94, 0.88)), (len(p), 1)), np.zeros(len(p))
+
+
+# ---------------------------------------------------------------- 貼圖：每個三角形一塊
+
+def bake(jobs):
+    """jobs：[(物件, paint, 放大倍率)]，物件的網格還是圖上的公尺。每個三角形攤平後依高度排進貼圖，照 3D 位置算顏色（邊緣多畫幾格，不會滲到別塊）。"""
+    tris = []
+    for obj, paint, density in jobs:
+        mesh = obj.data
+        mesh.calc_loop_triangles()
+        off = np.array(obj.location)
+        for poly in mesh.polygons:
+            assert len(poly.vertices) == 3
+            co = np.array([mesh.vertices[i].co for i in poly.vertices]) + off
+            e = [np.linalg.norm(co[(k + 1) % 3] - co[k]) for k in range(3)]
+            k = int(np.argmax(e))
+            a, b, c = co[k], co[(k + 1) % 3], co[(k + 2) % 3]
+            ux = (b - a) / max(e[k], 1e-9)
+            t = (c - a) @ ux
+            h = np.linalg.norm(c - a - t * ux)
+            uy = (c - a - t * ux) / max(h, 1e-9)
+            tris.append(dict(obj=obj, poly=poly.index, k=k, a=a, ux=ux, uy=uy, w=e[k], h=h, t=t, d=density, paint=paint, center=co.mean(0), normal=np.array(poly.normal)))
+    pad = 3
+
+    def pack(px):
+        """回傳是否放得下；px 是每公尺幾格。"""
+        x = y = row = 0
+        for q in order:
+            w, h = int(q["w"] * px * q["d"]) + 2 * pad + 1, int(q["h"] * px * q["d"]) + 2 * pad + 1
+            if x + w > SIZE:
+                x, y, row = 0, y + row, 0
+            q["at"] = (x, y, w, h)
+            x, row = x + w, max(row, h)
+        return y + row <= SIZE
+    order = sorted(tris, key=lambda q: -q["h"] * q["d"])
+    lo, hi = 50.0, 1200.0
+    while hi - lo > 1:
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if pack(mid) else (lo, mid)
+    pack(lo)
+    color, glow = np.zeros((SIZE, SIZE, 3), np.float32), np.zeros((SIZE, SIZE), np.float32)
+    rng = random.Random(9)
+    groups = {}
+    for q in tris:
+        groups.setdefault(q["paint"], []).append(q)
+    for paint, items in groups.items():
+        P, C, N, spans = [], [], [], []
+        for q in items:
+            x, y, w, h = q["at"]
+            s = lo * q["d"]
+            gx, gy = np.meshgrid((np.arange(w) + 0.5 - pad) / s, (np.arange(h) + 0.5 - pad) / s)
+            pts = q["a"] + gx.reshape(-1, 1) * q["ux"] + gy.reshape(-1, 1) * q["uy"]
+            P.append(pts)
+            C.append(np.repeat(q["center"][None], len(pts), 0))
+            N.append(np.repeat(q["normal"][None], len(pts), 0))
+            spans.append(len(pts))
+        P, C, N = np.concatenate(P), np.concatenate(C), np.concatenate(N)
+        out, hot = paint(P, N, C, N)
+        i = 0
+        for q, n in zip(items, spans):
+            x, y, w, h = q["at"]
+            key = (round(abs(q["center"][0]), 3), round(q["center"][1], 3), round(q["center"][2], 3))   # 左右同一個明暗；眼睛的五張也一樣
+            shade = 1 + 0.055 * (random.Random(str(key)).random() * 2 - 1)
+            color[y:y + h, x:x + w] = (out[i:i + n] * shade).reshape(h, w, 3)
+            glow[y:y + h, x:x + w] = hot[i:i + n].reshape(h, w)
+            i += n
+    for obj, _, _ in jobs:
+        if not obj.data.uv_layers:
+            obj.data.uv_layers.new(name="UVMap")
+    for q in tris:
+        x, y, w, h = q["at"]
+        s = lo * q["d"]
+        flat = [(0, 0), (q["w"], 0), (q["t"], q["h"])]
+        loops = q["obj"].data.polygons[q["poly"]].loop_indices
+        uv = q["obj"].data.uv_layers.active.data
+        for j, (u, v) in enumerate(flat):
+            uv[loops[(q["k"] + j) % 3]].uv = ((x + pad + u * s) / SIZE, (y + pad + v * s) / SIZE)
+    return np.clip(color, 0, 1), np.clip(glow, 0, 1), lo
+
+
+def save_image(name, rgb):
+    path = os.path.join(kit.TEXTURES_DIR, name + ".png")
+    img = bpy.data.images.get(name) or bpy.data.images.new(name, SIZE, SIZE, alpha=False)
+    px = np.ones((SIZE, SIZE, 4), np.float32)
+    px[..., :3] = rgb if rgb.ndim == 3 else rgb[..., None]
+    img.pixels.foreach_set(px.ravel())
+    img.filepath_raw, img.file_format = path, "PNG"
+    img.save()
+    return img
+
+
+def textured_material(name, img):
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    node = mat.node_tree.nodes.new("ShaderNodeTexImage")
+    node.image = img
+    mat.node_tree.links.new(node.outputs["Color"], mat.node_tree.nodes["Principled BSDF"].inputs["Base Color"])
+    mat.node_tree.nodes.active = node
+    return mat
+
+
+# ---------------------------------------------------------------- 合成圖
+
+CURVE = [V(0, 1.12, 1.68), V(0, 1.31, 1.45), V(0, 1.37, 1.12), V(0, 1.43, 0.78), V(0, 1.50, 0.47), V(0, 1.57, 0.22)]
+
+
+def curled(obj):
+    """圖上的尾巴：往下垂、尾尖往後勾。只給合成圖用。"""
+    mesh = obj.data.copy()
+    lengths = [0.0]
+    for a, b in zip(CURVE, CURVE[1:]):
+        lengths.append(lengths[-1] + (b - a).length)
+
+    def at(s):
+        s = max(0.0, min(0.999, s)) * lengths[-1]
+        for i in range(len(CURVE) - 1):
+            if s <= lengths[i + 1]:
+                t = (s - lengths[i]) / (lengths[i + 1] - lengths[i])
+                return CURVE[i].lerp(CURVE[i + 1], t)
+        return CURVE[-1]
+    for v in mesh.vertices:
+        s = v.co.y / SCALE / TAIL_LENGTH
+        c, d = at(s), (at(s + 0.06) - at(s - 0.06)).normalized()
+        v.co = (c + V(1, 0, 0) * v.co.x / SCALE + V(1, 0, 0).cross(d) * -v.co.z / SCALE) * SCALE - obj.location
+    copy = bpy.data.objects.new("_tail", mesh)
+    obj.users_collection[0].objects.link(copy)
+    copy.location = obj.location
+    return copy
+
+
+def preview(objs, name, views, size):
+    scene = objs[0].users_scene[0]
+    for o in scene.objects:
+        o.hide_render = o not in objs
+    cam_data = bpy.data.cameras.new("_Cam")
+    cam_data.type = "ORTHO"
+    cam = bpy.data.objects.new("_Cam", cam_data)
+    scene.collection.objects.link(cam)
+    scene.camera = cam
+    r = scene.render
+    r.engine, r.resolution_percentage, r.image_settings.file_format = "BLENDER_WORKBENCH", 100, "PNG"
+    r.resolution_x, r.resolution_y = size
+    scene.view_settings.view_transform = "Standard"
+    sh = scene.display.shading
+    sh.light, sh.color_type, sh.background_type, sh.background_color, sh.show_object_outline = "STUDIO", "TEXTURE", "VIEWPORT", (0.10, 0.10, 0.11), False
+    made = []
+    for i, (center, direction, width) in enumerate(views):
+        d = V(*direction).normalized()
+        cam.location = V(*center) * SCALE + d * 12
+        cam.rotation_euler = (-d).to_track_quat("-Z", "Y").to_euler()
+        cam_data.ortho_scale = width * SCALE
+        r.filepath = os.path.join(kit.PREVIEW_DIR, f"_{name}_{i}.png")
+        with bpy.context.temp_override(scene=scene):
+            bpy.ops.render.render(write_still=True, scene=scene.name)
+        img = bpy.data.images.load(r.filepath)
+        made.append(np.array(img.pixels[:], np.float32).reshape(size[1], size[0], 4))
+        bpy.data.images.remove(img)
+        os.remove(r.filepath)
+    sheet = np.hstack(made)
+    out = os.path.join(kit.PREVIEW_DIR, name + ".png")
+    img = bpy.data.images.new("_sheet", sheet.shape[1], sheet.shape[0], alpha=False)
+    img.pixels.foreach_set(sheet.ravel())
+    img.filepath_raw, img.file_format = out, "PNG"
+    img.save()
+    bpy.data.images.remove(img)
+    bpy.data.objects.remove(cam, do_unlink=True)
+    for o in scene.objects:
+        o.hide_render = False
     return out
-
-
-def rasterize(obj):
-    """這個物件每個三角形在 UV 上蓋到的像素：回傳 (像素 ij, Unity 位置〔Model 空間〕, 法線, mask, zone)。"""
-    mesh = obj.data
-    mesh.calc_loop_triangles()
-    uv = mesh.uv_layers.active.data
-    zone_attr = mesh.attributes.get("zone")
-    mask_attr = mesh.attributes.get("mask")
-    co = np.array([v.co for v in mesh.vertices], dtype=np.float64)
-    nor = np.array([v.normal for v in mesh.vertices], dtype=np.float64)
-    m = np.array(obj.matrix_world)
-    co = co @ m[:3, :3].T + m[:3, 3]
-    nor = nor @ m[:3, :3].T
-    co, nor = to_unity(co), to_unity(nor)
-    masks = np.array([d.value for d in mask_attr.data]) if mask_attr else np.zeros(len(mesh.vertices))
-    out = {"ij": [], "p": [], "n": [], "m": [], "z": []}
-    for tri in mesh.loop_triangles:
-        uvs = np.array([uv[li].uv for li in tri.loops]) * TEX_SIZE - 0.5
-        lo = np.clip(np.floor(uvs.min(0)).astype(int) - 1, 0, TEX_SIZE - 1)
-        hi = np.clip(np.ceil(uvs.max(0)).astype(int) + 1, 0, TEX_SIZE - 1)
-        xs, ys = np.meshgrid(np.arange(lo[0], hi[0] + 1), np.arange(lo[1], hi[1] + 1))
-        pts = np.stack([xs.ravel(), ys.ravel()], axis=1).astype(np.float64)
-        a, b, c = uvs
-        v0, v1 = b - a, c - a
-        den = v0[0] * v1[1] - v1[0] * v0[1]
-        if abs(den) < 1e-12:
-            continue
-        d = pts - a
-        w1 = (d[:, 0] * v1[1] - v1[0] * d[:, 1]) / den
-        w2 = (v0[0] * d[:, 1] - d[:, 0] * v0[1]) / den
-        w0 = 1 - w1 - w2
-        eps = 0.6 / max(math.sqrt(abs(den)), 1)
-        inside = (w0 > -eps) & (w1 > -eps) & (w2 > -eps)
-        if not inside.any():
-            continue
-        w = np.stack([w0, w1, w2], axis=1)[inside]
-        vi = list(tri.vertices)
-        out["ij"].append(pts[inside].astype(int))
-        out["p"].append(w @ co[vi])
-        out["n"].append(w @ nor[vi])
-        out["m"].append(w @ masks[vi])
-        out["z"].append(np.full(len(w), zone_attr.data[tri.polygon_index].value if zone_attr else Z_FUR))
-    if not out["p"]:
-        return None
-    ij, p, n, m, z = (np.concatenate(out[k]) for k in ("ij", "p", "n", "m", "z"))
-    n /= np.maximum(np.linalg.norm(n, axis=1), 1e-9)[:, None]
-    return ij, p, n, m, z
-
-
-def shade(p, n, m, z):
-    """依區域上色。"""
-    col = np.tile(rgb(C_FUR), (len(p), 1))
-    sel = z == Z_FUR
-    if sel.any():
-        col[sel] = paint_fur(p[sel], n[sel])
-    sel = z == Z_EYE
-    if sel.any():
-        col[sel] = paint_eye(p[sel], n[sel])
-    sel = (z == Z_EAR_FRONT) | (z == Z_EAR_BACK)
-    if sel.any():
-        inner = (z[sel] == Z_EAR_FRONT) * smooth(0.35, 0.6, m[sel])
-        col[sel] = mix(np.tile(rgb(C_FUR_DARK), (sel.sum(), 1)), C_EAR_IN, inner)
-    sel = z == Z_TAIL
-    if sel.any():
-        t = m[sel]
-        s = np.maximum(band(t * 9.0 + vnoise(p[sel], 8.0, 4) * 0.25, 0.4), smooth(0.88, 0.92, t))
-        col[sel] = mix(np.tile(rgb(C_FUR), (sel.sum(), 1)), C_STRIPE, s)
-    return col
-
-
-def uv_overlap(obj, count):
-    """這個物件的三角形內部（不含邊緣）蓋到已經被蓋過的像素數 = UV 重疊；count 是累計的覆蓋次數。"""
-    mesh = obj.data
-    uv = mesh.uv_layers.active.data
-    hits = 0
-    for tri in mesh.loop_triangles:
-        uvs = np.array([uv[li].uv for li in tri.loops]) * TEX_SIZE - 0.5
-        lo = np.clip(np.floor(uvs.min(0)).astype(int), 0, TEX_SIZE - 1)
-        hi = np.clip(np.ceil(uvs.max(0)).astype(int), 0, TEX_SIZE - 1)
-        xs, ys = np.meshgrid(np.arange(lo[0], hi[0] + 1), np.arange(lo[1], hi[1] + 1))
-        pts = np.stack([xs.ravel(), ys.ravel()], axis=1).astype(np.float64)
-        a, b, c = uvs
-        v0, v1 = b - a, c - a
-        den = v0[0] * v1[1] - v1[0] * v0[1]
-        if abs(den) < 1e-12:
-            continue
-        d = pts - a
-        w1 = (d[:, 0] * v1[1] - v1[0] * d[:, 1]) / den
-        w2 = (v0[0] * d[:, 1] - d[:, 0] * v0[1]) / den
-        inside = (w1 > 0.02) & (w2 > 0.02) & (1 - w1 - w2 > 0.02)
-        q = pts[inside].astype(int)
-        hits += int((count[q[:, 1], q[:, 0]] > 0).sum())
-        count[q[:, 1], q[:, 0]] += 1
-    return hits
-
-
-def paint(objs, path):
-    """依 3D 位置算每個貼圖像素的顏色，最後往外擴邊（mipmap 與雙線性取樣不會吃到空白）。"""
-    img = np.zeros((TEX_SIZE, TEX_SIZE, 3), dtype=np.float64)
-    filled = np.zeros((TEX_SIZE, TEX_SIZE), dtype=bool)
-    owner = np.zeros((TEX_SIZE, TEX_SIZE), dtype=np.int32)
-    overlap = 0
-    for k, obj in enumerate(objs):
-        r = rasterize(obj)
-        if r is None:
-            continue
-        ij, p, n, m, z = r
-        overlap += uv_overlap(obj, owner)
-        img[ij[:, 1], ij[:, 0]] = shade(p, n, m, z)
-        filled[ij[:, 1], ij[:, 0]] = True
-    paint.overlap = overlap
-    for _ in range(12):
-        empty = ~filled
-        if not empty.any():
-            break
-        acc = np.zeros_like(img)
-        cnt = np.zeros(filled.shape)
-        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-            acc += np.roll(np.roll(img * filled[..., None], dx, 1), dy, 0)
-            cnt += np.roll(np.roll(filled.astype(np.float64), dx, 1), dy, 0)
-        grow = empty & (cnt > 0)
-        img[grow] = acc[grow] / cnt[grow][:, None]
-        filled |= grow
-    img[~filled] = rgb(C_FUR)
-    image = bpy.data.images.get(TEX_NAME)
-    if image is None or tuple(image.size) != (TEX_SIZE, TEX_SIZE):
-        if image is not None:
-            bpy.data.images.remove(image)
-        image = bpy.data.images.new(TEX_NAME, TEX_SIZE, TEX_SIZE, alpha=False)
-    image.colorspace_settings.name = "sRGB"
-    rgba = np.concatenate([img, np.ones((TEX_SIZE, TEX_SIZE, 1))], axis=2).astype(np.float32)
-    image.pixels.foreach_set(rgba.ravel())
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    image.filepath_raw = path
-    image.file_format = "PNG"
-    image.save()
-    return image
 
 
 # ---------------------------------------------------------------- 組裝
 
 def build():
-    random.seed(SEED)
+    kit.build_palette()
     col = kit.begin(NAME)
-    objs = {}
-    image = bpy.data.images.get(TEX_NAME)
-    if image is None:
-        image = bpy.data.images.new(TEX_NAME, TEX_SIZE, TEX_SIZE, alpha=False)
-    mat = body_material(image)
+    objs, jobs = {}, []
 
-    bm, tree = build_body()
-    objs["Body"] = kit.make_object("Body", bm, col)
-    for side, name in ((-1, "EarL"), (1, "EarR")):
-        bm, root = build_ear(side, tree)
-        objs[name] = kit.make_object(name, bm, col, origin=U(*root))
-    bm, root = build_tail()
-    objs["Tail"] = kit.make_object("Tail", bm, col, origin=U(*root))
-    objs["Whiskers"] = kit.make_object("Whiskers", build_whiskers(), col, origin=U(0, 1.86, 1.73))
-    objs["Collar"] = kit.make_object("Collar", build_collar(tree), col, origin=U(*COLLAR_C))
-    objs["GhostEyes"] = kit.make_object("GhostEyes", build_ghost_eyes(), col, origin=U(0, EYE_AT[1], HEAD_C[2]))
+    def add(name, bm, origin, paint=None, density=1.0, material=None):
+        obj = kit.make_object(name, bm, col, origin, recalc=False)
+        if paint is None:
+            kit.finalize(obj, material=kit.special_material(material, (1, 0.8, 0.25)) if material else None, recalc=material is not None)
+        else:
+            tmp = bmesh.new()
+            tmp.from_mesh(obj.data)
+            bmesh.ops.triangulate(tmp, faces=tmp.faces[:])
+            tmp.to_mesh(obj.data)
+            tmp.free()
+            for poly in obj.data.polygons:
+                poly.use_smooth = False
+            jobs.append((obj, paint, density))
+        objs[name] = obj
+        return obj
+    body = build_body()
+    body_tree = BVHTree.FromBMesh(body)
+    head, eye = build_head()
+    whole = head.copy()
+    tmp = bpy.data.meshes.new("_t")
+    eye.to_mesh(tmp)
+    whole.from_mesh(tmp)
+    bpy.data.meshes.remove(tmp)
+    painter = Painter(body_tree, BVHTree.FromBMesh(whole))
+    whole.free()
+    collar = build_collar(body_tree)
+    add("Body", body, (0, 0, 0), painter.body_paint)
+    add("Head", head, NECK, painter.head_paint, 1.9)
+    for state in EYES:
+        add("Eyes_" + state, eye.copy(), NECK, painter.eye_paint(state), 4.2)
+    eye.free()
+    add("Teeth", build_teeth(True), NECK, painter.tooth_paint)
+    add("Jaw", build_jaw(), JAW, painter.jaw_paint, 1.5)
+    add("JawTeeth", build_teeth(False), JAW, painter.tooth_paint)
+    for s, side in ((1, "L"), (-1, "R")):
+        add("Ear_" + side, build_ear(s), V(EAR.x * s, EAR.y, EAR.z), painter.ear_paint, 1.3)
+    add("Tail", build_tail(), TAIL, painter.tail_paint)
+    add("Whiskers", build_whiskers(), NECK)
+    add("Collar", collar, COLLAR, material="OiiaCat_Collar")
 
-    textured = [objs[n] for n in ("Body", "EarL", "EarR", "Tail")]
-    for o in textured:
-        finish(o, mat)
-    finish(objs["Whiskers"], kit.special_material("OiiaCat_Whisker", (0.95, 0.94, 0.9)))
-    finish(objs["Collar"], kit.special_material("OiiaCat_Collar", (1.0, 0.8, 0.25)))
-    finish(objs["GhostEyes"], kit.special_material("OiiaCat_GhostEye", (0.75, 0.65, 1.0)))
-    unwrap(textured)
-    mat.node_tree.nodes.active.image = paint(textured, os.path.join(kit.TEXTURES_DIR, f"{TEX_NAME}.png"))
-    return col, objs
+    color, glow, density = bake(jobs)
+    mat = textured_material("OiiaCat_Body", save_image(TEX, color))
+    save_image(GLOW, glow)
+    for obj, _, _ in jobs:
+        obj.data.materials.clear()
+        obj.data.materials.append(mat)
+    for obj in objs.values():               # 圖上的公尺 → 遊戲的公尺
+        for v in obj.data.vertices:
+            v.co *= SCALE
+        obj.location *= SCALE
+        obj.data.update()
+
+    report = {"tris": {k: len(o.data.polygons) for k, o in objs.items()}, "px_per_m": round(density / SCALE)}
+    everything = list(objs.values())
+    report["blend"] = kit.save_blend(NAME)
+    if "--no-export" not in sys.argv:
+        report["fbx"] = kit.export_fbx(everything, f"Char/{NAME}.fbx")
+    hidden = {"Collar"} | {"Eyes_" + s for s in EYES[1:]}
+    tail = curled(objs["Tail"])
+    shown = [o for n, o in objs.items() if n not in hidden and n != "Tail"] + [tail]
+    mid = (0, -0.1, 1.33)
+    preview(shown, NAME, [(mid, (0, -1, 0), 3.4), (mid, (1, 0, 0), 3.7), (mid, (0, 1, 0), 3.4), ((0, -0.2, 1.3), (-0.55, -1, 0.28), 3.7)], (620, 520))
+    faces = []
+    for state in EYES:
+        shown = [o for n, o in objs.items() if n not in hidden and n != "Tail" and not n.startswith("Eyes")] + [objs["Eyes_" + state], tail]
+        faces.append(np.array(1))
+        preview(shown, f"{NAME}_{state}", [((0, -1.3, 1.95), (0, -1, 0), 1.75)], (520, 520))
+    preview([o for n, o in objs.items() if n not in hidden and n != "Tail"] + [tail], NAME + "_face", [((0, -1.3, 1.95), (0, -1, 0), 1.75), ((0, -1.2, 1.95), (0.8, -1, 0.1), 1.9), ((0, -1.2, 1.95), (1, 0, 0), 1.9)], (560, 520))
+    return report
 
 
-col, objs = build()
-cat = [o for n, o in objs.items() if n != "GhostEyes"]
-report = kit.check(cat, budget=BUDGET, allow_smooth=True,
-                   pivots={"Body": U(0, 0, 0), "Collar": U(*COLLAR_C)})
-report["core_size"] = kit.check([objs[n] for n in ("Body", "EarL", "EarR")], allow_smooth=True)["bbox_size"]
-# 合成圖只畫平常看得到的部件：項圈平常關著，發光眼睛只在幻影上
-hidden = [objs["Collar"], objs["GhostEyes"]]
-for o in hidden:
-    o.hide_render = True
-report["sheet"] = kit.contact_sheet([o for o in cat if o not in hidden], NAME)
-for o in hidden:
-    o.hide_render = False
-result = {k: report[k] for k in ("ok", "issues", "tris", "bbox_size", "core_size", "sheet")}
-result["parts"] = {n: i["tris"] for n, i in report["objects"].items()}
-result["uv_overlap_px"] = paint.overlap
+result = build()
+if bpy.app.background:
+    print("RESULT " + json.dumps(result, ensure_ascii=False, default=str)[:1500])

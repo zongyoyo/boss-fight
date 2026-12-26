@@ -44,7 +44,7 @@ namespace BossFight.Boss
         Timeout,
         /// <summary>下一階段的進場招式（BossPhaseData.entryMove，例如血量首次 ≤ 400 的 OIIA 大迴旋）。</summary>
         PhaseEntry,
-        /// <summary>可替換的選招（IBossMoveSelector，狂戰貓的架式選招）。</summary>
+        /// <summary>可替換的選招（IBossMoveSelector：狂戰貓的架式選招、OIIA 貓的連招）。</summary>
         Stance,
         /// <summary>終結技的一段（T44 狂戰貓的墜月：BerserkerCatFinisher 用 StartScriptedMove 依序出）。</summary>
         Finisher,
@@ -199,6 +199,42 @@ namespace BossFight.Boss
         BerserkerPull,
         /// <summary>刀從地上拔出來（Dec 25）。</summary>
         BerserkerPullFree,
+        /// <summary>OIIA 貓：甩尾橫掃：尾巴掃過去。</summary>
+        OiiaTailSweep,
+        /// <summary>OIIA 貓：蹬地衝出去（頭槌、殘影爪）。</summary>
+        OiiaDash,
+        /// <summary>OIIA 貓：頭槌撞到人。</summary>
+        OiiaHeadButt,
+        /// <summary>OIIA 貓：炸毛哈氣（後跳前）。</summary>
+        OiiaHiss,
+        /// <summary>OIIA 貓：乾嘔一下（毛球的預兆）。</summary>
+        OiiaGag,
+        /// <summary>OIIA 貓：吐出毛球。</summary>
+        OiiaSpit,
+        /// <summary>OIIA 貓：毛球破掉。</summary>
+        OiiaHairballPop,
+        /// <summary>OIIA 貓：陀螺連爪的每一下。</summary>
+        OiiaSpinClaw,
+        /// <summary>OIIA 大迴旋：突然停住（刮唱片）。</summary>
+        OiiaSpinStare,
+        /// <summary>OIIA 大迴旋：彈起來升空。</summary>
+        OiiaSpinRise,
+        /// <summary>OIIA 大迴旋：第一拍（O）。</summary>
+        OiiaSpinNoteO,
+        /// <summary>OIIA 大迴旋：中間的拍子（I）。</summary>
+        OiiaSpinNoteI,
+        /// <summary>OIIA 大迴旋：最後一拍（I，最高最急）。</summary>
+        OiiaSpinNoteLast,
+        /// <summary>OIIA 大迴旋：拍子裡的滴答。</summary>
+        OiiaSpinTick,
+        /// <summary>OIIA 大迴旋：一拍結束、圈外判定。</summary>
+        OiiaSpinBeat,
+        /// <summary>OIIA 大迴旋：鑽頭往下砸（A）。</summary>
+        OiiaSpinDive,
+        /// <summary>OIIA 大迴旋：像快停的陀螺，坐倒。</summary>
+        OiiaSpinTopple,
+        /// <summary>OIIA 大迴旋：一個安全圈碎掉。</summary>
+        OiiaSpinBreak,
     }
 
     /// <summary>一次招式的衝擊，OnMoveImpact 送出。</summary>
@@ -231,7 +267,7 @@ namespace BossFight.Boss
     /// 頭暈（Stun）打斷目前的招式，時間到回到 Idle；失衡值的累積、受傷倍率與處決在同一個物件上的 BossStagger，
     /// 它在處決進行中設 HoldStun（時間到也先不結束），處決打到時呼叫 EndStun。
     /// 轉階段、倒下時收掉場上所有招式放出的 Hazard（ClearAllHazards）。
-    /// 接了 IBossMoveSelector（moveSelector 欄位，T37 狂戰貓的架式選招）時，F3 指定以外的選招、走位與喘息都交給它，一招結束後 Idle 為 0 秒；沒接時行為照上面。
+    /// 接了 IBossMoveSelector（moveSelector 欄位：狂戰貓的架式選招、OIIA 貓的連招）時，F3 指定以外的選招、走位與喘息都交給它，一招結束後 Idle 為 0 秒，破綻要幾秒也問它；沒接時行為照上面。
     /// 招式的執行交給 BossMove；這裡只送事件，UI 與演出訂閱 OnStateChanged、OnMoveChosen、OnMoveTelegraph、OnPhaseChanged、OnMoveHit、OnMoveImpact。
     /// </summary>
     [RequireComponent(typeof(BossHealth))]
@@ -480,7 +516,9 @@ namespace BossFight.Boss
                     break;
                 case BossState.Recovery:
                     CurrentMove.TickRecovery(dt);
-                    if (StateTime >= CurrentMove.RecoveryTime) FinishMove();
+                    float recovery = CurrentMove.RecoveryTime;
+                    if (selector != null) recovery = selector.Recovery(CurrentMove, recovery);
+                    if (StateTime >= recovery) FinishMove();
                     break;
                 case BossState.Stunned:
                     if (StateTime >= TimedStateDuration && !HoldStun) EnterIdle();
@@ -531,9 +569,31 @@ namespace BossFight.Boss
                 StartMove(new BossMoveChoice(forced, MoveChoiceSource.Forced, 0, distance));
                 return;
             }
-            if (selector.TryChoose(dt, distance, out var move, out int count) && move != null && moves.Contains(move))
-                StartMove(new BossMoveChoice(move, MoveChoiceSource.Stance, count, distance));
+            if (!selector.TryChoose(dt, distance, out var move, out int count) || move == null || !moves.Contains(move)) return;
+            bool opening = move == NextOpeningMove;
+            if (opening) OpeningIndex++;
+            StartMove(new BossMoveChoice(move, opening ? MoveChoiceSource.Opening : MoveChoiceSource.Stance, opening ? 0 : count, distance));
         }
+
+        /// <summary>目前階段的固定開場序列接下來要出的招；出完了或沒有序列是 null。沒掛在 Boss 身上的招式跳過，不讓整個循環卡住。</summary>
+        public BossMove NextOpeningMove
+        {
+            get
+            {
+                var opening = Phase != null ? Phase.openingSequence : null;
+                while (opening != null && OpeningIndex < opening.Length)
+                {
+                    var move = FindMove(opening[OpeningIndex]);
+                    if (move != null) return move;
+                    Debug.LogError($"[Boss] {Phase.displayName} 開場序列第 {OpeningIndex + 1} 招不在 Boss 的招式清單裡，已略過。", this);
+                    OpeningIndex++;
+                }
+                return null;
+            }
+        }
+
+        /// <summary>跳過開場序列的下一招（走不到它的距離）。</summary>
+        public void SkipOpeningMove() => OpeningIndex++;
 
         bool RepositionTimedOut => Phase.repositionTimeout > 0f && RepositionTime >= Phase.repositionTimeout;
 
@@ -550,17 +610,8 @@ namespace BossFight.Boss
                 return true;
             }
 
-            var opening = Phase.openingSequence;
-            while (opening != null && OpeningIndex < opening.Length)
+            for (var move = NextOpeningMove; move != null; move = NextOpeningMove)
             {
-                var move = FindMove(opening[OpeningIndex]);
-                if (move == null)
-                {
-                    // 序列裡的招式沒掛在 Boss 身上：跳過，不讓整個循環卡住
-                    Debug.LogError($"[Boss] {Phase.displayName} 開場序列第 {OpeningIndex + 1} 招不在 Boss 的招式清單裡，已略過。", this);
-                    OpeningIndex++;
-                    continue;
-                }
                 if (!move.Data.InRange(distance))
                 {
                     if (timedOut)
@@ -872,9 +923,9 @@ namespace BossFight.Boss
             transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(to), speed * dt);
         }
 
-        // 靠近或後退，剛好走到範圍邊緣為止；不會走出場地。
         // 後退時背後是牆（例如迴旋衝撞撞牆後，玩家站在 Boss 和場地中心之間），改沿著牆往離玩家較遠的一側繞，不然會卡在牆邊永遠拉不開距離
-        void WalkTowardRange(BossMoveData data, float distance, float dt)
+        /// <summary>往 data 的距離範圍走一步（靠近或後退），剛好走到範圍邊緣為止；不會走出場地。</summary>
+        public void WalkTowardRange(BossMoveData data, float distance, float dt)
         {
             float gap = data.DistanceToRange(distance);
             if (gap <= 0f || target == null) return;
@@ -925,6 +976,9 @@ namespace BossFight.Boss
         {
             if (body != null) body.enabled = solid;
         }
+
+        /// <summary>本體現在擋不擋人（招式會用 SetBodyCollision 關掉）。</summary>
+        public bool HasBodyCollision => body != null && body.enabled;
 
         /// <summary>本體碰撞膠囊的水平半徑 (m)。</summary>
         public float BodyRadius

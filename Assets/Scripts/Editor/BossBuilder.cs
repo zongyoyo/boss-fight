@@ -11,7 +11,7 @@ using UnityEngine;
 namespace BossFight.EditorTools
 {
     /// <summary>
-    /// 建立 OIIA 貓的佔位 Boss（T3–T7）：高 2.5 m 的膠囊身體，加上耳朵、眼睛、鼻子標出面向，以及左右爪；
+    /// 建立 OIIA 貓（T3–T8）：外觀與骨架在 OiiaCatModelBuilder（正式模型 CH_OiiaCat）；
     /// 掛好 BossHealth、BossController、BossTelegraphFlash、OiiaCatPoser、BossHitFeedback、BossDamageFeedback（被打到的火花、閃白、數字）、
     /// LockOnTarget、實心碰撞（kinematic Rigidbody）與 Hurtbox，
     /// 失衡值與處決（BossStagger、ExecutionTarget）、頭暈時頭上轉的星星（BossStunVisual，T5），
@@ -25,9 +25,9 @@ namespace BossFight.EditorTools
     /// 並把玩家的鎖定清單與處決清單、PlayerDebugOverlay 的距離對象、
     /// DebugTools 上的 BossDebugTools 接到新的 Boss；場景裡的魔法陣接到幻影分身與大迴旋（IntroCutsceneBuilder 重建魔法陣後也會再接一次）；
     /// 最後重接 F12 平衡面板（BalancePanelBuilder）與打擊回饋（CombatFeedbackBuilder：BossImpactFeedback 的音效與鏡頭震動，T11）。
-    /// 選單 Tools > Boss > Build Boss Placeholder；重建時沿用舊 Boss 的位置與朝向。尺寸、顏色都是純視覺參數。
+    /// 選單 Tools > Boss > Build Boss；重建時沿用舊 Boss 的位置與朝向。尺寸、顏色都是純視覺參數。
     /// </summary>
-    public static class BossBuilder
+    public static partial class BossBuilder
     {
         const string RootName = "OiiaCat";
         const string PrefabPath = "Assets/Prefabs/OiiaCat.prefab";
@@ -43,14 +43,14 @@ namespace BossFight.EditorTools
         const float BodyHeight = 2.5f;
         const float BodyRadius = 0.8f;
         const float HurtboxPadding = 0.1f;
-        const float PawSize = 0.42f;
         const float DefaultYaw = 180f; // 面向南方的玩家出生點
         const int StarCount = 5;
-        const float StarHeight = 2.95f; // 頭頂（膠囊頂端 2.5 m、耳尖約 2.6 m）再高一點
-        const float StarRadius = 0.55f;
-        const float StarSize = 0.2f;
-        const float CollarHeight = 1.45f;
-        const float CollarThickness = 0.14f;
+        const float StarHeight = 1.07f * Unit; // 從脖子往上，比耳尖高一點
+        const float StarForward = 0.22f * Unit;
+        const float StarRadius = 0.6f * Unit;
+        const float StarSize = 1.2f * Unit;
+        const float AimHeight = 1.36f * Unit;
+        const float FramingRadius = 1.41f * Unit;
 
         /// 第一階段 5 招的數值資產。
         struct Phase1Moves
@@ -76,7 +76,7 @@ namespace BossFight.EditorTools
             public GrandSpinData grandSpin;
         }
 
-        [MenuItem("Tools/Boss/Build Boss Placeholder")]
+        [MenuItem("Tools/Boss/Build Boss")]
         public static void BuildFromMenu()
         {
             var go = Build();
@@ -99,8 +99,9 @@ namespace BossFight.EditorTools
             var phase1 = GetPhase1Moves();
             var phase2 = GetPhase2Moves();
             var stats = GetStats(phase1, phase2);
+            var moveSet = GetMoveSet(phase1, phase2, stats);
 
-            Undo.SetCurrentGroupName("Build Boss Placeholder");
+            Undo.SetCurrentGroupName("Build Boss");
             int undoGroup = Undo.GetCurrentGroup();
 
             // 位置：沿用舊 Boss，否則放在場地中心
@@ -116,11 +117,11 @@ namespace BossFight.EditorTools
             var fake = GameObject.Find("FakeBoss");
             if (fake != null) Undo.DestroyObjectImmediate(fake);
 
-            var root = BuildRoot(stats, arena, phase1, phase2, hazards, hurtLayer);
+            var root = BuildRoot(stats, arena, phase1, phase2, moveSet, hazards, hurtLayer);
             DaoDunDogBuilder.EnsureFolder(PrefabPath.Substring(0, PrefabPath.LastIndexOf('/')));
             ArtTools.SetBossLightLayer(root);
             PrefabUtility.SaveAsPrefabAssetAndConnect(root, PrefabPath, InteractionMode.AutomatedAction);
-            Undo.RegisterCreatedObjectUndo(root, "Build Boss Placeholder");
+            Undo.RegisterCreatedObjectUndo(root, "Build Boss");
             root.transform.SetPositionAndRotation(pos, rot);
 
             WireScene(root);
@@ -128,7 +129,7 @@ namespace BossFight.EditorTools
             Undo.CollapseUndoOperations(undoGroup);
             AssetDatabase.SaveAssets();
             EditorSceneManager.MarkSceneDirty(root.scene);
-            Debug.Log($"[Boss] OIIA 貓佔位已建立：{PrefabPath}，位置 {pos}，第一階段 5 招、第二階段 6 招與終極技");
+            Debug.Log($"[Boss] OIIA 貓已建立：{PrefabPath}，位置 {pos}，第一階段 9 招、第二階段 8 招與終極技");
             return root;
         }
 
@@ -311,17 +312,7 @@ namespace BossFight.EditorTools
             {
                 SetMove(d, "OIIA 大迴旋", 0f, Mathf.Infinity, 0f, 1f, 0f, 60f, false, false, 2);
                 d.weight = 0f;
-                d.floatHeight = 4f;
-                d.countdownTime = 4f;
-                d.fallTime = 0.25f;
-                d.hitHeight = 6f;
-                d.hitWindow = 0.1f;
-                d.landingStunTime = 3f;
-                d.safeZoneCount = 2;
-                d.safeZoneRadius = 2f;
-                d.safeZoneMinRadius = 4f;
-                d.safeZoneMaxRadius = 8.5f;
-                d.safeZoneMinSpacing = 8f;
+                d.telegraphTime = 1.4f; // 升空；停住、三拍、衝擊波的數值是 GrandSpinData 的預設值
             });
             return m;
         }
@@ -399,13 +390,9 @@ namespace BossFight.EditorTools
 
         // ---------- 物件 ----------
 
-        static GameObject BuildRoot(BossStats stats, ArenaData arena, Phase1Moves phase1, Phase2Moves phase2,
+        static GameObject BuildRoot(BossStats stats, ArenaData arena, Phase1Moves phase1, Phase2Moves phase2, MoveSet moveSet,
                                     HazardBuilder.Result hazards, int hurtLayer)
         {
-            var fur = GetMat("OiiaCat_Fur", new Color(0.62f, 0.6f, 0.58f), 0.2f);
-            var earInner = GetMat("OiiaCat_EarInner", new Color(0.95f, 0.66f, 0.7f), 0.2f);
-            var dark = GetMat("OiiaCat_Dark", new Color(0.04f, 0.04f, 0.04f), 0.8f);
-
             var root = new GameObject(RootName);
 
             // 實心碰撞：玩家和鏡頭會被擋住；Boss 用 transform 移動，所以加 kinematic Rigidbody
@@ -417,39 +404,9 @@ namespace BossFight.EditorTools
             body.height = BodyHeight;
             body.radius = BodyRadius;
 
-            // 外觀：+Z 是前方。膠囊頂端的半球心在 BodyHeight − BodyRadius
-            var model = DaoDunDogBuilder.Node(root.transform, "Model", Vector3.zero);
-            var flash = new List<Renderer>
-            {
-                DaoDunDogBuilder.Prim(PrimitiveType.Capsule, model, "Body", new Vector3(0f, BodyHeight * 0.5f, 0f),
-                                      new Vector3(BodyRadius * 2f, BodyHeight * 0.5f, BodyRadius * 2f), fur).GetComponent<Renderer>(),
-            };
-            for (int side = -1; side <= 1; side += 2)
-            {
-                string s = side < 0 ? "L" : "R";
-                flash.Add(DaoDunDogBuilder.Prim(PrimitiveType.Cube, model, "Ear" + s, new Vector3(0.4f * side, 2.42f, 0.05f),
-                                                new Vector3(0.36f, 0.36f, 0.14f), fur, Quaternion.Euler(0f, 0f, 45f)).GetComponent<Renderer>());
-                DaoDunDogBuilder.Prim(PrimitiveType.Cube, model, "EarInner" + s, new Vector3(0.4f * side, 2.4f, 0.12f),
-                                      new Vector3(0.22f, 0.22f, 0.02f), earInner, Quaternion.Euler(0f, 0f, 45f));
-                DaoDunDogBuilder.Prim(PrimitiveType.Sphere, model, "Eye" + s, new Vector3(0.25f * side, 1.95f, 0.71f),
-                                      new Vector3(0.16f, 0.22f, 0.1f), dark);
-            }
-            DaoDunDogBuilder.Prim(PrimitiveType.Sphere, model, "Nose", new Vector3(0f, 1.8f, 0.78f), new Vector3(0.13f, 0.09f, 0.08f), earInner);
-
-            // 左右爪：OiiaCatPoser 舉爪、拍下；預兆時跟身體一起閃光
+            // 外觀與姿勢；預兆時毛皮閃光
             var poser = root.AddComponent<OiiaCatPoser>();
-            var paws = new Transform[2];
-            for (int side = -1; side <= 1; side += 2)
-            {
-                var rest = poser.pawRest;
-                var paw = DaoDunDogBuilder.Prim(PrimitiveType.Sphere, model, side < 0 ? "PawL" : "PawR",
-                                                new Vector3(rest.x * side, rest.y, rest.z), Vector3.one * PawSize, fur);
-                flash.Add(paw.GetComponent<Renderer>());
-                paws[side < 0 ? 0 : 1] = paw.transform;
-            }
-            poser.model = model;
-            poser.pawL = paws[0];
-            poser.pawR = paws[1];
+            var cat = BuildCat(root.transform, poser, false);
 
             // 受擊範圍：比實心碰撞大一點的 trigger 膠囊
             var hurt = DaoDunDogBuilder.Node(root.transform, "Hurtbox", Vector3.zero);
@@ -461,14 +418,16 @@ namespace BossFight.EditorTools
             hurtCol.radius = BodyRadius + HurtboxPadding;
             var hurtbox = hurt.gameObject.AddComponent<Hurtbox>();
 
-            var aimPoint = DaoDunDogBuilder.Node(root.transform, "AimPoint", new Vector3(0f, BodyHeight * 0.5f, 0f));
+            var aimPoint = DaoDunDogBuilder.Node(root.transform, "AimPoint", new Vector3(0f, AimHeight, 0f));
 
             var health = root.AddComponent<BossHealth>();
             DaoDunDogBuilder.SetReference(health, "stats", stats);
             DaoDunDogBuilder.SetReference(hurtbox, "owner", health);
+            BuildCatHurtboxes(poser, health, hurtLayer);
 
             // 招式：每招一個子物件，Hitbox 以 Boss 根物件為攻擊方
             var movesRoot = DaoDunDogBuilder.Node(root.transform, "Moves", Vector3.zero);
+            var phantomPrefab = BuildPhantomPrefab(hazards, hurtLayer);
             var moves = new List<BossMove>
             {
                 AddMove<PawSwipeMove>(movesRoot, phase1.paw, root.transform, hurtLayer, true, poser, hazards.telegraph,
@@ -491,22 +450,22 @@ namespace BossFight.EditorTools
                                                  ("wavePrefab", hazards.shockwave)));
             moves.Add(AddMove<ThunderCircleMove>(movesRoot, phase2.thunder, root.transform, hurtLayer, false, poser, null,
                                                  ("strikePrefab", hazards.lightning)));
-            // 第二階段新招與終極技（T8）；魔法陣、倒數數字面向的鏡頭是場景物件，在 WireScene 接
-            var collar = BuildCollar(model);
+            // 第二階段新招與終極技（T8）；魔法陣是場景物件，在 WireScene 接
             moves.Add(AddMove<TornadoMove>(movesRoot, phase2.tornado, root.transform, hurtLayer, false, poser, null,
                                            ("vortexPrefab", hazards.tornado)));
             moves.Add(AddMove<PhantomPounceMove>(movesRoot, phase2.phantom, root.transform, hurtLayer, true, poser, hazards.telegraph,
-                                                 ("impactPrefab", hazards.impactRing), ("phantomPrefab", BuildPhantomPrefab(hazards, hurtLayer)),
-                                                 ("collar", collar)));
+                                                 ("impactPrefab", hazards.impactRing), ("phantomPrefab", phantomPrefab),
+                                                 ("collar", cat.collar)));
             moves.Add(AddMove<GrandSpinMove>(movesRoot, phase2.grandSpin, root.transform, hurtLayer, false, poser, null,
-                                             ("fieldPrefab", hazards.grandSpin), ("impactPrefab", hazards.impactRing),
-                                             ("countdownPrefab", hazards.damageNumber)));
+                                             ("fieldPrefab", hazards.grandSpin)));
+            AddMoveSet(moves, movesRoot, root.transform, hurtLayer, poser, hazards, phantomPrefab, moveSet);
 
             var controller = root.AddComponent<BossController>();
             var cso = new SerializedObject(controller);
             cso.FindProperty("stats").objectReferenceValue = stats;
             cso.FindProperty("arena").objectReferenceValue = arena;
             cso.FindProperty("body").objectReferenceValue = body;
+            cso.FindProperty("moveSelector").objectReferenceValue = AddSelector(root, poser, moveSet.combos);
             var list = cso.FindProperty("moves");
             list.arraySize = moves.Count;
             for (int i = 0; i < moves.Count; i++) list.GetArrayElementAtIndex(i).objectReferenceValue = moves[i];
@@ -517,14 +476,15 @@ namespace BossFight.EditorTools
             fso.FindProperty("boss").objectReferenceValue = controller;
             fso.FindProperty("palette").objectReferenceValue = CombatFeedbackBuilder.EnsureTelegraphPalette();
             var renderers = fso.FindProperty("renderers");
-            renderers.arraySize = flash.Count;
-            for (int i = 0; i < flash.Count; i++) renderers.GetArrayElementAtIndex(i).objectReferenceValue = flash[i];
+            renderers.arraySize = cat.fur.Count;
+            for (int i = 0; i < cat.fur.Count; i++) renderers.GetArrayElementAtIndex(i).objectReferenceValue = cat.fur[i];
+            fso.FindProperty("peakIntensity").floatValue = CatFlash;
             fso.ApplyModifiedPropertiesWithoutUndo();
 
             var lockOn = root.AddComponent<LockOnTarget>();
             var lso = new SerializedObject(lockOn);
             lso.FindProperty("aimPoint").objectReferenceValue = aimPoint;
-            lso.FindProperty("framingRadius").floatValue = 1.3f;
+            lso.FindProperty("framingRadius").floatValue = FramingRadius;
             lso.ApplyModifiedPropertiesWithoutUndo();
 
             var feedback = root.AddComponent<BossHitFeedback>();
@@ -549,26 +509,31 @@ namespace BossFight.EditorTools
             var vso = new SerializedObject(stunVisual);
             vso.FindProperty("stagger").objectReferenceValue = stagger;
             vso.FindProperty("poser").objectReferenceValue = poser;
-            vso.FindProperty("starsRoot").objectReferenceValue = BuildStunStars(model);
+            vso.FindProperty("starsRoot").objectReferenceValue = BuildStunStars(cat.head);
             vso.ApplyModifiedPropertiesWithoutUndo();
 
             // 強化階段的外觀（T7）：身上的紅色電光（平常隱藏）與殘影
             var aura = BuildAura(root.transform);
+            poser.boss = controller;
+            poser.blocker = BuildCatBlocker(root, poser, controller);
+            poser.aura = aura;
             var phaseVisual = root.AddComponent<BossPhaseVisual>();
             var pvso = new SerializedObject(phaseVisual);
             pvso.FindProperty("boss").objectReferenceValue = controller;
             pvso.FindProperty("aura").objectReferenceValue = aura;
-            pvso.FindProperty("model").objectReferenceValue = model;
+            pvso.FindProperty("model").objectReferenceValue = cat.root;
             pvso.FindProperty("ghostMaterial").objectReferenceValue = GetGhostMaterial();
             pvso.ApplyModifiedPropertiesWithoutUndo();
 
             return root;
         }
 
-        /// 第二階段身上纏繞的紅色電光（佔位）：沿身體圓柱面由下往上繞的鋸齒線，強度 0 時隱藏。
+        /// 第二階段身上纏繞的紅色電光：沿著拉長的橢圓柱由下往上繞的鋸齒線，強度 0 時隱藏。
         static ElectricArcs BuildAura(Transform root)
         {
-            var go = DaoDunDogBuilder.Node(root, "ElectricAura", Vector3.zero).gameObject;
+            var node = DaoDunDogBuilder.Node(root, "ElectricAura", new Vector3(0f, 0f, -0.27f) * Unit);
+            node.localScale = new Vector3(0.92f, 0.87f, 1.58f) * Unit; // 四腳站立：身體比寬長
+            var go = node.gameObject;
             var arcs = go.AddComponent<ElectricArcs>();
             var so = new SerializedObject(arcs);
             so.FindProperty("material").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Material>(FxMaterialPath);
@@ -581,66 +546,15 @@ namespace BossFight.EditorTools
             return arcs;
         }
 
-        /// 殘影材質：半透明（Alpha 混合）的 Particles/Unlit，顏色由 BossPhaseVisual 用 MaterialPropertyBlock 改 _BaseColor；只在不存在時建立。
-        static Material GetGhostMaterial()
-        {
-            DaoDunDogBuilder.EnsureFolder(MatDir);
-            string path = $"{MatDir}/OiiaCat_Ghost.mat";
-            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (mat != null) return mat;
-            mat = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit")) { name = "OiiaCat_Ghost" };
-            mat.SetFloat("_Surface", 1f); // Transparent
-            mat.SetFloat("_Blend", 0f);   // Alpha
-            mat.SetColor("_BaseColor", new Color(1f, 0.15f, 0.12f, 0.45f));
-            BaseShaderGUI.SetupMaterialBlendMode(mat);
-            UnityEditor.Rendering.Universal.ShaderGUI.ParticleGUI.SetMaterialKeywords(mat);
-            AssetDatabase.CreateAsset(mat, path);
-            return mat;
-        }
-
-        /// 幻影分身的本體標記：脖子上一圈發光的金色項圈（扁圓柱，比身體粗一點），放在 Model 底下；平常隱藏，由招式打開。
-        static GameObject BuildCollar(Transform model)
-        {
-            var mat = GetMat("OiiaCat_Collar", new Color(1f, 0.8f, 0.25f), 0.6f, new Color(3f, 2.2f, 0.5f));
-            float diameter = (BodyRadius + 0.05f) * 2f;
-            var collar = DaoDunDogBuilder.Prim(PrimitiveType.Cylinder, model, "Collar", new Vector3(0f, CollarHeight, 0f),
-                                               new Vector3(diameter, CollarThickness * 0.5f, diameter), mat);
-            collar.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            collar.SetActive(false);
-            return collar;
-        }
-
-        /// 幻影分身的幻影（佔位）：本體的身體、耳朵、爪子，全部換成半透明的殘影材質；OiiaCatPoser 做伏低與飛撲姿勢，
+        /// 幻影分身的幻影：同一個模型換成紫色鬼火的材質，身上冒著碎片；OiiaCatPoser 做伏低與飛撲姿勢，
         /// 自己的 Hurtbox（一擊即碎）與落地的 Hitbox（攻擊方是幻影自己）。存成 Assets/Prefabs/OiiaCatPhantom.prefab（每次重建覆寫）。
         static BossPhantom BuildPhantomPrefab(HazardBuilder.Result hazards, int hurtLayer)
         {
-            var ghost = GetGhostMaterial();
             var root = new GameObject("OiiaCatPhantom");
-            var model = DaoDunDogBuilder.Node(root.transform, "Model", Vector3.zero);
-            var renderers = new List<Renderer>
-            {
-                DaoDunDogBuilder.Prim(PrimitiveType.Capsule, model, "Body", new Vector3(0f, BodyHeight * 0.5f, 0f),
-                                      new Vector3(BodyRadius * 2f, BodyHeight * 0.5f, BodyRadius * 2f), ghost).GetComponent<Renderer>(),
-            };
-            for (int side = -1; side <= 1; side += 2)
-            {
-                renderers.Add(DaoDunDogBuilder.Prim(PrimitiveType.Cube, model, side < 0 ? "EarL" : "EarR", new Vector3(0.4f * side, 2.42f, 0.05f),
-                                                    new Vector3(0.36f, 0.36f, 0.14f), ghost, Quaternion.Euler(0f, 0f, 45f)).GetComponent<Renderer>());
-            }
             var poser = root.AddComponent<OiiaCatPoser>();
-            var paws = new Transform[2];
-            for (int side = -1; side <= 1; side += 2)
-            {
-                var rest = poser.pawRest;
-                var paw = DaoDunDogBuilder.Prim(PrimitiveType.Sphere, model, side < 0 ? "PawL" : "PawR",
-                                                new Vector3(rest.x * side, rest.y, rest.z), Vector3.one * PawSize, ghost);
-                renderers.Add(paw.GetComponent<Renderer>());
-                paws[side < 0 ? 0 : 1] = paw.transform;
-            }
-            foreach (var r in renderers) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            poser.model = model;
-            poser.pawL = paws[0];
-            poser.pawR = paws[1];
+            poser.startEnraged = true;
+            var cat = BuildCat(root.transform, poser, true);
+            BuildPhantomFlames(cat.root);
 
             var hitbox = HazardBuilder.AddHitbox(root, hurtLayer);
             DaoDunDogBuilder.SetReference(hitbox, "attacker", root.transform);
@@ -656,15 +570,16 @@ namespace BossFight.EditorTools
 
             var phantom = root.AddComponent<BossPhantom>();
             DaoDunDogBuilder.SetReference(hurtbox, "owner", phantom);
+            BuildCatHurtboxes(poser, phantom, hurtLayer);
             var so = new SerializedObject(phantom);
             so.FindProperty("poser").objectReferenceValue = poser;
             so.FindProperty("hitbox").objectReferenceValue = hitbox;
             so.FindProperty("hurtCollider").objectReferenceValue = hurtCol;
-            so.FindProperty("model").objectReferenceValue = model.gameObject;
+            so.FindProperty("model").objectReferenceValue = cat.root.gameObject;
             so.FindProperty("shatterPrefab").objectReferenceValue = hazards.hitSpark;
             var list = so.FindProperty("renderers");
-            list.arraySize = renderers.Count;
-            for (int i = 0; i < renderers.Count; i++) list.GetArrayElementAtIndex(i).objectReferenceValue = renderers[i];
+            list.arraySize = cat.all.Count;
+            for (int i = 0; i < cat.all.Count; i++) list.GetArrayElementAtIndex(i).objectReferenceValue = cat.all[i];
             so.ApplyModifiedPropertiesWithoutUndo();
 
             ArtTools.SetBossLightLayer(root);
@@ -673,18 +588,16 @@ namespace BossFight.EditorTools
             return prefab.GetComponent<BossPhantom>();
         }
 
-        /// 頭暈時頭上轉的星星（佔位）：一圈發光的小方塊，放在 Model 底下跟著身體一起晃；平常隱藏。
-        static Transform BuildStunStars(Transform model)
+        /// 頭暈時頭上轉的星星：放在頭底下跟著晃；平常隱藏。
+        static Transform BuildStunStars(Transform head)
         {
-            var mat = GetMat("OiiaCat_Star", new Color(1f, 0.85f, 0.2f), 0.5f, new Color(2.5f, 2f, 0.4f));
-            var root = DaoDunDogBuilder.Node(model, "StunStars", new Vector3(0f, StarHeight, 0f));
+            var root = DaoDunDogBuilder.Node(head, "StunStars", new Vector3(0f, StarHeight, StarForward));
             for (int i = 0; i < StarCount; i++)
             {
-                float a = i * Mathf.PI * 2f / StarCount;
-                var star = DaoDunDogBuilder.Prim(PrimitiveType.Cube, root, $"Star{i + 1}",
-                                                 new Vector3(Mathf.Cos(a) * StarRadius, 0f, Mathf.Sin(a) * StarRadius),
-                                                 Vector3.one * StarSize, mat, Quaternion.Euler(45f, 0f, 45f));
-                star.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                var star = DaoDunDogBuilder.Node(root, $"Star{i + 1}", Quaternion.Euler(0f, i * 360f / StarCount, 0f) * Vector3.forward * StarRadius);
+                star.localScale = Vector3.one * StarSize;
+                var model = ArtLibrary.Spawn("SM_DizzyStar", star);
+                foreach (var r in model.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
             root.gameObject.SetActive(false);
             return root;
@@ -729,14 +642,9 @@ namespace BossFight.EditorTools
             fso.FindProperty("viewCamera").objectReferenceValue = mainCamera != null ? mainCamera.transform : null;
             fso.ApplyModifiedProperties();
             if (mainCamera == null) Debug.LogWarning("[Boss] 場景裡沒有 Main Camera，BossDamageFeedback 的 viewCamera 要手動指定（傷害數字會不面向鏡頭）。");
-            foreach (var spin in root.GetComponentsInChildren<GrandSpinMove>(true))
-            {
-                var sso = new SerializedObject(spin);
-                sso.FindProperty("viewCamera").objectReferenceValue = mainCamera != null ? mainCamera.transform : null;
-                sso.ApplyModifiedProperties();
-            }
             WireMagicCircle(controller, Object.FindAnyObjectByType<MagicCircle>());
             ArenaWeatherBuilder.WireScene(); // 出落雷招式時不打遠雷
+            GrandSpinStageBuilder.Build(); // 大迴旋的天空、大字、鏡頭
 
             var overlay = Object.FindAnyObjectByType<PlayerDebugOverlay>();
             GameObject debugGo;

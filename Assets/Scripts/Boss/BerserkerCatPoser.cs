@@ -7,7 +7,7 @@ namespace BossFight.Boss
     /// <summary>
     /// 狂戰貓（CH_BerserkerCat，沒有動畫片段）的程序化姿勢（T36，`docs/boss-berserker-cat.md`「外型」「架式系統」）：
     /// 7 種架式（BerserkerCatStance）各有一組姿勢（BerserkerCatPose：刀的握點與刀身方向、身體下蹲與前傾、空手的位置、雙腳），
-    /// 切換時用彈簧過去（BerserkerCatSpring：起步、衝過頭、收回來），揮刀照時間掃過去（身體先走、手跟上、刀最後）再把速度交給彈簧；停在蓄力姿勢時慢慢繼續繃緊，不會定格。
+    /// 切換時用彈簧過去（PoseSpring：起步、衝過頭、收回來），揮刀照時間掃過去（身體先走、手跟上、刀最後）再把速度交給彈簧；停在蓄力姿勢時慢慢繼續繃緊，不會定格。
     /// 雙腳踩在地上，離開太遠才跨步（BerserkerCatFeet）。動作（BerserkerCatAction：踱步、四足衝刺、墊步、理毛、暈眩跪地、被打斷；T45 登場的睡覺）
     /// 與肢體提示（尾巴低垂慢擺／豎直炸毛、飛機耳、紅眼閃、搖臀）疊在上面；尾巴、腰布、鈴鐺照身體的移動與轉動甩。
     /// 刀是 Model 的子物件，握點與方向直接照姿勢擺；手臂與雙腿用兩段式 IK 接到刀柄與地面，所以遠處看刀的位置就是架式。
@@ -1138,10 +1138,10 @@ namespace BossFight.Boss
         // 往目標姿勢靠：身體、手、刀、頭各一組彈簧
         void Follow(in BerserkerCatPose t, float r, float dt)
         {
-            var body = new BerserkerCatSpring(r, bodyDamping, dt);
-            var hand = new BerserkerCatSpring(r * 1.05f, handDamping, dt);
-            var steel = new BerserkerCatSpring(r * 0.95f, bladeDamping, dt);
-            var skull = new BerserkerCatSpring(r * 1.2f, headDamping, dt);
+            var body = new PoseSpring(r, bodyDamping, dt);
+            var hand = new PoseSpring(r * 1.05f, handDamping, dt);
+            var steel = new PoseSpring(r * 0.95f, bladeDamping, dt);
+            var skull = new PoseSpring(r * 1.2f, headDamping, dt);
             ref var c = ref current;
             ref var v = ref speed;
             hand.Step(ref c.grip, ref v.grip, t.grip);
@@ -1194,13 +1194,13 @@ namespace BossFight.Boss
         {
             bool dash = action == BerserkerCatAction.Dash;
             Vector2 tilt = dash ? Vector2.zero : new Vector2(Mathf.Clamp(rootVelocity.x * leanPerSpeed, -leanMax, leanMax), Mathf.Clamp(rootVelocity.z * leanPerSpeed, -leanMax, leanMax));
-            new BerserkerCatSpring(10f, 0.7f, dt).Step(ref lean, ref leanSpeed, tilt);
-            new BerserkerCatSpring(flinchRate, flinchDamping, dt).Step(ref jolt, ref joltSpeed, Vector2.zero);
+            new PoseSpring(10f, 0.7f, dt).Step(ref lean, ref leanSpeed, tilt);
+            new PoseSpring(flinchRate, flinchDamping, dt).Step(ref jolt, ref joltSpeed, Vector2.zero);
             float support = feet.Left.stepping == feet.Right.stepping ? 0f : feet.Left.stepping ? 1f : -1f;
-            new BerserkerCatSpring(13f, 0.8f, dt).Step(ref sway, ref swaySpeed, support);
+            new PoseSpring(13f, 0.8f, dt).Step(ref sway, ref swaySpeed, support);
             if (feet.Landed > 0.08f) dipSpeed += stepDip * Mathf.Min(1f, feet.Landed / feet.liftMax);
-            new BerserkerCatSpring(18f, 0.55f, dt).Step(ref dip, ref dipSpeed, 0f);
-            new BerserkerCatSpring(24f, 0.45f, dt).Step(ref squash, ref squashSpeed, 0f);
+            new PoseSpring(18f, 0.55f, dt).Step(ref dip, ref dipSpeed, 0f);
+            new PoseSpring(24f, 0.45f, dt).Step(ref squash, ref squashSpeed, 0f);
 
             float turn = yawRate + (spinDuration > 0f ? spinTotal / spinDuration : spinSpeed) + speed.bodyYaw * 0.5f;
             float drag = Mathf.Clamp(turn * tailDragTurn + rootVelocity.x * tailDragSide, -tailDragMax, tailDragMax);
@@ -1247,7 +1247,7 @@ namespace BossFight.Boss
             speed.bodyRoll = (current.bodyRoll - before.bodyRoll) * carry;
             speed.spine = (current.spine - before.spine) * carry;
             speed.hipsShift = (current.hipsShift - before.hipsShift) * carry;
-            bladeSpin = BerserkerCatSpring.Turn(BladeRotation(before), BladeRotation(current)) * carry;
+            bladeSpin = PoseSpring.Turn(BladeRotation(before), BladeRotation(current)) * carry;
             if (u < 1f) return;
             swinging = false;
             if (settlePose >= 0) movePose = settlePose;
@@ -1338,7 +1338,7 @@ namespace BossFight.Boss
                     spinSpeed = Mathf.Sign(spinTotal) * spinCarry;
                 }
             }
-            else if (dt > 0f) new BerserkerCatSpring(spinSettle, 0.6f, dt).Step(ref spinAngle, ref spinSpeed, 0f);
+            else if (dt > 0f) new PoseSpring(spinSettle, 0.6f, dt).Step(ref spinAngle, ref spinSpeed, 0f);
             float hop = Hopping ? Mathf.Sin(Mathf.Clamp01(hopTime / hopDuration) * Mathf.PI) * hopHeight : 0f;
             if (action == BerserkerCatAction.Dash) hop = Mathf.Max(0f, Mathf.Sin(dashPhase)) * dashHop;
             model.localPosition = modelRest + Vector3.up * hop;

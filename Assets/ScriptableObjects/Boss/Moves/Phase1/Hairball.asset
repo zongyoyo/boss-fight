@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 865f5b5b29d2c2045ab02c5360349b13, type: 3}
+  m_Name: Hairball
+  m_EditorClassIdentifier: Assembly-CSharp::BossFight.Boss.Moves.HairballData
+  displayName:
+    key: boss.moves.phase1.hairball.display_name
+  phase: 1
+  minDistance: 4.5
+  maxDistance: Infinity
+  cooldown: 6
+  weight: 1
+  distanceWeights: 0
+  nearDistance: 0
+  nearWeight: 0
+  farWeight: 0
+  telegraphTime: 0.88
+  recoveryTime: 0.8
+  damage: 15
+  canBlock: 1
+  canParry: 1
+  speed: 11
+  maxDistance: 16
+  ballRadius: 0.55
+  ballHeight: 0.95
+  spawnForward: 1.5
+  lockTime: 0.15
+  spitTime: 0.18
+  returnSpeed: 18
+  returnDamage: 30
+  returnImbalance: 5
+  returnFlinch: 0.7

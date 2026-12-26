@@ -108,7 +108,7 @@ namespace BossFight.EditorTools
             var aura = visual != null ? new SerializedObject(visual).FindProperty("aura").objectReferenceValue as ElectricArcs : null;
             if (poser == null || aura == null)
             {
-                Debug.LogError("[Cutscene] Boss 身上沒有 OiiaCatPoser 或 BossPhaseVisual 的電光，請先跑 Tools > Boss > Build Boss Placeholder。");
+                Debug.LogError("[Cutscene] Boss 身上沒有 OiiaCatPoser 或 BossPhaseVisual 的電光，請先跑 Tools > Boss > Build Boss。");
                 return null;
             }
 
@@ -256,15 +256,9 @@ namespace BossFight.EditorTools
                 return t;
             }
 
-            // 貓臉：兩眼中間稍低（貓面向 −Z，所以眼睛的區域座標轉 180 度）
-            Vector3 catFace = new Vector3(0f, 1.83f, -0.7f);
-            var eyeL = boss.transform.Find("Model/EyeL");
-            var eyeR = boss.transform.Find("Model/EyeR");
-            if (eyeL != null && eyeR != null)
-            {
-                Vector3 mid = (boss.transform.InverseTransformPoint(eyeL.position) + boss.transform.InverseTransformPoint(eyeR.position)) * 0.5f;
-                catFace = Quaternion.Euler(0f, 180f, 0f) * mid + Vector3.down * 0.12f;
-            }
+            // 貓臉：坐著時兩眼中間稍低（貓面向 −Z；設計圖的公尺乘 Unit，貓改大小時跟著走）
+            const float cat = BossBuilder.Unit;
+            Vector3 catFace = new Vector3(0f, 1.99f, -0.76f) * cat;
             // 狗臉：頭在角色上的位置（狗面向 +Z）
             Vector3 dogFace = Vector3.up;
             var head = player.transform.Find("Model/Body/Head");
@@ -272,7 +266,7 @@ namespace BossFight.EditorTools
 
             var targets = DaoDunDogBuilder.Node(stage, "Targets", Vector3.zero);
             var catFaceT = Target(targets, "CatFace", catFace);
-            var catBody = Target(targets, "CatBody", new Vector3(0f, 1.3f, 0f));
+            var catBody = Target(targets, "CatBody", new Vector3(0f, 1.41f * cat, 0f));
             var circleCenter = Target(targets, "CircleCenter", new Vector3(0f, 0f, -1.5f));
             var waveFocus = Target(targets, "WaveFocus", new Vector3(0f, 0.6f, -5.5f));
             var dogFaceT = Target(anchor, "DogFace", dogFace);
@@ -287,10 +281,10 @@ namespace BossFight.EditorTools
 
             // 第 1 步的全景鏡頭：位置由 CutsceneStage.Align 依玩家與 Boss 擺
             Add(root, ShotKnockback, root.InverseTransformPoint(midpoint.position + stage.right * 7f + Vector3.up * 3.4f), midpoint, 50f);
-            Add(stage, ShotCatFace, catFace + new Vector3(0f, -0.15f, -1.9f), catFaceT, 38f);
+            Add(stage, ShotCatFace, catFace + new Vector3(0f, -0.16f, -2.07f) * cat, catFaceT, 38f);
             Add(anchor, ShotDogFace, dogFace + new Vector3(0f, 0.05f, 2.1f), dogFaceT, 38f);
             Add(stage, ShotCircle, new Vector3(0f, 21f, -8f), circleCenter, 62f);
-            Add(stage, ShotSpin, new Vector3(2.4f, 1.6f, -5.2f), catBody, 45f);
+            Add(stage, ShotSpin, new Vector3(2.61f, 1.74f, -5.65f) * cat, catBody, 45f);
             var waveCam = Add(stage, ShotWave, new Vector3(6.5f, 7.5f, -3.5f), waveFocus, 55f);
 
             // 第 5 步：衝擊波放出時震動

@@ -24,6 +24,9 @@ namespace BossFight.Boss
         /// <summary>出招時由 BossController 送開頭的預兆（OnMoveTelegraph：預兆閃光與預兆音效）；沒有傷害的動作（狂戰貓的架刀）覆寫成 false。</summary>
         public virtual bool SendsTelegraph => true;
 
+        /// <summary>移動時要不要留殘影（BossPhaseVisual）；原地高速旋轉的招關掉，不然殘影疊成一團。</summary>
+        public virtual bool LeavesAfterimage => true;
+
         /// <summary>出這招的 Boss（BossController.Awake 時綁定）。</summary>
         protected BossController Boss { get; private set; }
 
@@ -39,6 +42,11 @@ namespace BossFight.Boss
 
         /// <summary>地面高度（場地中心的 y），地面提示與落點都貼在這個高度。</summary>
         protected float GroundY => Boss.ArenaCenter.y;
+
+        /// <summary>這招靠身體旋轉出招（OIIA 貓）：一輪連招轉太多次，最後會自己轉暈；接的下一招也是旋轉時不停下來。</summary>
+        public virtual bool Spins => false;
+        /// <summary>破綻中：這一輪已經選好要接的下一招（破綻會縮短，不做收尾的動作）；沒有接招是 null。</summary>
+        protected BossMove NextInCombo => Boss.MoveSelector != null ? Boss.MoveSelector.ChainedMove : null;
 
         readonly List<Hazard> hazards = new List<Hazard>();
 
@@ -122,6 +130,40 @@ namespace BossFight.Boss
         }
 
         void ForgetHazard(Hazard hazard) => hazards.Remove(hazard);
+
+        /// <summary>沿 dir 還能走多遠才碰到玩家（Boss 身體半徑 + 玩家身體半徑 + stopGap）；玩家不在前進路線上時不限制（踏步用）。</summary>
+        protected float RoomToTarget(Vector3 dir, float stopGap)
+        {
+            var target = Boss.Target;
+            if (target == null) return float.PositiveInfinity;
+            Vector3 to = Flat(target.position - Boss.transform.position);
+            float along = Vector3.Dot(to, dir);
+            if (along <= 0f) return float.PositiveInfinity;
+            float r = Boss.BodyRadius + Boss.TargetBodyRadius + stopGap;
+            float lateralSqr = Mathf.Max(0f, to.sqrMagnitude - along * along);
+            if (lateralSqr >= r * r) return float.PositiveInfinity;
+            return Mathf.Max(0f, along - Mathf.Sqrt(r * r - lateralSqr));
+        }
+
+        /// <summary>從 origin 往 dir 走 distance，碰到場地邊緣（扣掉 margin）就停在邊緣；回傳地面高度的點。</summary>
+        protected Vector3 RayToArenaEdge(Vector3 origin, Vector3 dir, float distance, float margin)
+        {
+            dir.y = 0f;
+            if (dir.sqrMagnitude < 1e-6f) return OnGround(origin);
+            dir.Normalize();
+            Vector3 end = origin + dir * distance;
+            if (Boss.Arena == null) return OnGround(end);
+            float limit = Mathf.Max(0f, Boss.Arena.radius - margin);
+            Vector3 c = Boss.ArenaCenter;
+            Vector3 o = Flat(origin - c);
+            if (Flat(end - c).sqrMagnitude <= limit * limit) return OnGround(end);
+            // |o + dir t| = limit 的正根
+            float b = Vector3.Dot(o, dir);
+            float disc = b * b - (o.sqrMagnitude - limit * limit);
+            float t = disc >= 0f ? -b + Mathf.Sqrt(disc) : 0f;
+            t = Mathf.Clamp(t, 0f, distance);
+            return OnGround(origin + dir * t);
+        }
 
         /// <summary>只留水平分量。</summary>
         protected static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);

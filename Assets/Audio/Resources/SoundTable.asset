@@ -1177,3 +1177,184 @@ MonoBehaviour:
     maxDistance: 40
     placeholder: 1
     note: 
+  - id: sfx.oiia_cat.tail_sweep
+    clips:
+    - {fileID: 8300000, guid: b4db1cc9f57cf3048b728cff84fbdbcc, type: 3}
+    volume: 0.8
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.oiia_cat.dash
+    clips:
+    - {fileID: 8300000, guid: 6b430e8bd93242a4a9c8870609609311, type: 3}
+    volume: 0.65
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.oiia_cat.head_butt
+    clips:
+    - {fileID: 8300000, guid: 0898e22b17d093649a820d58c62d982b, type: 3}
+    volume: 0.95
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.oiia_cat.hiss
+    clips:
+    - {fileID: 8300000, guid: 44d88690214ca124da7f30434b837e7b, type: 3}
+    volume: 0.6
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.oiia_cat.gag
+    clips:
+    - {fileID: 8300000, guid: 2165b8afa57910847be220d261ded4af, type: 3}
+    volume: 0.6
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.oiia_cat.spit
+    clips:
+    - {fileID: 8300000, guid: cc2cd62e8073cc74ab08791a6e6330e7, type: 3}
+    volume: 0.8
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.oiia_cat.hairball_pop
+    clips:
+    - {fileID: 8300000, guid: a5dbce227481d644799480c536112223, type: 3}
+    volume: 0.75
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.oiia_cat.spin_claw
+    clips:
+    - {fileID: 8300000, guid: 6b9c4938f4c548a43a3916220db485a0, type: 3}
+    - {fileID: 8300000, guid: c2175603d0585b344aa0388317c2a45f, type: 3}
+    volume: 0.8
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.oiia_cat.ult_stare
+    clips:
+    - {fileID: 8300000, guid: a179e749816aec548b1f4872cf132edb, type: 3}
+    volume: 0.7
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.oiia_cat.ult_rise
+    clips:
+    - {fileID: 8300000, guid: d9885d621159f3345a8314f8880e3916, type: 3}
+    volume: 0.9
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.oiia_cat.ult_note_o
+    clips:
+    - {fileID: 8300000, guid: c239cede012c2754ab148bfc733a9cd7, type: 3}
+    volume: 0.95
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.oiia_cat.ult_note_i
+    clips:
+    - {fileID: 8300000, guid: d706b6b15a64c4b4a8e9af5303664737, type: 3}
+    volume: 0.95
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.oiia_cat.ult_note_last
+    clips:
+    - {fileID: 8300000, guid: 147af0cace4564c459d7d484a69948d6, type: 3}
+    volume: 1
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.oiia_cat.ult_tick
+    clips:
+    - {fileID: 8300000, guid: ec57943517840da4793c283ae02f2f3c, type: 3}
+    volume: 0.5
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.oiia_cat.ult_beat
+    clips:
+    - {fileID: 8300000, guid: 7f3090c7bf0dd0445a0b0a8c7c48e47f, type: 3}
+    volume: 0.85
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.oiia_cat.ult_dive
+    clips:
+    - {fileID: 8300000, guid: 133f1dad06f31bf49b6c63a3ae4beeb5, type: 3}
+    volume: 1
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.oiia_cat.ult_topple
+    clips:
+    - {fileID: 8300000, guid: cfcea9c1dd7aa4742abf57d0302d89e6, type: 3}
+    volume: 0.8
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 
+  - id: sfx.oiia_cat.ult_zone_break
+    clips:
+    - {fileID: 8300000, guid: 75690367827da284580c43d0fe95a2d0, type: 3}
+    volume: 0.9
+    pitchMin: 1
+    pitchMax: 1
+    minDistance: 1
+    maxDistance: 40
+    placeholder: 1
+    note: 

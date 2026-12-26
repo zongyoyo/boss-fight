@@ -35,6 +35,8 @@ namespace BossFight.Boss.Moves
         int chargeIndex;
         bool charging, hitWall;
 
+        public override bool Spins => true;
+
         void Awake()
         {
             charge = Data as SpinChargeData;

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using BossFight.Boss;
+using BossFight.Boss.Moves;
 using BossFight.Cameras;
 using BossFight.Core;
 using BossFight.Cutscene;
@@ -86,6 +87,7 @@ namespace BossFight.Battle
     /// ESC 選單改難度後要重新挑戰才套用。
     /// ESC 選單的秘技（UnlockDeveloperOptions）記在 BattleSession，重試後 Start 時再送一次 OnDeveloperOptionsUnlocked，選單繼續顯示開發者模式開關。
     /// 暫停（ESC 選單，GamePause）：暫停時鎖住玩家與鏡頭的輸入、放開游標；解除時還原（演出中交給演出解鎖、勝敗畫面維持鎖定）。
+    /// OIIA 大迴旋（grandSpin 有接時）：停住時音樂切掉，升空從頭放、每一拍更快，砸下來之前全停，頭暈結束才照狂暴的速度重新播放。
     /// 終結技（T44，狂戰貓的墜月，finisher 有接時）：BerserkerCatFinisher 觸發時切到 Ultimate、力竭時切回 Phase2；升月時音樂淡出、力竭時重新播放；
     /// 月球縮成亮點時放慢動作（BattleSettings.finisherSlowMotion*）。在即死的判定開著時倒下 = 「月落」：玩家灰飛煙滅，定格 moonfallFreezeTime、再等 moonfallResultDelay 秒後顯示戰敗畫面（BattleResult.moonfall），
     /// 並記下重試從第二階段開始（BattleSession.SetRetryPhase）：之後每次重試（Retry）都直接從那個階段開打（Boss 血量 = 那個階段的門檻、不播開場與轉階段），
@@ -120,6 +122,8 @@ namespace BossFight.Battle
         [SerializeField] SceneFlow sceneFlow;
         [Tooltip("終結技（T44 狂戰貓的墜月）；留空 = 沒有（OIIA 貓）")]
         [SerializeField] BerserkerCatFinisher finisher;
+        [Tooltip("OIIA 大迴旋：音樂跟著停住、加快；留空 = 沒有（其他 Boss）")]
+        [SerializeField] GrandSpinMove grandSpin;
 
         /// <summary>流程狀態改變；參數是新的狀態。</summary>
         public event Action<BattleState> OnBattleStateChanged;
@@ -139,7 +143,8 @@ namespace BossFight.Battle
         IReadOnlyList<RewardData> firstClearRewards;
         float resultAt = -1f;      // 真實時間；< 0 = 沒有待送的結算
         float slowMotionUntil = -1f, slowMotionScale = 1f, freezeUntil = -1f;
-        bool resultShown, pauseLocked;
+        bool resultShown, pauseLocked, musicHeld; // musicHeld：大迴旋砸下來到頭暈結束，音樂停著
+        float speedBeforeSpin = 1f;
         int startPhase; // 0 = 從頭開始；> 0 = 墜月即死後重試，從這個階段開打（T44）
         PlayerRig rig;
         // 玩家由 PlayerSpawner 交給 BindPlayer：血量歸零 → 失敗；結算、暫停時鎖住輸入、解除鎖定
@@ -188,6 +193,7 @@ namespace BossFight.Battle
             if (playerHealth != null) playerHealth.OnDied += HandlePlayerDied;
             if (player != null) player.OnActionChanged += HandlePlayerActionChanged;
             if (finisher != null) finisher.OnCue += HandleFinisherCue;
+            if (grandSpin != null) grandSpin.OnCue += HandleGrandSpinCue;
             subscribed = true;
         }
 
@@ -209,6 +215,7 @@ namespace BossFight.Battle
             if (playerHealth != null) playerHealth.OnDied -= HandlePlayerDied;
             if (player != null) player.OnActionChanged -= HandlePlayerActionChanged;
             if (finisher != null) finisher.OnCue -= HandleFinisherCue;
+            if (grandSpin != null) grandSpin.OnCue -= HandleGrandSpinCue;
             subscribed = false;
         }
 
@@ -413,8 +420,43 @@ namespace BossFight.Battle
             }
         }
 
+        // ---------- OIIA 大迴旋：音樂 ----------
+
+        // 停住時音樂切掉，升空時從頭放、每一拍更快，砸下來之前全停；頭暈結束（套用狂暴）才照狂暴的速度重新播放
+        void HandleGrandSpinCue(GrandSpinCue cue, int index, float seconds)
+        {
+            if (audioManager == null || State == BattleState.Victory) return;
+            switch (cue)
+            {
+                case GrandSpinCue.Stare:
+                    speedBeforeSpin = audioManager.MusicSpeed;
+                    audioManager.StopMusic();
+                    break;
+                case GrandSpinCue.Rise:
+                    audioManager.RestartBattleMusic();
+                    break;
+                case GrandSpinCue.Beat:
+                    if (settings != null) audioManager.SetMusicSpeed(speedBeforeSpin + settings.grandSpinMusicStep * (index + 1));
+                    break;
+                case GrandSpinCue.Silence:
+                    audioManager.StopMusic();
+                    audioManager.SetMusicSpeed(speedBeforeSpin, false);
+                    musicHeld = true;
+                    break;
+            }
+        }
+
+        // 頭暈結束：下一個階段的速度已經排好（HandlePhaseChanged 先到），從頭播
+        void ReleaseMusic()
+        {
+            if (!musicHeld) return;
+            musicHeld = false;
+            if (audioManager != null && State != BattleState.Victory) audioManager.RestartBattleMusic(); // 玩家倒下時音樂照播（嘲諷）
+        }
+
         void HandleBossStateChanged(BossState next)
         {
+            if (musicHeld && next == BossState.Idle) ReleaseMusic();
             if (next != BossState.Transition || State == BattleState.Transition || IsOver) return;
             SetState(BattleState.Transition);
             if (transition == null) return; // Boss 自己計時結束，HandlePhaseChanged 再切到第二階段
@@ -441,6 +483,7 @@ namespace BossFight.Battle
         {
             if (IsOver) return;
             if (audioManager != null) audioManager.SetMusicSpeed(phase.musicSpeed);
+            ReleaseMusic();
             switch (State)
             {
                 case BattleState.Transition:

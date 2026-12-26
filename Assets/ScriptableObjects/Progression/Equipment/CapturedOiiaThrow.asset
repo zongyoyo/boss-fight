@@ -12,5 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 71620f7493802744a8406e6a9ef4f625, type: 3}
   m_Name: CapturedOiiaThrow
   m_EditorClassIdentifier: Assembly-CSharp::BossFight.Progression.ThrowableEffect
-  displayName: 
+  displayName:
+    key: 
   throwable: {fileID: 11400000, guid: 00971c50a35140240bc180395ce4f6b9, type: 2}

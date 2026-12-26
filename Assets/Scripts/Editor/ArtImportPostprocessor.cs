@@ -12,7 +12,7 @@ namespace BossFight.EditorTools
     ///   不要切線、Animation Type = None、Read/Write 關、不加碰撞體（碰撞體由 Builder 用簡單形體建）。
     ///   材質依名稱換成專案裡的同名材質資產（Blender 的 M_Palette → Assets/Art/Materials/M_Palette.mat；
     ///   OiiaCat_Collar 這類獨立材質槽找 Assets/Models 底下的同名材質），找不到時在 Console 警告（Unity 會先內嵌一個預設材質）。
-    /// - Assets/Art/Textures 的貼圖（色票）：Point、無 mipmap、不壓縮、Clamp，色票才不會滲色。
+    /// - Assets/Art/Textures 的色票（T_Palette*）：Point、無 mipmap、不壓縮、Clamp，色票才不會滲色；其他是畫好的貼圖（OIIA 貓的虎斑）：Bilinear、有 mipmap、高品質壓縮。
     /// Assets/Art/Models 有變動時自動同步 ArtLibrary。
     /// </summary>
     public class ArtImportPostprocessor : AssetPostprocessor
@@ -22,7 +22,7 @@ namespace BossFight.EditorTools
         public const string MaterialsRoot = "Assets/Art/Materials";
         const string LegacyMaterialsRoot = "Assets/Models";
 
-        public override uint GetVersion() => 2;
+        public override uint GetVersion() => 3;
 
         void OnPreprocessModel()
         {
@@ -110,26 +110,30 @@ namespace BossFight.EditorTools
             ApplyTextureSettings((TextureImporter)assetImporter);
         }
 
-        /// <summary>色票貼圖的匯入設定（Validate 也用這份比對）。</summary>
+        static bool IsPalette(string path) => Path.GetFileName(path).StartsWith("T_Palette", StringComparison.Ordinal);
+
+        /// <summary>色票與畫好的貼圖的匯入設定（Validate 也用這份比對）。</summary>
         public static void ApplyTextureSettings(TextureImporter importer)
         {
             importer.textureType = TextureImporterType.Default;
             importer.sRGBTexture = true;
-            importer.filterMode = FilterMode.Point;
-            importer.mipmapEnabled = false;
+            bool palette = IsPalette(importer.assetPath);
+            importer.filterMode = palette ? FilterMode.Point : FilterMode.Trilinear;
+            importer.mipmapEnabled = !palette;
             importer.wrapMode = TextureWrapMode.Clamp;
             importer.npotScale = TextureImporterNPOTScale.None;
-            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            importer.textureCompression = palette ? TextureImporterCompression.Uncompressed : TextureImporterCompression.CompressedHQ;
             importer.alphaSource = TextureImporterAlphaSource.None;
         }
 
-        /// <summary>色票貼圖的設定和規則不同的項目；空的就是符合。</summary>
+        /// <summary>貼圖的設定和規則不同的項目；空的就是符合。</summary>
         public static string[] TextureSettingIssues(TextureImporter importer)
         {
             var issues = new System.Collections.Generic.List<string>();
-            if (importer.filterMode != FilterMode.Point) issues.Add($"Filter {importer.filterMode}");
-            if (importer.mipmapEnabled) issues.Add("mipmap 開著");
-            if (importer.textureCompression != TextureImporterCompression.Uncompressed) issues.Add($"壓縮 {importer.textureCompression}");
+            bool palette = IsPalette(importer.assetPath);
+            if (importer.filterMode != (palette ? FilterMode.Point : FilterMode.Trilinear)) issues.Add($"Filter {importer.filterMode}");
+            if (importer.mipmapEnabled == palette) issues.Add(palette ? "mipmap 開著" : "mipmap 關著");
+            if (importer.textureCompression != (palette ? TextureImporterCompression.Uncompressed : TextureImporterCompression.CompressedHQ)) issues.Add($"壓縮 {importer.textureCompression}");
             if (importer.wrapMode != TextureWrapMode.Clamp) issues.Add($"Wrap {importer.wrapMode}");
             return issues.ToArray();
         }

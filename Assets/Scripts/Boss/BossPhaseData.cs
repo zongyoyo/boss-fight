@@ -30,7 +30,14 @@ namespace BossFight.Boss
         [Min(0f)] public float moveSpeed = 3f;
         [Tooltip("固定站樁：無距離內招式時等待，不走位或逾時強制出招")] public bool stationary;
         [Tooltip("階段轉速；0 沿用 BossStats.turnSpeed"), Min(0f)] public float turnSpeedOverride;
-        [Tooltip("破綻結束後略過一般等待、直接再選招的機率"), Range(0f, 1f)] public float chainChance;
+        [Tooltip("破綻結束後略過一般等待、直接再出一招的機率（OIIA 貓：一輪到了 comboMin 招之後，每招結束時繼續接的機率）"), Range(0f, 1f)] public float chainChance;
+        [Tooltip("一輪連招最少、最多幾招（只有 OIIA 貓的連招選招讀）")]
+        [Min(1)] public int comboMin = 1;
+        [Min(1)] public int comboMax = 1;
+        [Tooltip("慢接：接招前先停一下（繞半步）的機率與秒數，其他時候立刻接（只有 OIIA 貓的連招選招讀）")]
+        [Range(0f, 1f)] public float slowLinkChance;
+        [Min(0f)] public float slowLinkMin = 0.3f;
+        [Min(0f)] public float slowLinkMax = 0.6f;
         [Tooltip("一招結束到下一次選招的間隔（秒），在最小與最大之間隨機")]
         [Min(0f)] public float moveIntervalMin = 0.8f;
         [Min(0f)] public float moveIntervalMax = 1.5f;

@@ -267,6 +267,7 @@ namespace BossFight.EditorTools
             var velocity = ps.velocityOverLifetime;
             velocity.enabled = true;
             velocity.orbitalY = new ParticleSystem.MinMaxCurve(0.03f, 0.07f);
+            velocity.orbitalX = velocity.orbitalZ = new ParticleSystem.MinMaxCurve(0f, 0f); // 三軸的模式要一樣，不然 Unity 會報錯
             var main = ps.main;
             main.simulationSpace = ParticleSystemSimulationSpace.Local;
             main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);

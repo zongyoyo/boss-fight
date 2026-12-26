@@ -222,6 +222,37 @@ namespace BossFight.EditorTools
                 ["grandSpinLanding"] = () => One("sfx.oiia_cat.grand_spin_landing", 1f, () => Mix(1f, (Thud(331, 1.6f, 70f, 22f, 2f, 2.5f, 1f), 0f, 1f),
                                                                      (Whoosh(332, 1.2f, 2000f, 150f, 0.05f, 1f), 0f, 0.6f),
                                                                      (Metal(333, 1.5f, new[] { 180f, 270f }, 2f, 0f, 1f), 0f, 0.2f))),
+                // 連招新招：甩尾、蹬地、頭槌、哈氣、乾嘔、吐毛球、毛球破掉、陀螺連爪
+                ["tailSweep"] = () => One("sfx.oiia_cat.tail_sweep", 0.8f, () => Mix(0.85f, (Whoosh(401, 0.34f, 260f, 1500f, 0.4f, 1f), 0f, 1f), (Thud(402, 0.22f, 130f, 55f, 1.2f, 16f, 1f), 0.08f, 0.6f))),
+                ["oiiaDash"] = () => One("sfx.oiia_cat.dash", 0.65f, () => Mix(0.7f, (Thud(411, 0.1f, 170f, 80f, 1.3f, 34f, 1f), 0f, 0.7f), (Whoosh(412, 0.3f, 500f, 2600f, 0.3f, 1f), 0.02f, 1f))),
+                ["headButt"] = () => One("sfx.oiia_cat.head_butt", 0.95f, () => Mix(0.95f, (Thud(421, 0.32f, 210f, 60f, 0.7f, 13f, 1f), 0f, 1f), (Tone(0.16f, 620f, 300f, 0f, 1f), 0.01f, 0.45f))),
+                ["hiss"] = () => One("sfx.oiia_cat.hiss", 0.6f, () => Mix(0.7f, (Whoosh(431, 0.42f, 5200f, 7600f, 0.15f, 1f), 0f, 1f), (Whoosh(432, 0.3f, 2600f, 3400f, 0.1f, 1f), 0f, 0.5f))),
+                ["gag"] = () => One("sfx.oiia_cat.gag", 0.6f, () => Mix(0.7f, (Tone(0.13f, 190f, 330f, 30f, 1f), 0f, 1f), (Thud(441, 0.12f, 160f, 90f, 2f, 28f, 1f), 0.02f, 0.7f))),
+                ["spit"] = () => One("sfx.oiia_cat.spit", 0.8f, () => Mix(0.85f, (Tone(0.2f, 420f, 170f, 24f, 1f), 0f, 0.8f), (Whoosh(451, 0.24f, 700f, 2600f, 0.1f, 1f), 0.02f, 1f))),
+                ["hairballPop"] = () => One("sfx.oiia_cat.hairball_pop", 0.75f, () => Mix(0.8f, (Thud(461, 0.2f, 260f, 90f, 2.2f, 20f, 1f), 0f, 1f), (Whoosh(462, 0.18f, 1800f, 500f, 0.05f, 1f), 0f, 0.6f))),
+                ["spinClaw"] = () => Variants("sfx.oiia_cat.spin_claw", 0.8f, 2, v => Mix(0.85f, (Whoosh(471 + v, 0.3f, 600f, 3200f * (1f + 0.1f * v), 0.35f, 1f), 0f, 1f),
+                                                                                        (Metal(481 + v, 0.2f, new[] { 2600f, 3900f }, 22f, 0.5f, 1f), 0.08f, 0.22f))),
+                // 大迴旋：貓自己唱 O、I、I、A，底下是越轉越急的風；拍子的長度最短 2 秒，每個音連風聲都在 2 秒內收完
+                ["ultStare"] = () => One("sfx.oiia_cat.ult_stare", 0.7f, () => Mix(0.8f, (Whoosh(501, 0.13f, 900f, 5200f, 0.6f, 1f), 0f, 1f), (Whoosh(502, 0.2f, 4800f, 260f, 0.15f, 1f), 0.11f, 1f),
+                                                      (Tone(0.2f, 1500f, 180f, 0f, 1f), 0.11f, 0.35f))),
+                ["ultRise"] = () => One("sfx.oiia_cat.ult_rise", 0.9f, () => Mix(0.95f, (Thud(511, 0.4f, 130f, 45f, 1.3f, 9f, 1f), 0f, 0.8f), (Whoosh(512, 1f, 220f, 2600f, 0.75f, 1f), 0f, 1f),
+                                                      (Spinning(513, 1f, 5f, 16f, 1f), 0f, 0.6f))),
+                ["ultNoteO"] = () => One("sfx.oiia_cat.ult_note_o", 0.95f, () => Mix(0.95f, (Vowel(0.62f, 392f, 370f, 480f, 850f, 2500f, 1f), 0f, 1f), (Thud(521, 0.5f, 90f, 34f, 1.2f, 7f, 1f), 0f, 0.8f),
+                                                      (Spinning(522, 1.95f, 7f, 9f, 1f), 0f, 0.45f))),
+                ["ultNoteI"] = () => One("sfx.oiia_cat.ult_note_i", 0.95f, () => Mix(0.95f, (Vowel(0.55f, 523f, 540f, 330f, 2350f, 3100f, 1f), 0f, 1f), (Thud(531, 0.5f, 100f, 38f, 1.2f, 7f, 1f), 0f, 0.8f),
+                                                      (Spinning(532, 1.95f, 10f, 13f, 1f), 0f, 0.5f))),
+                ["ultNoteLast"] = () => One("sfx.oiia_cat.ult_note_last", 1f, () => Mix(0.95f, (Vowel(0.55f, 659f, 700f, 350f, 2500f, 3300f, 1f), 0f, 1f), (Thud(541, 0.5f, 115f, 42f, 1.2f, 7f, 1f), 0f, 0.8f),
+                                                      (Spinning(542, 1.95f, 14f, 22f, 1f), 0f, 0.6f), (Tone(1.9f, 220f, 880f, 0f, 1f), 0.05f, 0.14f))),
+                ["ultTick"] = () => One("sfx.oiia_cat.ult_tick", 0.5f, () => Mix(0.7f, (Thud(551, 0.12f, 240f, 110f, 1.5f, 32f, 1f), 0f, 1f), (Whoosh(552, 0.07f, 3800f, 2600f, 0.05f, 1f), 0f, 0.6f))),
+                // 玻璃碎掉：幾個不合拍的高音、碎片掉一地
+                ["ultZoneBreak"] = () => One("sfx.oiia_cat.ult_zone_break", 0.9f, () => Mix(0.85f, (Tone(0.3f, 2710f, 2590f, 0f, 1f), 0f, 0.5f), (Tone(0.24f, 3890f, 3700f, 0f, 1f), 0.012f, 0.35f), (Tone(0.2f, 1830f, 1500f, 0f, 1f), 0f, 0.5f),
+                                                      (Whoosh(591, 0.16f, 6200f, 3200f, 0.04f, 1f), 0f, 0.9f), (Tone(0.1f, 4650f, 4300f, 0f, 1f), 0.13f, 0.22f), (Tone(0.09f, 3420f, 3200f, 0f, 1f), 0.21f, 0.2f), (Tone(0.08f, 5100f, 4800f, 0f, 1f), 0.29f, 0.14f),
+                                                      (Thud(592, 0.16f, 210f, 90f, 1.3f, 22f, 1f), 0f, 0.6f))),
+                ["ultBeat"] = () => One("sfx.oiia_cat.ult_beat", 0.85f, () => Mix(0.95f, (Thud(561, 0.5f, 105f, 32f, 1.6f, 7f, 1f), 0f, 1f), (Zap(562, 0.35f, 1f), 0f, 0.5f),
+                                                      (Tone(0.35f, 900f, 160f, 0f, 1f), 0f, 0.4f))),
+                ["ultDive"] = () => One("sfx.oiia_cat.ult_dive", 1f, () => Mix(1f, (Vowel(0.9f, 880f, 330f, 850f, 1350f, 2700f, 1f), 0f, 1f), (Whoosh(571, 0.32f, 3800f, 500f, 0.7f, 1f), 0f, 0.9f))),
+                ["ultTopple"] = () => One("sfx.oiia_cat.ult_topple", 0.8f, () => Mix(0.85f, (Wobble(1.35f, 520f, 190f, 7f, 2f, 1f), 0f, 0.8f), (Thud(581, 0.35f, 150f, 55f, 1.3f, 12f, 1f), 1.35f, 1f),
+                                                      (Vowel(0.4f, 420f, 250f, 520f, 1150f, 2500f, 1f), 1.42f, 0.5f))),
                 ["stunned"] = () => One("sfx.boss.stunned", 0.8f, () => Mix(0.8f, (Tone(0.8f, 900f, 400f, 8f, 1f), 0f, 1f), (Tone(0.08f, 2400f, 3000f, 0f, 1f), 0.15f, 0.4f),
                                                       (Tone(0.08f, 2600f, 3200f, 0f, 1f), 0.45f, 0.4f))),
                 ["defeated"] = () => One("sfx.boss.defeated", 1f, () => Mix(1f, (Thud(341, 1.4f, 80f, 25f, 1.5f, 3f, 1f), 0f, 1f), (Tone(1.2f, 500f, 100f, 5f, 1f), 0.1f, 0.3f))),
@@ -320,6 +351,64 @@ namespace BossFight.EditorTools
                 float f = Mathf.Lerp(f0, f1, u) * (1f + 0.06f * Mathf.Sin(2f * Mathf.PI * vibrato * t));
                 phase += f / Rate;
                 s[i] = Mathf.Sin(2f * Mathf.PI * phase) * Mathf.Clamp01(t / 0.01f) * (1f - u * 0.5f) * Tail(t, dur);
+            }
+            return Normalize(s, peak);
+        }
+
+        // 貓唱一個母音：鋸齒波經過三個共振峰（f1、f2、f3 決定是 O、I 還是 A），音高 from → to、帶一點抖音
+        static float[] Vowel(float dur, float from, float to, float f1, float f2, float f3, float peak)
+        {
+            var s = new float[Seconds(dur)];
+            float[] centre = { f1, f2, f3 }, gain = { 1f, 0.75f, 0.35f }, x1 = new float[3], x2 = new float[3], y1 = new float[3], y2 = new float[3];
+            float phase = 0f;
+            for (int i = 0; i < s.Length; i++)
+            {
+                float t = i / (float)Rate, u = t / dur;
+                float slide = Mathf.Lerp(from * 0.86f, from, Mathf.Clamp01(t / 0.06f)); // 從低一點滑上去，像喵的開頭
+                float f = Mathf.Lerp(slide, to, u) * (1f + 0.018f * Mathf.Sin(2f * Mathf.PI * 6.5f * t));
+                phase = Mathf.Repeat(phase + f / Rate, 1f);
+                float x = 1f - 2f * phase, sum = 0f;
+                for (int k = 0; k < 3; k++)
+                {
+                    float w = 2f * Mathf.PI * centre[k] / Rate, a = Mathf.Sin(w) / (2f * (4f + 3f * k)), y = (a * (x - x2[k]) + 2f * Mathf.Cos(w) * y1[k] - (1f - a) * y2[k]) / (1f + a);
+                    x2[k] = x1[k]; x1[k] = x; y2[k] = y1[k]; y1[k] = y;
+                    sum += y * gain[k];
+                }
+                s[i] = (sum + x * 0.05f) * Mathf.Clamp01(t / 0.015f) * Mathf.Pow(1f - u, 0.6f) * Tail(t, dur);
+            }
+            return Normalize(s, peak);
+        }
+
+        // 轉圈的風：帶通雜訊一圈一圈地忽大忽小，每秒 from → to 圈，越轉越高
+        static float[] Spinning(int seed, float dur, float from, float to, float peak)
+        {
+            var rnd = new System.Random(seed);
+            var s = new float[Seconds(dur)];
+            float a = 0f, b = 0f, phase = 0f;
+            for (int i = 0; i < s.Length; i++)
+            {
+                float t = i / (float)Rate, u = t / dur, rate = Mathf.Lerp(from, to, u);
+                phase += rate / Rate;
+                float near = 0.5f + 0.5f * Mathf.Sin(2f * Mathf.PI * phase), f = (260f + 45f * rate) * (0.7f + 0.9f * near), n = Noise(rnd);
+                a += (n - a) * K(f * 1.4f);
+                b += (a - b) * K(f * 0.6f);
+                s[i] = (a - b) * (0.2f + 0.8f * near * near) * Mathf.Clamp01(t / 0.08f) * Tail(t, dur);
+            }
+            return Normalize(s, peak);
+        }
+
+        // 快停的陀螺：音高 from → to 往下掉，晃的速度每秒 fast → slow 下
+        static float[] Wobble(float dur, float from, float to, float fast, float slow, float peak)
+        {
+            var s = new float[Seconds(dur)];
+            float phase = 0f, turn = 0f;
+            for (int i = 0; i < s.Length; i++)
+            {
+                float t = i / (float)Rate, u = t / dur;
+                turn += Mathf.Lerp(fast, slow, u) / Rate;
+                float swing = Mathf.Sin(2f * Mathf.PI * turn);
+                phase += Mathf.Lerp(from, to, u) * (1f + 0.22f * swing) / Rate;
+                s[i] = (Mathf.Sin(2f * Mathf.PI * phase) + 0.3f * Mathf.Sin(4f * Mathf.PI * phase)) * (0.45f + 0.55f * Mathf.Abs(swing)) * Mathf.Clamp01(t / 0.03f) * Tail(t, dur);
             }
             return Normalize(s, peak);
         }

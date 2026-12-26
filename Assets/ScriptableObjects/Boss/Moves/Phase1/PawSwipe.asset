@@ -30,6 +30,8 @@ MonoBehaviour:
   canParry: 1
   strikeCount: 2
   strikeInterval: 0.6
+  heldChance: 0.4
+  heldInterval: 0.95
   hitWindow: 0.1
   hitReach: 3
   hitWidth: 2.4

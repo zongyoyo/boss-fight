@@ -23,19 +23,28 @@ MonoBehaviour:
   nearDistance: 0
   nearWeight: 0
   farWeight: 0
-  telegraphTime: 1
+  telegraphTime: 1.4
   recoveryTime: 0
   damage: 60
   canBlock: 0
   canParry: 0
-  floatHeight: 4
-  countdownTime: 4
+  stareTime: 1
+  floatHeight: 5
+  zoneCount: 3
+  zoneRadius: 2
+  zoneOrbit: 5
+  zoneSpeedFirst: 1
+  zoneSpeedLast: 1.6
+  beatTime: 2.2
+  breakTime: 0.35
+  reactionTime: 1.3
+  reachInset: 0.5
+  maxBeatTime: 4.5
+  beatDamage: 10
+  silenceTime: 0.35
   fallTime: 0.25
+  waveTime: 0.6
+  waveWidth: 1
+  landingStunTime: 3
   hitHeight: 6
   hitWindow: 0.1
-  landingStunTime: 3
-  safeZoneCount: 2
-  safeZoneRadius: 2
-  safeZoneMinRadius: 4
-  safeZoneMaxRadius: 8.5
-  safeZoneMinSpacing: 8

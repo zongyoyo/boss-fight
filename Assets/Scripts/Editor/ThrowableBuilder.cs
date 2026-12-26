@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using BossFight.Boss;
 using BossFight.Core;
 using BossFight.Hazards;
 using BossFight.Player;
@@ -11,7 +12,7 @@ namespace BossFight.EditorTools
 {
     /// <summary>
     /// 投擲物（Dec 4，使用者決定）：Tools > Progression > Build Throwables。
-    /// 建立投擲物欄 Slot_Throwable、被捕捉的 OIIA 的飛行物件（OIIA 貓佔位模型的外觀 × 0.75，躺平、頭朝前、繞身體轉圈）、
+    /// 建立投擲物欄 Slot_Throwable、被捕捉的 OIIA 的飛行物件（OIIA 貓的模型 × 0.75，伸直了頭朝前、繞身體轉圈）、
     /// 數值 ThrowableData、效果 ThrowableEffect 與裝備 captured_oiia，加進 GameDatabase 與刀盾狗的裝備欄（排在最後，要先學技能才有）。
     /// 第一次跑（刀盾狗的技能樹還沒有「投擲物」節點）時套用獎勵與技能樹的改版：技能樹只剩一格「投擲物」（1 點、解鎖投擲物欄），
     /// OIIA 貓首通獎勵改成解鎖被捕捉的 OIIA、任務「轉暈那隻小笨貓！」改成技能點 ×1；厚皮項圈與反擊護符留著但不再發（來源提示改掉）。
@@ -34,8 +35,8 @@ namespace BossFight.EditorTools
         // 改版的獎勵（使用者決定）；之後在資產調
         const int QuestSkillPoints = 1;
         const string RetiredSourceHint = "目前沒有取得方式";
-        // 外觀：Boss 大小的 75%（使用者決定）
-        const float ModelScale = 0.75f;
+        // 外觀：設計圖的 1 m 是投擲物的幾公尺；定在 Boss 放大之前的 75%（使用者決定），之後 Boss 改大小時投擲物不變
+        const float ModelUnit = 0.69f;
         const int HurtboxLayer = 9;
 
         [MenuItem("Tools/Progression/Build Throwables")]
@@ -162,26 +163,32 @@ namespace BossFight.EditorTools
             spin.SetParent(root.transform, false);
 
             var oiia = AssetDatabase.LoadAssetAtPath<GameObject>(OiiaPrefabPath);
-            var source = oiia != null ? oiia.transform.Find("Model") : null;
-            if (source != null)
+            var cat = oiia != null ? Object.Instantiate(oiia) : null;
+            var poser = cat != null ? cat.GetComponent<OiiaCatPoser>() : null;
+            if (poser != null && poser.model != null)
             {
-                var model = Object.Instantiate(source.gameObject, spin);
+                poser.boss = null;
+                poser.aura = null;
+                poser.Freeze(poser.leap, OiiaCatEyes.Dizzy); // 伸直了飛、轉暈的漩渦眼
+                var model = poser.model.gameObject;
+                model.transform.SetParent(spin, false);
                 model.name = "Model";
                 StripToVisuals(model);
-                // 躺平：模型的上方朝飛行方向（頭在前）、臉朝上
-                model.transform.localRotation = Quaternion.LookRotation(Vector3.up, Vector3.forward);
-                model.transform.localScale = source.localScale * ModelScale;
+                model.transform.localRotation = Quaternion.identity; // 模型的 +Z 是臉，剛好朝飛行方向
+                model.transform.localScale *= ModelUnit / BossBuilder.Unit;
                 model.transform.localPosition = Vector3.zero;
                 // 外觀的中心放在轉軸上
                 if (TryBounds(model, out Bounds b)) model.transform.position -= b.center - root.transform.position;
             }
             else
             {
-                Debug.LogWarning($"[Throwables] 找不到 {OiiaPrefabPath} 的 Model：請先跑 Tools > Boss > Build Boss Placeholder。飛行物件先放一顆球。");
+                Debug.LogWarning($"[Throwables] 找不到 {OiiaPrefabPath} 的 Model：請先跑 Tools > Boss > Build Boss。飛行物件先放一顆球。");
                 var ball = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                 Object.DestroyImmediate(ball.GetComponent<Collider>());
                 ball.transform.SetParent(spin, false);
             }
+
+            if (cat != null) Object.DestroyImmediate(cat);
 
             var hitbox = root.AddComponent<Hitbox>();
             var hso = new SerializedObject(hitbox);
@@ -207,6 +214,7 @@ namespace BossFight.EditorTools
             {
                 if (t != null && t != model.transform && !t.gameObject.activeSelf) Object.DestroyImmediate(t.gameObject);
             }
+            foreach (var script in model.GetComponentsInChildren<MonoBehaviour>(true)) Object.DestroyImmediate(script); // 先拿掉腳本，它們要求的碰撞才刪得掉
             foreach (var c in model.GetComponentsInChildren<Component>(true))
             {
                 if (c == null || c is Transform || c is MeshFilter || c is MeshRenderer || c is SkinnedMeshRenderer) continue;

@@ -27,6 +27,8 @@ namespace BossFight.Battle
         [Header("音樂")]
         [Tooltip("勝利時戰鬥音樂淡出的秒數（真實時間）；失敗時音樂照播（嘲諷）")]
         [Min(0f)] public float resultMusicFadeTime = 2f;
+        [Tooltip("OIIA 大迴旋：每一拍音樂速度加多少（倍率）；其他 Boss 不用")]
+        [Min(0f)] public float grandSpinMusicStep = 0.15f;
 
         [Header("終結技（T44 狂戰貓的墜月；OIIA 貓不用）")]
         [Tooltip("月球縮成亮點、大爆炸那一刻的慢動作倍率（Time.timeScale）")]

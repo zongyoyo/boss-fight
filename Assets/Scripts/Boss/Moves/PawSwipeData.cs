@@ -17,6 +17,10 @@ namespace BossFight.Boss.Moves
         [Min(1)] public int strikeCount = 2;
         [Tooltip("兩下之間的間隔（秒，從上一下的判定開始算）。玩家直接受擊後有無敵時間，間隔要比它長，第二下才打得到")]
         [Min(0.05f)] public float strikeInterval = 0.6f;
+        [Tooltip("第二下慢半拍的機率：舉著爪子多等一會才拍（強化的最後一下不受影響）")]
+        [Range(0f, 1f)] public float heldChance;
+        [Tooltip("慢半拍時第一下到第二下的間隔（秒）；地上的範圍跟著填得比較慢")]
+        [Min(0.05f)] public float heldInterval = 0.95f;
         [Tooltip("每一下的判定持續時間（秒）")]
         [Min(0.01f)] public float hitWindow = 0.1f;
         [Tooltip("判定往前的距離 (m)，從 Boss 中心量起；要比 maxDistance + 玩家 Hurtbox 半徑長，走到範圍邊緣出手才打得到")]
