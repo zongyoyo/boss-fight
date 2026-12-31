@@ -217,15 +217,15 @@ namespace BossFight.Core
         public FeedbackCue oiiaSpinClaw = new FeedbackCue("sfx.oiia_cat.spin_claw", 0.12f);
 
         [Header("OIIA 大迴旋")]
-        [Tooltip("突然停住（刮唱片）")]
+        [Tooltip("突然停住（空氣被抽走、低音下沉）")]
         public FeedbackCue oiiaSpinStare = new FeedbackCue("sfx.oiia_cat.ult_stare", 0f);
         [Tooltip("彈起來升空")]
         public FeedbackCue oiiaSpinRise = new FeedbackCue("sfx.oiia_cat.ult_rise", 0.3f);
-        [Tooltip("第一拍 O")]
+        [Tooltip("第一拍，大字 O")]
         public FeedbackCue oiiaSpinNoteO = new FeedbackCue("sfx.oiia_cat.ult_note_o", 0.12f);
-        [Tooltip("中間的拍子 I")]
+        [Tooltip("中間的拍子，大字 I")]
         public FeedbackCue oiiaSpinNoteI = new FeedbackCue("sfx.oiia_cat.ult_note_i", 0.15f);
-        [Tooltip("最後一拍 I（最高最急）")]
+        [Tooltip("最後一拍，大字 I（最重）")]
         public FeedbackCue oiiaSpinNoteLast = new FeedbackCue("sfx.oiia_cat.ult_note_last", 0.18f);
         [Tooltip("拍子裡的滴答")]
         public FeedbackCue oiiaSpinTick = new FeedbackCue("sfx.oiia_cat.ult_tick", 0f);

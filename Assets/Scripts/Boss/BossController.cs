@@ -215,15 +215,15 @@ namespace BossFight.Boss
         OiiaHairballPop,
         /// <summary>OIIA 貓：陀螺連爪的每一下。</summary>
         OiiaSpinClaw,
-        /// <summary>OIIA 大迴旋：突然停住（刮唱片）。</summary>
+        /// <summary>OIIA 大迴旋：突然停住。</summary>
         OiiaSpinStare,
         /// <summary>OIIA 大迴旋：彈起來升空。</summary>
         OiiaSpinRise,
-        /// <summary>OIIA 大迴旋：第一拍（O）。</summary>
+        /// <summary>OIIA 大迴旋：第一拍（大字 O）。</summary>
         OiiaSpinNoteO,
-        /// <summary>OIIA 大迴旋：中間的拍子（I）。</summary>
+        /// <summary>OIIA 大迴旋：中間的拍子（大字 I）。</summary>
         OiiaSpinNoteI,
-        /// <summary>OIIA 大迴旋：最後一拍（I，最高最急）。</summary>
+        /// <summary>OIIA 大迴旋：最後一拍（大字 I，最重）。</summary>
         OiiaSpinNoteLast,
         /// <summary>OIIA 大迴旋：拍子裡的滴答。</summary>
         OiiaSpinTick,

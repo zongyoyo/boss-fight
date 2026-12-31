@@ -45,7 +45,7 @@
 | `Assets/Models` | 模型、網格、材質；`Models/Arena`、`Models/DaoDunDog`、`Models/TrainingDummy`、`Models/OiiaCat`、`Models/Hazards`、`Models/Cutscene`、`Models/Hub` 由 Builder 自動產生，重建會覆寫網格；`Models/UI` 是 BattleUIBuilder 產生的 UI 圖（處決標記的圓環），`Models/UI/Equipment` 是 ProgressionBuilder 產生的裝備佔位圖示（T22），都只在不存在時產生；`Models/Prologue/Scenery/Ground.asset` 是序章的地面網格，PrologueSceneryBuilder 每次覆寫；`Models/BerserkerCatArena` 是狂戰貓熔岩山頂的網格（BerserkerCatSceneryBuilder 每次覆寫）、材質、天空與後處理 `StormVolume`（Dec 3） |
 | `Assets/Settings` | URP 與 Volume 設定（範本自帶）；`PC_Renderer` 加了 Decal Renderer Feature（T4，地面範圍提示用） |
 | `docs/` | 企劃書（狂戰貓是 `boss-berserker-cat.md`）；`docs/Art/` 是美術改造計畫與角色接口規格 |
-| `Art/` | 放在 Assets 外的美術原始檔：`Art/草圖/<角色>/` 角色草稿；`Art/參考圖/` 風格參考圖（.gitignore 排除，不 commit、不 push）；`Art/Blender/` 是建模腳本（`lib/lowpoly_kit.py`、`palette/`、`assets/`、合成圖 `preview/`、`.blend`），怎麼跑見 `Art/Blender/README.md` |
+| `Art/` | 放在 Assets 外的美術原始檔：`Art/草圖/<角色>/` 角色草稿；`Art/參考圖/` 風格參考圖（.gitignore 排除，不 commit、不 push）；`Art/Blender/` 是建模腳本（`lib/lowpoly_kit.py`、`palette/`、`assets/`、合成圖 `preview/`、`.blend`），怎麼跑見 `Art/Blender/README.md`；`Art/Audio/` 是正式音效的產生腳本 |
 | `Assets/Art` | 正式模型：`Models/<類別>/*.fbx`（只有 Blender 的匯出腳本寫入，Builder 永不寫入）、色票 `Textures/T_Palette*.png`、`Materials/M_Palette*.mat`（`M_Palette_Foliage` 是雙面的，給草與葉片）；漸層天空 `Shaders/SkyGradient.shader` 與 `Materials/Sky_*.mat`；三個場景共用的基礎後處理 `Settings/VP_LowPolyBase.asset`；清單在 `ScriptableObjects/Art/ArtLibrary.asset` |
 | `Assets/Text` | 遊戲文字（Dec 8）：`<語言>/*.json`（目前只有 `zh_tw`，一個檔一類文字，平的 `{ "key": "文字" }`），`Resources/GameTextManifest.asset` 是語言與檔案清單（Assets/Text 有變動時自動重建）；規則見下方「遊戲文字」 |
 
@@ -111,7 +111,8 @@ ScriptableObject 的「類別」寫在 `Scripts/` 對應的系統資料夾，「
 - 檔案位置照 ID：`Assets/Audio/<Sfx|Music|Ambient|Ui>/<系統的 PascalCase>/<最後一段>.wav`（變化版 `_1.._n`）；共用的檔案放在第一個用它的 ID 那裡。搬或改名在 Unity 裡做（GUID 不變，對照表的引用不斷）。
 - Builder：`SoundTableEditor.Ensure(id, 檔案, 音量, init)` 登記一列（表裡沒有才新增；有列但沒有檔案只補檔案；已經有檔案就不動，資產調過的不會被蓋掉），`SoundTableEditor.Synth(id, 合成, 取樣率, …)` 寫佔位音（檔案不存在就寫；`overwrite` 時只覆寫「用到它的列全是佔位」的檔案），`SoundTableEditor.SetSound(物件, 欄位, id)` 寫元件或資產上的 SoundId，最後 `SoundTableEditor.Save()`。換成正式音效：在對照表那一列換檔案、取消「佔位」，之後重跑 Builder 不會蓋掉。
 - 檢查：Tools > Audio > Validate（ID 格式、重複、資產／場景／prefab／Timeline 與執行期程式用到的 ID 不在表裡 = 錯誤；那一列沒有檔案、檔案清單裡有空格、音高範圍反了、沒被用到的列、`Assets/Audio` 裡不在表上的音檔 = 警告）。打包前也會跑，有錯就停止打包。執行期找不到的 ID 每個只警告一次、不出聲。
-- 目前的 104 列都是程序合成的佔位音（勾著「佔位」），只有兩首戰鬥音樂（`music.oiia_cat.battle`、`music.berserker_cat.battle`）沒有檔案，Validate 會警告、執行時沒有音樂（跟 Dec 9 以前一樣）。
+- 勾著「佔位」的列是各 AudioBuilder 合成的佔位音。沒有檔案的只有兩首戰鬥音樂（`music.oiia_cat.battle`、`music.berserker_cat.battle`），Validate 會警告、執行時沒有音樂。
+- 正式音效（取消「佔位」）目前只有 OIIA 貓大迴旋的 11 個：`sfx.oiia_cat.ult_*` 與 `sfx.oiia_cat.grand_spin_landing`，由 `Art/Audio/oiia_ult.py` 產生（只需要 numpy，可以用 Blender 內附的 Python 跑）。要調就改腳本重跑，檔名與 GUID 不變；不要加回 PlaceholderAudioBuilder。方向是有壓迫感的技能音效（低音轟鳴、重鼓、旋風），**不要唱出 O-I-I-A**（使用者決定）：三拍一拍比一拍重，俯衝前幾乎全靜音，落地最大聲。
 
 ### 其他
 

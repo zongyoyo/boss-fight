@@ -529,8 +529,8 @@ MonoBehaviour:
     pitchMax: 1
     minDistance: 1
     maxDistance: 40
-    placeholder: 1
-    note: 
+    placeholder: 0
+    note: Art/Audio/oiia_ult.py
   - id: sfx.oiia_cat.lightning
     clips:
     - {fileID: 8300000, guid: 0b635dd2516363a4385a1555281ecc86, type: 3}
@@ -1266,8 +1266,8 @@ MonoBehaviour:
     pitchMax: 1
     minDistance: 1
     maxDistance: 40
-    placeholder: 1
-    note: 
+    placeholder: 0
+    note: Art/Audio/oiia_ult.py
   - id: sfx.oiia_cat.ult_rise
     clips:
     - {fileID: 8300000, guid: d9885d621159f3345a8314f8880e3916, type: 3}
@@ -1276,8 +1276,8 @@ MonoBehaviour:
     pitchMax: 1
     minDistance: 1
     maxDistance: 40
-    placeholder: 1
-    note: 
+    placeholder: 0
+    note: Art/Audio/oiia_ult.py
   - id: sfx.oiia_cat.ult_note_o
     clips:
     - {fileID: 8300000, guid: c239cede012c2754ab148bfc733a9cd7, type: 3}
@@ -1286,8 +1286,8 @@ MonoBehaviour:
     pitchMax: 1
     minDistance: 1
     maxDistance: 40
-    placeholder: 1
-    note: 
+    placeholder: 0
+    note: Art/Audio/oiia_ult.py
   - id: sfx.oiia_cat.ult_note_i
     clips:
     - {fileID: 8300000, guid: d706b6b15a64c4b4a8e9af5303664737, type: 3}
@@ -1296,8 +1296,8 @@ MonoBehaviour:
     pitchMax: 1
     minDistance: 1
     maxDistance: 40
-    placeholder: 1
-    note: 
+    placeholder: 0
+    note: Art/Audio/oiia_ult.py
   - id: sfx.oiia_cat.ult_note_last
     clips:
     - {fileID: 8300000, guid: 147af0cace4564c459d7d484a69948d6, type: 3}
@@ -1306,8 +1306,8 @@ MonoBehaviour:
     pitchMax: 1
     minDistance: 1
     maxDistance: 40
-    placeholder: 1
-    note: 
+    placeholder: 0
+    note: Art/Audio/oiia_ult.py
   - id: sfx.oiia_cat.ult_tick
     clips:
     - {fileID: 8300000, guid: ec57943517840da4793c283ae02f2f3c, type: 3}
@@ -1316,8 +1316,8 @@ MonoBehaviour:
     pitchMax: 1
     minDistance: 1
     maxDistance: 40
-    placeholder: 1
-    note: 
+    placeholder: 0
+    note: Art/Audio/oiia_ult.py
   - id: sfx.oiia_cat.ult_beat
     clips:
     - {fileID: 8300000, guid: 7f3090c7bf0dd0445a0b0a8c7c48e47f, type: 3}
@@ -1326,8 +1326,8 @@ MonoBehaviour:
     pitchMax: 1
     minDistance: 1
     maxDistance: 40
-    placeholder: 1
-    note: 
+    placeholder: 0
+    note: Art/Audio/oiia_ult.py
   - id: sfx.oiia_cat.ult_dive
     clips:
     - {fileID: 8300000, guid: 133f1dad06f31bf49b6c63a3ae4beeb5, type: 3}
@@ -1336,8 +1336,8 @@ MonoBehaviour:
     pitchMax: 1
     minDistance: 1
     maxDistance: 40
-    placeholder: 1
-    note: 
+    placeholder: 0
+    note: Art/Audio/oiia_ult.py
   - id: sfx.oiia_cat.ult_topple
     clips:
     - {fileID: 8300000, guid: cfcea9c1dd7aa4742abf57d0302d89e6, type: 3}
@@ -1346,8 +1346,8 @@ MonoBehaviour:
     pitchMax: 1
     minDistance: 1
     maxDistance: 40
-    placeholder: 1
-    note: 
+    placeholder: 0
+    note: Art/Audio/oiia_ult.py
   - id: sfx.oiia_cat.ult_zone_break
     clips:
     - {fileID: 8300000, guid: 75690367827da284580c43d0fe95a2d0, type: 3}
@@ -1356,5 +1356,5 @@ MonoBehaviour:
     pitchMax: 1
     minDistance: 1
     maxDistance: 40
-    placeholder: 1
-    note: 
+    placeholder: 0
+    note: Art/Audio/oiia_ult.py
